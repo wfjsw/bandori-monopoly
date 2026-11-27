@@ -123,6 +123,9 @@ export class Animator {
   flash: {
     card: string; owner: number; caption: string; negated: boolean;
     out: boolean; id: number;
+    /** The pulse length this face was shown with: PULSE_MS or
+     *  PULSE_FAST_MS, pinned at show time so a re-arm never changes tier. */
+    holdMs: number;
     /** The single halo pulse is running (see `armFlash`). */
     hit: boolean;
     /** Its length in ms: the CSS keyframe is driven by the same clock. */
@@ -226,9 +229,14 @@ export class Animator {
     return this.speed > 2;
   }
 
-  /** The queue plays fast when it is deep, or when a replay is at 4x. */
+  /** The queue plays fast when its **event** backlog is deep, or when a
+   *  replay is at 4x. `view` / stage items are frames, not events: counting
+   *  them made the threshold flip on things nothing was waiting to see. */
   private fast(): boolean {
-    return this.queue.length > FAST_QUEUE || (this.replay && this.speed >= 4);
+    if (this.replay && this.speed >= 4) return true;
+    let events = 0;
+    for (const it of this.queue) if ("ev" in it && ++events > FAST_QUEUE) return true;
+    return false;
   }
 
   /** (Re)attach -- React StrictMode unmounts and remounts once in development. */
@@ -246,7 +254,7 @@ export class Animator {
           this.bump();
         }, CARD_FLASH_FADE_MS / Math.max(1, this.speed));
       } else {
-        this.armFlash(id, this.fast());
+        this.armFlash(id);
       }
     }
     if (this.queue.length) {
@@ -344,7 +352,7 @@ export class Animator {
         && this.flash.detail.length < 2 && line) {
       const f = this.flash;
       this.flash = { ...f, detail: [...f.detail, line], out: false };
-      this.armFlash(f.id, this.fast());
+      this.armFlash(f.id);
     }
     // History rows have already been shown (or were never animated): seal
     // their flash identity so a reconnect / seek cannot play them now.
@@ -558,24 +566,32 @@ export class Animator {
     });
   }
 
-  /** Put a card face up; `armFlash` starts its hold. */
+  /** Put a card face up; `armFlash` starts its hold. The queue tier is decided
+   *  here, once: the face keeps it for its whole life. */
   private showFlash(card: string, owner: number, caption: string, negated: boolean, kind: string, detail: string[], fast: boolean, actId = -1): void {
     const id = ++this.seq;
-    this.flash = { card, owner, caption, negated, out: false, id, hit: false, hitMs: 0, detail, kind, actId };
-    this.armFlash(id, fast);
+    this.flash = {
+      card, owner, caption, negated, out: false, id,
+      holdMs: fast ? PULSE_FAST_MS : PULSE_MS,
+      hit: false, hitMs: 0, detail, kind, actId,
+    };
+    this.armFlash(id);
     this.bump();
   }
 
   /** Start (or re-arm) the flash's beat, on the field slot's clock: the face
-   *  stays up for `PULSE_MS` (`PULSE_FAST_MS` in a deep queue), its halo
-   *  starting at the field glow's 25% and lasting its 40%. The face never
-   *  outlives the pulse -- an oversized hold also backed the queue up and made
-   *  the field pulses themselves take the fast path. One timer slot: an effect
-   *  line that lands on the face re-arms the beat. */
-  private armFlash(id: number, fast: boolean): void {
+   *  stays up for the `holdMs` it was shown with (`PULSE_MS`, or
+   *  `PULSE_FAST_MS` if the queue was deep at show time), its halo starting at
+   *  the field glow's 25% and lasting its 40%. The face never outlives the
+   *  pulse -- an oversized hold also backed the queue up and made the field
+   *  pulses themselves take the fast path. One timer slot: an effect line that
+   *  lands on the face re-arms the beat at the **pinned** length, so the same
+   *  face cannot speed up or slow down mid-life just because the queue
+   *  drained. */
+  private armFlash(id: number): void {
     const scale = Math.max(1, this.speed);
     // The field slot's own blink, which the face copies end to end.
-    const hold = (fast ? PULSE_FAST_MS : PULSE_MS) / scale;
+    const hold = (this.flash?.holdMs ?? PULSE_MS) / scale;
     const wait = hold * 0.25;
     const hit = hold * 0.4;
     const fade = CARD_FLASH_FADE_MS / scale;
@@ -623,7 +639,7 @@ export class Animator {
       // drop it and let the line speak. A named trigger keeps its caption.
       const caption = KIND_KEY[f.kind] ? f.caption : "";
       this.flash = { ...f, caption, detail: [...f.detail, text], out: false };
-      this.armFlash(f.id, fast);
+      this.armFlash(f.id);
       this.bump();
       return;
     }

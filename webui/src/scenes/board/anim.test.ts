@@ -789,3 +789,26 @@ test("presenting covers a walk still being published, and only then", () => {
   anim.route = null;
   assert.equal(anim.presenting, false, "route cleared: caught up");
 });
+
+test("Animator: one flash never switches tier mid-life", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  // A leading frame keeps the loop busy while the card and its backlog queue
+  // up, so the card is dispatched into a deep queue (the fast beat).
+  anim.push(frame({ id: 699, type: "pass", msg: { k: "log.x" } }));
+  anim.push(frame({ id: 700, type: "card", card: "TEST:tier", kind: "play", uid: -1, msg: { k: "log.played" }, flash: true }));
+  // `resolve` frames drain instantly, so the backlog leaves the queue while
+  // the face is still up and the re-arm below sees a shallow queue.
+  for (let i = 0; i < 10; i++) anim.push(frame({ id: 710 + i, type: "resolve", msg: { k: "log.x" } }));
+  for (let i = 0; i < 100 && !anim.flash; i++) await sleep(5);
+  assert.ok(anim.flash, "flash must show");
+  const tier = anim.flash.hitMs;
+  assert.ok(tier >= 300 && tier <= 340, `deep dispatch should be fast: ${tier}ms`);
+  // Let the backlog drain, then land a body line: the re-arm must keep the
+  // tier the face was shown with, not re-read the now-empty queue.
+  for (let i = 0; i < 200 && anim.animating; i++) await sleep(5);
+  anim.push(frame({ id: 730, type: "pass", parent: 700, msg: { k: "log.effect_nothing" } }));
+  await sleep(20);
+  assert.equal(anim.flash?.hitMs, tier, `the re-arm changed the face's tier (held ${tier}, holdMs ${anim.flash?.holdMs}, now ${anim.flash?.hitMs})`);
+  for (let i = 0; i < 300 && anim.flash; i++) await sleep(10);
+  assert.equal(anim.flash, null);
+});
