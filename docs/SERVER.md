@@ -378,8 +378,9 @@ that is still animating late events does not lose clock time to the lag:
   (`clock_running` / `clock_running_for` / `clock_paused_any`); no drain site
   inspects the `Option` itself, so drain and publication cannot disagree.
 * **Client contract.** The board's `Animator` owns the matching client-side
-  predicate `presenting` (queue / running animation / a walk still being
-  published between engine segments). It drives both the frozen clock display
+  predicate `presenting` (queue / running animation / a card face still up
+  after its queue item returned / a walk still being published between engine
+  segments). It drives both the frozen clock display
   and the ack gate: the client posts `POST /api/rooms/{id}/anim-done {seq}` once
   per state version only when `presenting` is false, so a walk split across
   segments never releases the hold in the gap -- and only when the frame says

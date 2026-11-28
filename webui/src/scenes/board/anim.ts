@@ -163,9 +163,15 @@ export class Animator {
   route: number[] | null = null;
   /**
    * **The one "presentation is still running" predicate.** True while the
-   * queue has items, an animation is playing, or a walk is still being
-   * published (route lit, still in 移動, no prompt open -- the engine cuts a
-   * walk into several publishes and the queue drains between segments).
+   * queue has items, an animation is playing, a card face is still up, or a
+   * walk is still being published (route lit, still in 移動, no prompt open --
+   * the engine cuts a walk into several publishes and the queue drains between
+   * segments).
+   *
+   * The flash is in here on purpose: its queue item returns as soon as the
+   * face is shown (the activation's follow-ups land on the face instead of
+   * waiting it out), so the face outlives the queue by its whole hold. The
+   * player is still reading it, and that time must not tick the clock.
    *
    * It is the single source for both the clock display hold and the
    * `anim_done` ack gate, so the two can never disagree about whether the
@@ -173,6 +179,7 @@ export class Animator {
    */
   get presenting(): boolean {
     if (this.animating || this.queue.length) return true;
+    if (this.flash) return true;
     const st = this.shownView()?.state;
     // 3 = `stage::MOVE`; a prompt opened mid-walk is already the player's.
     return !!st && !!this.route?.length && st.step === 3 && !st.prompt.id;
