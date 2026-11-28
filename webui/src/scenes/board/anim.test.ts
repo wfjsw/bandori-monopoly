@@ -790,6 +790,20 @@ test("presenting covers a walk still being published, and only then", () => {
   assert.equal(anim.presenting, false, "route cleared: caught up");
 });
 
+test("presenting holds while a card face is still up, fade included", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.push(frame({ id: 900, type: "card", card: "TEST:face", kind: "play", uid: -1, msg: { k: "log.played" }, flash: true }));
+  for (let i = 0; i < 50 && !anim.flash; i++) await sleep(10);
+  assert.ok(anim.flash, "the face is up");
+  for (let i = 0; i < 100 && anim.animating; i++) await sleep(10);
+  assert.equal(anim.animating, false, "the queue item returns immediately");
+  assert.equal(anim.flash?.out, false, "the face still holds");
+  assert.equal(anim.presenting, true, "the shown face is still presentation");
+  for (let i = 0; i < 400 && anim.flash; i++) await sleep(10);
+  assert.equal(anim.flash, null, "the face faded");
+  assert.equal(anim.presenting, false, "faded: nothing owed");
+});
+
 test("Animator: one flash never switches tier mid-life", async () => {
   const anim = new Animator(() => {}, () => null, false);
   // A leading frame keeps the loop busy while the card and its backlog queue
