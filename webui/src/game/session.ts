@@ -410,11 +410,12 @@ export abstract class GameSession {
   abstract act(cmd: Command): Promise<Msg | null>;
   /**
    * The Animator queue has drained and the view is current for `seq`.
-   * Online sessions release the server's turn-clock hold; solo / replay
-   * have no hold and ignore this.
+   * Online sessions release the server's turn-clock hold and resolve to
+   * whether the ack was delivered; solo / replay have no hold and resolve
+   * true.
    */
-  animDone(_seq: number): Promise<void> {
-    return Promise.resolve();
+  animDone(_seq: number): Promise<boolean> {
+    return Promise.resolve(true);
   }
   /**
    * This seat has the rolled turn order on screen. Online matches end the
@@ -1109,13 +1110,15 @@ export class OnlineSession extends GameSession {
   /**
    * The Animator queue has drained and the view is current for `seq`.
    * Releases the server's turn-clock hold. Debounced / once per state
-   * version by the caller (Board); no-op on a stale ack.
+   * version by the caller (Board); no-op on a stale ack. Resolves false only
+   * when the POST was not delivered, so the caller can retry it.
    */
-  async animDone(seq: number): Promise<void> {
+  async animDone(seq: number): Promise<boolean> {
     // A watcher has no seat whose turn-clock hold to release; don't spam the
     // endpoint (it would answer `err.not_a_player`) on every frame.
-    if (this.readOnly) return;
-    await api.animDone(this.id, seq);
+    if (this.readOnly) return true;
+    const r = await api.animDone(this.id, seq);
+    return r.ok;
   }
 
   /**

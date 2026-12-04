@@ -9,19 +9,19 @@ import { fmtMsg, fmtMsgParts, partsText, type LogPart, type Names, type Msg } fr
 import type { MatchEvent, MatchView } from "../../core/types";
 import { showEffect } from "./Popups";
 
-/** How long a field card's slot stays lit for its 「效果适用」. */
+/** How long a field card's slot stays lit for its 「效果适用」 and a centre
+ *  face stays up. One length at every queue depth: a deep backlog no longer
+ *  plays the blink faster. */
 const PULSE_MS = 1500;
-/** The same, when the queue is deep: still long enough to slide out and blink. */
-const PULSE_FAST_MS = 800;
 
 /** How long the dice face rolls before it lands. */
 const DICE_ROLL_MS = 10 * 55;
 /** How long the effect popup stays up: just longer than the dice roll it
  *  follows, but never under 1.5s -- long enough to read which branch landed. */
 const EFFECT_HOLD_MS = Math.max(DICE_ROLL_MS + 300, 1500);
-/** The face lives exactly as long as the field slot's blink (`PULSE_MS` /
- *  `PULSE_FAST_MS`): the halo takes the same 25% delay and 40% length the field
- *  card's glow uses, the rest is restore, then this fade. */
+/** The face lives exactly as long as the field slot's blink (`PULSE_MS`): the
+ *  halo takes the same 25% delay and 40% length the field card's glow uses, the
+ *  rest is restore, then this fade. */
 const CARD_FLASH_FADE_MS = 250;
 import type { GameSession } from "../../game/session";
 import { t as tr } from "../../i18n/t";
@@ -29,9 +29,8 @@ import { FlashOnce, flashPlay } from "./presentation.ts";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** A deep queue fast-forwards decorative events; walking keeps its path.
- *  Explicit 4x replay fast-forwards both. */
-const FAST_QUEUE = 8;
+/** Only explicit 4x replay fast-forwards; live matches keep the standard pace
+ *  at every queue depth. */
 
 /** Per-step pace of every walk -- the main roll and a card's own move alike.
  *  One constant on purpose: the engine cuts a walk into segments at every
@@ -123,9 +122,6 @@ export class Animator {
   flash: {
     card: string; owner: number; caption: string; negated: boolean;
     out: boolean; id: number;
-    /** The pulse length this face was shown with: PULSE_MS or
-     *  PULSE_FAST_MS, pinned at show time so a re-arm never changes tier. */
-    holdMs: number;
     /** The single halo pulse is running (see `armFlash`). */
     hit: boolean;
     /** Its length in ms: the CSS keyframe is driven by the same clock. */
@@ -206,6 +202,17 @@ export class Animator {
   private hitTimer = 0;
   private pulseTimer = 0;
   private pulseCard = "";
+  /** Resolver of the shown pulse, so a click can retract it at once. */
+  private pulseResolve: (() => void) | null = null;
+  /** Clicks on blank board with nothing in flight: how many queued events to
+   *  start in skipped form. A click during an event skips that one instead. */
+  private skips = 0;
+  /** An event (or new-turn mark) is being played right now. */
+  private inEvent = false;
+  /** The in-flight event was clicked through: every wait in it is instant. */
+  private skipCurrent = false;
+  /** Resolvers of the current wave of waits, so a click wakes them. */
+  private waits = new Set<() => void>();
   private disposed = false;
   private bump: () => void;
   private view: () => MatchView | null;
@@ -224,9 +231,20 @@ export class Animator {
     this.replay = replay;
   }
 
-  /** `sleep` scaled by [`speed`]. */
+  /** `sleep` scaled by [`speed`]. A click-skipped event resolves its waits
+   *  early and makes every further wait in it instant (`skipCurrent`). */
   private nap(ms: number): Promise<void> {
-    return sleep(ms / Math.max(1, this.speed)) as Promise<void>;
+    const scaled = ms / Math.max(1, this.speed);
+    if (this.skipCurrent || scaled <= 0) return Promise.resolve();
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const done = () => {
+      clearTimeout(timer);
+      this.waits.delete(done);
+      resolve();
+    };
+    const timer = setTimeout(done, scaled);
+    this.waits.add(done);
+    return promise;
   }
 
   /** Above 2x (live speed buttons or the replay transport) card flashes and
@@ -236,14 +254,10 @@ export class Animator {
     return this.speed > 2;
   }
 
-  /** The queue plays fast when its **event** backlog is deep, or when a
-   *  replay is at 4x. `view` / stage items are frames, not events: counting
-   *  them made the threshold flip on things nothing was waiting to see. */
+  /** Only explicit 4x replay fast-forwards: live matches always play events at
+   *  the standard pace however deep the queue is, and skip by click instead. */
   private fast(): boolean {
-    if (this.replay && this.speed >= 4) return true;
-    let events = 0;
-    for (const it of this.queue) if ("ev" in it && ++events > FAST_QUEUE) return true;
-    return false;
+    return this.replay && this.speed >= 4;
   }
 
   /** (Re)attach -- React StrictMode unmounts and remounts once in development. */
@@ -278,6 +292,60 @@ export class Animator {
     clearTimeout(this.flashTimer);
     clearTimeout(this.hitTimer);
     clearTimeout(this.pulseTimer);
+    // A pending pulse resolves its await even though its timer is gone; the
+    // face is left for `revive` to re-arm.
+    const pulse = this.pulseResolve;
+    this.pulse = null;
+    this.pulseResolve = null;
+    pulse?.();
+    this.skips = 0;
+    this.inEvent = false;
+    this.skipCurrent = false;
+    this.wake();
+  }
+
+  /** Resolve every wait of the current wave so the skipped event moves on. */
+  private wake(): void {
+    for (const done of [...this.waits]) done();
+    this.waits.clear();
+  }
+
+  /** A click on blank board: skip exactly one event. A click during an event
+   *  cuts it short and drops its face / pulse; with nothing in flight it
+   *  queues a skip for the next event instead of dropping a face a finished
+   *  event is still holding. */
+  skipOne(): void {
+    if (!this.presenting) return;
+    const hadFace = !!this.flash || !!this.pulse;
+    if (this.flash) {
+      clearTimeout(this.flashTimer);
+      clearTimeout(this.hitTimer);
+      this.flash = null;
+    }
+    if (this.pulse) {
+      clearTimeout(this.pulseTimer);
+      const resolve = this.pulseResolve;
+      this.pulse = null;
+      this.pulseResolve = null;
+      resolve?.();
+    }
+    // Old event furniture (a banner / turn title) does not linger over the
+    // event the skip advances to.
+    clearTimeout(this.bannerTimer);
+    this.banner = null;
+    clearTimeout(this.turnTimer);
+    this.turnAnnouncement = null;
+    clearTimeout(this.chainTitleTimer);
+    this.chainTitle = null;
+    if (this.inEvent) {
+      // Already skipping this one: a second click owes the next event too.
+      if (this.skipCurrent) this.skips++;
+      this.skipCurrent = true;
+      this.wake();
+    } else if (!hadFace && this.queue.length) {
+      this.skips++;
+    }
+    this.bump();
   }
 
   /** The log rows one event contributes (none when it says nothing). */
@@ -495,8 +563,7 @@ export class Animator {
     const p = flashPlay(this.flashOnce, e);
     if (p === "none") return;
     // An in-play card's 「效果适用」 lights its slot in the field row instead
-    // of bringing the face to the centre. The pulse keeps its deep-queue
-    // variant; the centre face (below) has one fixed length.
+    // of bringing the face to the centre. Slot and face share one length.
     if (p === "pulse") {
       const uid = this.fieldUid(e.uid ?? -1);
       if (uid !== null) {
@@ -533,7 +600,7 @@ export class Animator {
     // A negated activation's `results` name what negated it; a live one's
     // outcome lines ride the face as they arrive (`addLog`).
     const detail = (e.results ?? []).map((r) => fmtMsg(r, this.names())).filter(Boolean);
-    this.showFlash(e.card, e.playerId, caption, !!e.negated, kind, detail, fast, e.id);
+    this.showFlash(e.card, e.playerId, caption, !!e.negated, kind, detail, e.id);
   }
 
   /** `uid` when that field instance is still face-up to the viewer (the event
@@ -554,32 +621,35 @@ export class Animator {
     return null;
   }
 
-  /** Slide the field slot out and light it; resolves when it has retracted. */
+  /** Slide the field slot out and light it; resolves when it has retracted.
+   *  `fast` only mutes the sound: the blink itself keeps `PULSE_MS`. */
   private showPulse(uid: number, fast: boolean, sound: boolean): Promise<void> {
     const id = ++this.seq;
-    const ms = (fast ? PULSE_FAST_MS : PULSE_MS) / Math.max(1, this.speed);
+    const ms = PULSE_MS / Math.max(1, this.speed);
     this.pulse = { uid, id, ms };
     if (!fast && sound) sfx("card_play");
     clearTimeout(this.pulseTimer);
     this.bump();
-    return new Promise((resolve) => {
-      this.pulseTimer = setTimeout(() => {
-        if (this.pulse?.id === id) {
-          this.pulse = null;
-          this.bump();
-        }
-        resolve();
-      }, ms);
-    });
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const done = () => {
+      if (this.pulse?.id === id) {
+        this.pulse = null;
+        this.bump();
+      }
+      if (this.pulseResolve === done) this.pulseResolve = null;
+      resolve();
+    };
+    this.pulseResolve = done;
+    this.pulseTimer = setTimeout(done, ms);
+    return promise;
   }
 
-  /** Put a card face up; `armFlash` starts its hold. The queue tier is decided
-   *  here, once: the face keeps it for its whole life. */
-  private showFlash(card: string, owner: number, caption: string, negated: boolean, kind: string, detail: string[], fast: boolean, actId = -1): void {
+  /** Put a card face up; `armFlash` starts its hold. The hold is the one
+   *  `PULSE_MS` at every queue depth. */
+  private showFlash(card: string, owner: number, caption: string, negated: boolean, kind: string, detail: string[], actId = -1): void {
     const id = ++this.seq;
     this.flash = {
       card, owner, caption, negated, out: false, id,
-      holdMs: fast ? PULSE_FAST_MS : PULSE_MS,
       hit: false, hitMs: 0, detail, kind, actId,
     };
     this.armFlash(id);
@@ -587,18 +657,14 @@ export class Animator {
   }
 
   /** Start (or re-arm) the flash's beat, on the field slot's clock: the face
-   *  stays up for the `holdMs` it was shown with (`PULSE_MS`, or
-   *  `PULSE_FAST_MS` if the queue was deep at show time), its halo starting at
-   *  the field glow's 25% and lasting its 40%. The face never outlives the
-   *  pulse -- an oversized hold also backed the queue up and made the field
-   *  pulses themselves take the fast path. One timer slot: an effect line that
-   *  lands on the face re-arms the beat at the **pinned** length, so the same
-   *  face cannot speed up or slow down mid-life just because the queue
-   *  drained. */
+   *  stays up for the one `PULSE_MS`, its halo starting at the field glow's
+   *  25% and lasting its 40%. One timer slot: an effect line that lands on the
+   *  face re-arms the beat at the same length, so the same face cannot speed
+   *  up or slow down mid-life. */
   private armFlash(id: number): void {
     const scale = Math.max(1, this.speed);
     // The field slot's own blink, which the face copies end to end.
-    const hold = (this.flash?.holdMs ?? PULSE_MS) / scale;
+    const hold = PULSE_MS / scale;
     const wait = hold * 0.25;
     const hit = hold * 0.4;
     const fade = CARD_FLASH_FADE_MS / scale;
@@ -637,7 +703,7 @@ export class Animator {
    *  same 「<卡名> 的效果：…」 wording the log keeps) instead of popping the
    *  effect modal -- 正论暴击 and every other `ctx::effect` land here. With no
    *  flash up the card's face comes back, line attached. */
-  private async rideEffect(card: string, owner: number, text: string, fast: boolean): Promise<void> {
+  private async rideEffect(card: string, owner: number, text: string): Promise<void> {
     // The card is lit in the field row: its effect lines stay in the log.
     if (this.pulse && !this.flash && this.pulseCard === card) return;
     const f = this.flash;
@@ -652,7 +718,7 @@ export class Animator {
     }
     while (this.flash && !this.disposed) await sleep(30 / Math.max(1, this.speed));
     if (this.disposed) return;
-    this.showFlash(card, owner, "", false, "", [text], fast);
+    this.showFlash(card, owner, "", false, "", [text]);
   }
 
   private showTurn(label: string): void {
@@ -672,12 +738,19 @@ export class Animator {
     this.bump();
     while (this.queue.length && !this.disposed) {
       const it = this.queue.shift()!;
+      // `view` frames are instant and never spend a queued click skip.
+      this.inEvent = !("view" in it);
+      this.skipCurrent = this.inEvent && this.skips > 0;
+      if (this.skipCurrent) this.skips--;
       try {
         if ("view" in it) { this.onView(it.view); this.bump(); continue; }
         if ("mark" in it) await this.enterStage(it.mark, this.fast());
         else await this.play(it.ev, this.fast());
       } catch (err) {
         console.error(err);
+      } finally {
+        this.inEvent = false;
+        this.skipCurrent = false;
       }
     }
     if (this.disposed) return;
@@ -937,7 +1010,7 @@ export class Animator {
         // unattributed one keeps the popup window.
         if (this.noFlash()) break;
         if (isCardFaceId(e.card)) {
-          await this.rideEffect(e.card, playerId, body, fast);
+          await this.rideEffect(e.card, playerId, body);
           await wait(fast ? 0 : 250);
           break;
         }

@@ -386,7 +386,10 @@ that is still animating late events does not lose clock time to the lag:
   segments never releases the hold in the gap -- and only when the frame says
   `clockPaused`, since every other seq change has no hold to release (the
   release itself bumps `seq`, so acking it would make every connected session
-  echo one no-op). Spectators do not ack. `game/presentation.ts` mirrors
+  echo one no-op). Spectators do not ack. A POST that is not delivered (offline
+  / 5xx) is retried once a second while that same held frame is still the drawn
+  one; a newer seq releases the hold anyway, so a late retry is harmless.
+  `game/presentation.ts` mirrors
   the flag for the prompt sheet's timer. The shown state lags the paused
   commit, so its `clock` deadlines are stale while presenting and must not be
   interpolated -- every timer displays the engine's frozen value instead.

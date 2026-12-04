@@ -593,8 +593,7 @@ async function flashHold(backlog: number): Promise<{ hit: number; rest: number; 
   // A leading pass keeps the loop busy (250ms) while the card and its backlog
   // queue up, so the animator reaches the card with the queue already deep --
   // the same shape as an SSE batch, where `push` runs for every frame before
-  // the loop takes the next item. Pushing the card alone would let it start
-  // against an empty queue and never exercise the fast path.
+  // the loop takes the next item.
   anim.push(frame({ id: 300 + backlog, type: "pass", msg: { k: "log.x" } }));
   const card = frame({ id: 90 + backlog, type: "card", card: "TEST:hold", kind: "play", uid: -1, msg: { k: "log.played" }, flash: true });
   anim.push(card);
@@ -622,19 +621,77 @@ async function flashHold(backlog: number): Promise<{ hit: number; rest: number; 
   return { hit: hitEnd - hitStart, rest: hitEnd && outAt ? outAt - hitEnd : 0, life: Date.now() - shown };
 }
 
-test("Animator: the flash halo takes the field glow's share, and is short when deep", async () => {
+test("Animator: the flash halo takes the field glow's share at every queue depth", async () => {
   const shallow = await flashHold(0);
   const deep = await flashHold(12); // > FAST_QUEUE
-  // A field slot lives PULSE_MS (1500) shallow / PULSE_FAST_MS (800) deep and
-  // its glow runs from 25% to 65% of that; the face copies the same clock and
-  // must not outlive it.
+  // A field slot lives PULSE_MS (1500) and its glow runs from 25% to 65% of
+  // that; the face copies the same clock and must not outlive it. The queue
+  // depth must not change either: no fast tier any more.
   assert.ok(shallow.hit >= 450 && shallow.hit <= 800, `shallow glow ${shallow.hit}ms`);
   assert.ok(shallow.life >= 1300 && shallow.life <= 1750, `shallow face ${shallow.life}ms`);
-  assert.ok(deep.hit >= 210 && deep.hit <= 460, `deep glow ${deep.hit}ms`);
-  assert.ok(deep.life >= 650 && deep.life <= 1000, `deep face ${deep.life}ms`);
+  assert.ok(deep.hit >= 450 && deep.hit <= 800, `deep glow ${deep.hit}ms`);
+  assert.ok(deep.life >= 1300 && deep.life <= 1750, `deep face ${deep.life}ms`);
   assert.ok(shallow.rest >= 20, `no rest before the shallow fade: ${shallow.rest}ms`);
   assert.ok(deep.rest >= 20, `no rest before the deep fade: ${deep.rest}ms`);
-  assert.ok(deep.hit < shallow.hit, "a deep queue must take the field's fast blink");
+  assert.ok(Math.abs(deep.hit - shallow.hit) < 150, `deep queue changed the blink: shallow ${shallow.hit}ms, deep ${deep.hit}ms`);
+});
+
+test("Animator: a blank click skips the event in flight, not the one after it", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.push(frame({ id: 800, type: "rent", msg: { k: "log.x" } }));
+  anim.push(frame({ id: 801, type: "pass", msg: { k: "log.x" } }));
+  for (let i = 0; i < 100 && !anim.log.some((l) => l.id === 800); i++) await sleep(5);
+  const t = Date.now();
+  anim.skipOne();
+  for (let i = 0; i < 100 && !anim.log.some((l) => l.id === 801); i++) await sleep(2);
+  assert.ok(anim.log.some((l) => l.id === 801), "the next event started");
+  assert.ok(Date.now() - t < 200, `the in-flight event must be cut short (${Date.now() - t}ms)`);
+  // The next event keeps its own beat (a `pass` waits 250ms).
+  await sleep(100);
+  assert.equal(anim.animating, true, "the click must not skip the next event too");
+  for (let i = 0; i < 100 && anim.animating; i++) await sleep(10);
+  assert.equal(anim.animating, false);
+});
+
+test("Animator: two clicks skip two events, one per click", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.push(frame({ id: 810, type: "rent", msg: { k: "log.x" } }));
+  anim.push(frame({ id: 811, type: "pass", msg: { k: "log.x" } }));
+  anim.push(frame({ id: 812, type: "pass", msg: { k: "log.x" } }));
+  for (let i = 0; i < 100 && !anim.log.some((l) => l.id === 810); i++) await sleep(5);
+  const t = Date.now();
+  anim.skipOne();
+  anim.skipOne();
+  for (let i = 0; i < 100 && anim.animating; i++) await sleep(5);
+  assert.equal(anim.animating, false, "two clicks skipped both events");
+  assert.ok(Date.now() - t < 300, `both events must be cut short (${Date.now() - t}ms)`);
+});
+
+test("Animator: a click with only a held face up drops it and skips nothing else", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.push(frame({ id: 820, type: "card", card: "TEST:skip", kind: "play", uid: -1, msg: { k: "log.played" }, flash: true }));
+  for (let i = 0; i < 100 && !anim.flash; i++) await sleep(5);
+  for (let i = 0; i < 100 && anim.animating; i++) await sleep(5);
+  assert.ok(anim.flash, "the face is up");
+  anim.skipOne();
+  assert.equal(anim.flash, null, "the held face is gone at once");
+  assert.equal(anim.presenting, false, "the ack edge is reached by the skip");
+  await sleep(80);
+  assert.equal(anim.animating, false, "no phantom event was started");
+  anim.push(frame({ id: 821, type: "pass", msg: { k: "log.x" } }));
+  const t = Date.now();
+  for (let i = 0; i < 100 && !anim.log.some((l) => l.id === 821); i++) await sleep(5);
+  for (let i = 0; i < 100 && anim.animating; i++) await sleep(5);
+  assert.ok(Date.now() - t >= 200, "a later event still gets its full beat");
+});
+
+test("Animator: a click on an idle board queues no skip", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.skipOne();
+  anim.push(frame({ id: 830, type: "pass", msg: { k: "log.x" } }));
+  const t = Date.now();
+  for (let i = 0; i < 100 && anim.animating; i++) await sleep(5);
+  assert.ok(Date.now() - t >= 200, `the event must still play its beat (${Date.now() - t}ms)`);
 });
 
 test("Animator: the flash hits once, then restores before fading", async () => {
@@ -804,25 +861,25 @@ test("presenting holds while a card face is still up, fade included", async () =
   assert.equal(anim.presenting, false, "faded: nothing owed");
 });
 
-test("Animator: one flash never switches tier mid-life", async () => {
+test("Animator: one flash never changes pace mid-life", async () => {
   const anim = new Animator(() => {}, () => null, false);
   // A leading frame keeps the loop busy while the card and its backlog queue
-  // up, so the card is dispatched into a deep queue (the fast beat).
+  // up, so the card is dispatched into a deep queue.
   anim.push(frame({ id: 699, type: "pass", msg: { k: "log.x" } }));
   anim.push(frame({ id: 700, type: "card", card: "TEST:tier", kind: "play", uid: -1, msg: { k: "log.played" }, flash: true }));
   // `resolve` frames drain instantly, so the backlog leaves the queue while
-  // the face is still up and the re-arm below sees a shallow queue.
+  // the face is still up and a re-arm would now see a shallow queue.
   for (let i = 0; i < 10; i++) anim.push(frame({ id: 710 + i, type: "resolve", msg: { k: "log.x" } }));
   for (let i = 0; i < 100 && !anim.flash; i++) await sleep(5);
   assert.ok(anim.flash, "flash must show");
-  const tier = anim.flash.hitMs;
-  assert.ok(tier >= 300 && tier <= 340, `deep dispatch should be fast: ${tier}ms`);
+  const pace = anim.flash.hitMs;
+  assert.ok(pace >= 590 && pace <= 610, `the deep queue must keep the one slow beat: ${pace}ms`);
   // Let the backlog drain, then land a body line: the re-arm must keep the
-  // tier the face was shown with, not re-read the now-empty queue.
+  // pace the face was shown with.
   for (let i = 0; i < 200 && anim.animating; i++) await sleep(5);
   anim.push(frame({ id: 730, type: "pass", parent: 700, msg: { k: "log.effect_nothing" } }));
   await sleep(20);
-  assert.equal(anim.flash?.hitMs, tier, `the re-arm changed the face's tier (held ${tier}, holdMs ${anim.flash?.holdMs}, now ${anim.flash?.hitMs})`);
+  assert.equal(anim.flash?.hitMs, pace, `the re-arm changed the face's pace (held ${pace}, now ${anim.flash?.hitMs})`);
   for (let i = 0; i < 300 && anim.flash; i++) await sleep(10);
   assert.equal(anim.flash, null);
 });
