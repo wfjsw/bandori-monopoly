@@ -73,10 +73,7 @@ function holdAudible(): void {
     clearTimeout(releaseTimer);
     releaseTimer = 0;
   }
-  if (audible++ === 0) {
-    setSession(HOLD_SESSION);
-    duck(true);
-  }
+  if (audible++ === 0) setSession(HOLD_SESSION);
 }
 
 function releaseAudible(): void {
@@ -84,10 +81,7 @@ function releaseAudible(): void {
   if (--audible > 0) return;
   releaseTimer = window.setTimeout(() => {
     releaseTimer = 0;
-    if (audible === 0) {
-      setSession(BASE_SESSION);
-      duck(false);
-    }
+    if (audible === 0) setSession(BASE_SESSION);
   }, RELEASE_MS);
 }
 
@@ -98,28 +92,10 @@ let pending: string | null = null;
 let seq = 0;
 let unlocked = false;
 
-// Sfx and voice play over a persistent BGM, so the BGM gets out of their way:
-// it dips for as long as the hold lasts (a normal sidechain), and comes back
-// with the session release. It also keeps the effect clear of the BGM if the
-// held type is ever "playback", where a silenced phone would otherwise hear the
-// whole mix un-muted instead of just the effect.
-const DUCK = 0.1;
-const DUCK_MS = 90;
-const UNDUCK_MS = 250;
-let ducked = false;
-
-function bgmTarget(b: Bgm): number {
-  return b.level * (ducked ? DUCK : 1);
-}
-
-function duck(on: boolean): void {
-  if (ducked === on) return;
-  ducked = on;
-  if (current) fadeTo(current, bgmTarget(current), on ? DUCK_MS : UNDUCK_MS);
-}
-
-/** Session/duck state, for DevTools on a handset where the switch cannot be read. */
-(window as unknown as Record<string, unknown>).__bgmDbg = () => ({ audible, ducked, level: current?.level ?? null, target: current ? bgmTarget(current) : null });
+// Sfx and voice play over a persistent BGM and never touch its level: the BGM
+// stays at the volume the player set while they sound.
+/** Session state, for DevTools on a handset where the switch cannot be read. */
+(window as unknown as Record<string, unknown>).__bgmDbg = () => ({ audible, level: current?.level ?? null });
 
 /**
  * Browsers block audio until the first user gesture; every later gesture also
@@ -137,7 +113,7 @@ function startBgm(b: Bgm): void {
   if (b.started) return;
   b.started = true;
   b.source.start();
-  fadeTo(b, bgmTarget(b), FADE_MS);
+  fadeTo(b, b.level, FADE_MS);
 }
 
 /** Fades a Bgm's gain; a newer fade (or `applyVolumes`) supersedes this one. */
@@ -224,7 +200,7 @@ export function applyVolumes(): void {
   if (!current) return;
   current.level = settings().bgm / 10;
   current.fade++; // drop a fade still running, so it cannot overwrite this
-  current.gain.gain.value = bgmTarget(current);
+  current.gain.gain.value = current.level;
 }
 
 const FETCH_TIMEOUT_MS = 15_000;
