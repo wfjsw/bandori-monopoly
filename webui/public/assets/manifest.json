@@ -1,5 +1,18 @@
 {
  "version": 1,
+ "diceSfx": {
+  "roll": [
+   "audio/sfx/dice_roll_1.ogg",
+   "audio/sfx/dice_roll_2.ogg",
+   "audio/sfx/dice_roll_3.ogg",
+   "audio/sfx/dice_roll_4.ogg"
+  ],
+  "result": [
+   "audio/sfx/dice_result_1.ogg",
+   "audio/sfx/dice_result_2.ogg",
+   "audio/sfx/dice_result_3.ogg"
+  ]
+ },
  "resources": {
   "bandorianimbg/001/bg": "img/res/bandorianimbg/001/bg.webp",
   "bandorianimbg/001/big": "img/res/bandorianimbg/001/big.webp",

@@ -428,7 +428,8 @@ def run(args) -> int:
         # A partial run must never leave a section **empty** that the previous
         # manifest had populated -- that is how a `--only data` run once wiped
         # every character/card/band/room/fx path and blanked the UI's images.
-        # Carry the old value over whenever the new one is empty.
+        # Carry the old value over whenever the new one is empty. This also
+        # keeps hand-added sections such as `diceSfx`.
         for key, val in old.items():
             if key in ("version",):
                 continue

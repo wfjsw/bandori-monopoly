@@ -1,6 +1,6 @@
 // BGM (per scene, cross-faded), sound effects and voice lines (BgmPlayer / Sfx).
 
-import { res } from "./assets";
+import { diceSfx, res } from "./assets";
 import { settings } from "./store";
 
 const SCENE_TRACKS: Record<string, string> = {
@@ -295,6 +295,28 @@ export function sfx(name: string, minGapMs = 60): void {
   if (!src) return;
   void clipBuffer(src).then((buf) => {
     if (buf) playBuffer(buf, level / 10);
+  });
+}
+
+// The game ships one loud 1.2s roll and one 1.3s result; these hand-picked
+// clips are shorter and sit under the general SE level, so repeated rolls stay
+// background. Each call takes the next clip of its kind (see assets/diceSfx).
+const DICE_VOLUME = 0.75;
+const diceNext = { roll: 0, result: 0 };
+
+/** A short, quiet dice clip; `kind` has its own rotation. */
+export function sfxDice(kind: "roll" | "result", minGapMs = 60): void {
+  const level = settings().se;
+  if (level <= 0 || !unlocked) return;
+  const list = diceSfx(kind);
+  if (list.length === 0) return sfx(kind === "roll" ? "dice_roll" : "dice_result", minGapMs);
+  const slot = diceNext[kind]++ % list.length;
+  const name = `dice_${kind}_${slot}`;
+  const t = performance.now();
+  if (t - (lastPlayed.get(name) ?? -1e9) < minGapMs) return;
+  lastPlayed.set(name, t);
+  void clipBuffer(list[slot]).then((buf) => {
+    if (buf) playBuffer(buf, (level / 10) * DICE_VOLUME);
   });
 }
 

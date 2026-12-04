@@ -14,6 +14,8 @@ interface Manifest {
   cards: Record<string, string>;
   fx: Record<string, string>;
   scene: { img: Record<string, string>; audio: Record<string, string> };
+  /** Hand-picked quiet dice clips (audio/sfx); see that directory's README. */
+  diceSfx?: { roll: string[]; result: string[] };
   fonts: Record<string, string>;
 }
 
@@ -80,6 +82,11 @@ export function sceneImg(name: string): string {
 
 export function fx(name: string): string {
   return url(m().fx[name]);
+}
+
+/** The short, quiet dice clips for a roll or a landed result. */
+export function diceSfx(kind: "roll" | "result"): string[] {
+  return (m().diceSfx?.[kind] ?? []).map(url);
 }
 
 /** Register the CJK web fonts extracted from the game (Source Han Rounded CN, OFL). */
