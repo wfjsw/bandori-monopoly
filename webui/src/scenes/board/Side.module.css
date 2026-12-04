@@ -535,6 +535,7 @@
    blinks in the owner's colour on the way. */
 .downSlot.pulse {
   z-index: 3;
+  --pulse-to: calc(-100% + var(--hand-peek) - 14px);
   animation: down-pulse var(--pulse-ms, 1500ms) ease-in-out both;
 }
 @keyframes down-pulse {
@@ -544,7 +545,7 @@
   }
   18%,
   82% {
-    transform: translateY(calc(-100% + var(--hand-peek) - 14px)) scale(1.08);
+    transform: translateY(var(--pulse-to)) scale(1.08);
     filter: brightness(1.4) drop-shadow(0 0 14px var(--own, #fff));
   }
   100% {
@@ -552,24 +553,10 @@
     filter: brightness(1);
   }
 }
-/* Raised by the hand: the whole card is already in view, so it only lifts. */
+/* Raised by the hand: the whole card is already in view, so it only lifts.
+   Same animation name, so raising the dock mid-pulse does not restart it. */
 .dock[data-state="raised"] .downSlot.pulse {
-  animation-name: down-pulse-lift;
-}
-@keyframes down-pulse-lift {
-  0% {
-    transform: translateY(0) scale(1);
-    filter: brightness(1);
-  }
-  18%,
-  82% {
-    transform: translateY(-24px) scale(1.08);
-    filter: brightness(1.4) drop-shadow(0 0 14px var(--own, #fff));
-  }
-  100% {
-    transform: translateY(0) scale(1);
-    filter: brightness(1);
-  }
+  --pulse-to: -24px;
 }
 /* The owner's colour on the frame, like every field instance's. The child
    fills the slot's pinned height, so the face and the bare back stay level;

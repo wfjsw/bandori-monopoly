@@ -249,7 +249,8 @@ export class Animator {
 
   /** Above 2x (live speed buttons or the replay transport) card flashes and
    *  effect popups are skipped: the log still records them, but the board
-   *  does not stop to show them. */
+   *  does not stop to show them. At 1x / 2x the shown flash keeps the one
+   *  `PULSE_MS` pace either way. */
   private noFlash(): boolean {
     return this.speed > 2;
   }
@@ -273,7 +274,7 @@ export class Animator {
           if (this.flash?.id !== id || !this.flash.out) return;
           this.flash = null;
           this.bump();
-        }, CARD_FLASH_FADE_MS / Math.max(1, this.speed));
+        }, CARD_FLASH_FADE_MS);
       } else {
         this.armFlash(id);
       }
@@ -421,13 +422,13 @@ export class Animator {
       if (folded) return;
     }
     // A body line that belongs to the activation currently on the flash rides
-    // its face as the outcome summary (first two only).
+    // its face as the outcome summary (first two only). It never restarts the
+    // beat: the face keeps the one blink and the one length it was shown with,
+    // so no activation can drift into a second, slower-looking pace.
     if (parent >= 0 && e.type !== "card" && this.flash && !this.flash.out
         && this.flash.actId === parent
         && this.flash.detail.length < 2 && line) {
-      const f = this.flash;
-      this.flash = { ...f, detail: [...f.detail, line], out: false };
-      this.armFlash(f.id);
+      this.flash = { ...this.flash, detail: [...this.flash.detail, line] };
     }
     // History rows have already been shown (or were never animated): seal
     // their flash identity so a reconnect / seek cannot play them now.
@@ -622,10 +623,11 @@ export class Animator {
   }
 
   /** Slide the field slot out and light it; resolves when it has retracted.
-   *  `fast` only mutes the sound: the blink itself keeps `PULSE_MS`. */
+   *  `fast` only mutes the sound: the blink itself keeps `PULSE_MS` at any
+   *  speed setting. */
   private showPulse(uid: number, fast: boolean, sound: boolean): Promise<void> {
     const id = ++this.seq;
-    const ms = PULSE_MS / Math.max(1, this.speed);
+    const ms = PULSE_MS;
     this.pulse = { uid, id, ms };
     if (!fast && sound) sfx("card_play");
     clearTimeout(this.pulseTimer);
@@ -656,18 +658,18 @@ export class Animator {
     this.bump();
   }
 
-  /** Start (or re-arm) the flash's beat, on the field slot's clock: the face
-   *  stays up for the one `PULSE_MS`, its halo starting at the field glow's
-   *  25% and lasting its 40%. One timer slot: an effect line that lands on the
-   *  face re-arms the beat at the same length, so the same face cannot speed
-   *  up or slow down mid-life. */
+  /** Start the flash's beat, on the field slot's clock: the face stays up for
+   *  the one `PULSE_MS`, its halo starting at the field glow's 25% and lasting
+   *  its 40%. The blink is the same at every speed setting -- the speed toggle
+   *  scales the queue, not the flicker. Body lines arriving later attach to
+   *  the face without re-arming this beat, so every face blinks exactly once
+   *  and lives the same length. Only a remount (`revive`) re-arms. */
   private armFlash(id: number): void {
-    const scale = Math.max(1, this.speed);
     // The field slot's own blink, which the face copies end to end.
-    const hold = PULSE_MS / scale;
+    const hold = PULSE_MS;
     const wait = hold * 0.25;
     const hit = hold * 0.4;
-    const fade = CARD_FLASH_FADE_MS / scale;
+    const fade = CARD_FLASH_FADE_MS;
     clearTimeout(this.flashTimer);
     clearTimeout(this.hitTimer);
     // Re-arming restarts the beat: the class is dropped now and put back for
@@ -710,9 +712,9 @@ export class Animator {
     if (f && f.card === card && !f.out) {
       // A hook's generic 「<卡名> 的效果」 caption repeats what the line says;
       // drop it and let the line speak. A named trigger keeps its caption.
+      // The beat is left alone -- the face blinks once and keeps its length.
       const caption = KIND_KEY[f.kind] ? f.caption : "";
-      this.flash = { ...f, caption, detail: [...f.detail, text], out: false };
-      this.armFlash(f.id);
+      this.flash = { ...f, caption, detail: [...f.detail, text] };
       this.bump();
       return;
     }

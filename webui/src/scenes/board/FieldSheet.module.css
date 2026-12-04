@@ -98,9 +98,12 @@
 }
 
 /* 「效果适用」 on a field card: its slot alone slides out of the row toward the
-   board and blinks with a light halo, like Master Duel's activated card. */
+   board and blinks with a light halo, like Master Duel's activated card.
+   One animation name at every row state: the lift distance is a variable, so
+   hovering mid-pulse never restarts (and truncates) the beat. */
 .pulse {
   z-index: 3;
+  --pulse-lift: calc(100% - var(--field-peek) + 14px);
   animation: pulse-out var(--pulse-ms, 1500ms) ease-in-out both;
 }
 
@@ -122,7 +125,7 @@
 
   18%,
   82% {
-    transform: translateY(calc(100% - var(--field-peek) + 14px)) scale(1.08);
+    transform: translateY(var(--pulse-lift)) scale(1.08);
     --field-fill: 0;
   }
 
@@ -136,24 +139,10 @@
   }
 }
 
-/* Row already lowered by hover: the slot only lifts a little. */
+/* Row already lowered by hover: the slot only lifts a little. Same animation
+   name (see `.pulse`), so the beat keeps running instead of restarting. */
 .up .pulse {
-  animation-name: pulse-lift;
-}
-
-@keyframes pulse-lift {
-  0% {
-    transform: translateY(0) scale(1);
-  }
-
-  18%,
-  82% {
-    transform: translateY(14px) scale(1.08);
-  }
-
-  100% {
-    transform: translateY(0) scale(1);
-  }
+  --pulse-lift: 14px;
 }
 
 @keyframes pulse-glow {

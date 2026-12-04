@@ -149,7 +149,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function makeAnim() {
   const bumps: number[] = [];
   const anim = new Animator(() => bumps.push(Date.now()), () => null, false);
-  anim.speed = 2; // speed > 2 skips flashes (`noFlash`); 2 halves the holds
+  anim.speed = 2; // speed > 2 skips flashes (`noFlash`); the holds never scale
   return { anim, bumps };
 }
 
@@ -783,6 +783,26 @@ test("flash styles: the halo is a composited triangle on a chain-sized face", ()
   assert.match(compactCaption, /max-width:\s*240px/, "and caps its own width so a long line wraps");
 });
 
+test("pulse styles: one animation name at every hover state", () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const field = readFileSync(path.join(here, "FieldSheet.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const up = field.match(/\.up \.pulse \{[^}]*\}/)?.[0] ?? "";
+  assert.ok(up, "the raised-row variant exists");
+  assert.doesNotMatch(up, /animation-name/, "hovering the row must not switch the animation");
+  assert.match(up, /--pulse-lift/, "it only changes the lift distance");
+  const out = field.match(/@keyframes pulse-out \{[\s\S]*?\n\}/)?.[0] ?? "";
+  assert.match(out, /var\(--pulse-lift\)/, "the keyframe reads the distance variable");
+  assert.doesNotMatch(field, /@keyframes pulse-lift\b/, "the old restarting variant is gone");
+  const side = readFileSync(path.join(here, "Side.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const raised = side.match(/\.dock\[data-state="raised"\] \.downSlot\.pulse \{[^}]*\}/)?.[0] ?? "";
+  assert.ok(raised, "the raised-dock variant exists");
+  assert.doesNotMatch(raised, /animation-name/, "raising the dock must not switch the animation");
+  assert.match(raised, /--pulse-to/, "it only changes the lift distance");
+  const down = side.match(/@keyframes down-pulse \{[\s\S]*?\n\}/)?.[0] ?? "";
+  assert.match(down, /var\(--pulse-to\)/, "the keyframe reads the distance variable");
+  assert.doesNotMatch(side, /@keyframes down-pulse-lift\b/, "the old restarting variant is gone");
+});
+
 test("big cards: the title is 16px, and `big` is a copy of mini", () => {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const css = readFileSync(path.join(here, "../../ui/Card.module.css"), "utf8");
@@ -805,19 +825,26 @@ test("big cards: the title is 16px, and `big` is a copy of mini", () => {
   assert.doesNotMatch(board, /s\.flashMini/, "nothing composes mini onto the face");
 });
 
-test("Animator: a body line re-arms one hit, never during the fade", async () => {
+test("Animator: a body line attaches without restarting the blink or the hold", async () => {
   const anim = new Animator(() => {}, () => null, false);
+  const shownAt = Date.now();
   anim.push(frame({ id: 500, type: "card", card: "TEST:rearm", kind: "play", uid: -1, msg: { k: "log.played" }, flash: true }));
   for (let i = 0; i < 30 && !anim.flash; i++) await sleep(10);
-  await sleep(200);
-  anim.push(frame({ id: 501, type: "pass", parent: 500, msg: { k: "log.effect_nothing" } }));
+  assert.ok(anim.flash, "face up");
+  const hitMs = anim.flash.hitMs;
+  // Past the one hit (375..975ms), still well inside the hold.
+  await sleep(1000);
   const before = anim.flash?.id;
+  anim.push(frame({ id: 501, type: "pass", parent: 500, msg: { k: "log.effect_nothing" } }));
   await sleep(10);
   assert.equal(anim.flash?.id, before, "the same face stays");
-  assert.equal(anim.flash?.out, false, "the re-arm must not land in the fade");
+  assert.equal(anim.flash?.hit, false, "the line does not start a second blink");
+  assert.equal(anim.flash?.hitMs, hitMs, "the blink keeps its one length");
   assert.equal(anim.flash?.detail.length, 1, "the line rides the face");
   for (let i = 0; i < 300 && anim.flash; i++) await sleep(10);
   assert.equal(anim.flash, null);
+  const life = Date.now() - shownAt;
+  assert.ok(life >= 1400 && life <= 1700, `the face keeps its one length (${life}ms)`);
 });
 
 // -- presenting: the one "still presenting" predicate ------------------------
@@ -882,4 +909,29 @@ test("Animator: one flash never changes pace mid-life", async () => {
   assert.equal(anim.flash?.hitMs, pace, `the re-arm changed the face's pace (held ${pace}, now ${anim.flash?.hitMs})`);
   for (let i = 0; i < 300 && anim.flash; i++) await sleep(10);
   assert.equal(anim.flash, null);
+});
+
+test("Animator: a 2x speed setting keeps the one flash pace", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.speed = 2;
+  anim.push(frame({ id: 840, type: "card", card: "TEST:pace2", kind: "play", uid: -1, msg: { k: "log.played" }, flash: true }));
+  for (let i = 0; i < 100 && !anim.flash; i++) await sleep(5);
+  assert.ok(anim.flash, "the flash still shows at 2x");
+  assert.equal(anim.flash.hitMs, 600, "the hit keeps PULSE_MS's 40% at 2x");
+  for (let i = 0; i < 300 && anim.flash; i++) await sleep(10);
+  assert.equal(anim.flash, null);
+});
+
+test("Animator: a 2x speed setting keeps the field pulse length", async () => {
+  const view = { playerId: 0, state: { players: [{ field: [
+    { uid: 95, card: "TEST:down", owner: 0, faceDown: true },
+  ] }], prompt: { id: 0 } } } as never;
+  const anim = new Animator(() => {}, () => view, false);
+  anim.speed = 2;
+  anim.push(frame({ id: 850, type: "card", card: "TEST:down", kind: "hook", uid: 95, msg: { k: "log.effect_applied" }, flash: true }));
+  for (let i = 0; i < 100 && !anim.pulse; i++) await sleep(5);
+  assert.ok(anim.pulse, "the slot still pulses at 2x");
+  assert.equal(anim.pulse.ms, 1500, "the pulse keeps PULSE_MS at 2x");
+  for (let i = 0; i < 300 && anim.pulse; i++) await sleep(10);
+  assert.equal(anim.pulse, null);
 });
