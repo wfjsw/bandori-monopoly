@@ -2,7 +2,7 @@
 // it drains everything reconciles with the state.
 
 import { useEffect, useReducer, useRef, useState } from "react";
-import { sfx } from "../../core/audio";
+import { sfx, sfxDice } from "../../core/audio";
 import { namesOf, turnNamesOf } from "../../core/names";
 import { D, cardTitle, isCardFaceId } from "../../core/data";
 import { fmtMsg, fmtMsgParts, partsText, type LogPart, type Names, type Msg } from "../../i18n/msg";
@@ -707,7 +707,7 @@ export class Animator {
 
   private async diceAnim(value: number): Promise<void> {
     this.rolling = true;
-    sfx("dice_roll");
+    sfxDice("roll");
     for (let k = 0; k < DICE_ROLL_MS / 55; k++) {
       this.dice = 1 + Math.floor(Math.random() * 20);
       this.bump();
@@ -716,7 +716,15 @@ export class Animator {
     this.dice = value;
     this.rolling = false;
     this.bump();
-    sfx("dice_result");
+    sfxDice("result");
+  }
+
+  /** The fast path skips the rolling face, not the sound: the roll, then the
+   *  landing after the beat `diceAnim` would have taken. */
+  private diceSkip(value: number): void {
+    sfxDice("roll");
+    this.dice = value;
+    setTimeout(() => sfxDice("result"), 300);
   }
 
   /**
@@ -910,7 +918,7 @@ export class Animator {
         this.toStage(3);
         const d = Math.abs(e.dice || e.value);
         if (!fast) await this.diceAnim(d);
-        else this.dice = d;
+        else this.diceSkip(d);
         this.showBanner(tr("board.roll", { n: d }), body);
         await wait(450);
         // A burst of reward/card events may fast-forward the log, but must
@@ -925,7 +933,7 @@ export class Animator {
         if (!ok) break;
         const d = Math.abs(e.dice || e.value);
         if (!fast) await this.diceAnim(d);
-        else this.dice = d;
+        else this.diceSkip(d);
         this.showBanner(tr("board.roll", { n: d }), body);
         await wait(450);
         break;
