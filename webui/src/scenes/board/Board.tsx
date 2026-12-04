@@ -2,7 +2,7 @@
 // with the cards-in-play row over its top edge, and the collapsed hand
 // underneath. Controls sit below the players; the right is a full match log.
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { navigate } from "../../app/router";
 import { useCompactValue, useStageFill } from "../../app/Stage";
 import { designBox } from "../../app/stageScale";
@@ -13,7 +13,7 @@ import { cx } from "../../core/cx";
 import { useAutoplay, useTick, useWakeLock } from "../../core/hooks";
 import { endSession, type GameSession } from "../../game/session";
 import { autoBids } from "../../game/autoBid";
-import { setPresenting } from "../../game/presentation";
+import { ackDue, setPresenting } from "../../game/presentation";
 import { isAuto } from "../../game/autopilot";
 import { isModalOpen } from "../../ui/Modal";
 import { sfx } from "../../core/audio";
@@ -75,25 +75,36 @@ function useMatchDriver(opts: {
   }, [presenting]);
   useEffect(() => () => setPresenting(false), []);
   const ackedSeq = useRef(-1);
+  const ackRetry = useRef(0);
+  // A failed ack must not swallow the retry: bump this so the effect below
+  // runs again once the backoff elapsed.
+  const [ackTry, retryAck] = useState(0);
   // Read as its own value: `sess` is a stable object with `spectator` mutated
   // in place, so without the dep a seat taken over a paused frame would never
   // ack it.
-  const spectator = "spectator" in sess && sess.spectator;
+  const spectator = "spectator" in sess && !!sess.spectator;
+  // Ack exactly on the false edge of `presenting`, once per seq: a spectator
+  // is not in the hold's member list, and only a frame that actually holds the
+  // clock needs one (every other seq change -- the release frame included,
+  // since releasing bumps `seq` -- would make every session post a no-op).
+  const due = ackDue({
+    online: sess.kind === "online", spectator, presenting,
+    clockPaused: !!m?.S.clockPaused, seq: m?.S.seq ?? -1, acked: ackedSeq.current,
+  });
   useEffect(() => {
-    if (presenting) return;
-    if (sess.kind !== "online") return;
-    // A spectator is not in the hold's member list: the server would 400 the
-    // ack after taking the room lock, so it never fires one.
-    if (spectator) return;
-    // Only a frame that is actually holding the clock needs an ack. Every
-    // other seq change (the release frame included -- releasing bumps `seq`)
-    // would otherwise make every connected session post a no-op.
-    if (!m?.S.clockPaused) return;
+    if (!due || !m) return;
     const seq = m.S.seq;
-    if (ackedSeq.current === seq) return;
     ackedSeq.current = seq;
-    void sess.animDone(seq);
-  }, [presenting, m?.S.clockPaused, m?.S.seq, sess, spectator]);
+    clearTimeout(ackRetry.current);
+    void sess.animDone(seq).then((ok) => {
+      // A dropped POST is retried while this frame is still the held one; a
+      // newer seq releases the hold anyway, so a late retry is harmless.
+      if (ok || ackedSeq.current !== seq) return;
+      ackedSeq.current = -1;
+      ackRetry.current = window.setTimeout(() => retryAck((n) => n + 1), ACK_RETRY_MS);
+    });
+  }, [due, ackTry, m, sess]);
+  useEffect(() => () => clearTimeout(ackRetry.current), []);
   useEffect(() => {
     if (!m) return;
     const S = m.S;
@@ -137,6 +148,8 @@ function useMatchDriver(opts: {
 const NO_TILES: number[] = [];
 /** The bar's empty right slot, stable so `memo(TopBar)` can skip a tick. */
 const NO_RIGHT = <></>;
+/** Retry spacing for a dropped anim-done ack (the engine's hold caps at 10s). */
+const ACK_RETRY_MS = 1000;
 
 export const Board = memo(function Board({ sess }: { sess: GameSession }) {
   const { view, at, anim } = useBoardSession(sess);
@@ -272,6 +285,14 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
   rollClick.current = () => {
     if (control) void act(sess, { act: control });
   };
+  // A click on blank board skips one presented event (Master Duel's tap to
+  // advance). Interactive surfaces keep their own click; the map's own
+  // click-capture already swallows the click that ends a pan.
+  const skipBlank = (e: ReactMouseEvent) => {
+    const t = e.target as Element | null;
+    if (t?.closest?.("button, a, input, textarea, select, label, [role='button'], [data-pick]")) return;
+    anim.skipOne();
+  };
   const nLinks = anim.chain?.links.length ?? 0;
   // A flash has no links to count: it takes the chain's two-link size, so the
   // activation face and a just-opened chain show the card at one scale.
@@ -294,7 +315,7 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
         right={NO_RIGHT}
       />
       <AutoBanner sess={sess} />
-      <div className={s.body}>
+      <div className={s.body} onClick={skipBlank}>
         <div className={s.left}>
           <Players m={shown ?? m} solo={sess.kind !== "online"} at={at} held={anim.presenting} frozen={sess.view?.state ?? null} />
           <Side sess={sess} />

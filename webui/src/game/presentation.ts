@@ -29,3 +29,17 @@ function subscribe(fn: () => void): () => void {
 export function usePresenting(): boolean {
   return useSyncExternalStore(subscribe, () => presenting, () => presenting);
 }
+
+/**
+ * Whether this render owes the server an anim-done ack for `seq`: online, a
+ * seat (not a spectator), nothing left to present, the frame actually holding
+ * the clock, and not already acked. The release frame bumps `seq` without a
+ * hold, which is why the `clockPaused` gate stays here.
+ */
+export function ackDue(o: {
+  online: boolean; spectator: boolean; presenting: boolean;
+  clockPaused: boolean; seq: number; acked: number;
+}): boolean {
+  if (!o.online || o.spectator || o.presenting || !o.clockPaused) return false;
+  return o.acked !== o.seq;
+}
