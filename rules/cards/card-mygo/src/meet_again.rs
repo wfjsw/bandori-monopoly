@@ -32,13 +32,27 @@ pub const MEET_AGAIN: CardDef = CardDef::new(
         // sheet cell I13
         .fields(&[("group", r#"MyGO!!!!!"#), ("owner", "")]));
 
-/// TODO(ABI): the smallest either-direction distance is `ctx::nearest(Shortest)`
-/// plus the pair direction; hand-rolled until the card is re-read against it.
+/// The smallest forward distance to another present seat; `-1` when none.
+/// Forward is a directional minimum (`ctx::nearest(Forward)`; a co-located
+/// seat is not ahead and is excluded).
+//
+// TODO(ABI): distance has no backward kind, so the backward half still scans
+// the seats. `nearest(Shortest)` is not enough for either half: it takes the
+// global undirected minimum, so a rival just behind masks one ahead and a
+// co-located rival masks every direction.
 fn next_dist(player_id: i32, dir: i32) -> i32 {
     let n = ctx::tile_count();
     let pos = ctx::player_pos(player_id);
     if n <= 0 || pos < 0 {
         return -1;
+    }
+    if dir >= 0 {
+        return ctx::nearest(player_id, ctx::DistanceKind::Forward)
+            .into_iter()
+            .map(|o| ctx::tile_forward(pos, ctx::player_pos(o)))
+            .filter(|&d| d > 0)
+            .min()
+            .unwrap_or(-1);
     }
     let mut best = i32::MAX;
     for o in ctx::others(player_id) {
@@ -46,11 +60,7 @@ fn next_dist(player_id: i32, dir: i32) -> i32 {
         if p < 0 {
             continue;
         }
-        let d = if dir >= 0 {
-            ctx::tile_forward(pos, p)
-        } else {
-            ctx::tile_forward(p, pos)
-        };
+        let d = ctx::tile_forward(p, pos);
         if d > 0 && d < best {
             best = d;
         }

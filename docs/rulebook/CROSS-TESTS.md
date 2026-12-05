@@ -30,13 +30,11 @@ band skills meet**. Every expectation comes from the live sheet text
   from the data, never hard-code them blind.
 * Rules from `data/rules.txt` used throughout:
   * **32:** a [反击] resolves before the thing it answers.
-  * **89:** counter windows ask from the player *after* the one who triggered
-    the timing; several counters may answer one timing; counters to counters
-    come after that round.
-  * **Rulings:**
-    * counters to the same timing resolve **newest first**;
-    * one declaration per player per visit; priority passes on, and the ring
-      may return to a player.
+  * **89:** superseded by the 2026-10-07 ruling -- the ring opens at the
+    **initial user**, exhausts before advancing, and allows one declaration
+    per player per visit; several counters may answer one timing, counters to
+    counters come after that round.
+  * **Rulings:** counters to the same timing resolve **newest first**.
   * **43 / 86:** [经过] = every tile in the [路径], including the 终点. A pass
     effect that changes the 终点 recomputes the path, and later tiles are not
     passed.

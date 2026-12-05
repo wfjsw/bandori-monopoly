@@ -157,8 +157,9 @@ Landed themes only; the per-item history is gone from this file.
 
 * **Money pipeline** -- every money movement (print / delete / pay-player)
   opens a [反击] window, pre-split then per payer×payee pair.
-* **Clause-89 chain order** -- the ring opens at the next seat; a round
-  collects counters to the same timing (§10).
+* **Clause-89 chain order** -- superseded 2026-10-07: the ring opens at the
+  **initial user** and exhausts before advancing; counters to the same timing
+  still collect in a round (§10).
 * **Tile rules phase 3** -- CiRCLE reward start-tile check, teleport / walk /
   0-step [经过] then [重叠] at the target, `prop::RENT_HOUSES` virtual
   house-count override.

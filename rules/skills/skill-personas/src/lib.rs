@@ -181,8 +181,8 @@ use taki_crychic::TAKI_CRYCHIC;
 // code against, and the sheet is where to check a body against.
 //
 // All 54 character skills are written and bound (`bind_skills`). What is left
-// on each is its own `TODO(规则书)` / `TODO(ABI)` note -- 11 of the 54 carry
-// one (2026-10-06); the module docs describe the hook/binding shape.
+// on each is its own `TODO(规则书)` / `TODO(ABI)` note -- 10 of the 54 carry
+// one (2026-12-05); the module docs describe the hook/binding shape.
 //
 pub const CARDS: &[CardDef] = &[
     ANON,

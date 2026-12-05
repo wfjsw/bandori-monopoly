@@ -314,8 +314,8 @@ LIFO), so a later link that negates it prevents its payment entirely. Clean.
 
 | id | question | where |
 |---|---|---|
-| N1 | Hook vs counteraction order at one trigger (V1) — does 「结算优先于X」 put hooks before or after the [反击] round? | `wasm_rules.rs:3603-3887` |
-| N2 | Marker spends (V3 / §5): effect content or cost? own window? | `spend_fire` / crystals / tokens |
+| ~~N1~~ | Hook vs counteraction order at one trigger (V1) — does 「结算优先于X」 put hooks before or after the [反击] round? **Fixed 2026-10-07** (`:61`, `:88-91`). | `wasm_rules.rs:3603-3887` |
+| ~~N2~~ | Marker spends (V3 / §5): effect content or cost? own window? **Answered 2026-10-07** (`:236-255`). | `spend_fire` / crystals / tokens |
 | N3 | Effect-level atomicity (§3): does a pay-stage cancel void the rest of the body, and does a later-step negation void earlier settled payments? | `black_birthday.rs`, `if paid` gates |
 | N4 | 「取消所有受到的效果」 refunds money already paid? | 像往常一样 `ran_as_usual.rs:90-110`, Sumimi不会解散哦 `no_breakup.rs:111` — already open in `TEST-FINDINGS.md:590-593` |
 | N5 | `Negation::Activation` returns the counteraction card to hand? | `resolve_rounds:2705-2708` |

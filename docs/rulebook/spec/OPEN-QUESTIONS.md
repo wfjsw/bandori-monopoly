@@ -335,7 +335,7 @@ Grouped by band. Shared concepts (触发结算 / 分摊 / 场上 / 强制停下 
 | **OPEN-RING-BUILD** | card 「加盖一层房屋」 vs 「所有RiNG不可升级」 | 向着顶点-02 | Which text is live? |
 | **OPEN-STUDENT-REFUND** | 「本卡原应拿到的资金」 | 学生会的检查-07 | Refund amount? |
 | **OPEN-RING-MULT** | 「ring的价格基础乘数」 | louder | — |
-| **OPEN-RINGING-X** | X after 「视为」 | Ringing Bloom (3) | **answered 2026-11-20: X = standing count** |
+| ~~**OPEN-RINGING-X**~~ | ~~X after 「视为」~~ | Ringing Bloom (3) | **RESOLVED 2026-11-20 (C-Q36): X = standing count** |
 | **OPEN-SAYO-TIMING** | 「时机合适时」 | 弹奏 skill | — |
 | **OPEN-R1** | Fire bird 1.5× stacking | fire-bird | Stack or replace? |
 | **OPEN-FIRE-X** | Fire bird 「X（自选）」 range | fire-bird | — |
