@@ -16,7 +16,7 @@ Status codes: **ok** = covered-passing · **ign** = covered-ignored ·
 
 Current suite state (2026-12-05 working tree; grep of the `#[test]` /
 `#[ignore` **attributes** per file under `rules/tests/tests/` (game suite) and `crates/game-rules/tests/` (engine suite),
-comment mentions excluded): **2663 tests, 35 ignored**. Zero live
+comment mentions excluded): **2664 tests, 35 ignored**. Zero live
 `DISCREPANCY`; the ignores are opt-in fuzz (23), `RULING` (6), ad-hoc replay
 probes (3), `q4_unintended` tooling (2) and the G04 plan-stage case (1).
 Whole-tree detail is in
@@ -472,7 +472,7 @@ assert the clause (or the reason it is not).
 | `skill:若叶睦:天生的演员#2` | at turn start with hand == 5: may enter state 2 | **unc** | — |
 | `skill:若叶睦:天生的演员#3` | state 2: take the last player-who-played-a-card's character card, cover yours, gain their initial fire; exit at hand <= 1 | **unc** | — |
 | `skill:丰川祥子:请把你们的人生交给我#1` | state 1: passing a player: may absorb all their stays/stuns (move completes); +1500 per layer absorbed | **ok** | s08_sakiko_absorbs_statuses |
-| `skill:丰川祥子:请把你们的人生交给我#2` | on taking stay/stun/exile: +1 fire (init 0, cap 3); at cap may enter state 2 at turn start | **ok** | saki_skill_bound_with_fire_cap |
+| `skill:丰川祥子:请把你们的人生交给我#2` | on taking stay/stun/exile: +1 fire (init 0, cap 3); at cap may enter state 2 at turn start | **unc** | saki_skill_bound_with_fire_cap is binding+cap only; the fire grant and the cap-to-state-2 offer are untested |
 | `skill:丰川祥子:请把你们的人生交给我#3` | state 2: keep 1 hand card, discard the rest; each turn start auto-play the top of the draw pile | **unc** | — |
 | `skill:八幡海铃:熟练的支援贝斯手#1` | state 1: others may pay you 400 at their turn start to half-price-settle one of your tiles on a neighbour; 2-turn re-charge CD | **unc** | umiri_skill_fire_cap is cap only |
 | `skill:八幡海铃:熟练的支援贝斯手#2` | every 2 turns with no take: +1 fire (init 0, cap 4); at cap may enter state 2 | **unc** | — |
@@ -777,7 +777,7 @@ assert the clause (or the reason it is not).
 |---|---|---|---|
 | `R:（ykn）louder#1` | each play: RiNG price multiplier +5 | **shl** | louder_is_consumed_and_exclusive_to_yukina,louder_is_refused_for_a_non_owner (neither reads the multiplier; nothing would fail if the +5 went) |
 | `R:学生会的检查#1` | after the move: if one of your deed tiles is within ±3, before settle may play | **ok** | t12_student_council_check |
-| `R:学生会的检查#2` | add a 压 to the draw pile; no building this turn | **ok** | t12_student_council_check |
+| `R:学生会的检查#2` | add a 压 to the draw pile; no building this turn | **shl** | student_council_check_adds_juewu_not_ya (the draw half); the no-build half is untested |
 | `R:学生会的检查#3` | may pay half a house cost to place this on that tile | **ok** | t12_student_council_check |
 | `R:学生会的检查#4` | the next non-you passer with a different end force-stops and settles at half rent | **ok** | t12_student_council_check |
 | `R:学生会的检查#5` | if it enters the discard with less collected than expected or unsettled: refund the spend | **unc** | — |
@@ -823,7 +823,7 @@ assert the clause (or the reason it is not).
 | `skill:凑友希那:来练习吧#3` | ending on a RiNG: +1 fire (cap 1); off a RiNG: lose all fire | **ok** | yukina_skill_3_gains_a_fire_pot_on_a_ring / yukina_skill_3_loses_fire_pots_off_a_ring |
 | `skill:凑友希那:来练习吧#4` | when another passes you: may spend 1 fire to force-stop them and settle | **ok** | interaction_yukina_stop_pot_vs_a_passing_player / m12a_yukina_forced_stop/m12b_yukina_stop_countered |
 | `skill:白金燐子:即使1cm也要前进#1` | pass CiRCLE: +3 fire (init 3, cap 3) | **ok** | rinko_skill_1_gains_three_fire_pots_passing_circle |
-| `skill:白金燐子:即使1cm也要前进#2` | usable even while stunned; pre-roll spend X fire to fix the move roll to X*6; that move is immune to abnormal move effects | **ok** | rinko_skill_2_fixes_the_move_roll_to_x_times_six / rinko_skill_2_prompt_is_offered_before_the_move_roll / m10_rinko_while_stunned / m11_rinko_plus_yolo |
+| `skill:白金燐子:即使1cm也要前进#2` | usable even while stunned; pre-roll spend X fire to fix the move roll to X*6; that move is immune to abnormal move effects | **shl** | rinko_skill_2_fixes_the_move_roll_to_x_times_six / rinko_skill_2_prompt_is_offered_before_the_move_roll / m10_rinko_while_stunned / m11_rinko_plus_yolo (the immune-to-abnormal leg is untested) |
 | `skill:宇田川亚子:对帅气的憧憬#1` | each CiRCLE pass, if you take the draw: look at up to 2, keep 1, the rest to discard or face-down on your field for 500 | **ok** | peek_keep_replaces_the_draw / looking_at_one_leaves_the_second_on_the_deck / paying_places_the_card_face_down_and_off_the_deck / money_reward_does_not_peek |
 | `skill:宇田川亚子:对帅气的憧憬#2` | taking a CiRCLE reward while a face-down card is on your field: the reward becomes taking that card | **ok** | face_down_card_replaces_the_reward |
 | `skill:宇田川亚子:对帅气的憧憬#3` | a face-down [反击] on your field may be played at the right time | **ok** | face_down_counter_card_is_offered (offered, body runs, card revealed) |
@@ -855,7 +855,7 @@ assert the clause (or the reason it is not).
 | `Sumimi:Sumimi是二人一体的#2` | may be used as a [反击] after your move roll | **unc** | — |
 | `Sumimi:Here the world#1` | [反击] when someone plays 2 cards in one turn: place on their field | **ok** | here_the_world_places_on_opponent,interaction_generic_encore_vs_sumimi_card |
 | `Sumimi:Here the world#2` | their next draw goes face-down on this with 3 crystals; their turn end removes 1; at 0 they take it and you draw 1 | **ok** | c21_here_the_world |
-| `Sumimi:Sweet Escape#1` | gate: turn start with the sum of charges within ±2 >= 2000 | **ok** | sweet_escape_gate_requires_high_rent |
+| `Sumimi:Sweet Escape#1` | gate: turn start with the sum of charges within ±2 >= 2000 | **ok** | sweet_escape_gate_requires_high_rent (RULING: 「收费标价」 = tile price or base rent? -- the test pins the price reading) |
 | `Sumimi:Sweet Escape#2` | teleport to a matching-colour non-agent unmortgaged tile of yours-less 周边精选/商店街/东京外, settle, must buy if purchasable (main move) | **unc** | — |
 | `Sumimi:(初华（Sumimi）)儿时玩伴的鼓励#1` | before the move roll: this move starts at 小豆岛 | **ok** | childhood_friend_starts_from_shodoshima |
 | `Sumimi:(初华（Sumimi）)儿时玩伴的鼓励#2` | after the move: +1 fire | **unc** | — |

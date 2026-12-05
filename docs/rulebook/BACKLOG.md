@@ -1124,6 +1124,6 @@ dropped.
 
 Checked 2026-12-05: the five notes this section carried were verified against
 the tree and fixed in place. The ring clauses now name the 2026-10-07
-initial-user ruling, the COVERAGE statuses match the live tests,
+initial-user ruling, the COVERAGE statuses were re-checked against the live tests,
 NEGATION-AUDIT N1/N2 are marked fixed/answered, and the SETTLE-STAGES M4 row
 names the live `ActionKind::Pass` path.

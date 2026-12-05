@@ -1236,6 +1236,29 @@ fn meet_again_rerolls_until_passing_a_player() {
     );
 }
 
+#[test]
+fn meet_again_measures_the_direction_not_the_nearest_seat() {
+    // Both seats the undirected minimum would pick are decoys: P1 is one
+    // behind and P2 is co-located. The stop distance is the one ahead (5),
+    // so one 5 reroll stops.
+    let mut t = Table::vanilla(4);
+    t.set_pos(1, 59); // one behind
+    t.set_pos(2, 0); // co-located
+    t.set_pos(3, 5); // the next player ahead
+    t.give(0, &["MyGO:若能再次交汇"]);
+    t.dice(&[2, 5, 5, 5, 5, 5, 5]);
+    t.roll(0).unwrap();
+    assert!(
+        t.counteract_offered("MyGO:若能再次交汇"),
+        "{}",
+        t.dump_prompt()
+    );
+    t.counteract(0, "MyGO:若能再次交汇").unwrap();
+    rest(&mut t);
+    drain(&mut t);
+    assert_eq!(t.pos(0), 7, "2 + one 5 stops at the player at 5");
+}
+
 // ---------------------------------------------------------------- MyGO:哪怕这旅程没有终点
 
 #[test]
