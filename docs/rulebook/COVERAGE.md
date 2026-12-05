@@ -133,9 +133,9 @@ assert the clause (or the reason it is not).
 | `AG:绯红之魂#4` | (1b) if it was a [支付], payee gains 500 | **unc** | — |
 | `AG:绯红之魂#5` | (2) owner's own skill (2) use removes 1 crystal | **unc** | — |
 | `AG:绯红之魂#6` | (3) empty -> discard | **ok** | soul_leaves_when_empty |
-| `AG:刻入天穹傲岸的烈光#1` | [反击] when you pass a character | **ok** | glory_counter_on_passing_a_character |
-| `AG:刻入天穹傲岸的烈光#2` | gain half of their dearest tile's base price | **ok** | glory_counter_on_passing_a_character |
-| `AG:刻入天穹傲岸的烈光#3` | they gain half of yours | **ok** | glory_counter_on_passing_a_character |
+| `AG:刻入天穹傲岸的烈光#1` | [反击] when you pass a character | **ok** | glory_counter_is_offered_when_passing_a_character,glory_counter_swaps_with_every_character_on_the_tile |
+| `AG:刻入天穹傲岸的烈光#2` | gain half of their dearest tile's base price | **ok** | glory_counter_is_offered_when_passing_a_character,glory_counter_swaps_with_every_character_on_the_tile |
+| `AG:刻入天穹傲岸的烈光#3` | they gain half of yours | **ok** | glory_counter_swaps_with_every_character_on_the_tile |
 | `AG:（巴）商店街的救世主#1` | [反击] when another mortgages a shop-street deed | **unc** | no test |
 | `AG:（巴）商店街的救世主#2` | buy it at half the normal buyout | **unc** | — |
 | `AG:（巴）商店街的救世主#3` | [反击] when you mortgage a shop-street deed | **unc** | — |
@@ -169,8 +169,8 @@ assert the clause (or the reason it is not).
 | `CRYCHIC:想要成为人类#2` | move roll < X: +1 crystal on the card | **ok** | want_to_be_human_crystal_on_low_roll |
 | `CRYCHIC:想要成为人类#3` | [自动] turn start, >=2 crystals: clear them, next move += 20-X | **shl** | want_to_be_human_places_and_declares_x (boost unasserted) |
 | `CRYCHIC:想要成为人类#4` | if that move is hit by an abnormal effect: +2 crystals | **unc** | — |
-| `CRYCHIC:春日影#1` | [特] on draw if assets >= 20000: may play from draw pile | **ok** | haruhikage_special_draw_gate |
-| `CRYCHIC:春日影#2` | then draw until hand is 6; interrupted by a discard effect | **shl** | haruhikage_special_draw_gate |
+| `CRYCHIC:春日影#1` | [特] on draw if assets >= 20000: may play from draw pile | **ok** | haruhikage_special_offered_when_hand_le_5,haruhikage_special_offered_when_hand_over_5,haruhikage_special_not_offered_under_assets |
+| `CRYCHIC:春日影#2` | then draw until hand is 6; interrupted by a discard effect | **shl** | haruhikage_special_offered_when_hand_le_5,haruhikage_special_offered_when_hand_over_5 |
 | `CRYCHIC:春日影#3` | may be used as a [反击] | **ok** | haruhikage_plays_as_counter |
 | `CRYCHIC:春日影#4` | use a Crychic character's skill | **shl** | haruhikage_plays_as_counter |
 | `CRYCHIC:去唱卡拉ok吧#1` | roll up to 5 dice | **ok** | karaoke_rolls_multiple_dice |
@@ -247,7 +247,7 @@ assert the clause (or the reason it is not).
 | `通用:[衍生]FEVER!#2` | [持续](1) owner's [支付]/[获得] amounts +X | **ok** | fever_boosts_a_gain,fever_boosts_a_payment,fever_boosts_card_gains |
 | `通用:[衍生]FEVER!#3` | X = 600 - 200 * (cards on owner's field) (may go negative) | **ok** | fever_x_counts_every_field_card,fever_x_falls_as_field_fills |
 | `通用:[衍生]FEVER!#4` | (2) at owner's turn start: to user's discard | **ok** | fever_leaves_to_users_discard |
-| `通用:10次招募（1回限定）#1` | [限] one copy per game | **ok** | recruit_allows_a_second_copy |
+| `通用:10次招募（1回限定）#1` | [限] one copy per game | **ok** | recruit_refuses_a_second_play |
 | `通用:10次招募（1回限定）#2` | spend 1500, draw 1 | **ok** | recruit_costs_1500_and_draws |
 | `通用:该清CP了#1` | [特](1) [手] only if owner has <= 2 CP points | **ok** | cp_hand_is_not_gated_at_two_points |
 | `通用:该清CP了#2` | [特](2) next 2 turn starts: spread 1 CP to an adjacent empty tile | **ok** | cp_spreads_to_adjacent_for_two_turn_starts |
@@ -377,10 +377,10 @@ assert the clause (or the reason it is not).
 | `Mor:勇气展翅高飞之时#3` | agent tile -> you gain 1000 | **ok** | courage_agent_tile_gives_1000 |
 | `Mor:勇气展翅高飞之时#4` | unowned tile -> pays nothing | **ok** | courage_unowned_tile_pays_nothing |
 | `Mor:（NNM）稍微努力了一下#1` | discard x character-marks from hand | **ok** | nnm_refused_without_character_marks / nnm_discard_marks_draw_x_or_gain_x_times_2000 |
-| `Mor:（NNM）稍微努力了一下#2` | (1) draw x (may exceed limit), turn end discard to 5 | **ok** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
-| `Mor:（NNM）稍微努力了一下#3` | (2) gain x*2000 | **ok** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
-| `Mor:（NNM）稍微努力了一下#4` | (3) place with x crystals; remove 1 to use skill (2) ignoring limits | **ok** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
-| `Mor:（NNM）稍微努力了一下#5` | (4) crystals empty -> discard | **ok** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
+| `Mor:（NNM）稍微努力了一下#2` | (1) draw x (may exceed limit), turn end discard to 5 | **ok** | nnm_discard_marks_draw_x |
+| `Mor:（NNM）稍微努力了一下#3` | (2) gain x times the CiRCLE money reward | **ok** | nnm_option2_gains_x_times_circle_money_reward |
+| `Mor:（NNM）稍微努力了一下#4` | (3) place with x crystals; remove 1 to use skill (2) ignoring limits | **ok** | nnm_placed_press_spends_a_crystal_for_the_owner_skill |
+| `Mor:（NNM）稍微努力了一下#5` | (4) crystals empty -> discard | **ok** | nnm_placed_press_spends_a_crystal_for_the_owner_skill |
 | `Mor:（toko）#1` | swap one mortgaged deed of yours with a same-colour mortgaged deed of anyone | **ok** | toko_swaps_same_color_mortgaged_deeds_and_pays_difference |
 | `Mor:（toko）#2` | the cheaper side pays the difference | **ok** | toko_swaps_same_color_mortgaged_deeds_and_pays_difference |
 | `Mor:（toko）#3` | the deed you receive is redeemed for free | **unc** | — |
@@ -491,7 +491,7 @@ assert the clause (or the reason it is not).
 | clause | meaning | status | tests |
 |---|---|---|---|
 | `MyGO:即使迷茫着#1` | [反击] when another's card affects you: place on your own field | **ok** | confused_counter_places_on_own_field,confused_counter_not_for_own_card |
-| `MyGO:即使迷茫着#2` | [持续] main phase: may discard this, enter move phase, main move = your hand count | **ok** | confused_持续_moves_by_hand_count |
+| `MyGO:即使迷茫着#2` | [持续] main phase: may discard this, enter move phase, main move = your hand count | **unc** | only the counter legs are tested (confused_counter_places_on_own_field) |
 | `MyGO:（灯）不再迷茫#1` | gain 2 stays only removable by natural decay; place on field; discard all hand; +X+1 crystals (X = discarded) | **ok** | light_places_with_stay_and_x_plus_1_crystals,light_zero_hand_gives_one_crystal |
 | `MyGO:（灯）不再迷茫#2` | on a skill use: may remove 1 crystal instead of the fire cost | **ok** | light_crystal_pays_skill_fire_cost |
 | `MyGO:（灯）不再迷茫#3` | crystals empty -> [移除] this card | **ok** | light_removed_when_crystals_run_out |
@@ -686,7 +686,7 @@ assert the clause (or the reason it is not).
 | `PPP:向着未来的路标#1` | main move = 60 tiles, no settle | **ok** | signpost_moves_60_without_settle_and_loses_1000 |
 | `PPP:向着未来的路标#2` | turn end: lose 1000 | **ok** | signpost_moves_60_without_settle_and_loses_1000 |
 | `PPP:（香澄）大家我都喜欢哦#1` | [手] place on 星之鼓动山丘 | **ok** | kasumi_card_lands_on_the_hill |
-| `PPP:（香澄）大家我都喜欢哦#2` | [持续] another passing it without ending there: force-stop, this goes to the user's discard, +1 crystal on the user's band card | **ok** | m14a_kasumi_card_forced_stop/m14b_kasumi_card_countered / m15_first_forced_stop_wins |
+| `PPP:（香澄）大家我都喜欢哦#2` | [持续] another passing it without ending there: force-stop, this goes to the user's discard, +1 crystal on the user's band card | **shl** | m15_first_forced_stop_wins asserts the stop; m14a/m14b record the rest without asserting (discard + crystal) |
 | `PPP:（香澄）大家我都喜欢哦#3` | that settle's rent is half | **unc** | — |
 | `PPP:（有咲）等等等一下#1` | [手] place on user's field | **ok** | aoki_card_goes_to_field |
 | `PPP:（有咲）等等等一下#2` | [持续](1) any event settle not caused by this: +1 crystal | **unc** | — |
@@ -767,7 +767,7 @@ assert the clause (or the reason it is not).
 | `skill:鳰原令王那:梦幻可爱♪女仆#1` | game start: if a PP character is in the game, +1 face-up fan | **unc** | — |
 | `skill:鳰原令王那:梦幻可爱♪女仆#2` | when your total houses grow: may spend 1 PAREO mark (init 1, cap 3); every other player [分摊]s you a quarter of (house cost * houses) of your dearest tile | **unc** | TEST-FINDINGS lists this as shallow/uncovered |
 | `skill:佐藤益木:与燃烧的红色一起驰骋#1` | passing 白雪学园 or 银河拉面馆: +1 fire (init 0, cap 2) | **ok** | masking_skill_gains_fire_on_named_tiles,masking_skill_gains_fire_when_merely_passing |
-| `skill:佐藤益木:与燃烧的红色一起驰骋#2` | before the move phase: spend X fire, this turn's move roll += Xd10 | **ok** | masking_skill_adds_xd10_from_fire_pots |
+| `skill:佐藤益木:与燃烧的红色一起驰骋#2` | before the move phase: spend X fire, this turn's move roll += Xd20 | **ok** | masking_skill_adds_xd20_from_fire_pots |
 | `skill:RAISE A SUILEN:UNSTOPPABLE#1` | each turn you may take only the first abnormal-move effect | **ok** | m09_ras_band_first_abnormal_only |
 | `skill:RAISE A SUILEN:UNSTOPPABLE#2` | if a non-this-skill effect settles you on a Live House and you are still there at next turn start: your next main move may become a teleport to one of your Live Houses | **ok** | band_skill_offers_teleport_after_a_livehouse_settle |
 
