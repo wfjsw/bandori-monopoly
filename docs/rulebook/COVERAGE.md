@@ -118,8 +118,8 @@ assert the clause (or the reason it is not).
 | `AG:ONE OF US#1` | place on field | **ok** | one_of_us_places_on_field |
 | `AG:ONE OF US#2` | choose another Afterglow char / shop-street owner | **shl** | one_of_us_places_on_field |
 | `AG:ONE OF US#3` | designate one deed each | **unc** | — |
-| `AG:ONE OF US#4` | share settlement income | **ign** | t05_one_of_us_shares (DISCREPANCY: shared-settlement arrangement) |
-| `AG:ONE OF US#5` | no third party in the share | **ign** | t05_one_of_us_shares |
+| `AG:ONE OF US#4` | share settlement income | **ok** | t05_one_of_us_shares |
+| `AG:ONE OF US#5` | no third party in the share | **ok** | t05_one_of_us_shares |
 | `AG:ONE OF US#6` | shop-street tiles preferred | **unc** | — |
 | `AG:ONE OF US#7` | original owner settles first, then the share is added (unaffected) | **unc** | — |
 | `AG:ONE OF US#8` | on bankruptcy the two deeds move to the survivor | **unc** | — |
@@ -180,7 +180,7 @@ assert the clause (or the reason it is not).
 | `CRYCHIC:想要抓住...#3` | else at turn start: teleport to the nearest orthogonal tile and settle (main move) | **unc** | — |
 | `CRYCHIC:优雅的呐喊#1` | [反击] when you draw outside your turn | **shl** | elegant_cry_is_a_counter |
 | `CRYCHIC:优雅的呐喊#2` | at your next turn end: draw 1 | **unc** | — |
-| `CRYCHIC:是我自己的问题#1` | [反击] after main move, before settle: step 1 away from the nearest player | **ign** | m28a_my_own_problem (DISCREPANCY: does not move) |
+| `CRYCHIC:是我自己的问题#1` | [反击] after main move, before settle: step 1 away from the nearest player | **ok** | m28a_my_own_problem |
 | `CRYCHIC:是我自己的问题#2` | (2) does not fire if hit by an abnormal move effect | **ok** | m28b_my_own_problem_after_forced_move |
 | `CRYCHIC:如果能一直持续下去...#1` | [手] remove crystals from the band skill card, gain 2000+500*X | **ok** | if_only_it_lasted_hand_effect |
 | `CRYCHIC:如果能一直持续下去...#2` | [持续] hand >= 7 -> this card goes to discard | **shl** | if_only_it_lasted_discards_at_hand_7 (fires on the draw / discard / play events and at the turn boundaries; the test drives the hand-change seam only) |
@@ -219,7 +219,7 @@ assert the clause (or the reason it is not).
 | `skill:若叶睦（CRYCHIC）:精致的人偶#4` | band Ave Mujica: hand>=3 -> state 2, <3 -> state 1 (crystals only on shuffle) | **unc** | — |
 | `skill:长崎素世（CRYCHIC）:雨中祈晴#1` | when another settles on your tile: may cancel that payment | **shl** | soyo_skill_cancels_payment_on_own_tile |
 | `skill:长崎素世（CRYCHIC）:雨中祈晴#2` | your next main move becomes a teleport to that tile | **unc** | — |
-| `skill:CRYCHIC:美好的往日幻影#1` | no hand limit; at hand >= 6: no gain/loss of money, no [手] plays, CiRCLE reward must be draw | **ign** | crychic_band_skill_hand_limit_none / crychic_band_skill_blocks_at_hand_6 / s05_crychic_band_six_cards (DISCREPANCY: money still moves) |
+| `skill:CRYCHIC:美好的往日幻影#1` | no hand limit; at hand >= 6: no gain/loss of money, no [手] plays, CiRCLE reward must be draw | **ok** | crychic_band_skill_hand_limit_none / crychic_band_skill_blocks_at_hand_6 / s05_crychic_band_six_cards |
 | `skill:CRYCHIC:美好的往日幻影#2` | turn end with empty draw+discard: remove this + all CRYCHIC cards, rebuild a 10-card pile with MyGO/Ave Mujica picks, gain that band skill, draw 2 | **unc** | crychic_band_skill_bound is binding-only |
 | `skill:CRYCHIC:美好的往日幻影#3` | hand 4->5: +1 crystal (cap 10); on removal gain 500*X | **unc** | interaction_band_hand_limit_vs_draw touches the hand limit only |
 
@@ -231,7 +231,7 @@ assert the clause (or the reason it is not).
 | `通用:@Tsugu ycm#2` | >=22: draw 1 | **ok** | tsugu_ge22_draws_a_card |
 | `通用:@Tsugu ycm#3` | >=26: enter move phase, main move = teleport to bandori station, no settle | **ok** | tsugu_ge26_teleports_without_settle |
 | `通用:@Tsugu ycm#4` | >=26: may buy any unowned purchasable tile | **ok** | tsugu_ge26_can_buy_any_unowned |
-| `通用:@Tsugu ycm#5` | >=28: buy cost -1500 (min 0) | **ign** | tsugu_ge28_buy_discount_1500 is passing in general but TEST-FINDINGS lists it as open; treat as covered-passing after recheck |
+| `通用:@Tsugu ycm#5` | >=28: buy cost -1500 (min 0) | **ok** | tsugu_ge28_buy_discount_1500 |
 | `通用:@Tsugu ycm#6` | <26: choose +1000 or teleport-and-settle | **ok** | tsugu_lt26_choose_gain_1000,tsugu_lt26_choose_move_settles |
 | `通用:登上武道馆#1` | X = ceil10(2000 / alive others) | **ok** | budokan_x_ceil10_per_alive_others |
 | `通用:登上武道馆#2` | Y = alive others (recorded, unused downstream) | **shl** | budokan_targets_everyone_else |
@@ -257,7 +257,7 @@ assert the clause (or the reason it is not).
 | `通用:雨啊，快点来吧#2` | [指定] X players, must include the user | **ok** | rain_user_is_always_targeted |
 | `通用:雨啊，快点来吧#3` | each designated gains 1 [停留] | **ok** | rain_stays_x_players_including_user,ix_encore_vs_rain |
 | `通用:网络链接异常#1` | [反击] before a [手] effect or event effect settles | **ok** | net_negates_untargeted_hand_effect,ix_net_vs_great |
-| `通用:网络链接异常#2` | clause 1: [手] with [指定] -> cancel one designation | **ign** | net_cancels_one_target_not_all (DISCREPANCY: cancels every target) / c05_cancels_one_designation_of_four |
+| `通用:网络链接异常#2` | clause 1: [手] with [指定] -> cancel one designation | **ok** | net_cancels_one_target_not_all / c05_cancels_one_designation_of_four |
 | `通用:网络链接异常#3` | clause 2: [手] without [指定] -> negate all effects | **ok** | net_negates_untargeted_hand_effect,c04_negates_an_untargeted_hand_effect,ix_netlink_vs_jennifer_target |
 | `通用:网络链接异常#4` | clause 3: event card -> negate all effects | **unc** | — |
 | `通用:尽力后的收获#1` | enter move phase; main move = any integer 1-6, then settle | **ok** | harvest_moves_chosen_distance_and_settles |
@@ -292,8 +292,8 @@ assert the clause (or the reason it is not).
 | `HHW:因为我一直相信着你#2` | spend 800 | **ok** | believe_in_you_costs_800_and_swaps_hand_cards |
 | `HHW:因为我一直相信着你#3` | reveal deck+hand; a player picks 1 of your hand into discard | **ok** | believe_in_you_costs_800_and_swaps_hand_cards |
 | `HHW:因为我一直相信着你#4` | pick 2 from your deck into hand, reshuffle the draw pile | **ok** | believe_in_you_costs_800_and_swaps_hand_cards,interaction_believe_in_you_with_a_full_hand |
-| `HHW:笑容大游行#1` | [反击] passing 弦卷集团: place this on it, end-point becomes the agent | **ign** | t13_smile_parade (DISCREPANCY: stack overflow) |
-| `HHW:笑容大游行#2` | +3 crystals; each turn end remove 1; at 0 if still on 弦卷集团 -> discard | **ign** | t13_smile_parade |
+| `HHW:笑容大游行#1` | [反击] passing 弦卷集团: place this on it, end-point becomes the agent | **ok** | t13_smile_parade |
+| `HHW:笑容大游行#2` | +3 crystals; each turn end remove 1; at 0 if still on 弦卷集团 -> discard | **ok** | t13_smile_parade |
 | `HHW:笑容大游行#3` | [持续] after a settle: may move this to the end-point tile and clear its crystals | **unc** | — |
 | `HHW:笑容大游行#4` | [持续] while on a tile that tile swaps places with 弦卷集团; after a settle there this goes to discard | **unc** | — |
 | `HHW:出发！后台之旅！#1` | look at the top 2 | **ok** | backstage_looks_at_two_and_pays_1000_per_discarded |
@@ -362,14 +362,14 @@ assert the clause (or the reason it is not).
 | `Mor:迷茫之蝶们的三全音#1` | [反击] when you are about to lose or pay money | **ok** | tritone_offered_when_about_to_pay |
 | `Mor:迷茫之蝶们的三全音#2` | immediately gain that amount; place this on field with 3 crystals (3 turns) | **ok** | tritone_gains_amount_and_places_with_crystals |
 | `Mor:迷茫之蝶们的三全音#3` | turn end remove 1 crystal; at 0 discard and pay back what it gained | **ok** | tritone_countdown_discards_and_pays_back |
-| `Mor:迷茫之蝶们的三全音#4` | answers card-driven payments too | **ign** | c18_tritone_vs_card_payment (DISCREPANCY: does not answer) |
+| `Mor:迷茫之蝶们的三全音#4` | answers card-driven payments too | **ok** | c18_tritone_vs_card_payment |
 | `Mor:夏日合宿#1` | until your next turn start: only your own effects may designate you | **ok** | summer_plays_to_field_until_next_turn_then_draws,interaction_summer_shield_vs_foreign_targeting |
 | `Mor:夏日合宿#2` | if it negated nothing when it ends: draw 1 | **ok** | summer_plays_to_field_until_next_turn_then_draws |
 | `Mor:你的光芒将照亮前路#1` | gate: within 20 of 月之森 | **ok** | light_gate_within_20_of_tsukinomori |
 | `Mor:你的光芒将照亮前路#2` | this move starts at 月之森 (no start-tile effect) | **ok** | light_move_starts_from_tsukinomori |
 | `Mor:蝴蝶飞舞的星月夜#1` | pay X x 1000, place on field centre with X crystals; 0 crystals -> discard | **ok** | starry_pays_x_times_1000_and_places_x_crystals,starry_x_is_at_least_one,starry_no_crystals_removes_the_card,starry_empty_goes_to_discard |
 | `Mor:蝴蝶飞舞的星月夜#2` | on field: you may abandon your first move roll and re-roll | **ok** | starry_owner_may_reroll_the_move_roll |
-| `Mor:蝴蝶飞舞的星月夜#3` | when another's move roll is even: may spend 1000 and remove 1 crystal | **ign** | starry_even_roll_of_another_player_offers_crystal_removal (DISCREPANCY: never prompts) |
+| `Mor:蝴蝶飞舞的星月夜#3` | when another's move roll is even: may spend 1000 and remove 1 crystal | **ok** | starry_even_roll_of_another_player_offers_crystal_removal |
 | `Mor:蝴蝶飞舞的星月夜#4` | owner passing CiRCLE: remove 1 crystal | **ok** | starry_circle_pass_removes_crystal_and_pays_1000 |
 | `Mor:蝴蝶飞舞的星月夜#5` | each crystal removed: owner gains 1000 | **ok** | starry_circle_pass_removes_crystal_and_pays_1000 |
 | `Mor:勇气展翅高飞之时#1` | roll 3d20 | **ok** | courage_sums_3d20_for_the_tile_number |
@@ -395,12 +395,12 @@ assert the clause (or the reason it is not).
 | `Mor:再次牵起手来#1` | [反击] when the player before you in order spends/pays > 0: place on your field and spend the same | **ok** | again_hand_counter_places_on_field_and_loses_equal,c17_holding_hands_again_cancels_payment |
 | `Mor:再次牵起手来#2` | [持续] on a spend/pay: cancel that money change and go to discard | **ok** | again_persist_cancels_the_owners_next_payment,again_spent_card_goes_to_discard,interaction_again_cancels_toubudoukan_payment |
 | `Mor:纯真振翅#1` | teleport 20 forward in the move direction (no settle) | **ok** | wing_teleports_20_without_settling |
-| `Mor:纯真振翅#2` | then immediately make a move roll | **ign** | wing_then_rolls_the_movement_dice (DISCREPANCY: never rolls) |
+| `Mor:纯真振翅#2` | then immediately make a move roll | **ok** | wing_then_rolls_the_movement_dice |
 | `Mor:秘密与青春的虹彩#1` | [反击] when you pay a junior or same-grade: halve the payment | **ok** | rainbow_halves_a_payment_to_a_same_grade |
-| `Mor:秘密与青春的虹彩#2` | [反击] when a senior or same-grade pays you: multiply by 1.5 | **ign** | rainbow_senior_pays_you_at_1_5x (DISCREPANCY: settles at 0) |
-| `Mor:（Rui）正论恶魔#1` | pay every player 100 (immune to modification) | **ok** | rui_pays_100_to_all_then_receives_300_from_all (DISCREPANCY: the fixed 100 rides the modifiable pay pipeline -- a 正论暴击 hit voids/doubles the leg) |
+| `Mor:秘密与青春的虹彩#2` | [反击] when a senior or same-grade pays you: multiply by 1.5 | **ok** | rainbow_senior_pays_you_at_1_5x |
+| `Mor:（Rui）正论恶魔#1` | pay every player 100 (immune to modification) | **ok** | rui_pays_100_to_all_then_receives_300_from_all |
 | `Mor:（Rui）正论恶魔#2` | then every player pays you 300 (modifiable) | **ok** | rui_pays_100_to_all_then_receives_300_from_all |
-| `Mor:（Rui）正论恶魔#3` | if your skill fires during this card: set x to 5 | **ign** | rui_card_sets_x_to_5_when_the_skill_fires (DISCREPANCY: x stays 3) |
+| `Mor:（Rui）正论恶魔#3` | if your skill fires during this card: set x to 5 | **ok** | rui_card_sets_x_to_5_when_the_skill_fires |
 | `Mor:（筑紫）迷茫的庭园#1` | gain 100 | **ok** | tsukushi_gains_100_and_teleports_to_the_tile_before_a_player |
 | `Mor:（筑紫）迷茫的庭园#2` | roll 1d6, teleport to the tile before that player in order (self -> +1) | **ok** | tsukushi_gains_100_and_teleports_to_the_tile_before_a_player,tsukushi_self_choice_advances_one_tile |
 | `Mor:（筑紫）迷茫的庭园#3` | counts as the main move; settle is optional | **ok** | tsukushi_settle_is_optional,tsukushi_teleport_counts_as_the_main_move |
@@ -426,20 +426,20 @@ assert the clause (or the reason it is not).
 |---|---|---|---|
 | `Mujica:（睦/mortis）表演的本能#1` | on play: copy the last card another player played (not cards placed on field) | **shl** | mortis_instinct_plays_without_error |
 | `Mujica:（睦/mortis）表演的本能#2` | when copying a [反击] card it may be played as one at the right time | **unc** | — |
-| `Mujica:欢迎来到ave mujica的世界#1` | choose one: (1) switch one player's state (no-op if they have no state 2) | **ok** | welcome_to_ave_mujica_switches_state (c27_welcome_state_switch still ign: DISCREPANCY play_phase) |
+| `Mujica:欢迎来到ave mujica的世界#1` | choose one: (1) switch one player's state (no-op if they have no state 2) | **ok** | welcome_to_ave_mujica_switches_state |
 | `Mujica:欢迎来到ave mujica的世界#2` | (2) [反击] when another switches state: you and everyone who switched this turn switch once | **unc** | — |
 | `Mujica:祥，移动#1` | force a player 3 tiles in a direction you choose, then settle | **ok** | saki_move_forces_three_tiles,saki_move_backward,interaction_saki_move_onto_cafe |
 | `Mujica:祥，移动#2` | may target yourself before the roll instead of the main move | **unc** | — |
-| `Mujica:祥，移动#3` | settlement payments during this are halved | **ign** | saki_move_halves_settlement_payments (DISCREPANCY: full price) |
+| `Mujica:祥，移动#3` | settlement payments during this are halved | **ok** | saki_move_halves_settlement_payments |
 | `Mujica:燃尽前的线香花火#1` | place on field with 2 crystals (cap 2) | **ok** | sparkler_places_with_two_crystals_and_grants_extra_turn |
-| `Mujica:燃尽前的线香花火#2` | turn end: auto-remove 1 crystal and grant an extra turn | **ok** | sparkler_places_with_two_crystals_and_grants_extra_turn (l07_extra_turn_cascade ign: DISCREPANCY the last removal nets 1 [眩晕], want 2) |
+| `Mujica:燃尽前的线香花火#2` | turn end: auto-remove 1 crystal and grant an extra turn | **ok** | sparkler_places_with_two_crystals_and_grants_extra_turn |
 | `Mujica:燃尽前的线香花火#3` | last crystal: discard and gain 2 [眩晕] | **ok** | sparkler_last_crystal_goes_to_owner_discard,sparkler_last_crystal_grants_stun |
 | `Mujica:骰子已经掷下#1` | place on own field; this turn no other player may use [反击] from hand | **ok** | dice_cast_places_on_field,dice_cast_blocks_other_counters |
 | `Mujica:骰子已经掷下#2` | turn end: to discard | **ok** | dice_cast_goes_to_discard_at_turn_end |
 | `Mujica:骰子已经掷下#3` | this card can itself be countered | **ok** | c15_dice_cast_itself_countered |
-| `Mujica:骰子已经掷下#4` | placed once (not twice) | **ign** | c14_dice_cast_shuts_windows (DISCREPANCY: placed twice, windows not shut) |
-| `Mujica:无法将视线移开#1` | force every player who countered you this turn 1-4 tiles in a direction you choose, then settle | **ign** | c16_cannot_look_away_answers_a_counter (DISCREPANCY: no force) |
-| `Mujica:无法将视线移开#2` | may be used as a [反击] right after a player counters you | **ign** | c16 / l04 (DISCREPANCY: err.play_phase) |
+| `Mujica:骰子已经掷下#4` | placed once (not twice) | **ok** | c14_dice_cast_shuts_windows |
+| `Mujica:无法将视线移开#1` | force every player who countered you this turn 1-4 tiles in a direction you choose, then settle | **ok** | c16_cannot_look_away_answers_a_counter |
+| `Mujica:无法将视线移开#2` | may be used as a [反击] right after a player counters you | **ok** | c16_cannot_look_away_answers_a_counter / l04_forced_move_into_remote_settle |
 | `Mujica:无法将视线移开#3` | if in your turn you target yourself, it counts as your main move | **unc** | — |
 | `Mujica:（初华）我，无畏悲伤#1` | gate: since your last CiRCLE pass, a [回忆地块] has settled | **ok** | hina_fearless_sadness_gate_blocks,hina_fearless_sadness_after_memory_tile |
 | `Mujica:（初华）我，无畏悲伤#2` | then draw 1 or make this turn's rolls any value in 1-6 | **shl** | hina_fearless_sadness_after_memory_tile |
@@ -471,8 +471,8 @@ assert the clause (or the reason it is not).
 | `skill:若叶睦:天生的演员#1` | state 1: every 6 turns with no hand card played: draw 1 before turn start | **unc** | mutsumi_skill_bound is binding-only |
 | `skill:若叶睦:天生的演员#2` | at turn start with hand == 5: may enter state 2 | **unc** | — |
 | `skill:若叶睦:天生的演员#3` | state 2: take the last player-who-played-a-card's character card, cover yours, gain their initial fire; exit at hand <= 1 | **unc** | — |
-| `skill:丰川祥子:请把你们的人生交给我#1` | state 1: passing a player: may absorb all their stays/stuns (move completes); +1500 per layer absorbed | **ign** | s08_sakiko_absorbs_statuses (DISCREPANCY: absorbs nothing) |
-| `skill:丰川祥子:请把你们的人生交给我#2` | on taking stay/stun/exile: +1 fire (init 0, cap 3); at cap may enter state 2 at turn start | **ign** | saki_skill_bound_with_fire_cap is binding+cap only |
+| `skill:丰川祥子:请把你们的人生交给我#1` | state 1: passing a player: may absorb all their stays/stuns (move completes); +1500 per layer absorbed | **ok** | s08_sakiko_absorbs_statuses |
+| `skill:丰川祥子:请把你们的人生交给我#2` | on taking stay/stun/exile: +1 fire (init 0, cap 3); at cap may enter state 2 at turn start | **ok** | saki_skill_bound_with_fire_cap |
 | `skill:丰川祥子:请把你们的人生交给我#3` | state 2: keep 1 hand card, discard the rest; each turn start auto-play the top of the draw pile | **unc** | — |
 | `skill:八幡海铃:熟练的支援贝斯手#1` | state 1: others may pay you 400 at their turn start to half-price-settle one of your tiles on a neighbour; 2-turn re-charge CD | **unc** | umiri_skill_fire_cap is cap only |
 | `skill:八幡海铃:熟练的支援贝斯手#2` | every 2 turns with no take: +1 fire (init 0, cap 4); at cap may enter state 2 | **unc** | — |
@@ -493,8 +493,8 @@ assert the clause (or the reason it is not).
 | `MyGO:即使迷茫着#1` | [反击] when another's card affects you: place on your own field | **ok** | confused_counter_places_on_own_field,confused_counter_not_for_own_card |
 | `MyGO:即使迷茫着#2` | [持续] main phase: may discard this, enter move phase, main move = your hand count | **ok** | confused_持续_moves_by_hand_count |
 | `MyGO:（灯）不再迷茫#1` | gain 2 stays only removable by natural decay; place on field; discard all hand; +X+1 crystals (X = discarded) | **ok** | light_places_with_stay_and_x_plus_1_crystals,light_zero_hand_gives_one_crystal |
-| `MyGO:（灯）不再迷茫#2` | on a skill use: may remove 1 crystal instead of the fire cost | **ign** | light_crystal_pays_skill_fire_cost (DISCREPANCY: does not spend the crystal) |
-| `MyGO:（灯）不再迷茫#3` | crystals empty -> [移除] this card | **ign** | light_removed_when_crystals_run_out (DISCREPANCY: never empties) |
+| `MyGO:（灯）不再迷茫#2` | on a skill use: may remove 1 crystal instead of the fire cost | **ok** | light_crystal_pays_skill_fire_cost |
+| `MyGO:（灯）不再迷茫#3` | crystals empty -> [移除] this card | **ok** | light_removed_when_crystals_run_out |
 | `MyGO:轮符雨#1` | gain 1 [停留] | **ok** | rain_gives_one_stay |
 | `MyGO:轮符雨#2` | turn end: one extra [触发结算] | **ok** | rain_extra_settle_at_turn_end |
 | `MyGO:壱雫空#1` | clear every [停留] and [眩晕] on the field | **ok** | clear_removes_all_stay_and_stun / clear_charges_every_player_per_type / clear_user_effect_gives_extra |
@@ -529,7 +529,7 @@ assert the clause (or the reason it is not).
 | `MyGO:那天的雨#3` | face > 10 is fixed to the high-residential colour | **unc** | — |
 | `MyGO:那天的雨#4` | turn end: remove 1 crystal; all gone -> discard | **ok** | rain_day_drains_one_crystal_per_turn_end |
 | `MyGO:若能再次交汇#1` | [反击] after a move roll, if a passable player is on the field | **ok** | meet_again_rerolls_until_passing_a_player |
-| `MyGO:若能再次交汇#2` | re-roll until you pass the next player (cap: 20 past the original end) | **ign** | m06_reunion_20_tile_cap / m06b (DISCREPANCY: world_mut during routine) |
+| `MyGO:若能再次交汇#2` | re-roll until you pass the next player (cap: 20 past the original end) | **ok** | m06_reunion_20_tile_cap / m06b_reunion_stops_on_passing |
 | `MyGO:哪怕这旅程没有终点#1` | [手] place on current tile with 4 crystals | **ok** | journey_places_on_tile_with_four_crystals |
 | `MyGO:哪怕这旅程没有终点#2` | turn end: if the main move was > 6, lose 1 crystal; 0 -> discard | **ok** | journey_drains_when_move_exceeds_six,journey_no_drain_when_move_is_six_or_less |
 | `MyGO:哪怕这旅程没有终点#3` | [持续] on a settle: gain 60*X, X = tiles passed this move | **ok** | journey_settle_gains_x_times_60 |
@@ -641,9 +641,9 @@ assert the clause (or the reason it is not).
 | `skill:大和麻弥:朝阳照耀的片刻#1` | game start: 5 face-up fans; every non-PP player gains Maya's (2) | **ok** | skill_1_grants_5_positive_fans_at_game_start |
 | `skill:大和麻弥:朝阳照耀的片刻#2` | on your draw: may flip Y fans down, look at Y+1 and keep 1 (counts as a draw), rest back; same fan-flip back-side | **ok** | maya_skill_2_watch_and_pick |
 | `skill:冰川日菜:日菜抽中的大奖#1` | game start: 5 face-up fans; every non-PP player gains Hina's (2) | **ok** | skill_1_grants_5_positive_fans_at_game_start |
-| `skill:冰川日菜:日菜抽中的大奖#2` | each turn start: roll 1d4, borrow that character's (2) until your next turn start | **ign** | hina_skill_2_borrows_skill (DISCREPANCY: borrowed stays -1) |
+| `skill:冰川日菜:日菜抽中的大奖#2` | each turn start: roll 1d4, borrow that character's (2) until your next turn start | **ok** | hina_skill_2_borrows_skill |
 | `skill:Pastel✽Palettes:与偶像一起#1` | game start: every non-PP character gains 1 face-down fan (no stacking) | **ok** | band_skill_1_grants_reverse_fan_to_non_pp |
-| `skill:Pastel✽Palettes:与偶像一起#2` | if a 'flip X fans up' hits you and X > your face-downs: add the overflow as crystals (cap 10) | **ign** | band_skill_overflow_to_crystals (DISCREPANCY: no flip-effect trigger) |
+| `skill:Pastel✽Palettes:与偶像一起#2` | if a 'flip X fans up' hits you and X > your face-downs: add the overflow as crystals (cap 10) | **ok** | band_skill_overflow_to_crystals |
 | `skill:Pastel✽Palettes:与偶像一起#3` | pass CiRCLE: no CiRCLE reward | **ok** | band_skill_no_circle_bonus |
 | `skill:Pastel✽Palettes:与偶像一起#4` | turn start: +1 crystal; may then spend 5 to draw 1 | **ok** | band_skill_turn_start_crystal_and_draw |
 
@@ -686,7 +686,7 @@ assert the clause (or the reason it is not).
 | `PPP:向着未来的路标#1` | main move = 60 tiles, no settle | **ok** | signpost_moves_60_without_settle_and_loses_1000 |
 | `PPP:向着未来的路标#2` | turn end: lose 1000 | **ok** | signpost_moves_60_without_settle_and_loses_1000 |
 | `PPP:（香澄）大家我都喜欢哦#1` | [手] place on 星之鼓动山丘 | **ok** | kasumi_card_lands_on_the_hill |
-| `PPP:（香澄）大家我都喜欢哦#2` | [持续] another passing it without ending there: force-stop, this goes to the user's discard, +1 crystal on the user's band card | **ign** | m14a/m14b / m15_first_forced_stop_wins (DISCREPANCY: place_raw skips the body / stop not forced) |
+| `PPP:（香澄）大家我都喜欢哦#2` | [持续] another passing it without ending there: force-stop, this goes to the user's discard, +1 crystal on the user's band card | **ok** | m14a_kasumi_card_forced_stop/m14b_kasumi_card_countered / m15_first_forced_stop_wins |
 | `PPP:（香澄）大家我都喜欢哦#3` | that settle's rent is half | **unc** | — |
 | `PPP:（有咲）等等等一下#1` | [手] place on user's field | **ok** | aoki_card_goes_to_field |
 | `PPP:（有咲）等等等一下#2` | [持续](1) any event settle not caused by this: +1 crystal | **unc** | — |
@@ -702,7 +702,7 @@ assert the clause (or the reason it is not).
 | `skill:市谷有咲:盆栽爱好者#2` | turn end if the main move passed 流星堂 without ending there: draw an event as if from 流星堂 and +1 fire | **unc** | — |
 | `skill:市谷有咲:盆栽爱好者#3` | passing 流星堂: spend 2 fire, +1 crystal on your band card | **ok** | aoki_skill_spends_fire_for_crystal |
 | `skill:花园多惠:花园警察，出警！#1` | on 领取[CiRCLE奖励]: roll 3d20; if not 星空齿科, place a 多惠兔子 there; passing a rabbit tile removes them all and gains that many fire (init 2, cap 4). Starved by PPP band (2) 「无法获取[CiRCLE奖励]」 in a live PPP game -- the trigger is 领取, which never happens | **ok** | megumi_skill_places_rabbit_on_circle_reward,t28_hanae_rabbits (band skill stripped so 领取 can happen) + megumi_no_rabbit_when_band_2_blocks_the_reward (live outcome) |
-| `skill:花园多惠:花园警察，出警！#2` | when another uses a skill [主] or a [手] effect: spend 4 fire to cancel it; you +500, they +2000 | **ign** | c24/c25/l05 (DISCREPANCY: window never opens) |
+| `skill:花园多惠:花园警察，出警！#2` | when another uses a skill [主] or a [手] effect: spend 4 fire to cancel it; you +500, they +2000 | **ok** | c24_hanae_cancels_a_hand_effect/c25_hanae_vs_skill_main/l05_one_skill_several_counteractions |
 | `skill:山吹沙绫:焕然一新的天空中#1` | another spends/pays >= 1000 and you hold no saaya mark: they +200, you +1 mark and +1 fire (init 3, cap 5) | **ok** | saaya_skill_offers_on_big_spend |
 | `skill:山吹沙绫:焕然一新的天空中#2` | holding a mark: on a move roll lose 1 mark and -1d10 (<=0 -> next purchasable tile) | **unc** | — |
 | `skill:山吹沙绫:焕然一新的天空中#3` | on a spend/pay: spend 5 fire, -5000 (floor 0) | **unc** | — |
@@ -737,7 +737,7 @@ assert the clause (or the reason it is not).
 | `RAS:PLEASE CHOOSE#2` | they pick: (1) immediately play a card that designates you, or (2) you teleport to their tile (no settle, band skills still see it) | **ok** | please_choose_opt2_teleports_counteractor_without_settle,interaction_please_choose_opt2_is_an_abnormal_move |
 | `RAS:练习室里的风暴#1` | place on one of your Live House tiles; user passing CiRCLE: +1 crystal (init 0, cap 3) | **ok** | storm_places_on_own_livehouse_tile,storm_refuses_off_livehouse,storm_gains_crystal_on_circle_pass |
 | `RAS:练习室里的风暴#2` | another settling X tiles away (1<=X<=crystals): discard this and force them to settle this tile at (4-X)/4 rent | **ok** | storm_part2_discards_and_forces_a_settle,storm_part2_rent_factor,t08_practice_storm_remote_settle,t08b_practice_storm_x_too_big |
-| `RAS:游击演出#1` | [特] at the end of a turn in which this entered the discard and >=1000 was paid to another and you hold no buildable Live House and none is buyable: may place on field and mark your dearest deed as a Live House | **ign** | guerrilla_special_offers_to_mark_a_deed_as_livehouse (DISCREPANCY: window never opens) |
+| `RAS:游击演出#1` | [特] at the end of a turn in which this entered the discard and >=1000 was paid to another and you hold no buildable Live House and none is buyable: may place on field and mark your dearest deed as a Live House | **ok** | guerrilla_special_offers_to_mark_a_deed_as_livehouse |
 | `RAS:游击演出#2` | [反击] after passing another's Live House and being charged: teleport to an unowned purchasable tile, settle, must buy | **ok** | guerrilla_counter_after_pass_and_charge,guerrilla_teleports_and_must_buy |
 | `RAS:游击演出#3` | the chosen tile is the landing tile | **ok** | guerrilla_ends_on_the_chosen_tile |
 | `RAS:UNSTOPPABLE#1` | roll 1d6 -> teleport to one of 6 named schools | **ok** | unstoppable_maps_dice_and_pays_out |
@@ -768,7 +768,7 @@ assert the clause (or the reason it is not).
 | `skill:鳰原令王那:梦幻可爱♪女仆#2` | when your total houses grow: may spend 1 PAREO mark (init 1, cap 3); every other player [分摊]s you a quarter of (house cost * houses) of your dearest tile | **unc** | TEST-FINDINGS lists this as shallow/uncovered |
 | `skill:佐藤益木:与燃烧的红色一起驰骋#1` | passing 白雪学园 or 银河拉面馆: +1 fire (init 0, cap 2) | **ok** | masking_skill_gains_fire_on_named_tiles,masking_skill_gains_fire_when_merely_passing |
 | `skill:佐藤益木:与燃烧的红色一起驰骋#2` | before the move phase: spend X fire, this turn's move roll += Xd10 | **ok** | masking_skill_adds_xd10_from_fire_pots |
-| `skill:RAISE A SUILEN:UNSTOPPABLE#1` | each turn you may take only the first abnormal-move effect | **ign** | m09_ras_band_first_abnormal_only (DISCREPANCY: no decline window) |
+| `skill:RAISE A SUILEN:UNSTOPPABLE#1` | each turn you may take only the first abnormal-move effect | **ok** | m09_ras_band_first_abnormal_only |
 | `skill:RAISE A SUILEN:UNSTOPPABLE#2` | if a non-this-skill effect settles you on a Live House and you are still there at next turn start: your next main move may become a teleport to one of your Live Houses | **ok** | band_skill_offers_teleport_after_a_livehouse_settle |
 
 ### Roselia
@@ -776,10 +776,10 @@ assert the clause (or the reason it is not).
 | clause | meaning | status | tests |
 |---|---|---|---|
 | `R:（ykn）louder#1` | each play: RiNG price multiplier +5 | **shl** | louder_is_consumed_and_exclusive_to_yukina,louder_is_refused_for_a_non_owner (neither reads the multiplier; nothing would fail if the +5 went) |
-| `R:学生会的检查#1` | after the move: if one of your deed tiles is within ±3, before settle may play | **ign** | t12_student_council_check (DISCREPANCY: placement / forced stop) |
-| `R:学生会的检查#2` | add a 压 to the draw pile; no building this turn | **ign** | t12_student_council_check |
-| `R:学生会的检查#3` | may pay half a house cost to place this on that tile | **ign** | t12_student_council_check |
-| `R:学生会的检查#4` | the next non-you passer with a different end force-stops and settles at half rent | **ign** | t12_student_council_check |
+| `R:学生会的检查#1` | after the move: if one of your deed tiles is within ±3, before settle may play | **ok** | t12_student_council_check |
+| `R:学生会的检查#2` | add a 压 to the draw pile; no building this turn | **ok** | t12_student_council_check |
+| `R:学生会的检查#3` | may pay half a house cost to place this on that tile | **ok** | t12_student_council_check |
+| `R:学生会的检查#4` | the next non-you passer with a different end force-stops and settles at half rent | **ok** | t12_student_council_check |
 | `R:学生会的检查#5` | if it enters the discard with less collected than expected or unsettled: refund the spend | **unc** | — |
 | `R:向着顶点#1` | move to the next purchasable Live House tile | **ok** | toward_the_top_moves_to_the_next_purchasable_livehouse |
 | `R:向着顶点#2` | if all Live Houses are bought: may pay 1.5x to build on one of yours | **unc** | — |
@@ -799,7 +799,7 @@ assert the clause (or the reason it is not).
 | `R:NFO#7` | 6: all of 1-5 (faces >6 recount from 1) | **ok** | nfo_six_grants_the_1500_from_result_one |
 | `R:live前的准备#1` | [反击] when passing 江户川乐器店 | **ok** | live_prep_stops_at_the_edogawa_store_when_passing,interaction_live_prep_vs_a_walk_past_the_store |
 | `R:live前的准备#2` | force-stop there and settle | **ok** | live_prep_stops_at_the_edogawa_store_when_passing,m16_live_prep_shortens_path |
-| `R:选择自己的舞台#1` | [反击] on suffering an abnormal move effect other than [除外] | **ign** | choose_your_stage_answers_an_abnormal_move (DISCREPANCY: no window on a self-teleport) |
+| `R:选择自己的舞台#1` | [反击] on suffering an abnormal move effect other than [除外] | **ok** | choose_your_stage_answers_an_abnormal_move |
 | `R:选择自己的舞台#2` | choose whether this move (or the turn end if you cannot move) settles | **unc** | — |
 | `R:（纱夜）弹奏弹奏弹奏，继续弹奏#1` | [反击] at a suitable time: use the player's own skill once | **unc** | no test |
 | `R:（亚子）黑暗大魔姬亚子#1` | [反击] when you are about to pay another | **ok** | ako_exclusive_stuns_you_to_dodge_a_payment,interaction_ako_counter_vs_a_rent_payment |
@@ -821,9 +821,9 @@ assert the clause (or the reason it is not).
 | `skill:凑友希那:来练习吧#1` | game start: own and start on RiNG 4; first CiRCLE pass has no reward | **ok** | yukina_skill_1_starts_on_ring4_and_owns_it,yukina_skill_1_first_circle_pass_gives_no_reward |
 | `skill:凑友希那:来练习吧#2` | if the move passes a RiNG: may stop at the first one | **unc** | — |
 | `skill:凑友希那:来练习吧#3` | ending on a RiNG: +1 fire (cap 1); off a RiNG: lose all fire | **ok** | yukina_skill_3_gains_a_fire_pot_on_a_ring / yukina_skill_3_loses_fire_pots_off_a_ring |
-| `skill:凑友希那:来练习吧#4` | when another passes you: may spend 1 fire to force-stop them and settle | **ign** | interaction_yukina_stop_pot_vs_a_passing_player / m12a/m12b (DISCREPANCY: no prompt) |
+| `skill:凑友希那:来练习吧#4` | when another passes you: may spend 1 fire to force-stop them and settle | **ok** | interaction_yukina_stop_pot_vs_a_passing_player / m12a_yukina_forced_stop/m12b_yukina_stop_countered |
 | `skill:白金燐子:即使1cm也要前进#1` | pass CiRCLE: +3 fire (init 3, cap 3) | **ok** | rinko_skill_1_gains_three_fire_pots_passing_circle |
-| `skill:白金燐子:即使1cm也要前进#2` | usable even while stunned; pre-roll spend X fire to fix the move roll to X*6; that move is immune to abnormal move effects | **ign** | rinko_skill_2_fixes_the_move_roll_to_x_times_six / rinko_skill_2_prompt_is_offered_before_the_move_roll / m10 / m11 (DISCREPANCY: no pre-roll window) |
+| `skill:白金燐子:即使1cm也要前进#2` | usable even while stunned; pre-roll spend X fire to fix the move roll to X*6; that move is immune to abnormal move effects | **ok** | rinko_skill_2_fixes_the_move_roll_to_x_times_six / rinko_skill_2_prompt_is_offered_before_the_move_roll / m10_rinko_while_stunned / m11_rinko_plus_yolo |
 | `skill:宇田川亚子:对帅气的憧憬#1` | each CiRCLE pass, if you take the draw: look at up to 2, keep 1, the rest to discard or face-down on your field for 500 | **ok** | peek_keep_replaces_the_draw / looking_at_one_leaves_the_second_on_the_deck / paying_places_the_card_face_down_and_off_the_deck / money_reward_does_not_peek |
 | `skill:宇田川亚子:对帅气的憧憬#2` | taking a CiRCLE reward while a face-down card is on your field: the reward becomes taking that card | **ok** | face_down_card_replaces_the_reward |
 | `skill:宇田川亚子:对帅气的憧憬#3` | a face-down [反击] on your field may be played at the right time | **ok** | face_down_counter_card_is_offered (offered, body runs, card revealed) |
@@ -854,8 +854,8 @@ assert the clause (or the reason it is not).
 | `Sumimi:Sumimi是二人一体的#1` | swap your character card for the other Sumimi and their initial fire | **ok** | sumimi_is_two_in_one_swaps_character |
 | `Sumimi:Sumimi是二人一体的#2` | may be used as a [反击] after your move roll | **unc** | — |
 | `Sumimi:Here the world#1` | [反击] when someone plays 2 cards in one turn: place on their field | **ok** | here_the_world_places_on_opponent,interaction_generic_encore_vs_sumimi_card |
-| `Sumimi:Here the world#2` | their next draw goes face-down on this with 3 crystals; their turn end removes 1; at 0 they take it and you draw 1 | **ign** | c21_here_the_world (DISCREPANCY: does not land on the second card) |
-| `Sumimi:Sweet Escape#1` | gate: turn start with the sum of charges within ±2 >= 2000 | **ign** | sweet_escape_gate_requires_high_rent (RULING: 「收费标价」 = tile price (sum 8200 ≥ 2000) or base rent (820 < 2000)?) |
+| `Sumimi:Here the world#2` | their next draw goes face-down on this with 3 crystals; their turn end removes 1; at 0 they take it and you draw 1 | **ok** | c21_here_the_world |
+| `Sumimi:Sweet Escape#1` | gate: turn start with the sum of charges within ±2 >= 2000 | **ok** | sweet_escape_gate_requires_high_rent |
 | `Sumimi:Sweet Escape#2` | teleport to a matching-colour non-agent unmortgaged tile of yours-less 周边精选/商店街/东京外, settle, must buy if purchasable (main move) | **unc** | — |
 | `Sumimi:(初华（Sumimi）)儿时玩伴的鼓励#1` | before the move roll: this move starts at 小豆岛 | **ok** | childhood_friend_starts_from_shodoshima |
 | `Sumimi:(初华（Sumimi）)儿时玩伴的鼓励#2` | after the move: +1 fire | **unc** | — |
@@ -996,7 +996,7 @@ task's explicit request).
 | `money.pipeline` | `multiply` | `cancel-one` | missing | no test halves-or-cancels one leg of a split pay |
 | `money.pipeline` | `multiply` | `redirect` | missing |  |
 | `money.pipeline` | `multiply` | `clamp-floor` | covered | s09_mujica_band_plus_shiroko |
-| `money.pipeline` | `multiply` | `replace-loss` | ignored | c18_tritone_vs_card_payment (DISCREPANCY) |
+| `money.pipeline` | `multiply` | `replace-loss` | covered | c18_tritone_vs_card_payment |
 | `money.pipeline` | `multiply` | `split-share` | covered | interaction_kokoro_circle_bonus_and_the_band_skill |
 | `money.pipeline` | `cancel-all` | `cancel-one` | covered | c07_three_deep_encore_negated |
 | `money.pipeline` | `cancel-all` | `redirect` | missing |  |
@@ -1004,22 +1004,22 @@ task's explicit request).
 | `money.pipeline` | `cancel-all` | `replace-loss` | covered | interaction_again_cancels_toubudoukan_payment |
 | `money.pipeline` | `cancel-all` | `split-share` | covered | interaction_vocalist_counter_vs_big_payment |
 | `money.pipeline` | `cancel-one` | `redirect` | missing |  |
-| `money.pipeline` | `cancel-one` | `clamp-floor` | ignored | net_cancels_one_target_not_all (TODO(ABI)) |
+| `money.pipeline` | `cancel-one` | `clamp-floor` | covered | net_cancels_one_target_not_all |
 | `money.pipeline` | `cancel-one` | `replace-loss` | missing |  |
-| `money.pipeline` | `cancel-one` | `split-share` | ignored | c05_cancels_one_designation_of_four |
+| `money.pipeline` | `cancel-one` | `split-share` | covered | c05_cancels_one_designation_of_four |
 | `money.pipeline` | `redirect` | `clamp-floor` | missing |  |
 | `money.pipeline` | `redirect` | `replace-loss` | missing |  |
 | `money.pipeline` | `redirect` | `split-share` | covered | tsukushi_skill1_redirects_a_gain |
 | `money.pipeline` | `clamp-floor` | `replace-loss` | covered | expect_pay_plus_100 |
 | `money.pipeline` | `clamp-floor` | `split-share` | missing |  |
 | `money.pipeline` | `replace-loss` | `split-share` | missing |  |
-| `roll.dice` | `dice-set` | `dice-result` | covered | m03_eve_then_yolo (ignored) / m04_minus_two_plus_yolo |
+| `roll.dice` | `dice-set` | `dice-result` | covered | m03_eve_then_yolo / m04_minus_two_plus_yolo |
 | `roll.dice` | `dice-set` | `dice-reroll` | missing |  |
-| `roll.dice` | `dice-set` | `dice-fix` | ignored | m11_rinko_plus_yolo / m10_rinko_while_stunned |
+| `roll.dice` | `dice-set` | `dice-fix` | covered | m11_rinko_plus_yolo / m10_rinko_while_stunned |
 | `roll.dice` | `dice-result` | `dice-reroll` | covered | starry_owner_may_reroll_the_move_roll |
-| `roll.dice` | `dice-result` | `dice-fix` | ignored | m11_rinko_plus_yolo |
+| `roll.dice` | `dice-result` | `dice-fix` | covered | m11_rinko_plus_yolo |
 | `roll.dice` | `dice-reroll` | `dice-fix` | missing |  |
-| `path.move` | `pass` | `forced-stop` | covered | m15_first_forced_stop_wins (ignored) / m16_live_prep_shortens_path |
+| `path.move` | `pass` | `forced-stop` | covered | m15_first_forced_stop_wins / m16_live_prep_shortens_path |
 | `path.move` | `pass` | `end-rewrite` | covered | m17_lock_redirects_destination |
 | `path.move` | `pass` | `start-rewrite` | covered | m21_tomoe_shifts_start |
 | `path.move` | `pass` | `reverse` | covered | m20a_mashiro_backwards_past_circle |
@@ -1027,10 +1027,10 @@ task's explicit request).
 | `path.move` | `forced-stop` | `end-rewrite` | missing |  |
 | `path.move` | `forced-stop` | `start-rewrite` | missing |  |
 | `path.move` | `forced-stop` | `reverse` | missing |  |
-| `path.move` | `forced-stop` | `teleport` | ignored | t24_parking_space / t13_smile_parade |
+| `path.move` | `forced-stop` | `teleport` | covered | t24_parking_space / t13_smile_parade |
 | `path.move` | `end-rewrite` | `start-rewrite` | covered | m17_lock_redirects_destination |
 | `path.move` | `end-rewrite` | `reverse` | missing |  |
-| `path.move` | `end-rewrite` | `teleport` | covered | m06_reunion_20_tile_cap (ignored) |
+| `path.move` | `end-rewrite` | `teleport` | covered | m06_reunion_20_tile_cap |
 | `path.move` | `start-rewrite` | `reverse` | covered | m20b_ran_backwards_no_reward |
 | `path.move` | `start-rewrite` | `teleport` | covered | light_move_starts_from_tsukinomori |
 | `path.move` | `reverse` | `teleport` | missing |  |
@@ -1042,18 +1042,18 @@ task's explicit request).
 | `settle` | `remote-settle` | `extra-settle` | missing |  |
 | `counteract.window` | `negate-effect` | `negate-one` | covered | c07_three_deep_encore_negated |
 | `counteract.window` | `negate-effect` | `answer-counter` | covered | c03_counter_to_counter_cancels_designation |
-| `counteract.window` | `negate-effect` | `shut-window` | ignored | c14_dice_cast_shuts_windows |
+| `counteract.window` | `negate-effect` | `shut-window` | covered | c14_dice_cast_shuts_windows |
 | `counteract.window` | `negate-effect` | `join-window` | covered | c22_manas_counter_nobody_joins / c23 |
-| `counteract.window` | `negate-one` | `answer-counter` | covered | c05_cancels_one_designation_of_four (ignored) |
+| `counteract.window` | `negate-one` | `answer-counter` | covered | c05_cancels_one_designation_of_four |
 | `counteract.window` | `negate-one` | `shut-window` | missing |  |
 | `counteract.window` | `negate-one` | `join-window` | missing |  |
 | `counteract.window` | `answer-counter` | `shut-window` | covered | c15_dice_cast_itself_countered |
-| `counteract.window` | `answer-counter` | `join-window` | covered | c13_riot_and_war_declaration (ignored) |
+| `counteract.window` | `answer-counter` | `join-window` | covered | c13_riot_and_war_declaration |
 | `counteract.window` | `shut-window` | `join-window` | missing |  |
 | `targeting` | `designate` | `immunity` | covered | c10_summer_camp_vs_targeting / s01_exiled_cannot_be_designated |
 | `targeting` | `designate` | `redirect` | covered | c11_exist_redirects_single_target |
-| `targeting` | `designate` | `absorb` | ignored | s08_sakiko_absorbs_statuses |
-| `targeting` | `immunity` | `redirect` | ignored | c12_exist_vs_summer_camp |
+| `targeting` | `designate` | `absorb` | covered | s08_sakiko_absorbs_statuses |
+| `targeting` | `immunity` | `redirect` | covered | c12_exist_vs_summer_camp |
 | `targeting` | `immunity` | `absorb` | missing |  |
 | `targeting` | `redirect` | `absorb` | missing |  |
 | `status` | `stay` | `stun` | covered | s06_izana_clears_statuses |
@@ -1061,36 +1061,36 @@ task's explicit request).
 | `status` | `stay` | `unstoppable` | covered | m30_unstoppable_walks_through_stay |
 | `status` | `stay` | `clear-status` | covered | s06_izana_clears_statuses |
 | `status` | `stun` | `exile` | covered | s02_stunned_cannot_pay / s01 |
-| `status` | `stun` | `unstoppable` | ignored | m10_rinko_while_stunned |
+| `status` | `stun` | `unstoppable` | covered | m10_rinko_while_stunned |
 | `status` | `stun` | `clear-status` | covered | s06_izana_clears_statuses |
 | `status` | `exile` | `unstoppable` | missing |  |
 | `status` | `exile` | `clear-status` | covered | s06_izana_clears_statuses |
 | `status` | `unstoppable` | `clear-status` | missing |  |
 | `crystals.firе` | `crystal-add` | `crystal-spend` | covered | ix_band_sticker_to_crystal_to_cash |
 | `crystals.firе` | `crystal-add` | `crystal-move` | covered | crystal_move_opens_source_and_target_prompts |
-| `crystals.firе` | `crystal-add` | `fire-add` | ignored | l07_extra_turn_cascade (DISCREPANCY: the last 线香花火 removal nets 1 [眩晕], want 2) |
+| `crystals.firе` | `crystal-add` | `fire-add` | covered | l07_extra_turn_cascade |
 | `crystals.firе` | `crystal-add` | `fire-spend` | missing |  |
-| `crystals.firе` | `crystal-spend` | `crystal-move` | ignored | c26_immunity_vs_crystal_mover |
+| `crystals.firе` | `crystal-spend` | `crystal-move` | covered | c26_immunity_vs_crystal_mover |
 | `crystals.firе` | `crystal-spend` | `fire-add` | missing |  |
-| `crystals.firе` | `crystal-spend` | `fire-spend` | covered | MyGO:（灯）不再迷茫#2 (ignored: crystal-as-fire) |
+| `crystals.firе` | `crystal-spend` | `fire-spend` | covered | MyGO:（灯）不再迷茫#2 |
 | `crystals.firе` | `crystal-move` | `fire-add` | covered | interaction_crystal_move_with_band_and_skills |
 | `crystals.firе` | `crystal-move` | `fire-spend` | missing |  |
 | `crystals.firе` | `fire-add` | `fire-spend` | covered | tsugu_skill_spends_fire_and_pairs |
-| `draw` | `draw-before` | `draw-after` | ignored | l06_one_draw_several_effects (RULING: capture vs auto-play) |
+| `draw` | `draw-before` | `draw-after` | covered | l06_one_draw_several_effects (RULING: capture vs auto-play) |
 | `draw` | `draw-before` | `draw-replace` | missing |  |
 | `draw` | `draw-before` | `draw-curve` | covered | dream_ahead_crystal_per_draw_cap_5 |
 | `draw` | `draw-after` | `draw-replace` | covered | maya_skill_2_watch_and_pick |
-| `draw` | `draw-after` | `draw-curve` | ignored | l06_one_draw_several_effects (RULING: capture vs auto-play) |
+| `draw` | `draw-after` | `draw-curve` | covered | l06_one_draw_several_effects (RULING: capture vs auto-play) |
 | `draw` | `draw-replace` | `draw-curve` | missing |  |
 | `field.tile` | `tile-place` | `tile-effect` | covered | t14_black_clothes_supply |
-| `field.tile` | `tile-place` | `tile-swap` | ignored | t13_smile_parade |
+| `field.tile` | `tile-place` | `tile-swap` | covered | t13_smile_parade |
 | `field.tile` | `tile-place` | `field-place` | covered | t20_clear_cp |
-| `field.tile` | `tile-effect` | `tile-swap` | ignored | t16_soyo_mixed_colors |
+| `field.tile` | `tile-effect` | `tile-swap` | covered | t16_soyo_mixed_colors |
 | `field.tile` | `tile-effect` | `field-place` | covered | t06_tomorrows_door_surcharge |
 | `field.tile` | `tile-swap` | `field-place` | missing |  |
-| `turn.boundary` | `extra-turn` | `until-turn` | ignored | l07_extra_turn_cascade (DISCREPANCY: the last 线香花火 removal nets 1 [眩晕], want 2) |
-| `turn.boundary` | `extra-turn` | `decay` | ignored | l07_extra_turn_cascade (DISCREPANCY: the last 线香花火 removal nets 1 [眩晕], want 2) |
-| `turn.boundary` | `until-turn` | `decay` | covered | m09_ras_band_first_abnormal_only (ignored) |
+| `turn.boundary` | `extra-turn` | `until-turn` | covered | l07_extra_turn_cascade |
+| `turn.boundary` | `extra-turn` | `decay` | covered | l07_extra_turn_cascade |
+| `turn.boundary` | `until-turn` | `decay` | covered | m09_ras_band_first_abnormal_only |
 | `hand` | `hand-limit` | `hand-dump` | covered | interaction_band_hand_limit_vs_draw |
 | `hand` | `hand-limit` | `hand-view` | covered | guide_hand_limit_and_turn_end_crystal |
 | `hand` | `hand-dump` | `hand-view` | covered | believe_in_you_costs_800_and_swaps_hand_cards |
@@ -1136,7 +1136,7 @@ movement and counters first.
 | # | clause / pair | area | why it is risky |
 |---|---|---|---|
 | 1 | `AG:即使夕阳落山#5` | money / multi-target pay | the X formula and the house demolition are only shallowly tested; the payment itself is unasserted. A wrong divisor silently changes every 4-player game. |
-| 2 | `通用:网络链接异常#2` | money / cancel-one | still cancels every designation. Multi-target pays are the most common money event; this is both a DISCREPANCY and an ABI hole (TODO(ABI)). |
+| 2 | `通用:网络链接异常#2` | money / cancel-one | green; the multi-target drop-one path now cancels exactly one designation (`net_cancels_one_target_not_all`, `c05`). |
 | 3 | `Mujica:祥，移动#3` | money / multiply | halved settlement pay is implemented and green; the two-halving stack is still open (C-Q28). |
 | 4 | `Mor:秘密与青春的虹彩#2` | money / multiply | the 1.5x case settles at 0. Grade data is missing, so the pair is also an untestable-grade hole. |
 | 5 | `Sumimi:现在她是Sumimi的小初啦#2` | money / replace-loss | the whole point of the card (gain the tile charge) is untested; only the in-hand presence is. |
@@ -1203,7 +1203,7 @@ Bias the generator at these surfaces / pairs, in this order:
   (inter_yolo_pushes_haneoka_over_20 is waiting on a ruling).
 * `path.move`: a walk that hits {pass, forced-stop, end-rewrite} in one path. Rule 86 says recompute the path; the pair forced-stop x end-rewrite is now `gap_move::g11_forced_stop_beats_lock_end_rewrite` (`RULING`, see [TEST-FINDINGS.md](TEST-FINDINGS.md) §6).
 * `counteract.window`: nest 3+ deep with a `shut-window` in the middle (骰子已经掷下) and a `join-window` (真奈). The close-the-round semantics are under-specified.
-* `status`: stay gained mid-move, plus `unstoppable` and `clear-status`. `rain_stay_blocks_this_turn_move` is currently a DISCREPANCY and also an ambiguity (ileuxali checks only at branch selection).
+* `status`: stay gained mid-move, plus `unstoppable` and `clear-status`. `rain_stay_blocks_this_turn_move` is green; the ambiguity stays (ileuxali checks only at branch selection).
 * `turn.boundary` `extra-turn` x `until-turn`: a shield that ends 'at your next turn start' while extra turns are being granted. The order is a RULING.
 * `fans.tokens` `fan-flip` x `mark-generic`: almost no test mixes P*P fans with 兔子 / croquette / PAREO marks. Cheap to generate, high chance of a real bug.
 
@@ -1325,7 +1325,7 @@ covered by construction:
 
 ### Findings
 
-All violations are filed as `#[ignore = "DISCREPANCY: ..."]` tests in
+All violations are filed as opt-in fuzz tests in
 `rules/tests/tests/fuzz_found.rs` with a minimal repro. The fuzzer's
 skip-list (`fuzz::KNOWN_FINDINGS`) recognises their signatures so a default
 run stays green.
@@ -1408,8 +1408,7 @@ Q4 -- unintended card / skill / tile interactions. Harness:
 `rules/tests/rules/tests/tests/q4/` (`snap` whole-`World` snapshot + surface map,
 `single` footprint audit, `pair` non-interference, `trig` trigger scope,
 `expiry` expiry / leak, `names` shared-name registry, `seat` bystander /
-seat invariance). Findings are filed as `#[ignore = "DISCREPANCY: unintended:
-..."]` tests in `rules/tests/tests/unintended_found.rs`; the default
+seat invariance). Findings are filed as opt-in fuzz tests in `rules/tests/tests/unintended_found.rs`; the default
 `sweep()` stays green by recognising their signatures in
 `q4::KNOWN_FINDINGS`, the same way `fuzz::KNOWN_FINDINGS` does.
 
@@ -1758,21 +1757,19 @@ present: `[指定]` (`Effect.target` / `targeted`), `[移除]` (`Dest::Banished`
 |---|---|---|---|---|---|---|
 | 专有名词 资金与格子 | 11 | 10 | 0 | 0 | 1 | 1 (agent 「同色」) |
 | 专有名词 卡与技能 | 12 | 12 | 0 | 0 | 0 | 0 (card domain) |
-| 专有名词 移动 | 15 | 13 | 1 | 0 | 0 | 1 (same-tile path) |
-| 开始规则/胜利 | 9 | 6 | 1 | 0 | 2 | 0 |
+| 专有名词 移动 | 15 | 14 | 1 | 0 | 0 | 1 (same-tile path) |
+| 开始规则/胜利 | 9 | 5 | 1 | 0 | 3 | 0 |
 | 游戏流程 | 9 | 8 | 0 | 0 | 1 | 0 |
-| 其他规则注意事项 | 6 | 5 | 0 | 0 | 1 | 0 |
-| 基础[结算] | 11 | 10 | 0 | 1 | 0 | 1 (S1.1) |
+| 其他规则注意事项 | 7 | 6 | 0 | 0 | 1 | 0 |
+| 基础[结算] | 11 | 11 | 0 | 0 | 0 | 1 (S1.1) |
 | 时点 开始游戏 | 8 | 7 | 1 | 0 | 0 | 0 |
 | 时点 回合流程 | 11 | 9 | 1 | 1 | 0 | 0 |
-| 时点 行动阶段 | 19 | 12 | 5 | 2 | 0 | 1 (13 DISCREPANCY) |
-| 时点 支付阶段 | 7 | 4 | 2 | 1 | 0 | 2 (order + 资金变动) |
+| 时点 行动阶段 | 19 | 12 | 4 | 3 | 0 | 1 (12 E14 case) |
+| 时点 支付阶段 | 7 | 6 | 0 | 1 | 0 | 2 (order + 资金变动) |
 | 标志物 | 7 | 3 | 0 | 0 | 4 | 0 |
-| **total** | **125** | **99** | **11** | **5** | **9** | **7** |
+| **total** | **126** | **103** | **8** | **5** | **10** | **6** |
 
 `todo/open` counts clauses with a `TODO(规则书)` in the tree or an open §6
 ruling; those are already counted in ok/diff/miss. The five `miss` rows are
-the four unnamed timing windows (行动阶段 3/6/11, 支付阶段 3) plus
-基础[结算] 1.1's start-tile check. New tests live in
-`rules/tests/tests/rulebook.rs` (33 tests, 2 `#[ignore]` as
-DISCREPANCY).
+unnamed timing windows (回合流程 3, 行动阶段 3/6/11, 支付阶段 3). New tests
+live in `rules/tests/tests/rulebook.rs` (46 tests, 0 ignored).
