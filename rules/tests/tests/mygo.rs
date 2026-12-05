@@ -372,6 +372,51 @@ fn light_refills_crystals_lost_for_a_non_skill_cost_reason() {
 }
 
 #[test]
+fn light_refund_hooks_only_the_copy_that_lost_the_crystal() {
+    // The refund hook is raised for every copy on the field; a second copy
+    // must not answer the first copy's loss (the covering slot is player-wide).
+    let mut t = Table::vanilla(2);
+    t.set_character_raw(0, "高松灯");
+    t.set_hand(0, &[]);
+    let card = "MyGO:（灯）不再迷茫";
+    t.give_play(0, card).unwrap();
+    t.place_raw(0, card);
+    {
+        let w = t.m.world_mut();
+        let mut n = 0;
+        for f in w.st.players[0].field.iter_mut().filter(|f| f.card == card) {
+            n += 1;
+            f.counters
+                .insert("crystals".into(), if n == 1 { 2 } else { 3 });
+        }
+        assert_eq!(n, 2, "two copies on the field");
+    }
+    t.place_raw(0, "AG:绯红之魂");
+    t.give_play(0, "Mujica:会被骗着买水晶的人").unwrap();
+    let k = t
+        .option(card)
+        .unwrap_or_else(|| panic!("source prompt: {}", t.dump_prompt()));
+    t.answer(0, k).unwrap();
+    let k = t
+        .option("AG:绯红之魂")
+        .unwrap_or_else(|| panic!("target prompt: {}", t.dump_prompt()));
+    t.answer(0, k).unwrap();
+    rest(&mut t);
+    drain(&mut t);
+    let counts: Vec<i32> = t.m.world().st.players[0]
+        .field
+        .iter()
+        .filter(|f| f.card == card)
+        .map(|f| f.counters.get("crystals").copied().unwrap_or(0))
+        .collect();
+    assert_eq!(
+        counts,
+        vec![2, 3],
+        "only the source copy refunds its own loss"
+    );
+}
+
+#[test]
 fn light_zero_hand_gives_one_crystal() {
     // 规则书: 「X+1个[奇迹水晶]」 -- X=0 still gives 1.
     let mut t = Table::vanilla(2);
@@ -2315,7 +2360,11 @@ fn anon_char_stay_dec_at_turn_end_offers_a_draw() {
     }
     rest(&mut t);
     drain(&mut t);
-    assert!(used, "the 停留 decrease offer fired: {:?}", t.recent_keys(16));
+    assert!(
+        used,
+        "the 停留 decrease offer fired: {:?}",
+        t.recent_keys(16)
+    );
     assert_eq!(t.charge(0), 0, "2 fire spent");
     assert_eq!(t.hand(0), vec!["R:[衍生] 压".to_string()], "drew one");
 }

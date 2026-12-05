@@ -149,25 +149,19 @@ fn before_settle_applies(player_id: i32) -> bool {
 /// Nearest wins when several qualify (「前后五格内」 names one window).
 /// Returns the **slot** they stand on (`teleport_to` writes a position); the
 /// caller converts for the log.
-// TODO(ABI): nearest-within-5 over `ctx::dist`; `ctx::nearest(Shortest)`
-// answers the half, the range stays local.
+/// `ctx::nearest(Shortest)` is the candidate set (seat order on ties); the
+/// five-tile range is the card's own.
 fn nearest_other_position(player_id: i32) -> i32 {
     // Distance is a property of the physical slots, not of the tile
     // identities: on a swapped board the slot is what is walked.
     let landing = ctx::trigger::position();
-    let mut best = -1;
-    let mut best_d = i32::MAX;
-    for p in 0..ctx::player_count() {
-        if p == player_id || ctx::player_out(p) {
-            continue;
-        }
-        let d = ctx::dist(landing, ctx::player_pos(p));
-        if d <= 5 && d < best_d {
-            best_d = d;
-            best = ctx::player_pos(p);
-        }
-    }
-    best
+    ctx::nearest(player_id, ctx::DistanceKind::Shortest)
+        .into_iter()
+        .filter(|&p| !ctx::player_out(p))
+        .filter(|&p| ctx::dist(landing, ctx::player_pos(p)) <= 5)
+        .min_by_key(|&p| ctx::dist(landing, ctx::player_pos(p)))
+        .map(ctx::player_pos)
+        .unwrap_or(-1)
 }
 
 /// （2） and （3） -- the landing is within five tiles of the other party, and a

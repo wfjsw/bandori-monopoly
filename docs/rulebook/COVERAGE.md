@@ -14,12 +14,12 @@ Status codes: **ok** = covered-passing · **ign** = covered-ignored ·
 
 ## Summary
 
-Current suite state (2026-10-06 working tree; grep of the `#[test]` /
+Current suite state (2026-12-05 working tree; grep of the `#[test]` /
 `#[ignore` **attributes** per file under `rules/tests/tests/` (game suite) and `crates/game-rules/tests/` (engine suite),
-comment mentions excluded): **774 tests, 102 ignored**. Ignore kinds:
-`DISCREPANCY` × 84, `RULING` × 12, `CROSS-AGENT` × 1, `TODO(ABI)` × 2,
-`TODO(harness)` × 1, plus 2 harness soaks (`q4_unintended`'s soak / report
-generator). Whole-tree detail is in
+comment mentions excluded): **2663 tests, 35 ignored**. Zero live
+`DISCREPANCY`; the ignores are opt-in fuzz (23), `RULING` (6), ad-hoc replay
+probes (3), `q4_unintended` tooling (2) and the G04 plan-stage case (1).
+Whole-tree detail is in
 [TEST-FINDINGS.md](TEST-FINDINGS.md) §Status.
 
 `guards.rs` (the [反击]-guard work) **has landed**: 10 tests, 0 ignored,
@@ -181,7 +181,7 @@ assert the clause (or the reason it is not).
 | `CRYCHIC:优雅的呐喊#1` | [反击] when you draw outside your turn | **shl** | elegant_cry_is_a_counter |
 | `CRYCHIC:优雅的呐喊#2` | at your next turn end: draw 1 | **unc** | — |
 | `CRYCHIC:是我自己的问题#1` | [反击] after main move, before settle: step 1 away from the nearest player | **ign** | m28a_my_own_problem (DISCREPANCY: does not move) |
-| `CRYCHIC:是我自己的问题#2` | (2) does not fire if hit by an abnormal move effect | **ign** | m28b_my_own_problem_after_forced_move (DISCREPANCY: still fires) |
+| `CRYCHIC:是我自己的问题#2` | (2) does not fire if hit by an abnormal move effect | **ok** | m28b_my_own_problem_after_forced_move |
 | `CRYCHIC:如果能一直持续下去...#1` | [手] remove crystals from the band skill card, gain 2000+500*X | **ok** | if_only_it_lasted_hand_effect |
 | `CRYCHIC:如果能一直持续下去...#2` | [持续] hand >= 7 -> this card goes to discard | **shl** | if_only_it_lasted_discards_at_hand_7 (fires on the draw / discard / play events and at the turn boundaries; the test drives the hand-change seam only) |
 | `CRYCHIC:一起演奏音乐的命运共同体#1` | [手] until your next turn start: on any tile's collection, move to the next tile owned by the player after you in order (no settle) | **shl** | destiny_together_plays |
@@ -196,9 +196,9 @@ assert the clause (or the reason it is not).
 | `CRYCHIC:（灯）内心的呐喊#1` | reset 想要成为人类's X, gain 120 * |delta X| | **ok** | tomori_crychic_card_resets_x |
 | `CRYCHIC:（灯）内心的呐喊#2` | band (2) does not remove it; shows and shuffles it into the draw pile | **unc** | — |
 | `CRYCHIC:（灯）内心的呐喊#3` | if band is MyGO!!!!!: place on your earliest tile; within ±5 spend 1 fire to use MyGO Tomori (2) | **unc** | — |
-| `CRYCHIC:（祥子）带领着大家#1` | turn start while stacked: may record those players and copy your main move onto them | **ign** | m27_sakiko_leads (DISCREPANCY: does not move P1) |
-| `CRYCHIC:（祥子）带领着大家#2` | you settle first, then them in action order | **ign** | m27_sakiko_leads |
-| `CRYCHIC:（祥子）带领着大家#3` | settlement payments during this are halved | **ign** | m27_sakiko_leads / saki_move_halves_settlement_payments family |
+| `CRYCHIC:（祥子）带领着大家#1` | turn start while stacked: may record those players and copy your main move onto them | **ok** | m27_sakiko_leads |
+| `CRYCHIC:（祥子）带领着大家#2` | you settle first, then them in action order | **ok** | m27_sakiko_leads |
+| `CRYCHIC:（祥子）带领着大家#3` | settlement payments during this are halved | **ok** | m27_sakiko_leads / saki_move_halves_settlement_payments family |
 | `CRYCHIC:（soyo）回到曾经#1` | [特] on draw: play immediately, pick 1 or 2 | **ok** | soyo_crychic_card_special_on_draw |
 | `CRYCHIC:（soyo）回到曾经#2` | 1: discard all hand, gain 500*count, draw 1, build a house free-ish, [移除] this | **shl** | soyo_crychic_card_special_on_draw |
 | `CRYCHIC:（soyo）回到曾经#3` | 2: gain 1000 and add this to hand | **ok** | soyo_crychic_card_special_on_draw |
@@ -282,7 +282,7 @@ assert the clause (or the reason it is not).
 | `skill:都筑诗船:尽力了吗#5` | if another builds under that effect: you gain the house's full build cost | **unc** | — |
 | `skill:都筑诗船:尽力了吗#6` | game start: own the Space tile | **ok** | tsugu_skill_starts_with_space |
 | `skill:CiRCLE:后勤人员的努力#1` | deck may only contain 通用 cards | **unt** | circle_band_deck_rule_not_testable (harness builds its own decks) |
-| `skill:CiRCLE:后勤人员的努力#2` | on your 通用 card settling: may discard 1 to double one number in its [手] effect (except 'add to deck') | **ign** | circle_band_doubles_a_number (DISCREPANCY: unported) |
+| `skill:CiRCLE:后勤人员的努力#2` | on your 通用 card settling: may discard 1 to double one number in its [手] effect (except 'add to deck') | **ok** | circle_band_doubles_a_number |
 
 ### Hello, Happy World!
 
@@ -376,11 +376,11 @@ assert the clause (or the reason it is not).
 | `Mor:勇气展翅高飞之时#2` | that tile's owner pays you land price + half the house total | **ok** | courage_owner_pays_land_plus_half_houses,courage_land_price_is_not_halved |
 | `Mor:勇气展翅高飞之时#3` | agent tile -> you gain 1000 | **ok** | courage_agent_tile_gives_1000 |
 | `Mor:勇气展翅高飞之时#4` | unowned tile -> pays nothing | **ok** | courage_unowned_tile_pays_nothing |
-| `Mor:（NNM）稍微努力了一下#1` | discard x character-marks from hand | **ign** | nnm_refused_without_character_marks / nnm_discard_marks_draw_x_or_gain_x_times_2000 (DISCREPANCY: dual On::Play) |
-| `Mor:（NNM）稍微努力了一下#2` | (1) draw x (may exceed limit), turn end discard to 5 | **ign** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
-| `Mor:（NNM）稍微努力了一下#3` | (2) gain x*2000 | **ign** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
-| `Mor:（NNM）稍微努力了一下#4` | (3) place with x crystals; remove 1 to use skill (2) ignoring limits | **ign** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
-| `Mor:（NNM）稍微努力了一下#5` | (4) crystals empty -> discard | **ign** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
+| `Mor:（NNM）稍微努力了一下#1` | discard x character-marks from hand | **ok** | nnm_refused_without_character_marks / nnm_discard_marks_draw_x_or_gain_x_times_2000 |
+| `Mor:（NNM）稍微努力了一下#2` | (1) draw x (may exceed limit), turn end discard to 5 | **ok** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
+| `Mor:（NNM）稍微努力了一下#3` | (2) gain x*2000 | **ok** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
+| `Mor:（NNM）稍微努力了一下#4` | (3) place with x crystals; remove 1 to use skill (2) ignoring limits | **ok** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
+| `Mor:（NNM）稍微努力了一下#5` | (4) crystals empty -> discard | **ok** | nnm_discard_marks_draw_x_or_gain_x_times_2000 |
 | `Mor:（toko）#1` | swap one mortgaged deed of yours with a same-colour mortgaged deed of anyone | **ok** | toko_swaps_same_color_mortgaged_deeds_and_pays_difference |
 | `Mor:（toko）#2` | the cheaper side pays the difference | **ok** | toko_swaps_same_color_mortgaged_deeds_and_pays_difference |
 | `Mor:（toko）#3` | the deed you receive is redeemed for free | **unc** | — |
@@ -497,9 +497,9 @@ assert the clause (or the reason it is not).
 | `MyGO:（灯）不再迷茫#3` | crystals empty -> [移除] this card | **ign** | light_removed_when_crystals_run_out (DISCREPANCY: never empties) |
 | `MyGO:轮符雨#1` | gain 1 [停留] | **ok** | rain_gives_one_stay |
 | `MyGO:轮符雨#2` | turn end: one extra [触发结算] | **ok** | rain_extra_settle_at_turn_end |
-| `MyGO:壱雫空#1` | clear every [停留] and [眩晕] on the field | **ign** | clear_removes_all_stay_and_stun / clear_charges_every_player_per_type / clear_user_effect_gives_extra (partially wrong) |
-| `MyGO:壱雫空#2` | every player pays the user 1000 per cleared effect type | **ign** | clear_charges_every_player_per_type (DISCREPANCY: only affected players) |
-| `MyGO:壱雫空#3` | if the user's own effects were cleared: +1000 extra per type | **ign** | clear_user_effect_gives_extra (DISCREPANCY: not paid) |
+| `MyGO:壱雫空#1` | clear every [停留] and [眩晕] on the field | **ok** | clear_removes_all_stay_and_stun / clear_charges_every_player_per_type / clear_user_effect_gives_extra |
+| `MyGO:壱雫空#2` | every player pays the user 1000 per cleared effect type | **ok** | clear_charges_every_player_per_type |
+| `MyGO:壱雫空#3` | if the user's own effects were cleared: +1000 extra per type | **ok** | clear_user_effect_gives_extra |
 | `MyGO:壱雫空#4` | playable while stunned | **ok** | clear_playable_while_stunned |
 | `MyGO:无路矢#1` | designate another player's tile; gain 2 [除外] | **ok** | no_road_gives_two_exile_aimed_at_player_tile |
 | `MyGO:无路矢#2` | when exile hits 0: teleport to that tile (main move) | **ok** | no_road_teleports_when_exile_wears_off |
@@ -550,7 +550,7 @@ assert the clause (or the reason it is not).
 | `skill:椎名立希:决定练习日的会议#1` | whenever a player gains 1 [停留]: +1 fire (init 0, cap 5) | **ok** | taki_fire_cap_is_five_and_initial_zero,taki_fire_when_a_player_gains_stay |
 | `skill:椎名立希:决定练习日的会议#2` | management phase: spend 1 fire, +1 crystal on any card on your field (once per turn) | **ok** | taki_skill_adds_crystal_once_per_turn |
 | `skill:要乐奈:投币式停车场的猫#1` | pass CiRCLE: +1 fire (init 3, cap 3) | **ok** | rana_cat_fire_cap_is_three,rana_cat_initial_fire_is_three |
-| `skill:要乐奈:投币式停车场的猫#2` | spend 3 fire to teleport to Space instead of the move; no deed purchase there | **ign** | rana_cat_space_teleport_spends_three_fire (DISCREPANCY: piece does not move) |
+| `skill:要乐奈:投币式停车场的猫#2` | spend 3 fire to teleport to Space instead of the move; no deed purchase there | **ok** | rana_cat_space_teleport_spends_three_fire |
 | `skill:要乐奈:投币式停车场的猫#3` | settling on Space: if another owns it, skip the payment and draw 1; if you own it, may instead add a 抹茶芭菲 (+500 rent each) | **unc** | — |
 | `skill:要乐奈:投币式停车场的猫#4` | stacking with a player: you gain 800 of theirs and give them a 抹茶芭菲 | **unc** | — |
 | `skill:要乐奈:投币式停车场的猫#5` | holding a 抹茶芭菲: passing any RiNG may spend it for 400 | **unc** | — |
@@ -558,7 +558,7 @@ assert the clause (or the reason it is not).
 | `skill:MyGO!!!!!:迷途之星#2` | move roll >= 16: +1 crystal (cap 1) | **ok** | band_roll_16_plus_adds_crystal,band_roll_below_16_adds_no_crystal,band_roll_gain_is_capped_at_one |
 | `skill:MyGO!!!!!:迷途之星#3` | your turn, before the move roll: may move 1 instead, spending 1 crystal | **ok** | band_move_one_for_a_crystal,m22_mygo_band_move1 (ignored: replacement does not fire) |
 | `skill:MyGO!!!!!:迷途之星#4` | a card entering the discard without taking effect: +1 crystal (may exceed cap by 2) | **ok** | band_ineffective_card_adds_over_cap_crystal |
-| `skill:MyGO!!!!!:迷途之星#5` | your turn: spend 2 crystals to draw 1 | **ign** | band_draw_for_two_crystals (DISCREPANCY: unreachable second On::Play) |
+| `skill:MyGO!!!!!:迷途之星#5` | your turn: spend 2 crystals to draw 1 | **ok** | band_draw_for_two_crystals |
 
 ### Pastel*Palettes
 
@@ -739,7 +739,7 @@ assert the clause (or the reason it is not).
 | `RAS:练习室里的风暴#2` | another settling X tiles away (1<=X<=crystals): discard this and force them to settle this tile at (4-X)/4 rent | **ok** | storm_part2_discards_and_forces_a_settle,storm_part2_rent_factor,t08_practice_storm_remote_settle,t08b_practice_storm_x_too_big |
 | `RAS:游击演出#1` | [特] at the end of a turn in which this entered the discard and >=1000 was paid to another and you hold no buildable Live House and none is buyable: may place on field and mark your dearest deed as a Live House | **ign** | guerrilla_special_offers_to_mark_a_deed_as_livehouse (DISCREPANCY: window never opens) |
 | `RAS:游击演出#2` | [反击] after passing another's Live House and being charged: teleport to an unowned purchasable tile, settle, must buy | **ok** | guerrilla_counter_after_pass_and_charge,guerrilla_teleports_and_must_buy |
-| `RAS:游击演出#3` | the chosen tile is the landing tile | **ign** | guerrilla_ends_on_the_chosen_tile (DISCREPANCY: lands one past) |
+| `RAS:游击演出#3` | the chosen tile is the landing tile | **ok** | guerrilla_ends_on_the_chosen_tile |
 | `RAS:UNSTOPPABLE#1` | roll 1d6 -> teleport to one of 6 named schools | **ok** | unstoppable_maps_dice_and_pays_out |
 | `RAS:UNSTOPPABLE#2` | no settle; counts as the main move | **ok** | unstoppable_does_not_settle |
 | `RAS:UNSTOPPABLE#3` | faces 1-3: +2000; 4-6: +1000 | **ok** | unstoppable_maps_dice_and_pays_out |
@@ -805,7 +805,7 @@ assert the clause (or the reason it is not).
 | `R:（亚子）黑暗大魔姬亚子#1` | [反击] when you are about to pay another | **ok** | ako_exclusive_stuns_you_to_dodge_a_payment,interaction_ako_counter_vs_a_rent_payment |
 | `R:（亚子）黑暗大魔姬亚子#2` | gain 1 [眩晕]; if played from outside the hand, draw 1 | **shl** | ako_exclusive_stuns_you_to_dodge_a_payment |
 | `R:（燐子）Ringing Bloom#1` | place on own field | **ok** | ringing_bloom_places_itself |
-| `R:（燐子）Ringing Bloom#2` | all your tiles' house counts count as your maximum, but the inflated ones charge half | **ign** | t10_ringing_bloom (DISCREPANCY: (2)/(3) do not apply — P1 pays the base 260 for 0 houses, want R(3)/2 = 2560) |
+| `R:（燐子）Ringing Bloom#2` | all your tiles' house counts count as your maximum, but the inflated ones charge half | **ok** | t10_ringing_bloom / t10b / t10c (the X reading ruled, C-Q36) |
 | `R:（燐子）Ringing Bloom#3` | after a non-RiNG of yours collects: discard this and gain 500*X (X = houses on the collecting tile) | **unc** | — |
 | `R:蓝玫瑰的骄傲#1` | if your Live Houses >= your other tiles: gain 20% of those Live Houses' deed value | **ok** | blue_rose_pride_pays_20pct_when_livehouses_dominate |
 | `R:蓝玫瑰的骄傲#2` | else teleport to the next unbought Live House (or RiNG 4, no settle); main move | **ok** | blue_rose_pride_teleports_to_the_next_unbought_livehouse |
@@ -820,7 +820,7 @@ assert the clause (or the reason it is not).
 | `R:[衍生] 觉悟#2` | [手] [移除] this card | **ok** | derived_press_pays_1000 |
 | `skill:凑友希那:来练习吧#1` | game start: own and start on RiNG 4; first CiRCLE pass has no reward | **ok** | yukina_skill_1_starts_on_ring4_and_owns_it,yukina_skill_1_first_circle_pass_gives_no_reward |
 | `skill:凑友希那:来练习吧#2` | if the move passes a RiNG: may stop at the first one | **unc** | — |
-| `skill:凑友希那:来练习吧#3` | ending on a RiNG: +1 fire (cap 1); off a RiNG: lose all fire | **ign** | yukina_skill_3_gains_a_fire_pot_on_a_ring (DISCREPANCY: no pot on landing) / yukina_skill_3_loses_fire_pots_off_a_ring |
+| `skill:凑友希那:来练习吧#3` | ending on a RiNG: +1 fire (cap 1); off a RiNG: lose all fire | **ok** | yukina_skill_3_gains_a_fire_pot_on_a_ring / yukina_skill_3_loses_fire_pots_off_a_ring |
 | `skill:凑友希那:来练习吧#4` | when another passes you: may spend 1 fire to force-stop them and settle | **ign** | interaction_yukina_stop_pot_vs_a_passing_player / m12a/m12b (DISCREPANCY: no prompt) |
 | `skill:白金燐子:即使1cm也要前进#1` | pass CiRCLE: +3 fire (init 3, cap 3) | **ok** | rinko_skill_1_gains_three_fire_pots_passing_circle |
 | `skill:白金燐子:即使1cm也要前进#2` | usable even while stunned; pre-roll spend X fire to fix the move roll to X*6; that move is immune to abnormal move effects | **ign** | rinko_skill_2_fixes_the_move_roll_to_x_times_six / rinko_skill_2_prompt_is_offered_before_the_move_roll / m10 / m11 (DISCREPANCY: no pre-roll window) |
@@ -1137,14 +1137,14 @@ movement and counters first.
 |---|---|---|---|
 | 1 | `AG:即使夕阳落山#5` | money / multi-target pay | the X formula and the house demolition are only shallowly tested; the payment itself is unasserted. A wrong divisor silently changes every 4-player game. |
 | 2 | `通用:网络链接异常#2` | money / cancel-one | still cancels every designation. Multi-target pays are the most common money event; this is both a DISCREPANCY and an ABI hole (TODO(ABI)). |
-| 3 | `Mujica:祥，移动#3` | money / multiply | halved settlement pay is unimplemented (720 not 360). A forced move into a rent tile is a common mid-game swing. |
+| 3 | `Mujica:祥，移动#3` | money / multiply | halved settlement pay is implemented and green; the two-halving stack is still open (C-Q28). |
 | 4 | `Mor:秘密与青春的虹彩#2` | money / multiply | the 1.5x case settles at 0. Grade data is missing, so the pair is also an untestable-grade hole. |
 | 5 | `Sumimi:现在她是Sumimi的小初啦#2` | money / replace-loss | the whole point of the card (gain the tile charge) is untested; only the in-hand presence is. |
 | 6 | `HHW:运动的天赋#2` | money / flat-add + decay | the per-roll money ladder (700 down to 100) is untested; a wrong floor breaks every HHW game. |
 | 7 | `RAS:（chuchu）演奏我的音乐吧#3` | money / flat-add | the +100-per-trigger up-to-500 growth is untested. |
 | 8 | `skill:山吹沙绫:焕然一新的天空中#3` | money / cancel-one | the -5000 spend reducer is one of the biggest single money levers in the game and is untested. |
 | 9 | `PP:[丸山彩]憧憬的前方#2` | money / clamp-floor | the exclusive's whole [持续] is unimplemented; least-money detection is a cross-player query nobody tests. |
-| 10 | `MyGO:壱雫空#2` | money / split-share | charges the wrong set of players. Everyone-pays-per-type is a 4+ player swing. |
+| 10 | `MyGO:壱雫空#2` | money / split-share | green; the everyone-pays-per-type shape is still worth a stress pass. |
 | 11 | `path.move end-rewrite x forced-stop` | path | no test puts a forced stop and an end-rewrite on the same walk; rule 86's recompute is only tested one-sided. |
 | 12 | `MyGO:若能再次交汇#2` | path / end-rewrite | the re-roll loop crashes (`world_mut` while a routine is pending). This is a hard engine bug on a common [反击]. |
 | 13 | `AG:回家的路上绕个道#2` | path / start-rewrite | depends on an Afterglow (2) that does not exist as a standalone rule; the card's main effect is unreachable. |
@@ -1242,13 +1242,13 @@ Notes on the encoding:
 * **CROSS-TESTS.md §1-§5 landing:** 104 designed cases
   (C1-C27, M1-M30, T1-T29, S1-S10, L1-L8) expanded into **111 tests**
   (the a/b variants: m04b, m06b, m12a/b, m14a/b, m20a/b, m28a/b, t08b).
-  **70 passing, 41 `#[ignore]`** (39 DISCREPANCY + 2 RULING),
+  **114 passing, 2 `#[ignore]`** (both RULING),
   0 designed-but-unimplementable (grep of `#[test]` / `#[ignore` attributes,
-  2026-10-06 working tree). The 2 RULING ones are
+  2026-12-05 working tree). The 2 RULING ones are
   `t04_anon_link_mortgaged_partner` and `t11_fire_bird_plus_hhw_double`.
-  Per-file tests/ignored: `cross_chain.rs` 27/11, `cross_move.rs`
-  36/13, `cross_tiles.rs` 30/11, `cross_status.rs` 10/2,
-  `cross_long.rs` 8/4.
+  Per-file tests/ignored: `cross_chain.rs` 27/0, `cross_move.rs`
+  38/0, `cross_tiles.rs` 33/2, `cross_status.rs` 10/0,
+  `cross_long.rs` 8/0.
 
 ## Fuzz coverage
 

@@ -1122,26 +1122,8 @@ dropped.
 
 # Stale doc references (drift notes)
 
-These name other docs whose text no longer matches the tree; fixing them is
-doc maintenance, not rule work.
-
-- **`docs/rulebook/TEST-FINDINGS.md:159-160`** §10 Resolved-summary bullet "ring opens at the next seat". Superseded by the 2026-10-07 ruling at `:764-795` (ring starts at the **initial user**; exhaust before advance). The ileuxali "next seat" clause is retired at `:767-770`.
-- **`docs/rulebook/COVERAGE.md:17-20`** header "**774 tests, 102 ignored**" dated 2026-10-06 is historical. Every listed `**ign**` row below is still stale vs the live set:
-
-| row | live state |
-|---|---|
-| `:284` CiRCLE band unported | fixed |
-| `:378-382` NNM dual On::Play (Mor #1–#5) | fixed (`1e80323`) |
-| `:560` MyGO band draw unreachable | fixed (one `On::Play`) |
-| `:500-501` 壱雫空 #2/#3 | green |
-| `:552` 要乐奈 Space teleport | fixed |
-| `:741` 游击演出 #3 | fixed |
-| `:822` 凑友希那 #3 fire-cap | fixed |
-| `:199-201` （祥子）带领着大家 #1–#3 | green |
-| `:186` `if_only_it_lasted_discards_at_hand_7` | green |
-| `:1138` / `:1145` Top-25 #3 祥，移动 / #10 壱雫空 | halves now implemented |
-| `:807` Ringing Bloom "(2)/(3) do not apply" | tests green; open item is C-Q36 (the X reading) |
-
-- **`docs/rulebook/CROSS-TESTS.md:33-39`** ring rules quote the superseded clause-89 start / one-activation-per-visit (superseded by the 2026-10-07 initial-user ruling). The "70 pass / 41 ignore" tally is not in this file — it is `COVERAGE.md:1242-1244` describing CROSS-TESTS §1–§5 (2026-10-06); both are historical.
-- **`docs/rulebook/NEGATION-AUDIT.md:315-322`** N1 (hook vs counteraction order) and N2 (marker spends) are listed as open in the §9 table, but V1 was fixed 2026-10-07 (`:61`, `:88-91`) and §5 was answered the same day (`:236-255`). N3–N6 (`:323-324`) remain open (folded into MONEY-04 / SETTLE-05 / C-Q3 / C-Q10).
-- **`docs/rulebook/SETTLE-STAGES.md:176`** "latent bug" row on 凑友希那 force-stop is stale — it says `HookKind::PassPlayer … never fires`, but live `rules/skills/skill-personas/src/yukina.rs:43-47` uses `ActionKind::PassTile` with `move.remaining > 0` and notes the §4 M4 latent bug is fixed. The `TODO(规则书) PIPELINE-AUDIT Q7` marker at L5 is already gone.
+Checked 2026-12-05: the five notes this section carried were verified against
+the tree and fixed in place. The ring clauses now name the 2026-10-07
+initial-user ruling, the COVERAGE statuses match the live tests,
+NEGATION-AUDIT N1/N2 are marked fixed/answered, and the SETTLE-STAGES M4 row
+names the live `ActionKind::Pass` path.

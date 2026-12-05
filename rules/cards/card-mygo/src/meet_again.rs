@@ -32,34 +32,31 @@ pub const MEET_AGAIN: CardDef = CardDef::new(
         // sheet cell I13
         .fields(&[("group", r#"MyGO!!!!!"#), ("owner", "")]));
 
-/// TODO(ABI): the smallest either-direction distance is `ctx::nearest(Shortest)`
-/// plus the pair direction; hand-rolled until the card is re-read against it.
+/// The smallest either-direction distance to another present seat; `-1` when
+/// none. `ctx::nearest(Shortest)` is the candidate set, the sign of `dir`
+/// picks the direction.
 fn next_dist(player_id: i32, dir: i32) -> i32 {
     let n = ctx::tile_count();
     let pos = ctx::player_pos(player_id);
     if n <= 0 || pos < 0 {
         return -1;
     }
-    let mut best = i32::MAX;
-    for o in ctx::others(player_id) {
-        let p = ctx::player_pos(o);
-        if p < 0 {
-            continue;
-        }
-        let d = if dir >= 0 {
-            ctx::tile_forward(pos, p)
-        } else {
-            ctx::tile_forward(p, pos)
-        };
-        if d > 0 && d < best {
-            best = d;
-        }
-    }
-    if best == i32::MAX {
-        -1
-    } else {
-        best
-    }
+    ctx::nearest(player_id, ctx::DistanceKind::Shortest)
+        .into_iter()
+        .filter_map(|o| {
+            let p = ctx::player_pos(o);
+            if p < 0 {
+                return None;
+            }
+            let d = if dir >= 0 {
+                ctx::tile_forward(pos, p)
+            } else {
+                ctx::tile_forward(p, pos)
+            };
+            (d > 0).then_some(d)
+        })
+        .min()
+        .unwrap_or(-1)
 }
 
 fn counteract(player_id: i32) -> card_sdk::Asked {

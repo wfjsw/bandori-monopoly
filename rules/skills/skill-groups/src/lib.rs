@@ -54,8 +54,8 @@ pub mod roster_table;
 // the sheet's literal backslash-n escapes -- so the JSON is safe to code against.
 //
 // All 12 band skills are written and bound (`bind_skills`). What is left on
-// each is its own `TODO(规则书)` / `TODO(ABI)` note -- 4 of the 12 carry one
-// (2026-10-06).
+// each is its own `TODO(规则书)` / `TODO(ABI)` note -- 3 of the 12 carry one
+// (2026-12-05).
 //
 pub const CARDS: &[CardDef] = &[
     AVE_MUJICA,
