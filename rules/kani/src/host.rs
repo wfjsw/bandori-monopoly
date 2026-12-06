@@ -1631,7 +1631,8 @@ pub fn arm_adjust_money(a: Args) -> i64 {
 
 pub fn arm_ask(a: Args) -> i64 {
     let _ = a;
-    let _n = world::with_world(|w| w.opt_n.max(1));
+    #[cfg_attr(not(kani), allow(unused_variables))]
+    let n = world::with_world(|w| w.opt_n.max(1));
     world::with_world_mut(|w| w.opt_n = 0);
     #[cfg(kani)]
     {

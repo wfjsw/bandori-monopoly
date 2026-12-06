@@ -63,7 +63,7 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
 }
 
 /// 「此效果每圈限一次」 -- 「经过CiRCLE时移除」 clears the latch.
-fn clear_used(player_id: i32) -> card_sdk::Asked {
+pub fn clear_used(player_id: i32) -> card_sdk::Asked {
     state::set(player_id, USED, 0);
     Ok(())
 }

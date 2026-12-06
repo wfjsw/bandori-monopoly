@@ -205,7 +205,7 @@ fn on_pass_tile(player_id: i32) -> card_sdk::Asked {
 /// covered part (the outer `spend` treats the whole cost as substituted); the
 /// remainders are spent straight through. The markers are removed first, so
 /// the re-entrant window this opens stands down (`has_any_pot` is false).
-fn substitute(player_id: i32) -> card_sdk::Asked {
+pub fn substitute(player_id: i32) -> card_sdk::Asked {
     let cost = ctx::trigger::value();
     if cost <= 0 {
         return Ok(());
