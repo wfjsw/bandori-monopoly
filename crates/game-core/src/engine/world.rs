@@ -365,6 +365,11 @@ pub struct TurnCtx {
     /// player; a new turn starts them all at 0).
     #[serde(default)]
     pub abnormal: Vec<i32>,
+    /// Each player's position before their first abnormal landing of the turn
+    /// (`-1` = none). 「回到起始地点」 restores from here: the pre-move square,
+    /// not the turn-start one. Cleared with the turn like [`Self::abnormal`].
+    #[serde(default)]
+    pub abnormal_origin: Vec<i32>,
     /// The play being resolved settles its number-range dice at the theoretical
     /// extreme: `1` = max, `-1` = min, `0` = plain. Set mid-play by a counteraction
     /// (「以理论最大值或最小值结算」) and cleared when the play ends, so it does
@@ -565,6 +570,7 @@ impl Default for TurnCtx {
             fixed_roll: None,
             main_steps: 0,
             abnormal: Vec::new(),
+            abnormal_origin: Vec::new(),
             extreme: Extreme::Plain,
             play_drove_move: false,
             play_from_hand: false,

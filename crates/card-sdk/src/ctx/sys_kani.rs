@@ -1512,6 +1512,10 @@ pub fn abnormal_count(player_id: i32) -> i32 {
     kani_host::call_i32(Op::abnormal_count, [player_id, 0, 0, 0, 0, 0])
 }
 
+pub fn abnormal_origin(player_id: i32) -> i32 {
+    kani_host::call_i32(Op::abnormal_origin, [player_id, 0, 0, 0, 0, 0])
+}
+
 pub fn target(player_id: i32, tile: i32, single_target: i32) -> i32 {
     kani_host::call_i32(Op::target, [player_id, tile, single_target, 0, 0, 0])
 }

@@ -65,11 +65,12 @@ fn arm(player_id: i32) {
 /// gaps are its own TODOs). Applicability is the entry's condition +
 /// [`at_end_something_to_undo`].
 fn at_end(player_id: i32) -> card_sdk::Asked {
-    // TODO(规则书)（起始地点）: TODO(规则书)（2）: 「起始地点」 is undefined (CiRCLE / the seat's
-    // opening tile / the pre-move position -- `docs/rulebook/spec/cards/ag.md`) --
-    // we use the turn-start square.
+    // 规则书（2）: 「起始地点」 is the square the player stood on before the
+    // turn's first abnormal move (C-Q68), not the turn-start square.
     let snap = ctx::turn_snapshot(player_id);
-    if snap.pos >= 0 {
+    let origin = ctx::abnormal_origin(player_id);
+    let start = if origin >= 0 { origin } else { snap.pos };
+    if start >= 0 {
         // 规则书（2）: 「回到起始地点」 -- the return settles nothing but is not
         // gate-free: `teleport_to` runs the abnormal gate, where the RAS band
         // guard refuses it as a second abnormal of the turn. `teleport_as` is
@@ -80,7 +81,7 @@ fn at_end(player_id: i32) -> card_sdk::Asked {
         // the money below is the "cancel everything" restore -- put back after
         // the landing, it also swallows the reward, exactly as the turn-start
         // figure would have.
-        ctx::teleport_as(player_id, snap.pos, false, false);
+        ctx::teleport_as(player_id, start, false, false);
         // 规则书（2）: 「取消所有受到的效果（不进行任何结算）」 -- money goes back
         // to the turn-start figure as a raw move (no settle pipeline).
         let delta = snap.money - ctx::money_of(player_id);
@@ -90,7 +91,7 @@ fn at_end(player_id: i32) -> card_sdk::Asked {
                 delta,
                 &Msg::new(key!("ran_as_usual_undo"))
                     .player_id("who", player_id)
-                    .tile("tile", snap.pos),
+                    .tile("tile", start),
             )?;
         }
         // 规则书（2）: 「取消所有受到的效果」 -- deed ownership, houses and
@@ -114,7 +115,7 @@ fn at_end(player_id: i32) -> card_sdk::Asked {
         player_id,
         &Msg::new(key!("ran_as_usual_undo"))
             .player_id("who", player_id)
-            .tile("tile", ctx::tile_at(snap.pos)),
+            .tile("tile", ctx::tile_at(start)),
     );
     Ok(())
 }

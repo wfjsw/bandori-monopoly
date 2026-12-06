@@ -829,12 +829,10 @@ Current: `for d in -2..=2` charges two tiles on each side plus the target tile.
 
 Decision needed: Does 「那格及相邻2格」 mean the target tile plus its two neighbours (3 tiles) or two tiles on each side of it (5 tiles)?
 
-**C-Q68 (ran-start-tile-undefined).** *(filed 2026-10-28; rows 45, 1111; `rules/cards/card-ag/src/ran_as_usual.rs`)*
+**C-Q68 (ran-start-tile-undefined) — ruled 2026-12-06.** *(filed 2026-10-28; rows 45, 1111; `rules/cards/card-ag/src/ran_as_usual.rs`)*
 回到起始地点
 
-Current: turn_snapshot pos (the turn-start square) with no record.
-
-Decision needed: What is 「起始地点」 — CiRCLE, the seat's opening tile, or the pre-move position?
+「起始地点」 is the position before the abnormal move. The engine records it at the turn's first abnormal landing (`turn.abnormal_origin`, ABI v125, `crates/game-rules/src/wasm_rules.rs` `abnormal_gate`), and the card restores from it; the turn-start square remains only a fallback when no origin was recorded.
 
 **C-Q69 (mutsumi-removal-dest) — updated.** *(filed 2026-10-28; rows 101, 102, 1154; `rules/cards/card-crychic/src/mutsumi_never.rs`)*
 消耗乐队技能卡上的3个奇迹水晶（不足3个则改为全部消耗），立即执行乐队技能的（2）效果，然后弃一张卡。

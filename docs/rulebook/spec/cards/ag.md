@@ -52,13 +52,15 @@ Exclusive to 美竹兰 (`characters.json#美竹兰.exclusiveCards`).
 * **Condition:** that turn has not yet ended.
 * **Effect:** before turn end the owner returns to 起始地点 and every effect
   they received is cancelled; the return performs no [结算].
-* **Frame:** see OPEN-起始地点; the cancelled effects' footprints are undone.
-* **Rulings & OPEN:** **OPEN-起始地点** -- 「起始地点」 is not defined. Is it
-  CiRCLE (the book's start tile), the seat's 开局 position, or the position
-  before the abnormal move? **OPEN-像往常一样-undo** (TEST-FINDINGS §6) --
-  does 「取消所有受到的效果」 undo money already paid? 「不进行任何结算」
-  scopes only the return.
-* **Executable:** documented, not contracted -- the return target is OPEN-起始地点.
+* **Frame:** the return target and the cancelled effects' footprints.
+* **Rulings & OPEN:** **C-Q68 ruled 2026-12-06:** 起始地点 is the position
+  before the abnormal move (the pre-move square), recorded at the turn's first
+  abnormal landing (`turn.abnormal_origin`, ABI v125); the turn-start square is
+  only a fallback when no origin was recorded. **OPEN-像往常一样-undo**
+  (TEST-FINDINGS §6) -- does 「取消所有受到的效果」 undo money already paid?
+  「不进行任何结算」 scopes only the return.
+* **Executable:** `ran_undo_restores_money_and_the_board`; the real counteraction
+  path in `cross_move.rs` `m08_ran_undoes_forced_move`.
 
 ---
 
@@ -982,7 +984,6 @@ Every Afterglow character shares clause (1). Per-character (2) (and (3) for
 
 | OPEN | text | notes |
 |---|---|---|
-| OPEN-起始地点 | 「起始地点」 of AG:(兰) 像往常一样 (2) | CiRCLE / 开局点 / pre-move pos? |
 | OPEN-像往常一样-undo | 「取消所有受到的效果」 scope | does it undo money already paid? |
 | OPEN-场上 | 「场上的」 (ONE OF US partner) | undefined (README index) |
 | OPEN-触发结算 | 「触发结算」 | undefined (README index) |

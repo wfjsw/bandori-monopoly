@@ -554,12 +554,14 @@ fn ran_undo_restores_money_and_the_board() {
     let mut t = Table::vanilla(2);
     t.set_character_raw(0, "美竹兰");
     t.begin_turn(0);
-    // Something abnormal landed (the residual guard) and the card armed.
+    // Something abnormal landed (the residual guard) and the card armed; the
+    // pre-move square was 3.
     t.m.world_mut().turn.abnormal = vec![1, 0];
+    t.m.world_mut().turn.abnormal_origin = vec![3, -1];
     t.give(0, &["AG:(兰) 像往常一样"]);
     t.play(0, "AG:(兰) 像往常一样").unwrap();
     // What the abnormal turn did: money spent, a deed bought and upgraded,
-    // mortgaged, and the piece moved away from its start square.
+    // mortgaged, and the piece moved away from its pre-move square.
     t.set_money(0, 4_000);
     t.own(0, &[11]);
     t.set_houses(11, 2);
@@ -572,7 +574,7 @@ fn ran_undo_restores_money_and_the_board() {
     assert_eq!(t.owner(11), None, "the deed bought is returned");
     assert_eq!(t.houses(11), 0, "houses are returned with it");
     assert!(!t.mortgaged(11), "the mortgage is cleared");
-    assert_eq!(t.pos(0), 0, "back at the starting square");
+    assert_eq!(t.pos(0), 3, "back at the pre-move square");
 }
 
 // =====================================================================

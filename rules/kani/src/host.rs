@@ -973,6 +973,7 @@ pub fn dispatch(op: Op, a: Args) -> i64 {
             }
             n
         }) as i64,
+        Op::abnormal_origin => world::with_world(|w| w.abnormal_origin[player_idx(a0)]) as i64,
         Op::run_planned_move => arm_card_move(a),
 
         // ---- band / skills ----

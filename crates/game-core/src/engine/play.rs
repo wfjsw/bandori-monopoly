@@ -881,6 +881,7 @@ impl PlayCtx<'_> {
         // turn-start boundary so a world carried across a card's run cannot
         // leave a stale hit behind.
         self.w.turn.abnormal.clear();
+        self.w.turn.abnormal_origin.clear();
         // `linger` instances expire at turn start (`docs/PURCHASE.md`).
         // TODO(规则书) ruling 10: 「本回合」 linger effects in an extra turn or
         // another player's turn -- today they last exactly one turn.

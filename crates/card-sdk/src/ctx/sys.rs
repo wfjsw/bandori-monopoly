@@ -1936,6 +1936,11 @@ mod abi {
         pub fn abnormal_count(player_id: i32) -> i32;
         #[cfg_attr(
             any(not(target_arch = "wasm32"), feature = "native-rules"),
+            link_name = "ruleset_abnormal_origin"
+        )]
+        pub fn abnormal_origin(player_id: i32) -> i32;
+        #[cfg_attr(
+            any(not(target_arch = "wasm32"), feature = "native-rules"),
             link_name = "ruleset_target"
         )]
         pub fn target(player_id: i32, tile: i32, single_target: i32) -> i32;

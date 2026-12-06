@@ -4053,6 +4053,13 @@ pub fn abnormal_count(player_id: i32) -> i32 {
     unsafe { sys::abnormal_count(player_id) }
 }
 
+/// Where `player_id` stood before their first abnormal landing this turn
+/// (`-1` = none): 「起始地点」 for 「回到起始地点」 (C-Q68).
+#[cfg_attr(kani, inline(always))]
+pub fn abnormal_origin(player_id: i32) -> i32 {
+    unsafe { sys::abnormal_origin(player_id) }
+}
+
 /// Is `id` placed on `player_id`'s field? `Some(tile)` with the tile it is bound to
 /// (-1 when it is not on a tile), `None` when the player has no such card in play.
 #[cfg_attr(kani, inline(always))]

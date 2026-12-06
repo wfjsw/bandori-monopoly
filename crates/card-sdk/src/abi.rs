@@ -1081,7 +1081,11 @@ use crate::intern::NameId;
 ///    the release marker; the kinds are `tileEffectBefore` (135),
 ///    `houseRemoved` (136) and `houseAdd` / `houseRemove` / `ownerSet`
 ///    (137-139).
-pub const ABI_VERSION: i32 = 124;
+/// v125: **`abnormal_origin` read** (C-Q68). The square a seat stood on before
+///    the turn's first abnormal landing (`-1` = none), so 「回到起始地点」 can
+///    restore the pre-move position instead of the turn-start one. Additive
+///    import; SAVE_VERSION unchanged (the field is `serde(default)`).
+pub const ABI_VERSION: i32 = 125;
 
 /// Board axis codes for `nearest_tile_on_axis` / `farthest_tile_on_axis`.
 pub mod axis {

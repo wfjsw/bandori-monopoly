@@ -6689,6 +6689,13 @@ fn build_linker<W: CardWorld>(engine: &Engine) -> Result<Linker<HostState<W>>, E
     )?;
     l.func_wrap(
         m,
+        "abnormal_origin",
+        |mut c: C<W>, player_id: i32| -> Result<i32, Error> {
+            hostfns::abnormal_origin(&mut c, player_id).map_err(HostError::into_err)
+        },
+    )?;
+    l.func_wrap(
+        m,
         "targeted_count",
         |mut c: C<W>, player_id: i32| -> Result<i32, Error> {
             hostfns::targeted_count(&mut c, player_id).map_err(HostError::into_err)

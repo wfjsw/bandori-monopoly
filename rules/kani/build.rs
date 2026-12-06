@@ -300,6 +300,7 @@ const ARRAY_OPS: &[&str] = &[
     "move_total",
     "move_dir",
     "abnormal_count",
+    "abnormal_origin",
     "target",
     "targeted_count",
     "gains_this_turn",

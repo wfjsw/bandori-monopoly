@@ -1307,6 +1307,9 @@ pub struct World {
     // ---- turn trackers (ir_fill `Gains` / `Targeted` / `Between`) ----
     /// Money gained this turn per seat (`hostfns::gains_this_turn`).
     pub gains_this_turn: [i32; MAX_PLAYERS],
+    /// Where each seat stood before its first abnormal landing this turn
+    /// (`hostfns::abnormal_origin`; -1 = none).
+    pub abnormal_origin: [i32; MAX_PLAYERS],
     /// Money actually lost since the seat's own turn start
     /// (`hostfns::lost_this_turn`, ABI-11).
     pub losses_this_turn: [i32; MAX_PLAYERS],
@@ -1532,6 +1535,7 @@ impl World {
             msg_sender_uid: 0,
             msg_sender_seat: 0,
             gains_this_turn: [0; MAX_PLAYERS],
+            abnormal_origin: [-1; MAX_PLAYERS],
             losses_this_turn: [0; MAX_PLAYERS],
             targeted_count: [0; MAX_PLAYERS],
             between_seat: [-1; MAX_PLAYERS],

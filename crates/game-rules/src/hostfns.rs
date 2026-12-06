@@ -3033,6 +3033,10 @@ pub fn abnormal_count<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, Host
     Ok(c.st().wr().abnormal_count(player_id))
 }
 
+pub fn abnormal_origin<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
+    Ok(c.st().wr().abnormal_origin(player_id))
+}
+
 pub fn targeted_count<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
     Ok(c.st().wr().targeted_count(player_id))
 }

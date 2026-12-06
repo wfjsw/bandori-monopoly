@@ -622,6 +622,8 @@ pub trait HostOps {
     fn op_move_dir(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
     /// `ruleset_abnormal_count`
     fn op_abnormal_count(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
+    /// `ruleset_abnormal_origin`
+    fn op_abnormal_origin(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
     /// `ruleset_target`
     fn op_target(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
     /// `ruleset_targeted_count`
@@ -2007,6 +2009,9 @@ impl<C: crate::host::HostCtx> HostOps for C {
     }
     fn op_abnormal_count(&mut self, a: [i32; 6]) -> Result<i64, HostError> {
         Ok(crate::hostfns::abnormal_count(self, a[0])? as i64)
+    }
+    fn op_abnormal_origin(&mut self, a: [i32; 6]) -> Result<i64, HostError> {
+        Ok(crate::hostfns::abnormal_origin(self, a[0])? as i64)
     }
     fn op_target(&mut self, a: [i32; 6]) -> Result<i64, HostError> {
         Ok(crate::hostfns::target(self, a[0], a[1], a[2])? as i64)
@@ -5317,6 +5322,14 @@ pub unsafe extern "C-unwind" fn ruleset_move_dir() -> i32 {
 #[no_mangle]
 pub unsafe extern "C-unwind" fn ruleset_abnormal_count(player_id: i32) -> i32 {
     with_host(|h| match h.op_abnormal_count([player_id, 0, 0, 0, 0, 0]) {
+        Ok(v) => v as i32,
+        Err(e) => abort_host(e),
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C-unwind" fn ruleset_abnormal_origin(player_id: i32) -> i32 {
+    with_host(|h| match h.op_abnormal_origin([player_id, 0, 0, 0, 0, 0]) {
         Ok(v) => v as i32,
         Err(e) => abort_host(e),
     })

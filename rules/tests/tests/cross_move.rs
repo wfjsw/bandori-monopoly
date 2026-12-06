@@ -377,6 +377,7 @@ fn m07_encore_vs_forced_move() {
 // =====================================================================
 
 // 规则书: (兰) 像往常一样: 「受到异常移动效果…的回合结束前，回到起始地点并取消所有受到的效果」.
+// 「起始地点」 is the pre-abnormal position (C-Q68), so P1 returns to 3, not 0.
 // 「取消所有受到的效果」 restores the turn-start money and board (the snapshot).
 #[test]
 fn m08_ran_undoes_forced_move() {
@@ -436,7 +437,7 @@ fn m08_ran_undoes_forced_move() {
         t.decline();
     }
     drain(&mut t);
-    assert_eq!(t.pos(1), 0, "P1 is back at its start tile");
+    assert_eq!(t.pos(1), 3, "P1 is back at its pre-move square");
     assert_eq!(
         t.money(1),
         money_before,

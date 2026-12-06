@@ -542,6 +542,8 @@ pub enum Op {
     // v124 (EVENT-04): manifest metadata reads (derived flag, event roster).
     card_derived = 511,
     event_card_ids = 512,
+    // C-Q68: 「起始地点」 -- the pre-abnormal position.
+    abnormal_origin = 513,
 }
 
 /// Six i32 wire slots, matching the ABI's arg convention.

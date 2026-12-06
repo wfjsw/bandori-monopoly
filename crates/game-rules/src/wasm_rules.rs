@@ -3563,6 +3563,12 @@ impl CardWorld for Run {
             .and_then(|s| self.world.turn.abnormal.get(s).copied())
             .unwrap_or(0)
     }
+    fn abnormal_origin(&self, player_id: i32) -> i32 {
+        usize::try_from(player_id)
+            .ok()
+            .and_then(|s| self.world.turn.abnormal_origin.get(s).copied())
+            .unwrap_or(-1)
+    }
     fn targeted_count(&self, player_id: i32) -> i32 {
         usize::try_from(player_id)
             .ok()
@@ -9635,6 +9641,20 @@ impl<M: CardModules> RulesBridge<M> {
                 );
                 return Ok(false);
             }
+        }
+        // 「起始地点」 (C-Q68): where the recipient stood before this landing --
+        // the pre-move square, kept from the first abnormal of the turn only.
+        // Written before the `effect` window so a counteraction's own movement
+        // cannot become the origin.
+        {
+            let mut w = cx.world_copy();
+            if w.turn.abnormal_origin.len() <= s {
+                w.turn.abnormal_origin.resize(s + 1, -1);
+            }
+            if w.turn.abnormal_origin[s] < 0 {
+                w.turn.abnormal_origin[s] = w.st.players[s].pos;
+            }
+            cx.swap_world(w);
         }
         // Blocked-ness: did this landing hold the mover's move? The engine
         // half is the mover's `MOVE_EXEMPT` (the same expression the clamp

@@ -1819,6 +1819,11 @@ pub trait CardWorld: Clone + 'static {
     fn abnormal_count(&self, _player: i32) -> i32 {
         0
     }
+    /// Where `player_id` stood before their first abnormal landing this turn;
+    /// `-1` = none. 「回到起始地点」 restores from here.
+    fn abnormal_origin(&self, _player: i32) -> i32 {
+        -1
+    }
     /// Whether `player_id` was named as a designate target this play.
     fn targeted_count(&self, _player: i32) -> i32 {
         0
