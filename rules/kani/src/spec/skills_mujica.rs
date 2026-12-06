@@ -43,7 +43,7 @@ pub fn band_init_effects(
     player: i32,
     skill_state_key: u16,
 ) -> bool {
-    effects.len() >= 1
+    !effects.is_empty()
         && effects.iter().any(|e| {
             matches!(e, crate::world::Effect::SetState { player: p, key, n }
                 if *p == player && *key == skill_state_key && *n == 1)

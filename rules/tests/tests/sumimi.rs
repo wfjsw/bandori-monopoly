@@ -3,6 +3,11 @@
 //! Spec: `target/scratch/rb/sumimi.md` (live sheet text). Do not read
 //! `rules/cards/**` -- these tests check behaviour against the text only.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 mod common;
 use common::*;
 
@@ -274,7 +279,7 @@ fn here_the_world_holds_a_draw_and_returns_it() {
     );
     // 规则书（2）: 「那名玩家的每个回合开始时移除一个」 -- the tick is at each
     // of p1's *next* turn starts, so every step ends the current turn first.
-    let mut next_p1_turn = |t: &mut Table| {
+    let next_p1_turn = |t: &mut Table| {
         t.m.world_mut().st.skip_move = true;
         t.end(t.turn()).unwrap();
         drain(t);

@@ -16,11 +16,10 @@
 //! is the `card` chain for a hand play and `cardUsed` for a field-card press;
 //! the guard narrows both to the named effect classes ([手] tag / skill card).
 
-use bandori_std::ctx::{self, state, trigger};
+use bandori_std::ctx::{self, trigger};
 use bandori_std::kind::Actions;
-use bandori_std::state_key;
 use card_sdk::abi::{
-    prop, roll_source, ActionKind, ChainKind, MarkFilter, RollPurpose, TriggerKind,
+    prop, roll_source, ChainKind, MarkFilter, RollPurpose, TriggerKind,
 };
 use card_sdk::{key, Action, CardDef, Msg, On};
 

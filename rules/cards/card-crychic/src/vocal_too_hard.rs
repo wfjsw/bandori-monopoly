@@ -8,7 +8,7 @@
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::ChainKind;
 use card_sdk::CardText;
-use card_sdk::{key, para, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 
 pub const VOCAL_TOO_HARD: CardDef = CardDef::new(
     "CRYCHIC:主唱太拼命了",

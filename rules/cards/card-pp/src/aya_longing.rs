@@ -19,7 +19,6 @@
 use alloc::vec::Vec;
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::ctx::NameId;
 use card_sdk::{it, items, para, sec, steps, CardText};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On, PayAddValue};
@@ -117,7 +116,7 @@ fn aya_longing(player_id: i32) -> card_sdk::Asked {
 /// 规则书[持续]（1）: while the owner is the poorest alive player, every
 /// [消耗]/[支付] drops by X (floor 0). Pure `PaySplitAdd` Filter -- returns the
 /// new figure, the host folds it into the leg amount.
-fn shave_x_filter(player_id: i32, mut v: PayAddValue) -> PayAddValue {
+fn shave_x_filter(player_id: i32, v: PayAddValue) -> PayAddValue {
     // 「[拥有者][消耗]或[支付]时」 -- the owner is the payer/spender.
     // TODO(规则书)（（最低0））: the reduction floors at 0 -- we skip entirely when the
     //   running figure is already ≤0, so a figure an earlier counteraction drove

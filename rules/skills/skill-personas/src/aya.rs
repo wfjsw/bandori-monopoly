@@ -23,7 +23,6 @@
 //! cut applies to the whole, and the split happens afterwards.
 
 use bandori_std::ctx;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 use skill_groups::fans;
 

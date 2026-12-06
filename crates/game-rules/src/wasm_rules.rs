@@ -714,7 +714,6 @@ impl Run {
     /// second copy. The row is cleared per play and the uid has to still be on
     /// a field, so a card that unplaces itself and places again (or a second
     /// hand copy of the same card) places afresh.
-
     fn after_host_inner(
         &mut self,
         answer: usize,
@@ -1008,9 +1007,6 @@ impl Run {
             }
             self.log_index += 1;
             let id = cx.log_event(kind, player_id, msg.clone(), parent, card, value);
-            if msg.key.contains("will_settle") {
-                let ids: Vec<i32> = cx.world().recent.iter().map(|e| e.id).collect();
-            }
             self.posted.push(id);
             return;
         }
@@ -2190,7 +2186,7 @@ impl CardWorld for Run {
             }
             // Deck fates: 4 = top = draw.push (the end of the vec is the top),
             // 5 = bottom = Insert(0), 6 = shuffle in.
-            4 | 5 | 6 => {
+            4..=6 => {
                 let idx = player_id.max(0) as usize;
                 if self.world.hidden.get(idx).is_none() {
                     return;
@@ -2651,8 +2647,8 @@ impl CardWorld for Run {
         self.world.set_counter_max_at(uid, name, max)
     }
     fn field_instances(&self, player_id: i32) -> Vec<(i32, String)> {
-        let v = self.world.field_instances(player_id);
-        v
+        
+        self.world.field_instances(player_id)
     }
     fn pool_at(&self, uid: i32, name: &str) -> i32 {
         self.world.pool_at(uid, name)
@@ -3971,7 +3967,7 @@ impl CardWorld for Run {
     fn enter_card(&mut self, id: &str) -> (String, i32, Option<i32>, i32) {
         let card = std::mem::replace(&mut self.current_card, id.to_string());
         let dest = std::mem::replace(&mut self.dest, DEST_UNSET);
-        let dest_to = std::mem::replace(&mut self.dest_to, None);
+        let dest_to = self.dest_to.take();
         // Fresh instance: the nested run is not the outer card's field card,
         // so it starts with no uid of its own until it places one.
         let uid = std::mem::replace(&mut self.current_uid, -1);
@@ -3988,7 +3984,7 @@ impl CardWorld for Run {
         // 「该角色」 / 「该技能」 inside the invoked body is the *invoked* card:
         // the frame replaces the trigger payload instead of raising a second
         // counteraction category (G13 I4).
-        let trigger_card = std::mem::replace(&mut self.trigger.card, Some(id.to_string()));
+        let trigger_card = self.trigger.card.replace(id.to_string());
         let trigger_cards = std::mem::replace(&mut self.trigger.cards, vec![id.to_string()]);
         // `enter_card` voided the uid; the target's own instance is what the
         // body's self-addressed reads must answer for (I2).
@@ -4528,7 +4524,7 @@ impl<M: CardModules> DriveInline<M> {
     /// The type-erased world `HostCtx` hands back is always a [`Run`]:
     /// `CardModules` pins it. (Both backends share `hostfns`, which remains
     /// generic over `HostCtx::World`.)
-    fn as_run<'r>(any: &'r mut dyn std::any::Any) -> &'r mut Run {
+    fn as_run(any: &mut dyn std::any::Any) -> &mut Run {
         any.downcast_mut::<Run>()
             .expect("CardModules pins HostCtx::World = Run")
     }
@@ -4973,8 +4969,8 @@ impl<M: CardModules> RulesBridge<M> {
         uid: i32,
         trigger: &mut Trigger,
     ) -> Flow<i32> {
-        let r = self.drive_inner(cx, call, card_id, uid, trigger, false);
-        r
+        
+        self.drive_inner(cx, call, card_id, uid, trigger, false)
     }
 
     /// As [`drive`], but ask the hook's guard first and skip the body when it
@@ -5006,15 +5002,15 @@ impl<M: CardModules> RulesBridge<M> {
             // faces) while `recorded_roll` is still deterministic per raise.
             let mut w = cx.world_copy();
             let mut peek = w.rng.clone();
-            w.recorded_roll = Some(peek.d(6) as i32);
+            w.recorded_roll = Some(peek.d(6));
             cx.swap_world(w);
         }
         // The body is resolving from here until the raise behind it is done:
         // push its frame now (the guest cannot -- it returns before the hooks
         // its money moves raised are walked) and let `raise_core` drop it.
         push_resolving_frame(card_id, uid, drive_seat(&call), trigger.uid);
-        let r = self.drive_inner(cx, call, card_id, uid, trigger, true);
-        r
+        
+        self.drive_inner(cx, call, card_id, uid, trigger, true)
     }
 
     fn drive_inner(
@@ -5335,14 +5331,6 @@ impl<M: CardModules> RulesBridge<M> {
         // instead of starting one more pass.
         let mut in_commit = false;
         loop {
-            {
-                let ids: Vec<(i32, String)> = cx
-                    .world()
-                    .recent
-                    .iter()
-                    .map(|e| (e.id, e.r#type.clone()))
-                    .collect();
-            }
             log.cursor = drive_start_cursor;
             log.applied.clear();
             cx.restore_guests_to(overlay_base, drive_id);
@@ -5354,7 +5342,7 @@ impl<M: CardModules> RulesBridge<M> {
             // and either reuses the answer -- `after_host` re-imposes the
             // landing -- or re-applies the move from this position.
             let mut rewound: Vec<i32> = Vec::new();
-            for (&slot, e) in log.last.range(drive_start_cursor..) {
+            for (&_slot, e) in log.last.range(drive_start_cursor..) {
                 if e.generation != log.fresh
                     || !matches!(e.request, game_core::engine::JournalRequest::Move { .. })
                     || rewound.contains(&e.player)
@@ -5456,14 +5444,14 @@ impl<M: CardModules> RulesBridge<M> {
             // The guest call is the only thing the inline host wraps: it must
             // not hold a borrow of `cx` across it (the host reaches `cx`
             // through a raw pointer from inside the guest's host imports).
+            let cx_ptr: *mut PlayCtx<'static> = cx as *mut PlayCtx<'_> as *mut PlayCtx<'static>;
             let mut inline = cx.has_provider().then(|| DriveInline {
                 bridge: self as *const _,
-                cx: cx as *mut PlayCtx<'_> as *mut PlayCtx<'static>,
+                cx: cx_ptr,
                 call: call.clone(),
                 card_id: card_id as *const str,
                 halt: None,
             });
-            let cx_ptr = cx as *mut PlayCtx<'_>;
             // Taken before the closure borrows `announced`; a fresh `Run` per
             // pass starts from the entry state, so the set must be too.
             let already_admitted: Vec<i32> = announced.iter().copied().collect();
@@ -5486,7 +5474,7 @@ impl<M: CardModules> RulesBridge<M> {
                         activation_id
                     };
                     w.own_activation = flushed_header;
-                    w.live = Some(cx_ptr as *mut PlayCtx<'static>);
+                    w.live = Some(cx_ptr);
                     if flushed_header < 0 && w.pending_header.is_none() {
                         w.pending_header = saved_header.clone();
                     }
@@ -5510,7 +5498,7 @@ impl<M: CardModules> RulesBridge<M> {
                     return;
                 }
                 w.parent = activation_id;
-                w.live = Some(cx_ptr as *mut PlayCtx<'static>);
+                w.live = Some(cx_ptr);
                 let pres = self.entry_presentation(card_id, entry);
                 // Header mode folds across siblings (see [`fold_header`]):
                 // one decision per drive, so `Visible` wins over
@@ -5743,8 +5731,8 @@ impl<M: CardModules> RulesBridge<M> {
                     }
                     if log.answers.is_empty() || in_commit {
                         let mut after = after;
-                        posted_ids = std::mem::take(&mut after.posted);
-                        place_log = std::mem::take(&mut after.place_log);
+                        after.posted.clear();
+                        after.place_log.clear();
                         if after.own_activation >= 0 {
                             flushed_header = after.own_activation;
                         }
@@ -6400,7 +6388,7 @@ impl<M: CardModules> RulesBridge<M> {
         if from >= 0 {
             p.from = Some(from as usize);
         }
-        p.to = to.and_then(|t| (t >= 0).then_some(t as usize));
+        p.to = to;
         p.shape = shape;
         p.partner = partner;
         p.kind = kind;
@@ -6465,8 +6453,7 @@ impl<M: CardModules> RulesBridge<M> {
                 .last
                 .get(&slot)
                 .or_else(|| log.journal.iter().find(|e| e.slot == slot))
-                .filter(|e| std::mem::discriminant(&e.request) != std::mem::discriminant(&request))
-                .map(|e| e.clone()),
+                .filter(|e| std::mem::discriminant(&e.request) != std::mem::discriminant(&request)).cloned(),
             _ => None,
         };
         let condition = Box::new(
@@ -6606,7 +6593,7 @@ impl<M: CardModules> RulesBridge<M> {
         match req {
             HostRequest::Gate { player_id, kind } => {
                 let allowed = self.abnormal_gate(cx, player_id, kind, call.player_id())?;
-                return Ok(allowed as i32);
+                Ok(allowed as i32)
             }
             HostRequest::Target {
                 player_id,
@@ -6618,7 +6605,7 @@ impl<M: CardModules> RulesBridge<M> {
                 } else {
                     self.target_player(cx, player_id, call.player_id(), card_id, single_target)?
                 };
-                return Ok(got);
+                Ok(got)
             }
             // ---- G08 zone lifecycle (§7.4) ----------------------------------
             // Every row move goes through the one writer on `PlayCtx`.
@@ -6627,12 +6614,12 @@ impl<M: CardModules> RulesBridge<M> {
                 destination,
                 to,
                 cause,
-            } => return cx.zone_leave(uid, destination, to, cause),
+            } => cx.zone_leave(uid, destination, to, cause),
             HostRequest::Flip {
                 uid,
                 face_down,
                 cause,
-            } => return cx.zone_flip(uid, face_down != 0, cause),
+            } => cx.zone_flip(uid, face_down != 0, cause),
             HostRequest::Attach {
                 host,
                 card,
@@ -6646,18 +6633,18 @@ impl<M: CardModules> RulesBridge<M> {
                         call.player_id()
                     );
                 }
-                return r;
+                r
             }
             HostRequest::Detach {
                 uid,
                 destination,
                 cause,
-            } => return cx.zone_detach(uid, destination, cause),
+            } => cx.zone_detach(uid, destination, cause),
             HostRequest::Rehome { tile, owner } => {
                 let mut w = cx.world_copy();
                 w.set_tile_owner(tile, owner);
                 cx.swap_world(w);
-                return Ok(1);
+                Ok(1)
             }
             HostRequest::PlayHand { player_id, card } => {
                 let p = player_id.max(0) as usize;
@@ -6665,12 +6652,12 @@ impl<M: CardModules> RulesBridge<M> {
                     .world_mut()
                     .hidden
                     .get(p)
-                    .is_some_and(|h| h.hand.iter().any(|c| *c == card));
+                    .is_some_and(|h| h.hand.contains(&card));
                 if !has {
                     return Ok(0);
                 }
                 cx.play_from_hand(p, &card)?;
-                return Ok(1);
+                Ok(1)
             }
             // The card shaped the plan and asked for the move to run now.
             // The engine runs it (it may prompt), then the effect replays past
@@ -6720,7 +6707,7 @@ impl<M: CardModules> RulesBridge<M> {
                 p.by_skill = false;
                 p.kind = game_core::engine::MoveKind::Walk;
                 cx.swap_world(w);
-                return Ok(0);
+                Ok(0)
             }
             // A bare jump with no settle (`settles = false`): runs through the
             // engine teleport so the move tail (`moveBefore` / `moveAfter` /
@@ -6738,7 +6725,7 @@ impl<M: CardModules> RulesBridge<M> {
                     }
                     cx.card_teleport(player_id.max(0) as usize, tile.max(0) as usize)?;
                 }
-                return Ok(allowed as i32);
+                Ok(allowed as i32)
             }
             // The status's own return clause: engine `teleport_as` with **no**
             // abnormal window (`HostRequest::TeleportAs`). `is_main_move` marks the
@@ -6773,11 +6760,11 @@ impl<M: CardModules> RulesBridge<M> {
                     None,
                     is_main_move,
                 )?;
-                return Ok(1);
+                Ok(1)
             }
             // The drive's `JoinOpen` arm normally takes this (it needs the
             // answer tree); without one the body keeps going.
-            HostRequest::JoinOpen { .. } => return Ok(1),
+            HostRequest::JoinOpen { .. } => Ok(1),
             // The rest of the routine family -- see `HostRequest`.
             HostRequest::SettleAt {
                 player_id,
@@ -6789,7 +6776,7 @@ impl<M: CardModules> RulesBridge<M> {
                     tile.max(0) as usize,
                     is_main_move,
                 )?;
-                return Ok(1);
+                Ok(1)
             }
             HostRequest::Buy {
                 player_id,
@@ -6800,7 +6787,7 @@ impl<M: CardModules> RulesBridge<M> {
                 // engine no-op'd: `BuyGate` / `buyBefore` cancel, already owned,
                 // unpaid quote, unpaid money).
                 let did = cx.card_buy(player_id.max(0) as usize, tile.max(0) as usize, kind)?;
-                return Ok(did as i32);
+                Ok(did as i32)
             }
             // v40 purchase surface (`docs/PURCHASE.md`).
             HostRequest::Acquire {
@@ -6815,7 +6802,7 @@ impl<M: CardModules> RulesBridge<M> {
                     tile.max(0) as usize,
                     price,
                 )?;
-                return Ok(did as i32);
+                Ok(did as i32)
             }
             HostRequest::AgentOffer {
                 player_id,
@@ -6852,7 +6839,7 @@ impl<M: CardModules> RulesBridge<M> {
                     }
                     _ => cx.card_buy(p, t, 1)?, // `BuyKind::Agent`
                 };
-                return Ok(did as i32);
+                Ok(did as i32)
             }
             HostRequest::Linger { player_id, expires } => {
                 // The instance binds the **running** card's def, and carries
@@ -6864,13 +6851,13 @@ impl<M: CardModules> RulesBridge<M> {
                     card_id,
                     linger_props.clone(),
                 );
-                return Ok(1);
+                Ok(1)
             }
             HostRequest::Build { player_id, tile } => {
                 // HOST-06: 1 = a house was added; 0 = `cant_build_on` /
                 // `buildBefore` cancel / unpaid cost / max houses.
                 let did = cx.card_build(player_id.max(0) as usize, tile.max(0) as usize)?;
-                return Ok(did as i32);
+                Ok(did as i32)
             }
             HostRequest::OfferBuild { player_id, tiles } => {
                 let tiles: Vec<usize> = tiles
@@ -6879,11 +6866,11 @@ impl<M: CardModules> RulesBridge<M> {
                     .map(|t| t as usize)
                     .collect();
                 let did = cx.card_offer_build(player_id.max(0) as usize, &tiles, card_id)?;
-                return Ok(did as i32);
+                Ok(did as i32)
             }
             HostRequest::Mortgage { player_id, tile } => {
                 let did = cx.card_mortgage(player_id.max(0) as usize, tile.max(0) as usize)?;
-                return Ok(did as i32);
+                Ok(did as i32)
             }
             HostRequest::ApplyMortgage {
                 player_id,
@@ -6892,7 +6879,7 @@ impl<M: CardModules> RulesBridge<M> {
             } => {
                 let got =
                     cx.commit_mortgage(player_id.max(0) as usize, tile.max(0) as usize, amount)?;
-                return Ok(got);
+                Ok(got)
             }
             HostRequest::ApplyRedeem {
                 player_id,
@@ -6905,15 +6892,15 @@ impl<M: CardModules> RulesBridge<M> {
                     amount,
                     None,
                 )?;
-                return Ok(got);
+                Ok(got)
             }
             HostRequest::DrawEvent { player_id } => {
                 cx.card_draw_event_with_cause(player_id.max(0) as usize, uid)?;
-                return Ok(1);
+                Ok(1)
             }
             HostRequest::DrawEventAs { player_id, tile } => {
                 cx.card_draw_event_as(player_id.max(0) as usize, tile, uid)?;
-                return Ok(1);
+                Ok(1)
             }
             HostRequest::EventDefer {
                 event,
@@ -6922,17 +6909,17 @@ impl<M: CardModules> RulesBridge<M> {
                 ordinal,
             } => {
                 let v = cx.card_event_defer(event, player_id, tile, ordinal, uid, seat, card_id);
-                return Ok(v);
+                Ok(v)
             }
             HostRequest::WorldSnapshot => {
-                return Ok(cx.card_world_snapshot(uid));
+                Ok(cx.card_world_snapshot(uid))
             }
             HostRequest::WorldRestore { key } => {
-                return Ok(cx.card_world_restore(key, uid) as i32);
+                Ok(cx.card_world_restore(key, uid) as i32)
             }
             HostRequest::WorldSnapshotDrop { key } => {
                 cx.card_world_snapshot_drop(key, uid);
-                return Ok(1);
+                Ok(1)
             }
             HostRequest::DiscardNextFx { player_id } => {
                 // 「若无手牌则弃掉下一张抽到的牌」 -- armed per seat; the draw
@@ -6940,7 +6927,7 @@ impl<M: CardModules> RulesBridge<M> {
                 if let Some(p) = cx.world_mut().st.players.get_mut(player_id.max(0) as usize) {
                     p.discard_next = true;
                 }
-                return Ok(1);
+                Ok(1)
             }
             HostRequest::PayRent {
                 player_id,
@@ -6948,7 +6935,7 @@ impl<M: CardModules> RulesBridge<M> {
                 half,
             } => {
                 cx.card_pay_rent(player_id.max(0) as usize, tile.max(0) as usize, half)?;
-                return Ok(1);
+                Ok(1)
             }
             // A rent-shaped 「收费」 at `milli_scale` (1000 = ×1.0) of the tile's
             // ordinary-settle rent -- `ctx::charge_rent`. Same figure as `pay_rent`
@@ -6966,19 +6953,19 @@ impl<M: CardModules> RulesBridge<M> {
                     milli_scale,
                     Some(call.player_id()),
                 )?;
-                return Ok(paid);
+                Ok(paid)
             }
             HostRequest::OfferBuy { player_id, tile } => {
                 cx.card_offer_buy(player_id.max(0) as usize, tile.max(0) as usize)?;
-                return Ok(1);
+                Ok(1)
             }
             HostRequest::OfferForceBuy { player_id, tile } => {
                 cx.card_offer_force_buy(player_id.max(0) as usize, tile.max(0) as usize)?;
-                return Ok(1);
+                Ok(1)
             }
             HostRequest::OfferBuildOne { player_id, tile } => {
                 cx.card_offer_build_one(player_id.max(0) as usize, tile.max(0) as usize)?;
-                return Ok(1);
+                Ok(1)
             }
             // A card- or skill-driven dice roll (v109: a roll is a
             // transaction, design G03 §4.4).
@@ -7005,7 +6992,7 @@ impl<M: CardModules> RulesBridge<M> {
                 let p = player_id.max(0) as usize;
                 let src = game_core::engine::rules::RollSource::from_i32(source);
                 if !window {
-                    return Ok(cx.run_direct_roll(p, purpose, count, sides, src)?);
+                    return cx.run_direct_roll(p, purpose, count, sides, src);
                 }
                 let face = if purpose == PURPOSE_MOVE {
                     let id = cx.open_move_roll_id();
@@ -7017,20 +7004,20 @@ impl<M: CardModules> RulesBridge<M> {
                         cx.run_preview_roll(p, &view, src)?
                     }
                 } else {
-                    let f = cx.run_effect_roll(p, count, sides, src)?;
-                    f
+                    
+                    cx.run_effect_roll(p, count, sides, src)?
                 };
-                return Ok(face);
+                Ok(face)
             }
             HostRequest::RollRecast { roll_id, source } => {
                 use game_core::engine::rules::RollSource;
                 let view = cx.roll_move_view(roll_id, 0);
-                return Ok(cx.roll_recast(roll_id, RollSource::from_i32(source), Some(&view))?);
+                cx.roll_recast(roll_id, RollSource::from_i32(source), Some(&view))
             }
             HostRequest::RollMove { player_id, source } => {
                 use game_core::engine::rules::RollSource;
                 let p = player_id.max(0) as usize;
-                return Ok(cx.run_standalone_roll(p, RollSource::from_i32(source))?);
+                cx.run_standalone_roll(p, RollSource::from_i32(source))
             }
             // The card announces an acquisition it performed outside the buy
             // routine (tomoe_savior). The `bought` hook chain runs over the
@@ -7042,7 +7029,7 @@ impl<M: CardModules> RulesBridge<M> {
                     tile.max(0) as usize,
                     call.player_id().max(0) as usize,
                 )?;
-                return Ok(did as i32);
+                Ok(did as i32)
             }
             HostRequest::Auction { player_id, tile } => {
                 // The ordinary auction (「竞价」, ABI-09): the bids run on the
@@ -7051,7 +7038,7 @@ impl<M: CardModules> RulesBridge<M> {
                 // order -- not necessarily the turn seat for a nested call.
                 let winner =
                     cx.auction_deed(tile.max(0) as usize, player_id.max(0) as usize, true, 15.0)?;
-                return Ok(winner);
+                Ok(winner)
             }
             // Guest-raised trigger points (`ctx::raise`): the pass-reward trigger from
             // the start-square tile rule and kin. The kind is the wire name
@@ -7119,7 +7106,7 @@ impl<M: CardModules> RulesBridge<M> {
                     };
                     return Ok(crate::hostfns::pack_deal(cancelled, o, h, m));
                 }
-                return Ok((!cancelled) as i32);
+                Ok((!cancelled) as i32)
             }
             // Pay the buy price through the money pipeline (`PlayCtx::money` with
             // `PayKind::Buy`). `kind` is the [`card_sdk::abi::BuyKind`] wire value.
@@ -7147,7 +7134,7 @@ impl<M: CardModules> RulesBridge<M> {
                         .tile("tile", tile),
                 );
                 let paid = cx.money(p)?;
-                return Ok(if paid.paid { paid.loss } else { -1 });
+                Ok(if paid.paid { paid.loss } else { -1 })
             }
             // Pay the build cost through the money pipeline (`PayKind::Build`).
             // The engine applies the same `build_cost_pct` / `build_discount`
@@ -7211,7 +7198,7 @@ impl<M: CardModules> RulesBridge<M> {
                         .tile("tile", tile),
                 );
                 let paid = cx.money(p)?;
-                return Ok(if paid.paid { paid.loss } else { -1 });
+                Ok(if paid.paid { paid.loss } else { -1 })
             }
             // The build verb with a card-stated charge; no `On::Build` body
             // re-dispatch (a card path is the body already).
@@ -7233,7 +7220,7 @@ impl<M: CardModules> RulesBridge<M> {
                     denominator,
                     owner_required != 0,
                 )?;
-                return Ok(did as i32);
+                Ok(did as i32)
             }
             // A guest tile write (`set_houses` / `add_house` / `set_owner`):
             // the engine declares the effect, then applies unless cancelled.
@@ -7272,7 +7259,7 @@ impl<M: CardModules> RulesBridge<M> {
                         cx.push_pending_house_log(owner, t as i32, answer, delta);
                     }
                 }
-                return Ok(answer);
+                Ok(answer)
             }
             // Write the deed after a buy (`purchase::assign_deed`).
             HostRequest::AssignDeed {
@@ -7301,7 +7288,7 @@ impl<M: CardModules> RulesBridge<M> {
                     run.flush_header();
                     cx.push_pending_house_log(previous, t as i32, after, after - before);
                 }
-                return Ok(1);
+                Ok(1)
             }
             // Which option the player's AI would take among agent-offer tiles.
             HostRequest::AiAgentChoice { player_id, tiles } => {
@@ -7311,7 +7298,7 @@ impl<M: CardModules> RulesBridge<M> {
                     .map(|t| t as usize)
                     .collect();
                 let pick = cx.ai_agent_choice(player_id.max(0) as usize, &tiles);
-                return Ok(pick);
+                Ok(pick)
             }
             // `ctx::gain_typed`: a bank print through the money pipeline as
             // `Pay::new(_, "gain")` (so the 「支付」 scalars do not reach a print),
@@ -7337,7 +7324,7 @@ impl<M: CardModules> RulesBridge<M> {
                 p.text = text;
                 p.by_card = Some(call.player_id());
                 let paid = cx.money(p)?;
-                return Ok(paid.moved());
+                Ok(paid.moved())
             }
             // Raw money adjustment (no payment pipeline). 规则书 「不受其他任何效果
             // 影响」 -- the amount moves as-is.
@@ -7389,7 +7376,7 @@ impl<M: CardModules> RulesBridge<M> {
                     lost
                 };
                 cx.swap_world(w);
-                return Ok(moved);
+                Ok(moved)
             }
             // Marker spend / gain (user ruling 2026-10-07): the marker's own
             // counteraction window opens **before** the markers move. A counteraction
@@ -7411,7 +7398,7 @@ impl<M: CardModules> RulesBridge<M> {
                     t.value = delta;
                     t.card = Some(name.clone());
                 })?;
-                return Ok(if t.is_cancelled() { 0 } else { 1 });
+                Ok(if t.is_cancelled() { 0 } else { 1 })
             }
             // Run the entire draw now, including immediate empty-deck maintenance
             // and per-card hooks. A later card/event prompt must see the new deck.
@@ -7452,7 +7439,7 @@ impl<M: CardModules> RulesBridge<M> {
                 }
                 let got =
                     cx.draw_cards_with_hooks(player, n.max(0) as usize, true, over_hand_limit)?;
-                return Ok(-got - 1);
+                Ok(-got - 1)
             }
             // Turn deck-top cards face up in a frame for `looker` (design G11
             // §5.2). Idempotent across a replayed pass: an unfinished frame of
@@ -7549,7 +7536,7 @@ impl<M: CardModules> RulesBridge<M> {
                     held,
                 );
                 cx.set_event_to(id, CardPile::Inspection as i32);
-                return Ok(held);
+                Ok(held)
             }
             // Release the caller's innermost frame; a body that forgot to
             // answers 0 and leaks it to the commit net (design G11 §5.4).
@@ -7568,7 +7555,7 @@ impl<M: CardModules> RulesBridge<M> {
                         Msg::new("log.inspection_returned").n("count", released as i64),
                     );
                 }
-                return Ok(released);
+                Ok(released)
             }
             // Publish a pile to the table. The reveal is a view overlay, not a
             // pile write: it touches no card (design G11 §5.6).
@@ -7601,7 +7588,7 @@ impl<M: CardModules> RulesBridge<M> {
                     .push_reveal(player_id, reason.clone(), view, ids);
                 let id = cx.log_event("reveal", player_id, reason, parent, "", count);
                 cx.set_event_to(id, pile);
-                return Ok(count);
+                Ok(count)
             }
             // Publish one card id; appended to the seat's revealed cards.
             // Same no-op rule as `Run::reveal_card`: an already published id
@@ -7616,7 +7603,7 @@ impl<M: CardModules> RulesBridge<M> {
                     .reveals
                     .iter()
                     .find(|r| r.player == player_id)
-                    .is_some_and(|r| r.deck.iter().any(|c| *c == card))
+                    .is_some_and(|r| r.deck.contains(&card))
                     || cx.world().inspection_frames.iter().rev().any(|f| {
                         f.deck_owner == player_id
                             && f.public
@@ -7634,7 +7621,7 @@ impl<M: CardModules> RulesBridge<M> {
                 );
                 let id = cx.log_event("reveal", player_id, reason, parent, &card, 1);
                 cx.set_event_to(id, CardPile::Inspection as i32);
-                return Ok(1);
+                Ok(1)
             }
             HostRequest::Pay {
                 from,
@@ -7661,7 +7648,7 @@ impl<M: CardModules> RulesBridge<M> {
                 // `why` is a **reason** (「登上武道馆」), not a log line: it
                 // rides the standard `log.pay` / `log.lose` / `log.gain` line
                 // as the parenthetical `{{src}}`.
-                return self.pay_through(
+                self.pay_through(
                     cx,
                     &call,
                     from,
@@ -7675,7 +7662,7 @@ impl<M: CardModules> RulesBridge<M> {
                     None,
                     src,
                     false,
-                );
+                )
             }
             // v107: the context-carrying command. `spec` bits 0-3 shape, 4-7
             // kind, 8-11 flags, 12-31 `tile + 1`; the host validates on decode
@@ -7695,7 +7682,7 @@ impl<M: CardModules> RulesBridge<M> {
                 let must = flags & card_sdk::abi::pay_flag::MUST != 0;
                 let allow_mortgage = flags & card_sdk::abi::pay_flag::ALLOW_MORTGAGE != 0;
                 let total_stage = flags & card_sdk::abi::pay_flag::TOTAL_STAGE != 0;
-                return self.pay_through(
+                self.pay_through(
                     cx,
                     &call,
                     from,
@@ -7709,7 +7696,7 @@ impl<M: CardModules> RulesBridge<M> {
                     tile,
                     src,
                     true,
-                );
+                )
             }
             HostRequest::PayTotal {
                 from,
@@ -7723,7 +7710,7 @@ impl<M: CardModules> RulesBridge<M> {
                 let from = (from >= 0).then_some(from as usize);
                 let to = (to >= 0).then_some(to as usize);
                 let shaped = cx.pay_total(from, to, asked, Some(call.player_id()))?;
-                return Ok(shaped.unwrap_or(-1));
+                Ok(shaped.unwrap_or(-1))
             }
         }
     }
@@ -7826,11 +7813,10 @@ impl<M: CardModules> RulesBridge<M> {
                         return true;
                     }
                 }
-                "draw" | "discard" | "mulligan" | "inspection" | "reveal" => {
-                    if e.player_id != owner && e.player_id >= 0 {
+                "draw" | "discard" | "mulligan" | "inspection" | "reveal"
+                    if e.player_id != owner && e.player_id >= 0 => {
                         return true;
                     }
-                }
                 _ => {}
             }
             // Outcome lines that name a plan rewrite or a board write.
@@ -8071,9 +8057,7 @@ impl<M: CardModules> RulesBridge<M> {
                     after.trigger.player_id
                 };
                 let no_flash = after.world.flash.lock().no_flash;
-                let flash = if after.flash_policy == card_sdk::abi::Flash::Never {
-                    false
-                } else if no_flash {
+                let flash = if after.flash_policy == card_sdk::abi::Flash::Never || no_flash {
                     false
                 } else if flash_requested || after.flash_policy == card_sdk::abi::Flash::Always {
                     true
@@ -8525,7 +8509,7 @@ impl<M: CardModules> RulesBridge<M> {
                 t.effects.push(game_core::engine::rules::Effect {
                     kind: "state".into(),
                     target: who,
-                    from: by_player.unwrap_or(-1),
+                    from: call.player_id(),
                     tile: -1,
                     value: to,
                 });
@@ -8558,7 +8542,7 @@ impl<M: CardModules> RulesBridge<M> {
             cx.rebase_guest_overlays(overlay_base);
             return Ok(DEST_FIELD);
         }
-        return Ok(dest);
+        Ok(dest)
     }
 
     /// The match-start points (`deckBeforeGame` / `deckAtGameStart`): dispatch
@@ -9240,7 +9224,7 @@ impl<M: CardModules> RulesBridge<M> {
         // destruction removes the row before the commit, so the field walk
         // above cannot find the very instance whose own hook must resync or
         // discard its borrowed row; its id comes from the raise's provenance.
-        let mut push_job = |jobs: &mut Vec<HookJob>, id: &str, uid: i32, seat: i32| {
+        let push_job = |jobs: &mut Vec<HookJob>, id: &str, uid: i32, seat: i32| {
             // A frame at `-1` is a card played from hand: the same card is
             // already on the field as the raise's subject, so it must not hear
             // the raise a second time.
@@ -10058,7 +10042,6 @@ impl<M: CardModules> RulesBridge<M> {
         to: Option<i32>,
         cause: Option<i32>,
     ) -> Flow<()> {
-        let mut w = cx.world_copy();
         // `card` is the run's current surface, i.e. the stand-in when the
         // instance is marked. What leaves the field is the **row's own** card
         // (`effective_card` dies with the instance), so file that.
@@ -11037,8 +11020,8 @@ impl<M: CardModules> RulesBridge<M> {
     /// same-stack settle and a resumed continuation.
     fn close_drive(
         &self,
-        cx: &mut PlayCtx,
-        chain: &mut Vec<ChainLink>,
+        _cx: &mut PlayCtx,
+        chain: &mut [ChainLink],
         idx: usize,
         on_link: &mut Trigger,
         before_face: i32,
@@ -11168,7 +11151,7 @@ impl<M: CardModules> RulesBridge<M> {
         cx: &mut PlayCtx,
         trigger: &Trigger,
         join: JoinResume,
-        chain: &Box<Vec<ChainLink>>,
+        chain: &[ChainLink],
     ) {
         let mut r = take_resume_or_fresh(cx, trigger);
         r.join = Some(join);
@@ -11177,7 +11160,7 @@ impl<M: CardModules> RulesBridge<M> {
         // (its cursor address must not move), so hand over a copy -- the
         // resume's write-back puts the settled tree back through the cursor.
         if r.chain.is_none() {
-            r.chain = Some(Box::new((**chain).clone()));
+            r.chain = Some(Box::new(chain.to_vec()));
         }
         cx.set_counteract_resume(Box::new(r));
     }
@@ -12451,7 +12434,7 @@ fn prompt_to_ask(p: Prompt) -> Ask {
     }
 }
 
-/// The engine's string trigger kinds -> the module's small enum.
+// The engine's string trigger kinds -> the module's small enum.
 
 /// The initial user of a counteraction round at the chain root (ruling 2026-10-07):
 /// the player whose action or effect raised the link. That is `by_card` when a
@@ -12472,7 +12455,7 @@ fn chain_starter(t: &CoreTrigger, turn: i32, n: usize) -> usize {
 /// One node of the counteraction answer tree (see `hand_counteractions`). Index 0 is
 /// the timing the chain answers (L1); every other node is one declared counter.
 #[derive(Clone)]
-struct ChainLink {
+pub(crate) struct ChainLink {
     /// Who declared it. For L1, the initial user of the round
     /// (`chain_starter`).
     seat: usize,
@@ -12635,11 +12618,11 @@ impl Priority {
     }
 }
 
-/// Test seam for the counteraction window fast path (docs/GUARDS.md §4.5). When the
-/// environment variable `BGD_COUNTERACT_SLOW=1` is set, the valid-option-first
-/// pre-scan never skips a window and the per-window processed set is bypassed,
-/// reproducing the pre-optimisation control flow. The two paths must produce
-/// identical `Match::save()` checkpoints -- `examples/ckpt_equiv.rs` A/B's them.
+// Test seam for the counteraction window fast path (docs/GUARDS.md §4.5). When the
+// environment variable `BGD_COUNTERACT_SLOW=1` is set, the valid-option-first
+// pre-scan never skips a window and the per-window processed set is bypassed,
+// reproducing the pre-optimisation control flow. The two paths must produce
+// identical `Match::save()` checkpoints -- `examples/ckpt_equiv.rs` A/B's them.
 // ---------------------------------------------------------------------
 // STACK-01: counteract resume state. A nested settle suspends the drive;
 // the rest of this `counteract` walk is parked here and adopted on re-entry
@@ -12838,7 +12821,7 @@ impl<M: CardModules> game_core::engine::WorkItem for JoinWork<M> {
                         let mut r = take_resume_or_fresh(cx, &trigger);
                         if let Some(hr) = r.hand.take() {
                             let mut walk_chain = Box::new(unsafe { (*chain_ptr).clone() });
-                            let mut walk_trigger = r.trigger.clone();
+                            let walk_trigger = r.trigger.clone();
                             bridge.resolve_jobs(
                                 cx,
                                 &walk_trigger,
@@ -12846,9 +12829,6 @@ impl<M: CardModules> game_core::engine::WorkItem for JoinWork<M> {
                                 &hr.order,
                                 hr.next,
                             )?;
-                            if let Some(root) = walk_chain.first() {
-                                trigger = root.link.clone();
-                            }
                             // The outer caller reads the tree through the
                             // cursor: land the continuation's work there.
                             unsafe {
@@ -13114,7 +13094,7 @@ impl crate::condition::SnapSrc for LiveSnap<'_> {
         out: &mut Vec<(i64, i64, String)>,
     ) -> bool {
         crate::tile_class::class_rows(
-            &self.world,
+            self.world,
             self.data.tiles.get(tile.max(0) as usize),
             tile,
             classes,
@@ -13167,8 +13147,8 @@ impl crate::condition::SnapSrc for LiveSnap<'_> {
     }
     #[inline]
     fn state_get(&self, player_id: i32, key: &str) -> i32 {
-        let v = self.world.state_get(player_id, key);
-        v
+        
+        self.world.state_get(player_id, key)
     }
     fn state_entries(&self, player_id: i32) -> Vec<(String, i32)> {
         self.world
@@ -13817,13 +13797,13 @@ impl rules_cond::view::CondView for LiveSnap<'_> {
 
     // -- turn plan / counters ----------------------------------------------
     fn plan_fixed_roll(&self) -> i64 {
-        let v = self
+        
+        self
             .world
             .turn
             .fixed_roll
             .map(|f| f.value as i64)
-            .unwrap_or(-1);
-        v
+            .unwrap_or(-1)
     }
     fn gains_this_turn(&self, seat: i64) -> i64 {
         if seat < 0 {
@@ -14074,7 +14054,7 @@ fn describe_trigger(t: &Trigger) -> Msg {
                 Msg::new("ask.counteract.detail.pay_out")
             }
         }
-        TriggerKind::Effect if effect_kind != "" && !card.is_empty() => {
+        TriggerKind::Effect if !effect_kind.is_empty() && !card.is_empty() => {
             Msg::new("ask.counteract.detail.effect")
         }
         _ => Msg::new("ask.counteract.detail"),
@@ -14185,7 +14165,7 @@ impl<M: CardModules> RulesBridge<M> {
             })
         };
         let mut keyed: Vec<((u8, u32, u32), (i32, i32, String))> = Vec::new();
-        let mut push = |key: (u8, u32, u32), item: (i32, i32, String), out: &mut Vec<_>| {
+        let push = |key: (u8, u32, u32), item: (i32, i32, String), out: &mut Vec<_>| {
             if declares(&item.2) {
                 out.push((key, item));
             }
@@ -15215,7 +15195,7 @@ impl<M: CardModules> CardRules for RulesBridge<M> {
         // this walk in `cx.counteract_resume`. Re-entry adopts that state so
         // every completed body runs exactly once.
         let parked = cx.take_counteract_resume();
-        let parked_some = parked.is_some();
+        let _parked_some = parked.is_some();
         let resumed = parked.and_then(|s| s.downcast::<CounteractResume>().ok().map(|b| *b));
         if resumed.is_none() {
             // Non-nested path: master's walk, unchanged.
@@ -15685,7 +15665,7 @@ fn resolving_names() -> Vec<(String, i32)> {
 fn truncate_resolving(raise_uid: i32) {
     RESOLVING.with(|r| {
         let mut st = r.borrow_mut();
-        let before = st.len();
+        let _before = st.len();
         st.retain(|(_, _, _, k)| *k != raise_uid);
     });
 }

@@ -21,6 +21,9 @@
 //! Findings are classified LESS / MORE / WRONG. Untestable clauses are
 //! listed under `## Coverage gaps` in `docs/rulebook/spec/cards/mygo.md`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
 use rules_spec::{forall, frame, Clause, Step, Table};
 
 // ---------------------------------------------------------------- helpers
@@ -112,6 +115,7 @@ fn effect_event_keys(events: &[MatchEvent]) -> Vec<String> {
 }
 
 /// The effect-event multiset equals `expected` exactly (sorted compare).
+#[allow(dead_code)]
 fn expect_events(events: &[MatchEvent], expected: &[&str]) -> Result<(), String> {
     let got = effect_event_keys(events);
     let mut want: Vec<String> = expected.iter().map(|s| s.to_string()).collect();
@@ -1879,14 +1883,13 @@ fn haneoka_thresholds_and_ineffective() {
                 t.hand(0)
             ));
         }
-        if face >= 20 {
-            if !t.on_field(0, HANEOKA) {
+        if face >= 20
+            && !t.on_field(0, HANEOKA) {
                 return Err(format!(
                     "C-MYGO-haneoka-04: face {face} (>=20) must stay on field: {:?}",
                     t.field_ids(0)
                 ));
             }
-        }
 
         let miss = 1 + rng.range(0, 8); // 1..=9
         let mut u = haneoka_setup(0, miss);

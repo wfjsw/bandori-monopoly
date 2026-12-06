@@ -6,6 +6,8 @@
 //! `act:"answer"`). These tests pin that split: the END surface is decline /
 //! end only, and settle buy / build prompts remain on the prompt-answer path.
 
+#![allow(clippy::field_reassign_with_default)]
+
 use std::sync::Arc;
 
 use bot_core::action::{self, Action};

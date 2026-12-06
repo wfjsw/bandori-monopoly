@@ -12,7 +12,7 @@
 
 use std::path::Path;
 
-use crate::lower::{lower_src, OwnedProgram};
+use crate::lower::OwnedProgram;
 use rules_cond_ir::nodes::{Kind, Node};
 
 /// Generated guard-IR source.
@@ -147,7 +147,7 @@ pub fn generate_with(
     // compile error.
     out.push_str("/// Every lowered guard's CEL source, indexed by guard id.\n");
     out.push_str("pub const SRCS: &[&str] = &[\n");
-    for (_id, (_idx, src, _prog)) in lowered.iter().enumerate() {
+    for (_idx, src, _prog) in lowered.iter() {
         let lit = src.replace('\\', "\\\\").replace('"', "\\\"");
         out.push_str(&format!("    \"{lit}\",\n"));
     }

@@ -30,7 +30,7 @@ use alloc::borrow::Cow;
 use std::borrow::Cow;
 
 use crate::abi::{ActionKind, FilterKind, TriggerKind};
-use crate::payload::{drive_flag, drive_payload, drive_value, FilterPayload};
+use crate::payload::{drive_flag, drive_value, FilterPayload};
 use crate::Asked;
 
 /// Which body shape a filter kind speaks. Host / kani use this to pick the
@@ -781,7 +781,7 @@ mod tests {
         assert_eq!(Filter::KINDS.len(), 38);
         assert!(Filter::KINDS.iter().all(|k| k.is_filter));
         for k in Filter::KINDS {
-            assert_eq!(k.kind.is_filter(), true, "{}", k.name);
+            assert!(k.kind.is_filter(), "{}", k.name);
             assert!(!k.wire.is_empty(), "{}", k.name);
         }
         let add = Filter::KINDS
@@ -860,19 +860,19 @@ mod tests {
         let g = Filter::ImmuneAll("", None, gate_body);
         assert_eq!(
             g.drive as usize,
-            drive_payload::<GateValue> as *const () as usize
+            crate::payload::drive_payload::<GateValue> as *const () as usize
         );
         let p = Filter::PaySplitAdd("", None, |_p, v: PayAddValue| v);
         assert_eq!(
             p.drive as usize,
-            drive_payload::<PayAddValue> as *const () as usize
+            crate::payload::drive_payload::<PayAddValue> as *const () as usize
         );
         let r = Filter::DiceRollValue("", None, |_p, v: RollValue| v);
         assert_eq!(
             r.drive as usize,
-            drive_payload::<RollValue> as *const () as usize
+            crate::payload::drive_payload::<RollValue> as *const () as usize
         );
         let v = Filter::BuyAdd("", None, value_body);
-        assert_eq!(v.drive as usize, drive_value as usize);
+        assert_eq!(v.drive as usize, drive_value as *const () as usize);
     }
 }

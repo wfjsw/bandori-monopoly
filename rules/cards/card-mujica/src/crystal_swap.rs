@@ -14,7 +14,7 @@ use bandori_std::counter;
 use bandori_std::ctx;
 use card_sdk::ctx::NameId;
 use card_sdk::CardText;
-use card_sdk::{key, para, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 
 pub const CRYSTAL_SWAP: CardDef = CardDef::new(
     "Mujica:会被骗着买水晶的人",

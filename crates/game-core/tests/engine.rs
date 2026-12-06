@@ -23,15 +23,15 @@ fn member(id: i32, bot: bool) -> RoomMember {
 }
 
 fn new_match(members: &[RoomMember], seed: u64, mode: MatchMode) -> Match {
-    let mut m = Match::new(
+    
+    Match::new(
         data(),
         Arc::new(StubRules),
         members,
         seed,
         mode,
         ScoreWeights::default(),
-    );
-    m
+    )
 }
 
 /// Invariants that must hold at every step of every game.

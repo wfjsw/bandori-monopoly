@@ -275,6 +275,7 @@ pub fn g_cards_01(step: &Step<'_>) -> Result<(), String> {
 ///   legally -- the multiset, not a per-name zone, is the conserved object.
 ///   A window that also creates or [移除]s a card is out of scope here.
 /// * **Executable:** [`g_cards_02`].
+#[allow(dead_code)]
 const G_CARDS_02: Clause = Clause::new(
     "G-CARDS-02",
     "rulebook-doc.md:126",
@@ -697,11 +698,10 @@ pub fn g_cards_12(step: &Step<'_>) -> Result<(), String> {
         }
         // Derived events are 「永久移除」 rather than recycled (engine +
         // 「[衍生]」 cards never return to the starting deck -- different rule).
-        if step.data.event(id).map(|e| e.derived).unwrap_or(false) {
-            if step.post.event_removed.iter().any(|e| e == id) {
+        if step.data.event(id).map(|e| e.derived).unwrap_or(false)
+            && step.post.event_removed.iter().any(|e| e == id) {
                 continue;
             }
-        }
         // 「事件结算后进入事件弃卡区」 -- but the same window may then take
         // the emptied discard as a new pile (G-CARDS-13). So the event is
         // legal in event_discard, on the active list, [移除]d, **or** already

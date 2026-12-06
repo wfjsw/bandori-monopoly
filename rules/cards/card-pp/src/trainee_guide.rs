@@ -23,8 +23,7 @@
 //! The marks are this instance's `mono` / `dual` counters, so they die with it.
 
 use bandori_std::ctx;
-use bandori_std::state_key;
-use card_sdk::abi::{prop, ActionKind};
+use card_sdk::abi::prop;
 use card_sdk::{it, it_sub, items, para, sec, steps, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 use skill_groups::fans;
@@ -137,7 +136,7 @@ fn turn_end_guard(player_id: i32) -> bool {
     ctx::is_placed() && ctx::trigger::player_id() == player_id
 }
 
-fn turn_end(player_id: i32) -> card_sdk::Asked {
+fn turn_end(_player_id: i32) -> card_sdk::Asked {
     // (3)'s cash-in is the `CounterChanged` handler below; this +1 trips it.
     ctx::add_crystals(1, 0)?;
     Ok(())

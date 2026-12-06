@@ -9,7 +9,7 @@
 use bandori_std::ctx::{self, AbKind};
 use card_sdk::abi::{ChainKind, TriggerKind};
 use card_sdk::CardText;
-use card_sdk::{key, para, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 
 pub const OWN_STAGE: CardDef = CardDef::new(
     "R:选择自己的舞台",

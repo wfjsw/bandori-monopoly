@@ -133,7 +133,7 @@ fn write_big_record() {
         rm.tick_steps(1 + (n % 3) as u8);
         pump(&mut rm);
         n += 1;
-        if n % 2000 == 0 {
+        if n.is_multiple_of(2000) {
             eprintln!("round {} steps {}", rm.inner().state().round, n);
         }
         if rm.inner().state().round > 80 {

@@ -15,9 +15,8 @@
 use alloc::vec::Vec;
 
 use bandori_std::ctx;
-use bandori_std::ctx::{plan, trigger};
-use card_sdk::abi::ActionKind;
-use card_sdk::{it, items, CardText};
+use bandori_std::ctx::plan;
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// The passer this card is waiting for. A slot rather than a `GrabFx`

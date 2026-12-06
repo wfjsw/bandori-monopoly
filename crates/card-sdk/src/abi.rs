@@ -3,7 +3,7 @@
 //! refuses rulesets built against a different version.
 
 #[cfg(target_arch = "wasm32")]
-use alloc::{borrow::Cow, boxed::Box, format, string::String, string::ToString, vec::Vec};
+use alloc::{borrow::Cow, format, string::String, vec::Vec};
 #[cfg(not(target_arch = "wasm32"))]
 use std::borrow::Cow;
 
@@ -608,7 +608,6 @@ use crate::intern::NameId;
 /// `TargetableGate` (109). `CardDef::gate_msgs` / `CardDef::exemption_prop` carry
 /// gate-refusal i18n keys and the exempting prop key as data. `state::set_flags`
 /// + `ctx::raise_after` are additive. SAVE_VERSION unchanged.
-
 /// v90: **`MetaRow` sheds its two dead display slots**. `raw_name` and `cell`
 ///    have been empty since v86 moved display columns into
 ///    `webui/src/generated/display.json`; nothing read them. Dropped from
@@ -616,7 +615,6 @@ use crate::intern::NameId;
 ///    cell is now a comment on the card impl, and a row with no sheet name
 ///    is *named* after its cell (`#J11`) in `CardMeta::name`. SAVE_VERSION
 ///    unchanged.
-
 /// v91: **namespaced trigger kinds**. `TriggerKind` is `{ ns: KindNs, id: i32 }`
 ///    (`KindNs::Engine` / `KindNs::Ruleset(key)`) instead of a bare `i32`;
 ///    `ActionKind` / `FilterKind` wrap it. A rule-defined kind can no longer
@@ -972,7 +970,6 @@ use crate::intern::NameId;
 ///    held-token rows, all added fields are `#[serde(default)]` and a v22 save
 ///    is an accepted one-step source. RECORD_VERSION unchanged (kind ids do
 ///    not ride the record codec).
-pub const ABI_VERSION: i32 = 124;
 /// v108: **stage folds and rent / settle stages (MONEY-01)**. The amount
 ///    stages no longer apply one responder after the other: every responder of
 ///    an add stage reads the **stage input** and its deltas are summed, every
@@ -1084,6 +1081,7 @@ pub const ABI_VERSION: i32 = 124;
 ///    the release marker; the kinds are `tileEffectBefore` (135),
 ///    `houseRemoved` (136) and `houseAdd` / `houseRemove` / `ownerSet`
 ///    (137-139).
+pub const ABI_VERSION: i32 = 124;
 
 /// Board axis codes for `nearest_tile_on_axis` / `farthest_tile_on_axis`.
 pub mod axis {
@@ -1328,86 +1326,87 @@ impl ChargeSource {
     }
 }
 
-/// v105: **per-instance identity and state**. Raises carry a unique `uid`
-///    (`ruleset_trig_uid`) and a subject instance (`ruleset_trig_instance`);
-///    every card body opens a resolution frame (`ruleset_body_enter` /
-///    `ruleset_body_leave`) that the host pins to the body's raise, readable
-///    as the `resolving('id')` predicate; `counterChanged` / `markChanged`
-///    name their instance;
-///    a per-instance counter maximum is stored (`ruleset_counter_max_at` /
-///    `ruleset_set_counter_max_at`) and `add_counter_at` clamps at it; a
-///    `counter_max.*` placement prop fills that store. New hook kinds
-///    `cardFired` (111) and `markChanged` (112); `card.*` condition reads
-///    answer for the running uid.
-///    SAVE_VERSION / RECORD_VERSION unchanged.
-/// v104: **turn snapshot carries money and the board arrays**. The
-///    `ruleset_turn_snap` payload is the postcard struct
-///    `(pos, state, money, owners, houses, mortgaged)` (was `(pos, state)`):
-///    「取消所有受到的效果」 restores the player's money and the whole
-///    ownership / house / mortgage arrays, not only pos + layer counters.
-///    SAVE_VERSION / RECORD_VERSION unchanged.
-/// Source-only (no version bump): **ruleset vocabulary left this crate**.
-///    `abi::counter::{CP, CRYSTALS}` moved to `bandori_std::counter`, and the
-///    remaining-turn marker became ruleset vocabulary too --
-///    `prop::TURNS_LEFT` / `ctx::set_turns_left` / `turns_left` /
-///    `dec_turns_left` moved to `bandori_std::marker`, beside the marker's
-///    display row. Wire strings unchanged. The generic `ctx::prop` /
-///    `ctx::counter` readers stay: the engine still stores the values.
-/// v103: **roll API redesign**. `ctx::roll` is the windowed default (raises
-///    the 「掷骰结算前」 [反击] window on the face) and `ctx::roll_direct` is the
-///    windowless one; both return `Result<i32, Prompt>` via `asked()` and pause
-///    with `Pause::Sentinel` (not `Trap`), matching `gain` / `pay` / `draw` /
-///    `raise`. New [`RollPurpose`] codes (`Effect = 0`, `Move = 1`) replace the
-///    `sides == 0` "move roll" hack: `Move` sums the move plan's dice tables
-///    and ignores `count`/`sides`; `Effect` is `count`d`sides`. Every roll path
-///    logs one `"dice"` event (the roll animation) -- there is no quiet variant.
-///    `ctx::roll_ask` / `ctx::do_move_roll_ask` and the old 3-arg `ruleset_roll`
-///    are gone. `ruleset_roll(player_id, count, sides, purpose, source)` is the
-///    windowed import; `ruleset_roll_direct(player_id, count, sides, purpose)`
-///    the windowless one. `ctx::do_move_roll` is now
-///    `roll_direct(..., RollPurpose::Move)` and the dedicated
-///    `ruleset_do_move_roll` import is gone. `roll_source` is unchanged
-///    (orthogonal attribution). SAVE_VERSION / RECORD_VERSION unchanged.
-/// v102: **named scheduled callbacks**. `On::Action(Action::AtEnd(condition, guard,
-///    body))` becomes `On::Schedule(id, condition, guard, body)` -- a required
-///    stable ASCII slug names the entry, and the scheduling family
-///    (`ctx::at_turn_end` / `ctx::before_turn_end` / `ctx::at_next_turn_end`)
-///    gains that `id` so a schedule call names which entry it wants.
-///    `OnKind::Schedule = 14` (4/5/6 stay retired forever). Host import
-///    `schedule_turn_end` gains `(id_ptr, id_len)`; `Scheduled` gains
-///    `entry` (the named slug, `""` on a save from before this field --
-///    resolve to the card's first Schedule entry). `TriggerKind::AtEnd = 103`
-///    stays as the evaluation window (`turnEndBefore` / `turnEndAfter`).
-///    SAVE_VERSION unchanged (the new save field is `#[serde(default)]`).
-/// v101: **mark refs**. `place_mark` returns the mark row's stable uid (a
-///      [`MarkRef`], packed as one `i32`; `-1` = none) instead of the row
-///      count, so a card can store the handle and retrieve the pick later.
-///      New `mark_tile` / `remove_mark` resolve and drop one row by that uid.
-///      `designate_tile` returns the same handle; new `undesignate` drops one
-///      designation row. Handles are monotonic and never recycled for the
-///      lifetime of a match.
-/// v100: **slot sugar translates to the state field channel**. `ctx::slot` /
-///    `set_slot` / `inc_slot` desugar to `state_get` / `state_set` /
-///    `state_add` before the ABI, and `state::set_flags` rides `state_set`
-///    field `FLAGS = 4`. `ruleset_slot` / `ruleset_set_slot` /
-///    `ruleset_inc_slot` / `ruleset_state_set_flags` are gone.
-///    SAVE_VERSION / RECORD_VERSION unchanged.
-/// v99: **named-card pile movers collapse onto `Dest`**. `add_to_hand` /
-///      `add_to_deck` / `add_to_deck_at` (`DeckPos`) die; the one
-///      `add_to_dest(player_id, card, dest)` speaks the same wire `Dest`
-///      codes as `send_to_dest` / `transfer_to_dest` (0 graveyard, 1 hand,
-///      4/5/6 deck top / bottom / shuffle -- default shuffle). `Field` /
-///      `Banished` are not piles and trap. `take_card`'s args reorder to
-///      card-before-zone `take_card(player_id, card, src)`; `take_from_hand`
-///      is `take_card(..., CardPile::Hand)`. Hostcalls: `ruleset_add_to_dest`
-///      replaces the three adds; `ruleset_take_card` is
-///      `(player_id, ptr, len, src)`. SAVE_VERSION / RECORD_VERSION unchanged.
+// v105: **per-instance identity and state**. Raises carry a unique `uid`
+//    (`ruleset_trig_uid`) and a subject instance (`ruleset_trig_instance`);
+//    every card body opens a resolution frame (`ruleset_body_enter` /
+//    `ruleset_body_leave`) that the host pins to the body's raise, readable
+//    as the `resolving('id')` predicate; `counterChanged` / `markChanged`
+//    name their instance;
+//    a per-instance counter maximum is stored (`ruleset_counter_max_at` /
+//    `ruleset_set_counter_max_at`) and `add_counter_at` clamps at it; a
+//    `counter_max.*` placement prop fills that store. New hook kinds
+//    `cardFired` (111) and `markChanged` (112); `card.*` condition reads
+//    answer for the running uid.
+//    SAVE_VERSION / RECORD_VERSION unchanged.
+// v104: **turn snapshot carries money and the board arrays**. The
+//    `ruleset_turn_snap` payload is the postcard struct
+//    `(pos, state, money, owners, houses, mortgaged)` (was `(pos, state)`):
+//    「取消所有受到的效果」 restores the player's money and the whole
+//    ownership / house / mortgage arrays, not only pos + layer counters.
+//    SAVE_VERSION / RECORD_VERSION unchanged.
+// Source-only (no version bump): **ruleset vocabulary left this crate**.
+//    `abi::counter::{CP, CRYSTALS}` moved to `bandori_std::counter`, and the
+//    remaining-turn marker became ruleset vocabulary too --
+//    `prop::TURNS_LEFT` / `ctx::set_turns_left` / `turns_left` /
+//    `dec_turns_left` moved to `bandori_std::marker`, beside the marker's
+//    display row. Wire strings unchanged. The generic `ctx::prop` /
+//    `ctx::counter` readers stay: the engine still stores the values.
+// v103: **roll API redesign**. `ctx::roll` is the windowed default (raises
+//    the 「掷骰结算前」 [反击] window on the face) and `ctx::roll_direct` is the
+//    windowless one; both return `Result<i32, Prompt>` via `asked()` and pause
+//    with `Pause::Sentinel` (not `Trap`), matching `gain` / `pay` / `draw` /
+//    `raise`. New [`RollPurpose`] codes (`Effect = 0`, `Move = 1`) replace the
+//    `sides == 0` "move roll" hack: `Move` sums the move plan's dice tables
+//    and ignores `count`/`sides`; `Effect` is `count`d`sides`. Every roll path
+//    logs one `"dice"` event (the roll animation) -- there is no quiet variant.
+//    `ctx::roll_ask` / `ctx::do_move_roll_ask` and the old 3-arg `ruleset_roll`
+//    are gone. `ruleset_roll(player_id, count, sides, purpose, source)` is the
+//    windowed import; `ruleset_roll_direct(player_id, count, sides, purpose)`
+//    the windowless one. `ctx::do_move_roll` is now
+//    `roll_direct(..., RollPurpose::Move)` and the dedicated
+//    `ruleset_do_move_roll` import is gone. `roll_source` is unchanged
+//    (orthogonal attribution). SAVE_VERSION / RECORD_VERSION unchanged.
+// v102: **named scheduled callbacks**. `On::Action(Action::AtEnd(condition, guard,
+//    body))` becomes `On::Schedule(id, condition, guard, body)` -- a required
+//    stable ASCII slug names the entry, and the scheduling family
+//    (`ctx::at_turn_end` / `ctx::before_turn_end` / `ctx::at_next_turn_end`)
+//    gains that `id` so a schedule call names which entry it wants.
+//    `OnKind::Schedule = 14` (4/5/6 stay retired forever). Host import
+//    `schedule_turn_end` gains `(id_ptr, id_len)`; `Scheduled` gains
+//    `entry` (the named slug, `""` on a save from before this field --
+//    resolve to the card's first Schedule entry). `TriggerKind::AtEnd = 103`
+//    stays as the evaluation window (`turnEndBefore` / `turnEndAfter`).
+//    SAVE_VERSION unchanged (the new save field is `#[serde(default)]`).
+// v101: **mark refs**. `place_mark` returns the mark row's stable uid (a
+//      [`MarkRef`], packed as one `i32`; `-1` = none) instead of the row
+//      count, so a card can store the handle and retrieve the pick later.
+//      New `mark_tile` / `remove_mark` resolve and drop one row by that uid.
+//      `designate_tile` returns the same handle; new `undesignate` drops one
+//      designation row. Handles are monotonic and never recycled for the
+//      lifetime of a match.
+// v100: **slot sugar translates to the state field channel**. `ctx::slot` /
+//    `set_slot` / `inc_slot` desugar to `state_get` / `state_set` /
+//    `state_add` before the ABI, and `state::set_flags` rides `state_set`
+//    field `FLAGS = 4`. `ruleset_slot` / `ruleset_set_slot` /
+//    `ruleset_inc_slot` / `ruleset_state_set_flags` are gone.
+//    SAVE_VERSION / RECORD_VERSION unchanged.
+// v99: **named-card pile movers collapse onto `Dest`**. `add_to_hand` /
+//      `add_to_deck` / `add_to_deck_at` (`DeckPos`) die; the one
+//      `add_to_dest(player_id, card, dest)` speaks the same wire `Dest`
+//      codes as `send_to_dest` / `transfer_to_dest` (0 graveyard, 1 hand,
+//      4/5/6 deck top / bottom / shuffle -- default shuffle). `Field` /
+//      `Banished` are not piles and trap. `take_card`'s args reorder to
+//      card-before-zone `take_card(player_id, card, src)`; `take_from_hand`
+//      is `take_card(..., CardPile::Hand)`. Hostcalls: `ruleset_add_to_dest`
+//      replaces the three adds; `ruleset_take_card` is
+//      `(player_id, ptr, len, src)`. SAVE_VERSION / RECORD_VERSION unchanged.
 
 /// How an entry presents itself in the log (`ManifestOn::presentation`, v54).
 #[repr(i32)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Presentation {
     /// Flash + 「效果适用」 header (the default).
+    #[default]
     Visible = 0,
     /// Bookkeeping: no flash, no header. `On::silent`.
     Silent = 1,
@@ -1426,12 +1425,6 @@ impl Presentation {
     }
 }
 
-impl Default for Presentation {
-    fn default() -> Self {
-        Self::Visible
-    }
-}
-
 /// Whether the activation flashes (`ManifestOn::flash`, v55).
 ///
 /// `Auto` is today's host classification (owner-self-only => no flash);
@@ -1439,9 +1432,10 @@ impl Default for Presentation {
 /// may still override at runtime via `ctx::flash` / `ctx::no_flash` under the
 /// precedence `Never` > `ctx::no_flash` > `ctx::flash` / `Always` > `Auto`.
 #[repr(i32)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Flash {
     /// Classify by scope (owner-self-only => no flash). The default.
+    #[default]
     Auto = 0,
     /// This entry always flashes, even when the effect is owner-self-only.
     Always = 1,
@@ -1456,12 +1450,6 @@ impl Flash {
             2 => Self::Never,
             _ => Self::Auto,
         }
-    }
-}
-
-impl Default for Flash {
-    fn default() -> Self {
-        Self::Auto
     }
 }
 
@@ -1948,6 +1936,7 @@ pub mod prop {
     ///   格子上的房屋数视为…」. Gone with the card.
     /// * `ctx::set_tile_prop` on the tile's rule instance -- a tile-scoped
     ///   override. The source arms and disarms it.
+    ///
     /// The rent lookup (`pay_rent` / `rent_of` / `ctx::rent_houses_of`) reads
     /// it; `ctx::houses_of` remains real.
     pub const RENT_HOUSES: &str = "rentHouses";
@@ -3959,6 +3948,9 @@ impl TriggerKind {
     /// Inverse of [`Self::spelling`]. Generic camelCase names and
     /// `"r:{key}:{id}"` parse; anything else is [`Self::None`].
     /// A bare decimal `"21"` is **not** accepted -- only the real spelling.
+    // FromStr delegates here; the inherent name keeps `Kind::from_str`
+    // resolution for callers that do not import the trait.
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Self {
         if let Some(rest) = s.strip_prefix("r:") {
             if let Some((key, id)) = rest.split_once(':') {
@@ -3979,6 +3971,14 @@ impl TriggerKind {
             Some(id) => Self::engine(id),
             None => Self::None,
         }
+    }
+}
+
+impl core::str::FromStr for TriggerKind {
+    type Err = core::convert::Infallible;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from_str(s))
     }
 }
 

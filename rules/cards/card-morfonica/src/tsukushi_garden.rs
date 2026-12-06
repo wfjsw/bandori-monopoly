@@ -8,7 +8,7 @@
 use bandori_std::ctx;
 use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::CardText;
-use card_sdk::{key, para, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 
 pub const TSUKUSHI_GARDEN: CardDef = CardDef::new(
     "Mor:（筑紫）迷茫的庭园",
@@ -26,6 +26,7 @@ pub const TSUKUSHI_GARDEN: CardDef = CardDef::new(
 /// landing even if a `moveBefore` counteraction redirected it. `latch:`-prefixed
 /// so the rewind at a pass top does not un-freeze it and the re-run still sees
 /// that this play already moved (G10, `taki_even_if` is the same rule).
+#[allow(dead_code)]
 const MOVED: &str = "latch:tsukushi_garden_moved";
 
 fn tsukushi_garden(player_id: i32) -> card_sdk::Asked {

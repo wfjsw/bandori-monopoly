@@ -9,8 +9,7 @@
 //! default 1d20, (2) reverses the walk. 「[主动移动]」 is the turn's main move,
 //! so a card-driven side move keeps its own dice.
 
-use bandori_std::ctx::{self, plan};
-use card_sdk::abi::{Dice, FilterKind};
+use card_sdk::abi::Dice;
 use card_sdk::{CardDef, Filter, On, PlanValue};
 
 pub const MASHIRO: CardDef = CardDef::new(

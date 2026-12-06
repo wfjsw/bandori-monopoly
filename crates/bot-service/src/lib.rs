@@ -700,6 +700,7 @@ impl Ctx {
 /// instead of only the subtree under the action it would have played -- the
 /// real turn has not chosen yet and a warm superset is what the later
 /// `decide` re-attaches to.
+#[allow(clippy::too_many_arguments)]
 fn run_search(
     ctx: &Ctx,
     view: &SeatView,

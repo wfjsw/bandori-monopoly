@@ -22,8 +22,6 @@
 
 use bandori_std::ctx::{self, plan, state};
 use bandori_std::kind::Actions;
-use bandori_std::state_key;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// The 「领取完CiRCLE奖励后首次」 latch: 1 = a reward was taken and the first

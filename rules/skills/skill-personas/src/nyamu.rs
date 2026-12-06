@@ -19,7 +19,6 @@
 
 use bandori_std::ctx::{self, state};
 use bandori_std::state_key;
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On, PayAddValue};
 
 /// Cards this skill flipped, so it can flip them back on exit.
@@ -106,7 +105,7 @@ fn on_pay_declare(player_id: i32) -> card_sdk::Asked {
 
 /// 状态1（1）「并使那次支付的金额提高X*100，X为你拥有的火罐数」 -- pure amount
 /// reshape off the latched post-gain X. The log is allowed (not a mutation).
-fn on_pay_add(player_id: i32, mut v: PayAddValue) -> PayAddValue {
+fn on_pay_add(player_id: i32, v: PayAddValue) -> PayAddValue {
     let x = state::get(player_id, BUMP_X).max(0);
     let out = v.value + x * 100;
     if x > 0 {

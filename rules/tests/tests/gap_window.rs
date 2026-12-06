@@ -2,6 +2,11 @@
 //! `docs/rulebook/CROSS-TESTS.md` §6 G5–G7. Black-box: expectations from the
 //! sheet extracts (`target/scratch/rb/*.md`) and `data/rules.txt`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 mod common;
 
 use common::*;
@@ -123,7 +128,7 @@ fn g18_shut_window_blocks_the_negate_one() {
         "the counter window is shut for 网络链接异常: {}",
         t.dump_prompt()
     );
-    let x = ceil10(2000 / 1);
+    let x = ceil10(2000);
     assert_eq!(t.money(1), 10_000 - x, "P1 pays {x}");
     assert_eq!(t.money(0), 10_000 + x, "P0 receives {x}");
 }

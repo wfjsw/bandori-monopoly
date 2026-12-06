@@ -96,7 +96,6 @@ fn main() {
             if st.round > max_rounds {
                 m.finish();
                 for e in m.events_since_ref(last_event) {
-                    last_event = e.id;
                     count(&mut kinds, e, &mut card_by_kind);
                 }
                 break;

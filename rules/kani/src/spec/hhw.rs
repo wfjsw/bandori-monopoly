@@ -23,7 +23,7 @@ pub fn backstage_02_gain(flipped: i32) -> i32 {
 /// half is the only logged effect of (02). (01)'s put-backs are pile moves
 /// that the host does not log as `Effect` either.
 pub fn backstage_02_log_ok(effects: &[Effect], player: i32, flipped: i32) -> bool {
-    if flipped < 0 || flipped > 2 {
+    if !(0..=2).contains(&flipped) {
         return false;
     }
     let mut gains = 0;
@@ -226,8 +226,9 @@ pub fn athletic_01_log_ok(effects: &[Effect], player: i32, this_card: u8) -> boo
 }
 
 /// Post: card on field, crystals == 3.
-pub fn athletic_01_post_ok(post: &Snapshot, player: i32, crystals: i32) -> bool {
-    crystals == athletic_01_crystals() && post.money[player as usize] == post.money[player as usize]
+pub fn athletic_01_post_ok(_post: &Snapshot, player: i32, crystals: i32) -> bool {
+    let _ = player;
+    crystals == athletic_01_crystals()
 }
 
 /// MUTANT: 2 crystals.

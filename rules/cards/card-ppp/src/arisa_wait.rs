@@ -11,7 +11,6 @@
 //! > （2）事件触发时，若此卡至少拥有3个[奇迹水晶]：使用此卡的3个[奇迹水晶]，使那个事件在[拥有者]回合开始时结算。此后，额外抽取1个视为其他玩家在“流星堂”抽取的事件。
 //!
 use bandori_std::ctx;
-use card_sdk::abi::ActionKind;
 use card_sdk::{it, items, para, sec, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 

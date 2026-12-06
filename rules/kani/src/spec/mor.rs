@@ -426,13 +426,10 @@ pub fn toko_swap_effects_ok(
                     return false;
                 }
             }
-            Effect::SetMortgaged { tile, on } => {
-                if *tile == get_tile && !*on {
+            Effect::SetMortgaged { tile, on }
+                if *tile == get_tile && !*on => {
                     saw_unmort = true;
-                } else {
-                    return false;
                 }
-            }
             _ => return false,
         }
     }

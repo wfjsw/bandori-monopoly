@@ -10,7 +10,11 @@
 //!
 //! A discrepancy is a plain failing test. No `#[ignore]`.
 
-use game_core::msg::Arg;
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use game_core::state::TileTextEntry;
 use rules_spec::{forall, frame, tile, Clause, Step, Table};
 
@@ -312,7 +316,7 @@ fn draw_reveals_and_files_the_one_shot() {
         }
         // The effect took immediately: the sheet example 18 vs 16 pays 100.
         let delta0 = t.money(0) as i64 - money as i64;
-        let delta1 = t.money(1) as i64 - 10_000 as i64;
+        let delta1 = t.money(1) as i64 - 10_000_i64;
         // Highest 18 (P0, the only roller beyond the landing face is
         // distributed -- both players roll 1d20; loaded faces 18 then 16).
         if delta0 != -100 && delta1 != -100 && delta0 != 100 && delta1 != 100 {
@@ -1521,7 +1525,7 @@ fn kizuna_teleports_all_to_roll_mod_60() {
         // Empty decks: X = 0, so the roll is just 1d20. Landing face 1 then 11.
         t.set_draw(0, &["通用:GREAT"]);
         draw_event_quiet(&mut t, 0, "Kizuna Music", &[11]);
-        let dest = 11 % 60;
+        let dest = 11;
         if t.pos(0) != dest || t.pos(1) != dest {
             return Err(format!(
                 "E-kizuna-01: positions ({},{}), expected ({dest},{dest})",
@@ -2155,8 +2159,8 @@ fn embers_places_copies_on_every_player_tile() {
         // has landed on the cafe corner).
         let p0 = t.pos(0);
         let p1 = t.pos(1);
-        let m0 = t.marks_on(p0 as usize).len();
-        let m1 = t.marks_on(p1 as usize).len();
+        let m0 = t.marks_on(p0).len();
+        let m1 = t.marks_on(p1).len();
         if m0 < 1 || m1 < 1 {
             return Err(format!(
                 "E-embers-01: ember copies at {p0}/{p1} = {m0}/{m1}, expected >= 1 each (marks {:?})",
@@ -2510,7 +2514,7 @@ fn embers_copy_costs_10_on_settle() {
         t.set_pos(1, 20);
         t.set_draw(0, &["通用:GREAT"]);
         draw_event_quiet(&mut t, 0, "火种燃尽之后会怎么样呢？", &[]);
-        let site = t.pos(1) as usize;
+        let site = t.pos(1);
         let copies = t.marks_on(site).len().max(1) as i32;
         until_turn(&mut t, 0);
         t.set_pos(0, (site + 59) % 60);

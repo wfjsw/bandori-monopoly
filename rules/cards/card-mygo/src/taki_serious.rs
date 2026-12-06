@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 
 use card_sdk::abi::PayFactorScope;
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, CardDef, Msg, On};
+use card_sdk::{ctx, key, CardDef, Msg, On};
 
 pub const TAKI_SERIOUS: CardDef = CardDef::new(
     "MyGO:（立希）想认真去做",

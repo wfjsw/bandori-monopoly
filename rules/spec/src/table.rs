@@ -25,7 +25,7 @@ use game_core::msg::Msg;
 use game_core::net::{NetMessage, RoomMember};
 use game_core::scoring::ScoreWeights;
 use game_core::state::{
-    key, prop, stage, ActiveEvent, FieldCard, MatchEvent, MatchPlayer, MatchPrompt, MatchState,
+    prop, stage, ActiveEvent, FieldCard, MatchEvent, MatchPlayer, MatchPrompt, MatchState,
     StateVar, TileMark,
 };
 use game_core::MatchMode;
@@ -215,7 +215,7 @@ impl Table {
     /// seat is held for an external driver and its prompts time out to the
     /// fallback.
     pub fn make_bot(&mut self, who: usize, mentality: game_core::state::BotMentality) {
-        use game_core::state::BotMentality;
+        
         let p = &mut self.m.world_mut().st.players[who];
         p.bot = true;
         p.mentality = mentality;
@@ -1087,7 +1087,7 @@ impl Table {
     pub fn keys_since(&self, mark: i32) -> Vec<String> {
         self.m
             .events_since_ref(mark)
-            .map(|e| spec_kit::event_key(e))
+            .map(spec_kit::event_key)
             .collect()
     }
 
@@ -1098,7 +1098,7 @@ impl Table {
             .world()
             .recent
             .iter()
-            .map(|e| spec_kit::event_key(e))
+            .map(spec_kit::event_key)
             .collect();
         all[all.len().saturating_sub(n)..].to_vec()
     }

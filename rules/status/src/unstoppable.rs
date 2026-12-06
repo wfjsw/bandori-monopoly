@@ -23,7 +23,7 @@
 //!   move); no (and a timeout / the standard AI) keeps the refusal. A landed
 //!   layer (stay / stun / exile) is exempted from holding the move.
 
-use card_sdk::abi::{ActionKind, FilterKind};
+use card_sdk::abi::FilterKind;
 use card_sdk::ctx::trigger;
 use card_sdk::{Action, CardDef, Filter, GateValue, On};
 

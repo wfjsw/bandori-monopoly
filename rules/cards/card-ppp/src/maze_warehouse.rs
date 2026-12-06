@@ -8,7 +8,7 @@
 //!
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{roll_source, FilterKind, RollPurpose};
+use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, CardDef, DealValue, Filter, Msg, On};
 

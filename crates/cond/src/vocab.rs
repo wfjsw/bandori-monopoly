@@ -51,6 +51,17 @@ pub type StrGetter = fn(&dyn CondView) -> std::borrow::Cow<'_, str>;
 
 /// How a function name is served. Each variant names the CEL call shape and
 /// the hidden context variable the (eager) evaluator bakes from the view.
+/// Baked `(a, b) -> value` table for `BinInt`.
+type BinIntFill = fn(&dyn CondView) -> Vec<(i64, i64, i64)>;
+/// Baked `(kind, tiles)` table for `TileIs`.
+type TileIsFill = fn(&dyn CondView) -> Vec<(String, Vec<i64>)>;
+/// Baked `(tile, attr) -> value` table for `TileAttr`.
+type TileAttrFill = fn(&dyn CondView) -> Vec<(i64, String, i64)>;
+/// Baked `(player, tile, class)` true-triples for `TileIn`.
+type TileInFill = fn(&dyn CondView) -> Vec<(i64, i64, String)>;
+/// Baked `(seat, key) -> value` table for `SeatStrInt`.
+type SeatStrIntFill = fn(&dyn CondView) -> Vec<(i64, String, i64)>;
+
 #[derive(Clone, Copy, Debug)]
 pub enum FuncKind {
     /// `f(seat: int) -> int` over a per-seat map baked as `_<var>`.
@@ -100,7 +111,7 @@ pub enum FuncKind {
     /// view's seats / tiles.
     BinInt {
         var: &'static str,
-        fill: fn(&dyn CondView) -> Vec<(i64, i64, i64)>,
+        fill: BinIntFill,
     },
     /// `f(x: int) -> bool` -- a pure predicate over one int (no view, no
     /// table). `repeated_digits` is the only user.
@@ -109,25 +120,25 @@ pub enum FuncKind {
     /// (`tile_is` is the only user).
     TileIs {
         var: &'static str,
-        fill: fn(&dyn CondView) -> Vec<(String, Vec<i64>)>,
+        fill: TileIsFill,
     },
     /// `f(tile: int, attr: string) -> int` over a baked `(tile, attr) -> v` map
     /// (`tile_attr` is the only user).
     TileAttr {
         var: &'static str,
-        fill: fn(&dyn CondView) -> Vec<(i64, String, i64)>,
+        fill: TileAttrFill,
     },
     /// `f(player: int, tile: int, class: string) -> bool` over baked true
     /// `(player, tile, class)` triples (`tile_in` is the only user).
     TileIn {
         var: &'static str,
-        fill: fn(&dyn CondView) -> Vec<(i64, i64, String)>,
+        fill: TileInFill,
     },
     /// `f(seat: int, key: string) -> int` over a baked `(seat, key) -> v` map
     /// (`state` is the only user). Missing = 0. Mirrors [`FuncKind::TileAttr`].
     SeatStrInt {
         var: &'static str,
-        fill: fn(&dyn CondView) -> Vec<(i64, String, i64)>,
+        fill: SeatStrIntFill,
     },
 }
 

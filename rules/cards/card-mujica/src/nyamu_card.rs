@@ -13,10 +13,10 @@
 //! `cardFaceFlippedAfter` draws on a turn to the face-up side. The card's own
 //! hooks run while it is face-down (the subject pass has no face guard).
 
-use card_sdk::abi::ZoneChangeCause;
 use card_sdk::{ctx, key, Action, CardDef, Msg, On};
-use card_sdk::{it, it_sub, items, CardText};
+use card_sdk::{it, it_sub, CardText};
 
+#[allow(dead_code)]
 const ID: &str = "Mujica:（喵梦）";
 
 pub const NYAMU_CARD: CardDef = CardDef::new(

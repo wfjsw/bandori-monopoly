@@ -5,6 +5,13 @@
 //! as `// 规则书: 「…」`. Assertions follow the text; a behaviour that disagrees
 //! is `#[ignore = "DISCREPANCY: …"]`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
+#![allow(clippy::while_let_loop)]
+
 mod common;
 use common::*;
 use game_core::msg::Arg;
@@ -183,7 +190,7 @@ fn popipapapipopa_crystals_reduce_spend() {
 // 规则书: 「（2）游戏开始时此卡从卡组放置到拥有此卡的玩家的[场地]上并获得一个其他存活玩家的团卡」
 #[test]
 fn returns_placed_at_start_and_borrows_band() {
-    let mut t = Table::new(&["户山香澄", "美竹兰"]);
+    let t = Table::new(&["户山香澄", "美竹兰"]);
     assert!(t.on_field(0, "PPP:Returns"), "field {:?}", t.field_ids(0));
     // The borrowed band card is the other player's (Afterglow), and it sits
     // BESIDE the PPP one -- both must be on the field.
@@ -455,7 +462,7 @@ fn returns_turn_start_ask_survives_stun_skip() {
     // `set_state` would leave the layer forever -- the engine no longer
     // guesses expiry from the key).
     for who in [0, 1] {
-        let p = who as i32;
+        let p = who;
         let w = t.m.world_mut();
         w.apply_layer(p, bandori_std::state_key::STUN, 1);
         w.state_set_flags(p, bandori_std::state_key::STUN, 1 | 2);

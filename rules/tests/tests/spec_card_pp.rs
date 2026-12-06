@@ -12,6 +12,11 @@
 //!
 //! A discrepancy is a plain failing test. No `#[ignore]`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use rules_spec::{forall, frame, Clause, Step, Table};
 
 const BAND_SKILL: &str = "skill:Pastel✽Palettes:与偶像一起";
@@ -1193,7 +1198,7 @@ fn dream_ahead_extra_rent() {
         drain(&mut t);
         let paid = 10_000 - t.money(1);
         // base rent on 江户川公园 (price 1400, 0 houses) + fans*X + MIN(30,300)
-        let expected = 140 + fans_n * 1 + 30;
+        let expected = 140 + fans_n + 30;
         if paid != expected {
             return Err(format!(
                 "C-PP-dream-ahead-03: paid {paid}, expected {expected} (rent 140 + {fans_n}*1 + 30)"
@@ -1543,9 +1548,7 @@ fn eve_skill_2_adds_yd4() {
         set_fans(&mut t, 0, 3, 0);
         t.begin_turn(0);
         let mut faces = vec![2];
-        for _ in 0..y {
-            faces.push(1);
-        }
+        faces.extend(std::iter::repeat_n(1, y as usize));
         t.dice(&faces);
         t.roll(0).map_err(|e| format!("roll rejected: {e}"))?;
         for _ in 0..30 {

@@ -17,7 +17,7 @@
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::{prop, ChainKind, Dice};
 use card_sdk::serde;
-use card_sdk::{it, it_sub, items, Activation, CardText};
+use card_sdk::{it, it_sub, Activation, CardText};
 use card_sdk::{key, Action, CardDef, Declared, Filter, Msg, On, PlanValue};
 
 ///
@@ -317,7 +317,7 @@ fn arm_no_reward(player_id: i32) {
 
 // TODO: Remove
 /// The clause ends at the turn end -- disarm the veto this card armed.
-fn clear_no_reward(player_id: i32) -> card_sdk::Asked {
+fn clear_no_reward(_player_id: i32) -> card_sdk::Asked {
     let circle = ctx::tile_named("CiRCLE");
     if circle >= 0 {
         ctx::set_tile_prop(circle, prop::NO_REWARD, 0);

@@ -7,7 +7,7 @@
 //! > 在此期间，任意需要失去资金或被其他卡[指定]的时刻：可将此卡置入弃卡区，使自己及前后1格内的其他玩家各获得1层[眩晕]。
 //!
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, FilterKind, TriggerKind};
+use card_sdk::abi::TriggerKind;
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, Action, CardDef, Filter, Msg, On};
 
@@ -85,7 +85,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
             // TODO(规则书)（被其他卡指定的时刻）: 规则书: 「被其他卡指定的时刻，可将此卡置入弃牌堆」 -- the trigger must come from
             // another card: `by_card >= 0 && by_card != player_id` (abi v11).
             if trigger::target() != player_id
-                || !trigger::by_card().is_some_and(|by| by != player_id)
+                || trigger::by_card().is_none_or(|by| by == player_id)
             {
                 return Ok(());
             }

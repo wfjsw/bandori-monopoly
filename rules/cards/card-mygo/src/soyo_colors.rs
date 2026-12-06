@@ -6,9 +6,8 @@
 //!
 //! agent settle that charges rent there is halved again.
 
-use bandori_std::zones::ZoneChangeCause;
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, Action, CardDef, Filter, Msg, On};
+use card_sdk::{ctx, key, Action, CardDef, Filter, Msg, On};
 
 pub const SOYO_COLORS: CardDef = CardDef::new(
     "MyGO:（soyo）混合的颜色",

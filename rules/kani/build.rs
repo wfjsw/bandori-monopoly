@@ -3,6 +3,10 @@
 //! `tests/conf_model.rs` so native card bodies can run against the symbolic
 //! model without a Kani cfg.
 
+#![allow(clippy::duplicated_attributes)]
+
+#![allow(dead_code, non_snake_case, clippy::needless_range_loop, clippy::ptr_arg)]
+
 use std::env;
 use std::fmt::Write as _;
 use std::fs;
@@ -651,7 +655,7 @@ fn gen_body_dispatch() {
     let enabled: Vec<&str> = ALL_BANDS
         .iter()
         .filter(|(_, feat)| {
-            env::var_os(&format!(
+            env::var_os(format!(
                 "CARGO_FEATURE_{}",
                 feat.replace('-', "_").to_uppercase()
             ))
@@ -1037,8 +1041,7 @@ fn extract_card_id(src: &str, konst: &str) -> Option<String> {
     let new = rest.find("CardDef::new(")?;
     let rest = &rest[new + "CardDef::new(".len()..];
     let rest = rest.trim_start();
-    if rest.starts_with('"') {
-        let rest = &rest[1..];
+    if let Some(rest) = rest.strip_prefix('"') {
         let end = rest.find('"')?;
         return Some(rest[..end].to_string());
     }

@@ -19,6 +19,19 @@
 //!
 //! See `docs/P0-FINDINGS.md` for why this replaced the CEL + Lua design.
 
+// Host verbs mirror the ABI's flat argument lists; window/closure tuples are
+// spelled inline at their one call seam, and a few entries carry a large
+// boxed variant. Splitting them into structs would churn every shim.
+#![allow(clippy::too_many_arguments)]
+#![allow(clippy::type_complexity)]
+#![allow(clippy::box_collection)]
+// Host helpers are split across native / wasm / sandbox cfg paths, so a helper
+// can look dead on one target; enum payloads mirror the ABI shapes.
+#![allow(dead_code)]
+#![allow(clippy::large_enum_variant)]
+// `*mut PlayCtx<'a> -> *mut PlayCtx<'static>` needs a raw-pointer step first.
+#![allow(clippy::unnecessary_cast)]
+
 pub mod gate;
 mod host;
 pub mod hostfns;

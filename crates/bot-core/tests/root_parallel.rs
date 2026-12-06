@@ -8,6 +8,8 @@
 //! * **Tree reuse**: [`Ismcts::retain_after`] keeps the subtree under the
 //!   played action and drops the root's other edges.
 
+#![allow(clippy::field_reassign_with_default)]
+
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -115,7 +117,7 @@ fn parked() -> (Match, i32) {
             if !acts.is_empty() {
                 return (m, 1);
             }
-            let msg = bot_core::heuristic_message_view(&data, &view);
+            let _msg = bot_core::heuristic_message_view(&data, &view);
             // Non-searchable decision (mulligan / roll / end): answer it with
             // the heuristic and move on -- the search tests need a surface
             // with something to branch on.

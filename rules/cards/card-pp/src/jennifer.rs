@@ -15,7 +15,7 @@
 //! user bankrupted by the 400 still gets the fan and the Ranger.
 
 use bandori_std::ctx;
-use card_sdk::abi::{prop, ActionKind};
+use card_sdk::abi::prop;
 use card_sdk::{key, Action, CardDef, Msg, On};
 use card_sdk::{para, sec, steps, CardText};
 use skill_groups::fans;

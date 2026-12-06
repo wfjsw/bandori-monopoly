@@ -3,6 +3,13 @@
 //! step**: ask order, which link each window answers, resolution order, and
 //! the money / position / hand after each resolution where observable.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
+#![allow(clippy::while_let_loop)]
+
 mod common;
 
 use common::*;
@@ -451,7 +458,7 @@ fn l04_forced_move_into_remote_settle() {
     );
     // 4-7. B resolves first (walk + settle + storm), then A, then 武道馆.
     let x = ceil10(2000 / 2);
-    let scaled = ((rent(t50, 0) as f64 * (4.0 - 2.0) / 4.0) as i32);
+    let scaled = (rent(t50, 0) as f64 * (4.0 - 2.0) / 4.0) as i32;
     eprintln!(
         "l04 after: P0 = {}, P1 = {}, P2 = {}, scaled settle on 50 = {scaled}, R(50) = {}",
         t.money(0),

@@ -30,6 +30,11 @@
 //!    [`rules_spec::frame`] the rest.
 //! 4. A discrepancy is a plain failing test. No `#[ignore]`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use rules_spec::{forall, frame, Clause, Step, Table};
 
 const CARD: &str = "通用:10次招募（1回限定）";

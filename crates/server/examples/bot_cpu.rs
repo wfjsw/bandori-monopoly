@@ -36,6 +36,9 @@
 //! (`SearchConfig::profile` on a sample of recorded views) that splits one
 //! search into fork materialisation / descent / rollout / evaluation / key.
 
+#![allow(clippy::too_many_arguments, clippy::field_reassign_with_default)]
+#![allow(clippy::unnecessary_sort_by)]
+
 #[path = "shared/alloc_hook.rs"]
 mod alloc_hook;
 
@@ -563,7 +566,6 @@ fn run_match(
                     // Mirror the live drive (`server::apply_bot_answer`,
                     // docs/BOT.md §5 B6): never re-ask -- drop the cached
                     // answer and answer with the heuristic right now.
-                    act_refused = true;
                     if let Some(last) = st.reqs.last_mut() {
                         last.act_refused = true;
                         last.refuse_reason = e.key.to_string();

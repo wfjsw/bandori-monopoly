@@ -4,7 +4,7 @@
 //! > 将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃牌。所有玩家的回合免费时间变为5秒，且回合恢复时间变为0秒。
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{prop, ActionKind};
+use card_sdk::abi::prop;
 use card_sdk::CardText;
 use card_sdk::{Action, CardDef, Msg, On};
 

@@ -3,6 +3,13 @@
 //! Spec: `target/scratch/rb/crychic.md` (live sheet text). Do not read
 //! `rules/cards/**` -- these tests check behaviour against the text only.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
+#![allow(clippy::while_let_loop)]
+
 mod common;
 use common::*;
 
@@ -539,7 +546,7 @@ fn haruhikage_counteracts_settle_before() {
     // Two [反击] windows on this roll: diceRollResult first, then settleBefore.
     let mut saw_move_roll = false;
     let mut saw_settle = false;
-    while let Some(_) = t.prompt() {
+    while t.prompt().is_some() {
         if t.counteract_offered("CRYCHIC:春日影") {
             if !saw_move_roll {
                 saw_move_roll = true;
@@ -1345,7 +1352,7 @@ fn soyo_cancel_arms_one_teleport_to_the_payment_tile() {
     t.roll(1).unwrap();
     // 「你可取消那次支付」 -- the opt-in ask.
     let mut cancelled = false;
-    while let Some(_) = t.prompt() {
+    while t.prompt().is_some() {
         if t.dump_prompt().contains("soyo_crychic") {
             cancelled = true;
             let _ = t.answer_one(0);
@@ -1445,7 +1452,7 @@ fn crychic_band_skill_blocks_at_hand_6() {
         ],
     );
     // With 6 cards, playing should be blocked.
-    let r = t.play(0, "R:[衍生] 压");
+    let _r = t.play(0, "R:[衍生] 压");
     // 规则书: 「无法从手中打出任何牌」
     // The play may be refused or the money effect suppressed.
     drain(&mut t);
@@ -1519,7 +1526,7 @@ fn interaction_band_hand_limit_vs_draw() {
     // Try to gain money via 黑色生日.
     t.set_money(1, 2000);
     t.give(0, &["Mujica:黑色生日"]);
-    let r = t.play(0, "Mujica:黑色生日");
+    let _r = t.play(0, "Mujica:黑色生日");
     drain(&mut t);
     // The money gain should be blocked (or the play refused).
     // Just verify consistency.
@@ -1571,6 +1578,7 @@ fn interaction_ag_counter_vs_want_to_grab() {
 }
 
 #[test]
+#[allow(clippy::absurd_extreme_comparisons, unused_comparisons)] // `pos` is an index
 fn interaction_generic_encore_vs_karaoke() {
     // 通用:安可 vs 去唱卡拉ok吧 (a move-affecting card).
     let mut t = Table::vanilla(2);

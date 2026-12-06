@@ -19,10 +19,11 @@
 use alloc::vec::Vec;
 use bandori_std::ctx;
 use bandori_std::ctx::{plan, trigger};
-use card_sdk::abi::{prop, ActionKind, TriggerKind};
+use card_sdk::abi::prop;
 use card_sdk::{key, Action, CardDef, Msg, On};
 use card_sdk::{para, sec, steps, CardText};
 
+#[allow(dead_code)]
 const ID: &str = "PP:可爱又强壮的花朵";
 
 pub const STRONG_FLOWER: CardDef = CardDef::new(

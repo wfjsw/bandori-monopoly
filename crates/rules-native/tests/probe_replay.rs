@@ -137,7 +137,7 @@ fn probe() {
             break;
         }
         n += 1;
-        if n % 500 == 0 {
+        if n.is_multiple_of(500) {
             eprintln!(
                 "… {n} inputs, tick {}/{total} diverged={}",
                 rp.status().tick,

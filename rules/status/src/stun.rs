@@ -29,7 +29,7 @@
 //! `end_turn`) -- the engine reads the act / move gates, not `stunned()`.
 
 use bandori_std::kind::abnormal;
-use card_sdk::abi::{ActionKind, FilterKind};
+use card_sdk::abi::FilterKind;
 use card_sdk::ctx::trigger;
 use card_sdk::{Action, CardDef, Filter, GateValue, On};
 

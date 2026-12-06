@@ -23,9 +23,8 @@
 
 use alloc::vec::Vec;
 
-use bandori_std::ctx::{self, plan, state};
-use bandori_std::state_key;
-use card_sdk::abi::{ActionKind, Flash, MoveKind};
+use bandori_std::ctx::{self, plan};
+use card_sdk::abi::{Flash, MoveKind};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// The tile the clause names.

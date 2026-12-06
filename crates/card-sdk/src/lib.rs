@@ -22,6 +22,16 @@
 //! * guards (`can_counteract`) run against a throwaway copy of the world, so they are
 //!   pure by construction even if they call a mutating function by mistake.
 
+// Machinery below.
+
+// The SDK surface mirrors the ABI / wire vocabulary (camelCase kinds, `On::Play`
+// variants, `Op::roll` opcodes). Renaming them would churn every card and the
+// wire tables. The erased `*const ()` bodies are valid fn pointers by
+// construction -- see `payload` and `kinds`, the only shapes allowed to cast.
+#![allow(non_camel_case_types, non_upper_case_globals)]
+#![allow(clippy::not_unsafe_ptr_arg_deref)]
+#![allow(clippy::too_many_arguments)]
+
 // Guest wasm modules (one card crate per `.wasm`) are `no_std`. The bot
 // monolith (`bot-glue` + `native-rules`) is a **std** cdylib that links the
 // card crates as rlibs -- it keeps std (and the host's allocator / panic
@@ -34,6 +44,10 @@
 // `cargo check` of the card crates is how this shows up.)
 #[cfg(any(target_arch = "wasm32", feature = "guest"))]
 extern crate alloc;
+
+// `vec!` is in the std prelude on native; the guest has only this import.
+#[cfg(any(target_arch = "wasm32", feature = "guest"))]
+use alloc::vec;
 
 #[cfg(any(target_arch = "wasm32", feature = "guest"))]
 use alloc::string::String;
@@ -144,7 +158,7 @@ pub enum Activation<T: ActivationArg = i32> {
 ///
 /// `Err(Prompt)` pauses and re-runs, same multi-pass as [`Asked`]. Runs at the
 /// offer layer, before the point of no return (docs/ACTIVATION.md §2).
-pub type Declared<T: ActivationArg = i32> = Result<Activation<T>, Prompt>;
+pub type Declared<T = i32> = Result<Activation<T>, Prompt>;
 
 /// Monomorphized collector driver: casts the erased collector back to
 /// `fn(i32) -> Declared<T>` and folds it to the wire
@@ -536,16 +550,23 @@ impl CardDef {
         let mut i = 0;
         while i < self.on.len() {
             if i as i32 == index {
-                return match self.on[i].header_of() {
-                    crate::abi::Presentation::Silent => true,
-                    _ => false,
-                };
+                return matches!(
+                    self.on[i].header_of(),
+                    crate::abi::Presentation::Silent
+                );
             }
             i += 1;
         }
         false
     }
 }
+
+/// One tile-bound text row: `(slot, tile, i18n key)`. See [`PlayEntry::texts`].
+pub type TextRow = (&'static str, &'static str, &'static str);
+
+/// One activation cost: `(held-token name, amount fn)`. See
+/// [`PlayEntry::cost`].
+pub type Cost = (&'static str, fn(i32) -> i32);
 
 /// Play-from-hand entry ([`On::Play`]).
 #[derive(Clone, Copy)]
@@ -609,13 +630,13 @@ pub struct PlayEntry {
     /// `.text(slot, tile, key)`: `const fn` cannot grow a `&'static` slice,
     /// and slice-valued fields are already the house style on entries
     /// ([`CounteractEntry::links`], [`MessageEntry::names`]).
-    pub texts: &'static [(&'static str, &'static str, &'static str)],
+    pub texts: &'static [TextRow],
     /// Optional **activation cost** (`On::Play(..).cost(..)`, ENG-COST):
     /// `(held-token name, amount fn)`. The amount runs host-side with the
     /// pressing player and is a pure number; the press is inadmissible while
     /// the player holds fewer of `name`, and exactly that many are charged
     /// **once, before the body** when it runs. `None` = free (the normal case).
-    pub cost: Option<(&'static str, fn(i32) -> i32)>,
+    pub cost: Option<Cost>,
 }
 
 /// [反击] entry ([`On::Counteract`]).
@@ -650,7 +671,7 @@ pub struct CounteractEntry {
     /// See [`PlayEntry::header`].
     pub header: crate::abi::Presentation,
     /// See [`PlayEntry::texts`].
-    pub texts: &'static [(&'static str, &'static str, &'static str)],
+    pub texts: &'static [TextRow],
     /// Numeric shape the entry answers (`On::answers_numbers`). v112.
     pub numeric: crate::abi::NumericShape,
     /// Payment shape the entry answers (`On::answers_whole_payments`). v112.
@@ -689,7 +710,7 @@ pub struct RuleEntry {
     /// See [`PlayEntry::header`].
     pub header: crate::abi::Presentation,
     /// See [`PlayEntry::texts`].
-    pub texts: &'static [(&'static str, &'static str, &'static str)],
+    pub texts: &'static [TextRow],
 }
 
 /// Cross-card message entry ([`On::Message`]).
@@ -720,7 +741,7 @@ pub struct MessageEntry {
     /// See [`PlayEntry::header`].
     pub header: crate::abi::Presentation,
     /// See [`PlayEntry::texts`].
-    pub texts: &'static [(&'static str, &'static str, &'static str)],
+    pub texts: &'static [TextRow],
 }
 
 // The `body` pointer is code, not data: immutable and never freed (the same
@@ -1725,7 +1746,7 @@ impl On {
 
     /// Is this a `Counteract` entry with an empty links list (every kind)?
     pub const fn all_kinds(&self) -> bool {
-        matches!(self, On::CounteractBody(e) if e.links.len() == 0)
+        matches!(self, On::CounteractBody(e) if e.links.is_empty())
     }
 
     /// Is this a `copies_previous` entry?
@@ -1755,16 +1776,8 @@ impl On {
     pub fn triggers(&self) -> Vec<String> {
         match self {
             On::CounteractBody(e) => e.links.iter().map(|x| x.spelling().into_owned()).collect(),
-            On::Action(e) => {
-                let mut v = Vec::new();
-                v.push(e.kind.spelling().into_owned());
-                v
-            }
-            On::Filter(e) => {
-                let mut v = Vec::new();
-                v.push(e.kind.spelling().into_owned());
-                v
-            }
+            On::Action(e) => vec![e.kind.spelling().into_owned()],
+            On::Filter(e) => vec![e.kind.spelling().into_owned()],
             // Message names ride a separate manifest field; see `rt.rs`.
             On::MessageBody(..) => Vec::new(),
             _ => Vec::new(),

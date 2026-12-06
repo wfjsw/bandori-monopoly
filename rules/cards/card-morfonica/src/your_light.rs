@@ -6,7 +6,7 @@
 //!
 
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, CardDef, Msg, On};
+use card_sdk::{ctx, key, CardDef, Msg, On};
 
 pub const YOUR_LIGHT: CardDef = CardDef::new(
     "Mor:你的光芒将照亮前路",

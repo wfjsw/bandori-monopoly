@@ -15,8 +15,6 @@
 //! charged, rounded **up to a hundred**.
 
 use bandori_std::ctx::{self, state};
-use bandori_std::state_key;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// Latch for 「一回合一次」.

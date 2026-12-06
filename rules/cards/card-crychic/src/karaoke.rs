@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, CardDef, Msg, On};
+use card_sdk::{ctx, key, CardDef, Msg, On};
 
 pub const KARAOKE: CardDef = CardDef::new(
     "CRYCHIC:去唱卡拉ok吧",

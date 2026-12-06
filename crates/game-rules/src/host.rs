@@ -34,7 +34,7 @@ mod be;
 #[cfg(feature = "sandbox")]
 use be::{
     err, error_text, has_func, instantiate, need_input, needs_input, read_guest, read_mem,
-    set_fuel, write_guest,
+    set_fuel,
 };
 #[cfg(feature = "sandbox")]
 use be::{Caller, Engine, Error, Linker, Module, Store};
@@ -1434,7 +1434,7 @@ struct Slot {
 }
 
 #[cfg(feature = "sandbox")]
-pub(crate) struct Inner {
+pub struct Inner {
     /// Unique across the process. Caches keyed on a set of modules must not
     /// survive one `Inner` into another that lands at the same address, so they
     /// key on this rather than on a pointer.
@@ -1683,7 +1683,7 @@ impl RulesetBuilder {
             // (docs/ACTIVATION.md §3). Unique per card.
             let mut seen_ids = std::collections::BTreeSet::new();
             for (ei, o) in c.on.iter().enumerate() {
-                if c.id.contains("arisa_wait") || c.id.contains("等等等一下") {}
+                if !c.id.contains("arisa_wait") { c.id.contains("等等等一下"); }
                 let ok = OnKind::from_i32(o.kind);
                 // ABI v73: kind/variant agreement -- a Filter may only list
                 // filter kinds and an Action only non-filter kinds. ABI v111
@@ -1819,11 +1819,10 @@ impl RulesetBuilder {
                 .precompiled
                 .keys()
                 .filter(|(card, ei)| {
-                    !by_id
+                    by_id
                         .get(card)
                         .and_then(|&ci| self.cards.get(ci as usize))
-                        .and_then(|c| c.on.get(*ei as usize))
-                        .map_or(false, |o| o.condition.is_some())
+                        .and_then(|c| c.on.get(*ei as usize)).is_none_or(|o| o.condition.is_none())
                 })
                 .map(|(card, ei)| format!("{card}/{ei}"))
                 .collect();
@@ -2259,7 +2258,7 @@ impl Ruleset {
         world: &W,
         call: Call,
         log: &game_core::engine::GuestLog,
-        mut on_body: Option<&mut dyn FnMut(&mut W, i32)>,
+        on_body: Option<&mut dyn FnMut(&mut W, i32)>,
     ) -> Result<Outcome<W>, RuleError> {
         let (card, player_id) = (call.card(), call.player_id());
         self.check(card)?;
@@ -2439,7 +2438,7 @@ impl Ruleset {
                     .add_held_by_name(player_id, name, -need, i32::MAX);
             }
         }
-        if let Some(cb) = on_body.as_deref_mut() {
+        if let Some(cb) = on_body {
             cb(store.data_mut().w(), entry);
         }
         store.data_mut().declared = arg.clone();
@@ -2585,7 +2584,7 @@ impl Ruleset {
         player_id: i32,
         log: &game_core::engine::GuestLog,
         start_answer: usize,
-        mut on_trap: Option<&mut dyn FnMut(&mut W, i32, &str)>,
+        on_trap: Option<&mut dyn FnMut(&mut W, i32, &str)>,
     ) -> Result<Admitted<W>, RuleError> {
         if !self.has_declare(card, entry) {
             return Ok(Admitted::Yes {
@@ -2628,7 +2627,7 @@ impl Ruleset {
                     // leniency a few lines up -- and, like the guard, reports
                     // the trap (DECLARE-TRAP-LOG) instead of swallowing it.
                     Err(e2) => {
-                        if let Some(cb) = on_trap.as_deref_mut() {
+                        if let Some(cb) = on_trap {
                             cb(
                                 &mut trap_world,
                                 entry,
@@ -2848,7 +2847,7 @@ impl Ruleset {
                 Some(&mut trap_into_cur),
             )?;
             // Drain the park into the accumulated world the caller commits.
-            drop(trap_into_cur);
+            let _ = trap_into_cur;
             if let Some((entry, detail)) = trap {
                 trapped = true;
                 if let Some(cb) = on_trap.as_deref_mut() {
@@ -3532,9 +3531,7 @@ pub trait CardModules: Clone + Send + Sync + 'static {
         info.on
             .iter()
             .enumerate()
-            .filter(|(_, o)| OnKind::from_i32(o.kind) == Some(OnKind::Counteract))
-            .filter(|(_, o)| kind_admitted(o, kind))
-            .next()
+            .filter(|(_, o)| OnKind::from_i32(o.kind) == Some(OnKind::Counteract)).find(|(_, o)| kind_admitted(o, kind))
             .map(|(i, o)| AdmittedEntry {
                 entry: i as i32,
                 copies_previous: o.copies_previous,
@@ -4297,7 +4294,6 @@ fn fold_exit(v: i64) -> Result<i64, Error> {
 /// i32 result for `can_counteract`, 0 otherwise. A guest that stops for a prompt comes
 /// back as [`need_input`], never as the raw sentinel.
 #[cfg(feature = "sandbox")]
-
 fn call_card<W: CardWorld>(
     rules: &Inner,
     store: &mut Store<HostState<W>>,

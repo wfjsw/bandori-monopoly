@@ -62,7 +62,7 @@
 use bandori_std::counter;
 use bandori_std::ctx::{self, trigger};
 use bandori_std::mark;
-use card_sdk::abi::{ActionKind, MarkFilter};
+use card_sdk::abi::MarkFilter;
 use card_sdk::{Action, CardDef, Msg, On};
 
 /// The board-owned [CP点] rule. One instance on [`BOARD_OWNER`], governing no

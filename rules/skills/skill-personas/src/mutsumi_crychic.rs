@@ -22,7 +22,7 @@
 
 use bandori_std::ctx::{self, state};
 use bandori_std::state_key;
-use card_sdk::abi::{roll_source, ActionKind};
+use card_sdk::abi::roll_source;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// The named other player, or -1.

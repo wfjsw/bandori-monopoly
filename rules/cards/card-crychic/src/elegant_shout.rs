@@ -10,9 +10,9 @@
 //! `HostRequest::Draw`). `condition::MINE` is the drawer (「你」).
 
 use bandori_std::ctx;
-use card_sdk::abi::{ActionKind, ChainKind};
+use card_sdk::abi::ChainKind;
 use card_sdk::CardText;
-use card_sdk::{key, para, Action, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 
 pub const ELEGANT_SHOUT: CardDef = CardDef::new(
     "CRYCHIC:优雅的呐喊",

@@ -7,6 +7,14 @@
 //! Shape (see `tests/example_card.rs`): `forall` over randomized pre-states,
 //! drive one transition, assert exact numbers, then `frame` the rest.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
+#![allow(clippy::unusual_byte_groupings)]
+#![allow(clippy::while_let_loop)]
+
 use game_core::engine::World;
 use game_core::state::{Counter, MatchEvent};
 use rules_spec::{forall, frame, Clause, Rng, Step, Table};
@@ -682,7 +690,7 @@ fn star_beat_option_1() {
         let stickers0 = t.token(0, STICKER);
         t.play(0, STAR_BEAT)
             .map_err(|e| format!("play rejected: {e}"))?;
-        let k = t.option("opt_teleport").or(Some(0)).unwrap();
+        let k = t.option("opt_teleport").unwrap_or(0);
         t.answer(0, k).map_err(|e| format!("option 1: {e}"))?;
         skip_all(&mut t);
 
@@ -742,7 +750,7 @@ fn star_beat_option_2() {
         let stickers0 = t.token(0, STICKER);
         t.play(0, STAR_BEAT)
             .map_err(|e| format!("play rejected: {e}"))?;
-        let k = t.option("opt_move").or(Some(1)).unwrap();
+        let k = t.option("opt_move").unwrap_or(1);
         t.answer(0, k).map_err(|e| format!("option 2: {e}"))?;
         skip_all(&mut t);
 
@@ -886,9 +894,7 @@ fn popipapapipopa_crystal_reduces_spend() {
         let spent = crystals0 - t.crystals(0, POPIPAPAPIPOPA).unwrap_or(0);
         let paid = money0 - t.money(0);
         if spent == 0 {
-            return Err(format!(
-                "crystal spend not offered/taken on a pay of Space rent                  (C-PPP-popipapapipopa-c2); prompt window empty?"
-            ));
+            return Err("crystal spend not offered/taken on a pay of Space rent                  (C-PPP-popipapapipopa-c2); prompt window empty?".to_string());
         }
         {
             // Space with 1 house: base rent is rent[1] = 400 (board.json).
@@ -2409,7 +2415,7 @@ fn star_beat_03_verifier_rejects_mutants() {
     let condition = t.snapshot_world();
     let mark = t.mark();
     t.play(0, STAR_BEAT).unwrap();
-    let k = t.option("opt_teleport").or(Some(0)).unwrap();
+    let k = t.option("opt_teleport").unwrap_or(0);
     t.answer(0, k).unwrap();
     skip_all(&mut t);
     let post = t.snapshot_world();

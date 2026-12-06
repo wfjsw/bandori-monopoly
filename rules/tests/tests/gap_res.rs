@@ -2,6 +2,11 @@
 //! tokens), `docs/rulebook/CROSS-TESTS.md` §6 G8–G11. Black-box: expectations
 //! from the sheet extracts (`target/scratch/rb/*.md`) and `data/rules.txt`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 mod common;
 
 use common::*;
@@ -445,7 +450,7 @@ fn g31_aya_fan_flip_leaves_the_rabbit_marks() {
     // P0 pays a rent on a tile past the mark tile... no: land on a tile that
     // does not pass the marks, so only the fan flip happens here.
     let dest = tile("江户川公园");
-    let rent = data().tiles[dest].rent[0];
+    let _rent = data().tiles[dest].rent[0];
     t.set_owner(dest, Some(1));
     t.set_pos(0, dest);
     // Trigger Aya's (2) with a 1-step walk that stays clear of the marks:

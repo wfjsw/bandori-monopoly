@@ -8,7 +8,7 @@
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::{roll_source, ChainKind};
 use card_sdk::CardText;
-use card_sdk::{key, para, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 
 pub const TAKI_EVEN_IF: CardDef = CardDef::new(
     "CRYCHIC:（立希）即便比不上...",

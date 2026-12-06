@@ -14,6 +14,11 @@
 //!
 //! Design: `docs/rulebook/spec/abi/G14-ai-and-hand-limit.md`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 #[path = "testworld.rs"]
 mod testworld;
 
@@ -242,7 +247,7 @@ fn g14_draw_over_hand_limit_reaches_the_host() {
     // window stands (1), the x ask is answered with option index 1 (= x 2),
     // the branch with 0 (draw x) -- appended at the slot the run names.
     let mut log: game_core::engine::GuestLog = Default::default();
-    let out = loop {
+    loop {
         match r.run(&w, call(NNM), &log, None).unwrap() {
             Outcome::NeedHost(HostRequest::Raise { .. }, _, _, _) => log.answers.push(1),
             Outcome::NeedHost(HostRequest::Marker { .. }, _, _, _) => log.answers.push(1),
@@ -258,7 +263,7 @@ fn g14_draw_over_hand_limit_reaches_the_host() {
                 break;
             }
             Outcome::NeedInput(p, _, _) => {
-                while log.answers.len() < p.answer_slot as usize {
+                while log.answers.len() < p.answer_slot {
                     log.answers.push(0);
                 }
                 log.answers
@@ -267,7 +272,6 @@ fn g14_draw_over_hand_limit_reaches_the_host() {
             other => panic!("expected the exempt draw request, got {other:?}"),
         }
     };
-    let _ = out;
 
     // Plain contrast: 10次招募 first pays (reply 0), then draws unexempt.
     let mut log: game_core::engine::GuestLog = Default::default();

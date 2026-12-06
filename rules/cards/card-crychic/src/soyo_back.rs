@@ -10,8 +10,7 @@
 //! > （2）[手]获得500资金。
 //!
 use bandori_std::ctx;
-use card_sdk::abi::ActionKind;
-use card_sdk::{it, it_sub, items, CardText};
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const SOYO_BACK: CardDef = CardDef::new(

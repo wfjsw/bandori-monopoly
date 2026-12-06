@@ -23,7 +23,6 @@
 
 use bandori_std::ctx::{self, state};
 use bandori_std::state_key;
-use card_sdk::abi::{AbKind, ActionKind};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// Pre-tick memo ([主动]（1）): 1 = the owner had a [停留] layer before this

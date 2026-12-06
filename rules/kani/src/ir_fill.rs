@@ -95,6 +95,8 @@
 //!   (`BIN_CAP` = 64; unanswered pairs read 0). Symbolic-arg guards need
 //!   `conf_fill_diff`-style per-program filling.
 
+#![allow(clippy::field_reassign_with_default)]
+
 use rules_cond_ir::ctx::{FnId, IrCtx, SeatField, SetId, NAMED_CAP};
 use rules_cond_ir::vars::{VarId, VarType, VARS};
 use rules_cond_ir::Value;
@@ -1102,12 +1104,12 @@ impl GuardNeeds {
         (self.vars >> (id as u64)) & 1 == 1
     }
     fn note_var(&mut self, id: i64) {
-        if id >= 0 && id < 64 {
+        if (0..64).contains(&id) {
             self.vars |= 1u64 << id;
         }
     }
     fn note_fn(&mut self, fid: i64) {
-        if fid >= 0 && fid < 64 {
+        if (0..64).contains(&fid) {
             self.fns |= 1u64 << fid;
         }
     }
@@ -1203,11 +1205,10 @@ pub fn guard_needs(gid: usize) -> GuardNeeds {
                                     // is the tile-name id hash).
                                     if node.payload <= FnId::TileNamed as i64 {
                                         n.note_named(arg.payload);
-                                    } else if seat_arg && j == 0 {
-                                        if n.seat_const < 0 {
+                                    } else if seat_arg && j == 0
+                                        && n.seat_const < 0 {
                                             n.seat_const = arg.payload;
                                         }
-                                    }
                                     // `state(p, 'key')`: the key is a const
                                     // `id_of` hash (arg 1). The light fill
                                     // carries the whole finite key set, so

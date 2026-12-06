@@ -498,7 +498,6 @@ impl<S: SnapSrc> CondView for SnapView<'_, S> {
     fn tile_id_table(&self) -> Vec<(String, i64)> {
         collect_tile_ids(self.src)
             .into_iter()
-            .map(|(k, v)| (k, v))
             .collect()
     }
     fn tile_kind_list(&self, kind: &str) -> Vec<i64> {

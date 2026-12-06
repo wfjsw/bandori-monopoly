@@ -28,11 +28,15 @@
 //! A future rule-defined filter kind declares
 //! `FilterKind::ruleset(RULESET_KEY, id)` here via `filter_kinds!`.
 
+// The typed kind constants below mirror ABI names (`Exile`, `ChargePaying`)
+// so call sites read like the raise points; wire spellings stay camelCase.
+#![allow(non_upper_case_globals)]
+
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use card_sdk::abi::{ActionKind, FilterKind, TriggerKind};
+use card_sdk::abi::{ActionKind, TriggerKind};
 use card_sdk::{action_kinds, filter_kinds};
 
 /// Stable wire name of this ruleset's kind namespace. `KindNs::Ruleset` is
@@ -70,8 +74,8 @@ pub const FansFlip: ActionKind = ActionKind(TriggerKind::ruleset(RULESET_KEY, 10
 /// which is the landing itself.
 pub const Exile: ActionKind = ActionKind(TriggerKind::ruleset(RULESET_KEY, 21));
 
-/// Registration constructors for this ruleset's action kinds.
-/// Ids are authored here (the consts above), never in `card-sdk` / `crates/`.
+// Registration constructors for this ruleset's action kinds.
+// Ids are authored here (the consts above), never in `card-sdk` / `crates/`.
 action_kinds! {
     on Actions;
     ns KindNs::Ruleset(RULESET_KEY);

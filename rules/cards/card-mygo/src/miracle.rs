@@ -12,8 +12,7 @@
 
 use bandori_std::counter;
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::ActionKind;
-use card_sdk::{it, items, CardText};
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const MIRACLE: CardDef = CardDef::new(

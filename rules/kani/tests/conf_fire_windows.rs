@@ -204,7 +204,7 @@ fn spend_opens_raise_then_spend_windows_before_the_write() {
         let _g = model_lock();
         install(fire_world(0, 3, 5));
         assert!(bandori_std::fire::spend(0, 2, &Msg::new("proof")).unwrap());
-        let (wins, wins_n, log, log_n, charge) =
+        let (wins, wins_n, _log, log_n, charge) =
             kworld::with_world(|w| (w.windows, w.windows_n, w.log, w.log_n, w.charge[0]));
         assert_eq!(charge, 1, "the pool paid the cost");
         assert!(

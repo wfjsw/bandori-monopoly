@@ -6,6 +6,8 @@
 //! an unintended interaction: the rule is touching a resource / zone /
 //! player the sheet text never mentions.
 
+#![allow(unused_assignments)]
+
 use std::collections::BTreeSet;
 
 use super::{

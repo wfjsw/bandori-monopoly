@@ -9,7 +9,6 @@
 use alloc::vec::Vec;
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, Action, CardDef, Filter, Msg, On, PayAddValue};
 
@@ -116,7 +115,7 @@ fn on_card_tile(_player_id: i32) -> bool {
 }
 
 /// Applicability is `on_card_tile`.
-fn pay_choose(player_id: i32, mut v: PayAddValue) -> PayAddValue {
+fn pay_choose(player_id: i32, v: PayAddValue) -> PayAddValue {
     let tile = ctx::self_tile().unwrap_or(-1);
     let houses = ctx::rent_houses_of(tile);
     // TODO(规则书)（n为此卡放置格上房屋层数）: 「房屋数」 here has no 「视为」.

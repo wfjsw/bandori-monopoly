@@ -345,6 +345,7 @@ impl Default for RecordHeader {
 /// deterministic inputs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
+#[derive(Default)]
 pub struct MatchSetup {
     pub members: Vec<RoomMember>,
     /// Legacy u64 seed. Meaningful only when [`MatchSetup::seed256`] is
@@ -381,19 +382,6 @@ pub struct MatchSetup {
     pub board: Option<Vec<crate::data::TileData>>,
 }
 
-impl Default for MatchSetup {
-    fn default() -> Self {
-        Self {
-            members: vec![],
-            seed: 0,
-            weights: ScoreWeights::default(),
-            seed256: None,
-            clock: None,
-            rule_params: std::collections::BTreeMap::new(),
-            board: None,
-        }
-    }
-}
 
 /// How the recorded match was started.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

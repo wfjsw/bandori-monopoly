@@ -26,6 +26,11 @@
 //! Errors are `{error, reason}` with the original game's Chinese messages; `reason`
 //! is set for join rejections (`password`, `full`, `playing`, `version`).
 
+// Server wiring takes long flat argument lists (store, room, seat, options);
+// a few wire enums carry one large variant.
+#![allow(clippy::too_many_arguments, clippy::large_enum_variant)]
+#![allow(clippy::if_same_then_else, clippy::single_match)]
+
 pub mod api;
 pub mod archive;
 pub mod auth;

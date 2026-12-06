@@ -34,8 +34,8 @@
 //! invocation frame, and a borrower that already paid is visible through
 //! `ctx::invoke_paid()`.
 
-use bandori_std::ctx::{self, state, trigger};
-use card_sdk::abi::{roll_source, ActionKind, FilterKind, RollPurpose};
+use bandori_std::ctx::{self, state};
+use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On};
 
 /// Settle this player owes at their own next turn end, from （2）.

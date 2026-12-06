@@ -9,7 +9,7 @@
 //! placed 仓库里的Random Star, and it raises the owner's fire-pot cap.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, CardPile, TriggerKind};
+use card_sdk::abi::{CardPile, TriggerKind};
 use card_sdk::{key, Action, CardDef, Msg, On};
 use card_sdk::{para, sec, CardText};
 
@@ -41,7 +41,7 @@ fn hook(player_id: i32) -> card_sdk::Asked {
             // 规则书: 「此卡加入手牌时将此卡放置在自身场上」 -- an uncounted
             // arrival only (`counted` arrivals are the draw routine's `drawn`).
             if trigger::kind() == TriggerKind::HandChanged
-                && trigger::zone().map_or(true, |z| z.counted)
+                && trigger::zone().is_none_or(|z| z.counted)
             {
                 return Ok(());
             }

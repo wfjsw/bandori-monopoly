@@ -12,9 +12,8 @@
 //! （3） has two halves on one condition: a [停留] now, and a settle at turn end.
 //! The settle is the `settleAtEnd` counter the engine already honours.
 
-use bandori_std::ctx::{self, state};
+use bandori_std::ctx::{self};
 use bandori_std::state_key;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const TOMORI_CRYCHIC: CardDef = CardDef::new(

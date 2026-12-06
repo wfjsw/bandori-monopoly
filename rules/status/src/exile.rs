@@ -42,7 +42,7 @@
 //!   also roll, and it settles the landing like any other main-move landing.
 
 use bandori_std::kind::{abnormal, Actions};
-use card_sdk::abi::{ActionKind, FilterKind};
+use card_sdk::abi::FilterKind;
 use card_sdk::ctx::trigger;
 use card_sdk::{Action, CardDef, Filter, GateValue, On};
 

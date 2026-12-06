@@ -14,7 +14,7 @@
 
 use bandori_std::ctx::{self, trigger};
 use bandori_std::zones::ZoneChangeCause;
-use card_sdk::abi::{ActionKind, ChainKind, MarkFilter};
+use card_sdk::abi::{ChainKind, MarkFilter};
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, Action, CardDef, Msg, On};
 
@@ -32,7 +32,6 @@ const CLAIM: &str = "black.claimed";
 /// instance this run attached, `0` when none. Latched so it survives the pauses
 /// of the body and so a nested `resync` can tell "already attached" from
 /// "attach now" before the placement crosses onto the live board.
-
 pub const BLACK_SUITS: CardDef = CardDef::new(
     "HHW:黑衣人的补给",
     &[

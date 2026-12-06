@@ -1458,8 +1458,8 @@ pub trait CardWorld: Clone + 'static {
     // -------------------------------------------------- per-player slots (V)
     /// A free-form counter. Sugar over the keyed state.
     fn slot(&self, player_id: i32, key: &str) -> i32 {
-        let v = self.state_get(player_id, key);
-        v
+        
+        self.state_get(player_id, key)
     }
     fn set_slot(&mut self, player_id: i32, key: &str, value: i32) {
         self.state_set(player_id, key, value);

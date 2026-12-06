@@ -12,7 +12,7 @@
 
 use bandori_std::counter;
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{prop, ActionKind};
+use card_sdk::abi::prop;
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, steps, Action, CardDef, Msg, On};
 

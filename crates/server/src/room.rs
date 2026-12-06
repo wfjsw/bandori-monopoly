@@ -117,7 +117,6 @@ impl FairState {
 /// the same `k` run-length merge into one `Input::Ticks`, exactly as
 /// `RecordedMatch` does, and the run survives a crash because it is persisted
 /// rather than buffered in a process.
-
 /// A running match: just the room id. The blob and its record log live in the
 /// [`CrossState`]; this handle only sequences operations on them.
 ///
@@ -490,7 +489,7 @@ impl MatchHandle {
                 }
                 // Bound how much a crash can lose (the buf itself is in the
                 // store now; this bounds how stale a flushed run can look).
-                if rec.ticks % 100 == 0 {
+                if rec.ticks.is_multiple_of(100) {
                     self.flush_buf(rec);
                 }
             }
@@ -1356,7 +1355,7 @@ impl Room {
                 members,
                 seed: 0,
                 seed256: Some(Seed256(derived)),
-                weights: self.info.weights.clone(),
+                weights: self.info.weights,
                 clock: Some(self.info.clock),
                 // Fresh match: code-default rule params (empty map). The board
                 // rides in the record so a replay does not re-read host tables.

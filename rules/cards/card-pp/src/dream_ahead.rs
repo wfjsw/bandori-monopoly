@@ -22,7 +22,7 @@
 use alloc::vec::Vec;
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{prop, ActionKind, CardPile, ChainKind, TriggerKind};
+use card_sdk::abi::{prop, CardPile, ChainKind};
 use card_sdk::{it, items, para, sec, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 use skill_groups::fans;
@@ -114,7 +114,7 @@ fn deck_before_game(player_id: i32) -> card_sdk::Asked {
 /// 规则书[持续]（1）: 「[拥有者]每次抽牌时为此卡添加1个[奇迹水晶]（上限5）」 `actor == owner && card.placed` is
 /// the condition. `drew` fires **per single card** (an N-card draw raises it N times),
 /// so 「每次抽牌时」 is one crystal per raise.
-fn drew(player_id: i32) -> card_sdk::Asked {
+fn drew(_player_id: i32) -> card_sdk::Asked {
     ctx::add_crystals(1, 0)?;
     Ok(())
 }
@@ -152,7 +152,6 @@ fn crystals_changed_guard(_player_id: i32) -> bool {
 
 /// 规则书[持续]（2）: 「[拥有者]不可盖房且手卡上限数量减1」 -- both halves are
 /// continuous properties on the `CardDef` above, stamped at placement.
-
 /// 规则书[持续]（3）: 「…[结算]时额外[支付]」 -- 行动阶段 15 (`SETTLE-STAGES.md` §4 M2): an entry in
 /// the settle's effect list, so a body replace (`trigger::cancelled()`) skips it.
 fn settle_body(player_id: i32) -> card_sdk::Asked {
@@ -168,7 +167,7 @@ fn settle_body(player_id: i32) -> card_sdk::Asked {
         return Ok(());
     }
     let x = x(player_id);
-    let t = trigger::tile();
+    let _t = trigger::tile();
     // 规则书[持续]（3）: 「额外[支付][拥有者]“[拥有者]拥有的[P✽P粉丝]数量”×X+MIN(X×30, 300)」
     let amount = fans(player_id) * x + (x * 30).min(300);
     if amount <= 0 {

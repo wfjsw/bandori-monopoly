@@ -8,7 +8,7 @@
 
 use alloc::vec::Vec;
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, CardDef, Msg, On};
+use card_sdk::{ctx, key, CardDef, Msg, On};
 
 pub const CAUGHT: CardDef = CardDef::new("PPP:抓到了", &[On::Play("", Some(cant_play), play)])
     .meta(

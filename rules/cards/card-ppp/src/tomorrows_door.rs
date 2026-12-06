@@ -13,8 +13,7 @@
 //! taxes settles from the owner's field.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, FilterKind, TriggerKind};
-use card_sdk::{it, items, CardText};
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On, PayAddValue};
 
 pub const TOMORROWS_DOOR: CardDef = CardDef::new(
@@ -108,7 +107,7 @@ fn pass_tile_guard(_player_id: i32) -> bool {
     here >= 0 && trigger::tile() == here
 }
 
-fn pass_tile(player_id: i32) -> card_sdk::Asked {
+fn pass_tile(_player_id: i32) -> card_sdk::Asked {
     let step = ctx::prop(PROP_STEP);
     let next = step + 1;
     ctx::set_prop(PROP_STEP, next);
@@ -159,7 +158,7 @@ fn tax_due() -> i32 {
     houses * 100
 }
 
-fn pay_add(player_id: i32, mut v: PayAddValue) -> PayAddValue {
+fn pay_add(player_id: i32, v: PayAddValue) -> PayAddValue {
     // 规则书: 「额外支付[拥有者]星之鼓动山丘上房子数量×100的资金」 -- add the figure
     // into the payment; the shell of the clause is in the registration above.
     let due = tax_due();
@@ -185,7 +184,7 @@ fn pay_add(player_id: i32, mut v: PayAddValue) -> PayAddValue {
 /// committed rent payment carries the surcharge through `pay_add`, while a
 /// dream tile, a mortgaged owner tile, a replaced body and a cancelled rent
 /// are all not `paid` and charge here.
-fn tax_due_guard(player_id: i32) -> bool {
+fn tax_due_guard(_player_id: i32) -> bool {
     // `card.placed && actor != owner && tile.id >= 0 && (settle.owner == owner
     // || settle.tile == tile_named('梦开始的地方'))` is the condition;
     // player_out / tax_due / still-travelling are residuals.

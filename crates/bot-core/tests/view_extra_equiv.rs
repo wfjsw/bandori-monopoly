@@ -18,6 +18,8 @@
 //! hidden-state audit. Both sides must still agree on *whether* an answer
 //! exists.
 
+#![allow(clippy::too_many_arguments)]
+
 use std::sync::Arc;
 
 use bot_core::{view_extras, SeatView};

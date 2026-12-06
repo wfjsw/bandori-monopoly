@@ -214,21 +214,13 @@ pub async fn list_servers(State(app): S) -> Json<Vec<GameServer>> {
 
 #[derive(Debug, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
+#[derive(Default)]
 pub struct NewServer {
     pub name: String,
     pub url: String,
     pub note: String,
 }
 
-impl Default for NewServer {
-    fn default() -> Self {
-        Self {
-            name: String::new(),
-            url: String::new(),
-            note: String::new(),
-        }
-    }
-}
 
 /// Mutations require a session (a free, name-only one): the directory is
 /// shared, so anonymous clients must not be able to wipe or inject entries.
@@ -289,19 +281,12 @@ pub async fn list_uploads(State(app): S) -> Json<Vec<UploadView>> {
 
 #[derive(Debug, Deserialize)]
 #[serde(default)]
+#[derive(Default)]
 pub struct UploadQuery {
     pub name: String,
     pub kind: String,
 }
 
-impl Default for UploadQuery {
-    fn default() -> Self {
-        Self {
-            name: String::new(),
-            kind: String::new(),
-        }
-    }
-}
 
 /// `POST /api/uploads?name=build.tar.gz&kind=ruleset` -- raw body. The name is
 /// only a label; the server cleans it before using it as a path component.

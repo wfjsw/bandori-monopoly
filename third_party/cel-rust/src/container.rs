@@ -34,6 +34,9 @@ impl Container {
 
     /// A leading dot makes `name` absolute, so it is the only candidate, without the
     /// dot.
+    // `walk_candidates` is the production path; this iterator form stays for
+    // the tests that assert the candidate list itself.
+    #[allow(dead_code)]
     pub(crate) fn candidates<'a, 'n: 'a>(
         &'a self,
         name: &'n str,

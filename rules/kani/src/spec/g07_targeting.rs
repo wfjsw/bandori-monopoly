@@ -184,7 +184,7 @@ pub fn nearest_with_prop(
 /// The presence read on one instance list: true iff some instance carries
 /// `by`.
 pub fn prop_match(values: &[Option<i32>], by: i32) -> bool {
-    values.iter().any(|v| *v == Some(by))
+    values.contains(&Some(by))
 }
 
 /// A seat's instances: `card` says it is a bond, `grantor` is the value.

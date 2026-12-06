@@ -5,9 +5,8 @@
 //! > 将本回合的[主要移动]设为移动60格，不触发[结算]。回合结束时，[消耗]1000资金。
 //!
 
-use card_sdk::abi::ActionKind;
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, Action, CardDef, Msg, On};
+use card_sdk::{ctx, key, CardDef, Msg, On};
 
 pub const SIGNPOST: CardDef = CardDef::new(
     "PPP:向着未来的路标",

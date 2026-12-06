@@ -106,7 +106,7 @@ fn fail_unknown_idx(idx: usize) -> ! {
     kani::assert(false, "card id index out of range");
     #[cfg(not(kani))]
     panic!("card id index out of range: {idx}");
-    #[allow(unreachable_code)]
+    
     unreachable!()
 }
 
@@ -149,7 +149,7 @@ fn find_or_fail(id: &str) -> &'static card_sdk::CardDef {
             kani::assert(false, "unknown card/skill/event id");
             #[cfg(not(kani))]
             panic!("unknown card/skill/event id: {id}");
-            #[allow(unreachable_code)]
+            
             unreachable!()
         }
     }
@@ -241,7 +241,7 @@ fn fail_entry_oob(idx: usize, entry_index: usize) -> ! {
     kani::assert(false, "entry index out of range");
     #[cfg(not(kani))]
     panic!("entry index out of range: [{idx}][{entry_index}]");
-    #[allow(unreachable_code)]
+    
     unreachable!()
 }
 
@@ -250,7 +250,7 @@ fn fail_no_kind(kind: &str) -> ! {
     kani::assert(false, "no such entry kind on card");
     #[cfg(not(kani))]
     panic!("no {kind} entry on card");
-    #[allow(unreachable_code)]
+    
     unreachable!()
 }
 
@@ -410,7 +410,7 @@ fn tag_key(s: &str) -> (u8, u64, u64) {
     let b = s.as_bytes();
     let mut lo = 0u64;
     let mut hi = 0u64;
-    if let Some(&c) = b.get(0) {
+    if let Some(&c) = b.first() {
         lo |= c as u64;
     }
     if let Some(&c) = b.get(1) {

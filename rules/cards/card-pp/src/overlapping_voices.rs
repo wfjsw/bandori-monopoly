@@ -15,7 +15,6 @@
 //! The [特] discard hook banishes the accident when this card enters a discard.
 
 use bandori_std::ctx;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 use card_sdk::{para, sec, steps, CardText};
 use skill_groups::fans;

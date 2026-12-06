@@ -1,3 +1,5 @@
+
+#![allow(clippy::duplicated_attributes, clippy::question_mark)]
 // Shared `On::*` registration parser (Phase 4 typed DSL).
 //
 // Parses the Phase 3 call shape:

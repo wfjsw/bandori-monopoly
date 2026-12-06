@@ -100,7 +100,7 @@ fn walk(dir: &Path, shapes: &HashMap<String, BodyShape>, out: &mut Vec<(String, 
         let path = entry.path();
         if path.is_dir() {
             walk(&path, shapes, out);
-        } else if path.extension().map_or(false, |e| e == "rs") {
+        } else if path.extension().is_some_and(|e| e == "rs") {
             let missing = missing_wrappers(&path, shapes);
             if !missing.is_empty() {
                 out.push((path.display().to_string(), missing));

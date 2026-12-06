@@ -11,6 +11,11 @@
 //! Covered surfaces: a rich and a low-cash [pass-reward] prompt, a turn start
 //! in 运营 (roll), a `skip_move` surface (end) and an over-hand discard.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use bot_core::policy::act_for;
 use game_core::state::{stage, BotMentality};
 use rules_spec::global::movement::BOARD_TILES;
@@ -118,7 +123,7 @@ fn over_hand_discard_parity() {
     let mut t = Table::vanilla(2);
     hold(&mut t, 0);
     t.begin_turn(0);
-    t.set_hand(0, &vec!["通用:GREAT!"; 12]);
+    t.set_hand(0, &["通用:GREAT!"; 12]);
     {
         let w = t.m.world_mut();
         w.st.turn = 0;

@@ -25,7 +25,6 @@ use card_sdk::ctx::raw;
 use card_sdk::ctx::{
     add_card_counter, add_counter, add_counter_at, counter, counter_at, set_counter,
 };
-use card_sdk::msg::Msg;
 use card_sdk::Prompt;
 
 /// `[Msg; N]` with every slot `Msg::new(key)`: a fixed-size option buffer for

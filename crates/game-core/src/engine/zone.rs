@@ -212,21 +212,18 @@ impl PlayCtx<'_> {
                 )?;
             }
         }
-        match t.to {
-            // Every hand arrival hears it; `counted` says whether it was a
-            // draw (the arrival counts toward 「每次加手」 only then).
-            Zone::Hand => {
-                let change = ZoneChange {
-                    from: t.from,
-                    to: t.to,
-                    cause: t.cause,
-                    holder,
-                    wasted,
-                    counted: t.counted,
-                };
-                self.zone_raise("handChanged", holder, -1, Some(row.card.clone()), change, 0)?;
-            }
-            _ => {}
+        // Every hand arrival hears it; `counted` says whether it was a
+        // draw (the arrival counts toward 「每次加手」 only then).
+        if t.to == Zone::Hand {
+            let change = ZoneChange {
+                from: t.from,
+                to: t.to,
+                cause: t.cause,
+                holder,
+                wasted,
+                counted: t.counted,
+            };
+            self.zone_raise("handChanged", holder, -1, Some(row.card.clone()), change, 0)?;
         }
         if t.to == Zone::Attached {
             let change = ZoneChange {

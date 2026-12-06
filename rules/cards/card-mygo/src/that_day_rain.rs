@@ -7,9 +7,9 @@
 //! and gives [停留] to everyone on (or next to) that agent's colour.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{roll_source, ActionKind, RollPurpose, TriggerKind};
+use card_sdk::abi::{roll_source, RollPurpose, TriggerKind};
 use card_sdk::CardText;
-use card_sdk::{key, para, Action, CardDef, Msg, On};
+use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const THAT_DAY_RAIN: CardDef = CardDef::new(
     "MyGO:那天的雨",
@@ -97,7 +97,7 @@ const AGENTS: &[(&str, &[&str])] = &[
 
 /// Pure guard for [`hook`] -- the activation gate. `false` means the card is not
 /// activated at all.
-fn hook_guard(player_id: i32) -> bool {
+fn hook_guard(_player_id: i32) -> bool {
     ctx::is_placed()
 }
 

@@ -17,7 +17,7 @@ use alloc::format;
 use alloc::string::String;
 
 use bandori_std::ctx::{self, state};
-use card_sdk::abi::{prop, ActionKind};
+use card_sdk::abi::prop;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 const DONE: &str = "skill.asahiAim.first";
@@ -55,7 +55,7 @@ fn owns_bath_with_lh(player_id: i32) -> bool {
     }
     ctx::owned_tiles(player_id)
         .into_iter()
-        .any(|t| is_initial_livehouse(t))
+        .any(is_initial_livehouse)
 }
 
 /// （1）「你购买的第一个非"旭汤澡堂"或任意"Live House"格子获得"Live House"的颜色」.

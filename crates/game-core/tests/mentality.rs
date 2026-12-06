@@ -33,15 +33,15 @@ fn new_match(
     seed: u64,
     rules: Arc<dyn game_core::engine::CardRules>,
 ) -> Match {
-    let mut m = Match::new(
+    
+    Match::new(
         data(),
         rules,
         members,
         seed,
         MatchMode::Casual,
         ScoreWeights::default(),
-    );
-    m
+    )
 }
 
 /// Tick until the match ends (or `max_rounds` pass, then finish it).

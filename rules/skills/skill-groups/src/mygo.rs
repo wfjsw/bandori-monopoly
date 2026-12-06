@@ -11,10 +11,10 @@
 //! on this rule's own id -- not the player's counter.
 
 use bandori_std::ctx::{self, plan, state};
-use bandori_std::state_key;
-use card_sdk::abi::{roll_source, ActionKind, RollPurpose};
+use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
+#[allow(dead_code)]
 const ID: &str = "skill:MyGO!!!!!:迷途之星";
 /// 「可超出上限的[奇迹水晶]（最多超出2个）」 -- overflow allowance.
 const OVER: &str = "skill.mygo.over";

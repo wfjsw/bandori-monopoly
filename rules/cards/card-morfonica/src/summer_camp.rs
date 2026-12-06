@@ -8,9 +8,8 @@
 use bandori_std::ctx::{self, trigger};
 use bandori_std::zones::ZoneChangeCause;
 use card_sdk::abi::prop;
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::CardText;
-use card_sdk::{key, para, Action, CardDef, Filter, GateValue, Msg, On};
+use card_sdk::{key, Action, CardDef, Filter, GateValue, Msg, On};
 
 const ID: &str = "Mor:夏日合宿";
 

@@ -12,8 +12,7 @@
 //! holds fewer than 7 cards.
 
 use bandori_std::ctx;
-use card_sdk::abi::ActionKind;
-use card_sdk::{it, it_sub, items, CardText};
+use card_sdk::{it, it_sub, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const FOREVER: CardDef = CardDef::new(

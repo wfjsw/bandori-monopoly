@@ -6,6 +6,11 @@
 //!
 //! Bankruptcy money is unit 7 (`G-BANKRUPT`) and is not duplicated here.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use bandori_std::half_ceil10;
 use rules_spec::{data, forall, frame, tile, Table};
 
@@ -685,7 +690,7 @@ fn pay_stages_add_before_halve() -> Result<(), String> {
         let who = t.asked().first().copied().unwrap_or(0);
         if p.kind == "pick" || p.kind == "mortgage" {
             let n = p.count.max(0) as usize;
-            let items: Vec<&str> = std::iter::repeat("P✽P粉丝(正)").take(n.min(2)).collect();
+            let items: Vec<&str> = std::iter::repeat_n("P✽P粉丝(正)", n.min(2)).collect();
             let _ = t.answer_items(who, &items);
         } else if p.kind == "choice" {
             let _ = t.answer(who, p.options.len().saturating_sub(1) as i32);
@@ -743,7 +748,7 @@ fn pay_stages_fixed_add_on_receive() -> Result<(), String> {
         let who = t.asked().first().copied().unwrap_or(0);
         if p.kind == "pick" || p.kind == "mortgage" {
             let n = p.count.max(0) as usize;
-            let items: Vec<&str> = std::iter::repeat("P✽P粉丝(正)").take(n.min(2)).collect();
+            let items: Vec<&str> = std::iter::repeat_n("P✽P粉丝(正)", n.min(2)).collect();
             let _ = t.answer_items(who, &items);
         } else if p.kind == "choice" {
             let _ = t.answer(who, p.options.len().saturating_sub(1) as i32);

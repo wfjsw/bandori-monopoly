@@ -197,9 +197,9 @@ pub fn eval_node(nodes: &[Node], root: u16, ctx: &IrCtx) -> Value {
                 return Value::Err;
             }
             let mut items = [0i64; 8];
-            for i in 0..len {
+            for (i, item) in items.iter_mut().enumerate().take(len) {
                 match eval_node(nodes, (first + i) as u16, ctx) {
-                    Value::Int(v) => items[i] = v,
+                    Value::Int(v) => *item = v,
                     _ => return Value::Err,
                 }
             }
@@ -308,8 +308,8 @@ fn eval_call(nodes: &[Node], n: &Node, ctx: &IrCtx) -> Value {
         return Value::Err;
     }
     let mut args = [Value::Err; 3];
-    for i in 0..nargs {
-        args[i] = eval_node(nodes, (first + i) as u16, ctx);
+    for (i, arg) in args.iter_mut().enumerate().take(nargs) {
+        *arg = eval_node(nodes, (first + i) as u16, ctx);
     }
     call_fn(ctx, fid, &args[..nargs])
 }

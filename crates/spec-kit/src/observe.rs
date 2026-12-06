@@ -52,7 +52,6 @@ impl Observed {
 /// for a card activation. Presentation events may move (lazy headers, flash
 /// elision) without changing the frame partition.
 ///
-
 /// * `condition` is a clone of [`Match::world`] taken **before** the input. `World`
 ///   clones share the event tail by refcount, so this is cheap.
 /// * The event mark is the newest event id before the input; the window is

@@ -8,6 +8,11 @@
 //! (they `quick_start`), so this file carries a local `Setup` helper that
 //! builds a live `Match` and observes the pre-game acts directly.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use game_core::engine::Match;
 use game_core::net::{NetMessage, RoomMember};
 use game_core::scoring::ScoreWeights;
@@ -479,7 +484,7 @@ fn start_tile_circle_and_10000_money() {
         s.m.world()
             .recent
             .iter()
-            .map(|e| rules_spec::event_key(e))
+            .map(rules_spec::event_key)
             .collect();
     assert!(
         keys.iter().any(|k| k == "log.match_start"),

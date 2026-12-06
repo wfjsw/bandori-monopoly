@@ -5,7 +5,7 @@
 //! host implements [`CondView`] for its live snapshot (`game-rules`'s
 //! `LiveSnap` / `SnapView`, `rules-native`'s mirror); [`crate::ctx::WindowCtx`]
 //! + [`crate::ctx::CandidateCtx`] implement it for the eager snapshot the
-//! tests and the precompiled-conds runtime use.
+//!   tests and the precompiled-conds runtime use.
 //!
 //! Accessors are **lazy** in principle: [`crate::vocab`]'s getters call the
 //! view on demand. The evaluator still **eagerly** copies the used names into

@@ -653,7 +653,7 @@ async fn spectator_presence_never_hands_a_seat_to_the_ai() {
     assert!(
         players
             .iter()
-            .all(|p| p["ai"] != true || p["member"] != Value::from(me)),
+            .all(|p| p["ai"] != true || p["member"] != me),
         "spectator id never became a seat"
     );
     assert!(

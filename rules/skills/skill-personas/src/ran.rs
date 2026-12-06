@@ -15,8 +15,6 @@
 //! CiRCLE奖励」 is the plan's no-circle-reward flag.
 
 use bandori_std::ctx::{self, plan, state};
-use bandori_std::state_key;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// The band-wide 「每四回合没有使用…（2）技能」 counter. Shared by every

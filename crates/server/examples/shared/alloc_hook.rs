@@ -41,7 +41,7 @@ unsafe impl GlobalAlloc for ProfAlloc {
             ALLOC_COUNT.fetch_add(1, Ordering::Relaxed);
             ALLOC_BYTES.fetch_add(layout.size() as u64, Ordering::Relaxed);
             let n = SAMPLE_N.load(Ordering::Relaxed).max(1);
-            if ALLOC_COUNT.load(Ordering::Relaxed) % n == 0 {
+            if ALLOC_COUNT.load(Ordering::Relaxed).is_multiple_of(n) {
                 SAMPLED.fetch_add(1, Ordering::Relaxed);
                 record(layout.size());
             }
@@ -61,7 +61,7 @@ unsafe impl GlobalAlloc for ProfAlloc {
             ALLOC_COUNT.fetch_add(1, Ordering::Relaxed);
             ALLOC_BYTES.fetch_add(new_size as u64, Ordering::Relaxed);
             let n = SAMPLE_N.load(Ordering::Relaxed).max(1);
-            if ALLOC_COUNT.load(Ordering::Relaxed) % n == 0 {
+            if ALLOC_COUNT.load(Ordering::Relaxed).is_multiple_of(n) {
                 SAMPLED.fetch_add(1, Ordering::Relaxed);
                 record(new_size);
             }
@@ -102,7 +102,7 @@ fn record(size: usize) {
 
 /// Called once at start of `main`. Reads `BGD_ALLOC_PROFILE` / `BGD_ALLOC_SAMPLE`.
 pub fn init() {
-    if std::env::var_os("BGD_ALLOC_PROFILE").is_some_and(|v| v != "0" && v != "") {
+    if std::env::var_os("BGD_ALLOC_PROFILE").is_some_and(|v| v != "0" && !v.is_empty()) {
         if let Ok(n) = std::env::var("BGD_ALLOC_SAMPLE") {
             if let Ok(n) = n.parse::<u64>() {
                 SAMPLE_N.store(n.max(1), Ordering::Relaxed);

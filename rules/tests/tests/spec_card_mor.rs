@@ -10,6 +10,11 @@
 //! Older TEST-FINDINGS §4 / §6 Morfonica notes (纯真振翅 follow-on roll,
 //! 星月夜 even-roll offer, NNM multi-activation) are green here.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use rules_spec::{forall, frame, Clause, Step, Table};
 
 // ---------------------------------------------------------------- ids
@@ -102,7 +107,7 @@ fn card_kind(step: &Step<'_>, card: &str, kind: &str) -> bool {
 /// * **Frame:** refusal leaves the world unchanged.
 /// * **Rulings & OPEN:** OPEN-移动起点 on the body; the gate itself is exact.
 /// * **Executable:** [`c_mor_light_gate`].
-pub fn c_mor_light_gate(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_light_gate(_step: &Step<'_>) -> Result<(), String> {
     // The gate is a precondition of `play`; a refused play logs no card event.
     // The contract below drives both the accept and the refuse paths.
     Ok(())
@@ -212,7 +217,7 @@ pub fn c_mor_again_counter(step: &Step<'_>) -> Result<(), String> {
 }
 
 /// C-MOR-again-02 -- [持续] cancel the next consume/pay and discard.
-pub fn c_mor_again_persist(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_again_persist(_step: &Step<'_>) -> Result<(), String> {
     // The persist fires on a later consume/pay of the field owner. The
     // contract below drives that leg and asserts the cancel + discard.
     Ok(())
@@ -290,7 +295,7 @@ pub fn c_mor_summer_shield(step: &Step<'_>) -> Result<(), String> {
 }
 
 /// C-MOR-summer-02 -- draw 1 when the window ends unused.
-pub fn c_mor_summer_draw(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_summer_draw(_step: &Step<'_>) -> Result<(), String> {
     // Fires on the turn-start that tears the shield down. The contract below
     // drives that turn and asserts the draw.
     Ok(())
@@ -301,7 +306,7 @@ pub fn c_mor_summer_draw(step: &Step<'_>) -> Result<(), String> {
 // ----------------------------------------------------------------
 
 /// C-MOR-centrifuge-01 -- only on the 2nd targeting between own turns.
-pub fn c_mor_centrifuge_gate(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_centrifuge_gate(_step: &Step<'_>) -> Result<(), String> {
     // The gate is a counteract offer; the contract below asserts "not
     // offered on the 1st, offered on the 2nd".
     Ok(())
@@ -444,27 +449,27 @@ pub fn c_mor_starry_place(step: &Step<'_>) -> Result<(), String> {
 }
 
 /// C-MOR-starry-02 -- no crystals -> discard.
-pub fn c_mor_starry_empty(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_starry_empty(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-starry-03 -- owner may re-roll the first move roll.
-pub fn c_mor_starry_reroll(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_starry_reroll(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-starry-04 -- even roll of another player: pay 1000, remove 1.
-pub fn c_mor_starry_even(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_starry_even(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-starry-05 -- owner passes CiRCLE: remove 1.
-pub fn c_mor_starry_circle(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_starry_circle(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-starry-06 -- each crystal removed pays the owner 1000.
-pub fn c_mor_starry_payout(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_starry_payout(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
@@ -502,7 +507,7 @@ pub fn c_mor_tritone_gain(step: &Step<'_>) -> Result<(), String> {
 }
 
 /// C-MOR-tritone-02 -- 3 turn-ends later (any seat's): discard + pay back.
-pub fn c_mor_tritone_payback(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_tritone_payback(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
@@ -511,7 +516,7 @@ pub fn c_mor_tritone_payback(step: &Step<'_>) -> Result<(), String> {
 // ----------------------------------------------------------------
 
 /// C-MOR-noble-01 -- gate: deed price >= 2200.
-pub fn c_mor_noble_gate(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_noble_gate(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
@@ -542,27 +547,27 @@ pub fn c_mor_noble_mark(step: &Step<'_>) -> Result<(), String> {
 // ----------------------------------------------------------------
 
 /// C-MOR-nnm-01 -- discard x marks, pick one branch.
-pub fn c_mor_nnm_choice(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_nnm_choice(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-nnm-02 -- (1) draw x, discard to 5 at turn end.
-pub fn c_mor_nnm_draw(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_nnm_draw(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-nnm-03 -- (2) x times the CiRCLE money reward.
-pub fn c_mor_nnm_circle_gain(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_nnm_circle_gain(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-nnm-04 -- (3) place with x crystals; spend one for the (2) skill.
-pub fn c_mor_nnm_place(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_nnm_place(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-nnm-05 -- crystals exhausted -> discard.
-pub fn c_mor_nnm_empty(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_nnm_empty(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
@@ -731,12 +736,12 @@ pub fn c_mor_garden_teleport(step: &Step<'_>) -> Result<(), String> {
 }
 
 /// C-MOR-garden-03 -- optional settle (a skip leaves money unchanged).
-pub fn c_mor_garden_settle_choice(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_garden_settle_choice(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-garden-04 -- no abnormal movement until next own turn start.
-pub fn c_mor_garden_immunity(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_garden_immunity(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
@@ -745,47 +750,47 @@ pub fn c_mor_garden_immunity(step: &Step<'_>) -> Result<(), String> {
 // ----------------------------------------------------------------
 
 /// C-MOR-mashiro-01 -- main move is 2d20.
-pub fn c_mor_mashiro_2d20(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_mashiro_2d20(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-mashiro-02 -- reverse direction.
-pub fn c_mor_mashiro_reverse(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_mashiro_reverse(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-touko-01 -- pass CiRCLE +1 fire (cap 1).
-pub fn c_mor_touko_fire(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_touko_fire(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-touko-02 -- once/turn skill: neighbours pay ceil100(half rent / n).
-pub fn c_mor_touko_skill(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_touko_skill(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-nanami-01 -- pass CiRCLE +1 fire (cap 2).
-pub fn c_mor_nanami_fire(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_nanami_fire(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-tsukushi-01 -- redirect a gain/draw to another player.
-pub fn c_mor_tsukushi_redirect(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_tsukushi_redirect(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-tsukushi-02 -- flip the X mark and replace the action.
-pub fn c_mor_tsukushi_replace(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_tsukushi_replace(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-tsukushi-03 -- sweep flipped marks, gain n * per_mark.
-pub fn c_mor_tsukushi_sweep(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_tsukushi_sweep(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-rui-crit-02 -- 1d20 vs X on every non-zero gain/lose.
-pub fn c_mor_rui_crit(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_rui_crit(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
@@ -794,12 +799,12 @@ pub fn c_mor_rui_crit(step: &Step<'_>) -> Result<(), String> {
 // ----------------------------------------------------------------
 
 /// C-MOR-band-01 -- lose >= 2000 in one go -> draw 1.
-pub fn c_mor_band_draw(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_band_draw(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
 /// C-MOR-band-02 -- CiRCLE money cycles 1000 / 1500 / 2000.
-pub fn c_mor_band_cycle(step: &Step<'_>) -> Result<(), String> {
+pub fn c_mor_band_cycle(_step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
@@ -1687,15 +1692,14 @@ fn wing_teleports_20_then_rolls() {
         let final_expect = (jumped + 3) % 60;
         // The no-settle half is absolute: the +20 landing itself pays nobody
         // (p1 owns `jumped`, not `final_expect`).
-        if t.money(0) != money0 || t.money(1) != money1 {
-            if final_expect != jumped {
+        if (t.money(0) != money0 || t.money(1) != money1)
+            && final_expect != jumped {
                 return Err(format!(
                     "C-MOR-wing-01: money moved at the no-settle teleport \
                      (landed {landed}, expected {final_expect} after the roll; \
                      jumped={jumped})"
                 ));
             }
-        }
         // C-MOR-wing-02: 「立刻进行移动掷骰」 -- the landing must be jumped+3.
         if landed != final_expect {
             return Err(format!(
@@ -2275,7 +2279,7 @@ fn mashiro_rolls_2d20_backwards() {
 /// > 一半/指定玩家数（向上取整百）。
 #[test]
 fn touko_fire_cap_and_neighbour_skill() {
-    forall(3, 0xC0_10_16, |rng, _i| {
+    forall(3, 0x00C0_1016, |rng, _i| {
         let mut t = Table::new(&["桐谷透子", "户山香澄", "花园多惠"]);
         t.clean();
         t.begin_turn(0);

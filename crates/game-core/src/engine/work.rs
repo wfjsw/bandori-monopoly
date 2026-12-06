@@ -132,8 +132,10 @@ impl WorkItem for ContinueSettleWork {
 /// Apply a card's post-drive dest (discard / hand / ...) once a resumed drive
 /// returns its dest. STACK-01: the dest used to sit on the Rust stack after
 /// `drive` returned; a suspension must run it from the work stack instead.
+pub type DriveFn = Box<dyn FnOnce(&mut PlayCtx) -> Flow<()>>;
+
 pub struct AfterDriveFateWork {
-    pub f: Box<dyn FnOnce(&mut PlayCtx) -> Flow<()>>,
+    pub f: DriveFn,
 }
 
 impl WorkItem for AfterDriveFateWork {
@@ -146,7 +148,7 @@ impl WorkItem for AfterDriveFateWork {
 /// The closure owns the wasm-side state (call, answers, remaining jobs) and
 /// re-enters the bridge; it must not hold a borrow of `PlayCtx`.
 pub struct ResumeFnWork {
-    pub f: Box<dyn FnOnce(&mut PlayCtx) -> Flow<()>>,
+    pub f: DriveFn,
 }
 
 impl WorkItem for ResumeFnWork {

@@ -11,10 +11,9 @@
 //! player's favour, latched per turn.
 
 use bandori_std::ctx::{self, state};
-use bandori_std::state_key;
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On};
 
+#[allow(dead_code)]
 const ID: &str = "skill:Sumimi:人气偶像组合";
 /// 「若你在一回合内从其他玩家处获得过资金」.
 const GOT: &str = "skill.sumimi.got";

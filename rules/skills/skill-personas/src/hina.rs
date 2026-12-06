@@ -16,7 +16,7 @@
 //! expiry -- which is what the keyed state's `expires` is for.
 
 use bandori_std::ctx::{self, state};
-use card_sdk::abi::{roll_source, ActionKind, RollPurpose};
+use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::{key, Action, CardDef, Msg, On};
 use skill_groups::fans;
 

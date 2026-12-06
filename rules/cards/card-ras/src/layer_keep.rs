@@ -7,7 +7,7 @@
 //!
 
 use alloc::vec::Vec;
-use card_sdk::abi::{roll_source, ActionKind, ChainKind};
+use card_sdk::abi::{roll_source, ChainKind};
 use card_sdk::CardText;
 
 use bandori_std::ctx::{self, trigger};
@@ -185,16 +185,13 @@ fn use_die(player_id: i32) -> card_sdk::Asked {
     // 规则书: 「随后删去该骰点」 -- drop the picked slot (one die), not every
     // equal face, and shift the rest down.
     let mut kept: Vec<i32> = Vec::new();
-    for i in 0..n {
-        if (i as usize) >= SLOT_DICE.len() {
-            break;
-        }
-        if i as usize != pick {
-            kept.push(ctx::slot(player_id, SLOT_DICE[i as usize]));
+    for (i, slot) in SLOT_DICE.iter().enumerate().take(n as usize) {
+        if i != pick {
+            kept.push(ctx::slot(player_id, slot));
         }
     }
-    for i in 0..SLOT_DICE.len() {
-        ctx::set_slot(player_id, SLOT_DICE[i], *kept.get(i).unwrap_or(&0));
+    for (i, slot) in SLOT_DICE.iter().enumerate() {
+        ctx::set_slot(player_id, slot, *kept.get(i).unwrap_or(&0));
     }
     ctx::set_slot(player_id, SLOT_COUNT, kept.len() as i32 + 1);
     // 规则书: 「消耗一个火罐以用于替代当回合的移动掷骰」

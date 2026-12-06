@@ -100,9 +100,9 @@ fn run(
 
 // A counteraction sink the G04 tests park a closure in (one test per thread,
 // so a thread-local keeps the `fn`-only helper signature free of captures).
+type HookFn = RefCell<Option<Box<dyn Fn(&mut PlayCtx, &mut Trigger) -> Flow<()>>>>;
 thread_local! {
-    static HOOK: RefCell<Option<Box<dyn Fn(&mut PlayCtx, &mut Trigger) -> Flow<()>>>> =
-        const { RefCell::new(None) };
+    static HOOK: HookFn = const { RefCell::new(None) };
 }
 
 struct HookRules;

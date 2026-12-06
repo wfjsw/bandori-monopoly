@@ -10,6 +10,11 @@
 //! transition (or one prompt chain for a card whose body is prompt-driven),
 //! assert exact numbers, then `frame`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use rules_spec::{forall, frame, Clause, Step, Table};
 
 // Board indices (`data/board.json`, 0-based).
@@ -1523,7 +1528,7 @@ fn ran_skill_moves_backward() {
         t.roll(0).map_err(|e| format!("roll rejected: {e}"))?;
         skip_all(&mut t);
         // Backward: start - face (mod 60).
-        let expected = (start as i32 - face + 60) % 60;
+        let expected = (start - face + 60) % 60;
         if t.pos(0) != expected as usize {
             return Err(format!(
                 "C-AG-ran-02: pos {}, expected {} (start {start} - face {face}, backward)",
@@ -1692,7 +1697,7 @@ fn tiny_can_offers_a_choice() {
             ));
         }
         // Take branch (1) if named; otherwise the first option.
-        let k = t.option("反击").or(Some(0)).unwrap();
+        let k = t.option("反击").unwrap_or(0);
         let _ = t.answer(0, k);
         skip_all(&mut t);
         Ok(())

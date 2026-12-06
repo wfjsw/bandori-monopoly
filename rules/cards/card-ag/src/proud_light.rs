@@ -10,7 +10,7 @@
 
 use alloc::vec::Vec;
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ChainKind, TriggerKind};
+use card_sdk::abi::ChainKind;
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, steps, CardDef, Msg, On};
 

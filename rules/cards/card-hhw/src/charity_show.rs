@@ -9,7 +9,6 @@
 //!
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, Action, CardDef, Filter, Msg, On};
 
@@ -81,7 +80,7 @@ fn mine(player_id: i32, t: i32) -> bool {
 
 /// Residual guard for [`pay_mul`]: the turn-key latch (`charity.turn` is the
 /// turn the effects were armed for).
-fn pay_applies(player_id: i32) -> bool {
+fn pay_applies(_player_id: i32) -> bool {
     ctx::prop(PROP_TURN) == ctx::turn_key()
 }
 
@@ -138,7 +137,7 @@ fn pass_tile(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-fn turn_end_after(player_id: i32) -> card_sdk::Asked {
+fn turn_end_after(_player_id: i32) -> card_sdk::Asked {
     ctx::set_prop(PROP_TURN, 0);
     ctx::set_dest(ctx::Dest::Graveyard, card_sdk::abi::ZoneChangeCause::Effect);
     Ok(())

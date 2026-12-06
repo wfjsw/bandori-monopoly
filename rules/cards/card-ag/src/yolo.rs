@@ -10,7 +10,7 @@
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::{roll_source, ChainKind, RollPurpose};
 use card_sdk::CardText;
-use card_sdk::{key, para, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 
 pub const YOLO: CardDef = CardDef::new(
     "AG:Y.O.L.O",

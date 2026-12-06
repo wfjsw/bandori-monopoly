@@ -8,7 +8,6 @@
 //! > - 每次进行用于确定移动步数的[投掷]时，重新[投掷]，直至结果至少为10。
 //!
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, Action, CardDef, Filter, Msg, On, PlanValue};
 
@@ -79,7 +78,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
 /// peer decay card ticks at every turn end, so `card.placed` alone is the condition.
 /// `R:Fire bird` reads the same phrase for every seat's turn end too. The
 /// 「为0时置入弃牌堆」 half is [`on_crystals_changed`].
-fn at_turn_end(player_id: i32) -> card_sdk::Asked {
+fn at_turn_end(_player_id: i32) -> card_sdk::Asked {
     // 「每回合结束时失去一个」 -- the tick.
     ctx::dec_turns_left();
     ctx::remove_crystal()?;

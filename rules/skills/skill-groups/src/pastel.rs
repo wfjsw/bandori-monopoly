@@ -14,8 +14,7 @@
 
 use crate::fans;
 use bandori_std::ctx;
-use bandori_std::kind::{self, Actions};
-use card_sdk::abi::ActionKind;
+use bandori_std::kind::Actions;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 const ID: &str = "skill:Pastel✽Palettes:与偶像一起";

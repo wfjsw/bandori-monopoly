@@ -10,7 +10,6 @@
 //! the Live House one -- not one this skill recoloured.
 
 use bandori_std::ctx::{self, state};
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::{Action, CardDef, Filter, On};
 
 const DONE: &str = "skill.roselia.first";
@@ -64,13 +63,13 @@ fn half_price_applies(player_id: i32) -> bool {
 
 /// （2）「购买任何Live House格子的地契时购买价格减半」, and （1）'s one-shot.
 /// Applicability is [`half_price_applies`]; this side only halves.
-fn half_price(player_id: i32, value: i32) -> i32 {
+fn half_price(_player_id: i32, value: i32) -> i32 {
     value / 2
 }
 
 /// Residual guard for [`on_bought`]: the tile is a real non-Live-House buy
 /// (`tile_group` is a derived read).
-fn on_bought_applies(player_id: i32) -> bool {
+fn on_bought_applies(_player_id: i32) -> bool {
     ctx::tile_group(ctx::trigger::tile()) != LIVE
 }
 

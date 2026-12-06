@@ -238,12 +238,11 @@ fn ledger_mismatch(step: &Step<'_>, legs: &[Leg]) -> Option<String> {
         }
         expect[l.who as usize] += l.delta;
     }
-    for i in 0..n {
+    for (i, expected) in expect.iter().enumerate().take(n) {
         let actual = step.post_money(i) as i64 - step.pre_money(i) as i64;
-        if actual != expect[i] {
+        if actual != *expected {
             return Some(format!(
-                "player {i}: money delta {actual} != ledger legs {} (legs: {:?})",
-                expect[i], legs
+                "player {i}: money delta {actual} != ledger legs {expected} (legs: {legs:?})"
             ));
         }
     }
@@ -330,8 +329,8 @@ pub fn g_money_01(step: &Step<'_>) -> Result<(), String> {
             .len()
             .max(step.post.st.players.len())
     ];
-    for i in 0..delta.len() {
-        delta[i] = step.post_money(i) as i64 - step.pre_money(i) as i64;
+    for (i, d) in delta.iter_mut().enumerate() {
+        *d = step.post_money(i) as i64 - step.pre_money(i) as i64;
     }
     let mut expect = vec![0i64; delta.len()];
     for p in &pairs {

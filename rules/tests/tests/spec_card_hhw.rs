@@ -6,6 +6,11 @@
 //!
 //! Doc: `docs/rulebook/spec/cards/hhw.md`. Clause IDs match the doc.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use rules_spec::{forall, frame, Clause, Step, Table};
 
 // ---------------------------------------------------------------- helpers
@@ -286,7 +291,7 @@ fn backstage_pays_1000_per_discard() {
                 "C-HHW-backstage-01: both top cards should be in the discard, got {disc:?}"
             ));
         }
-        if disc.iter().any(|c| c == BACKSTAGE) == false {
+        if !disc.iter().any(|c| c == BACKSTAGE) {
             return Err(format!(
                 "played card should be in the discard, got {disc:?}"
             ));
@@ -791,7 +796,7 @@ fn kkr_pays_10000() {
         let placed = t
             .field(0)
             .into_iter()
-            .any(|f| f.card == KKR && (f.tile == circle as i32 || f.tile < 0))
+            .any(|f| f.card == KKR && (f.tile == circle || f.tile < 0))
             || t.m.world().st.board_field.iter().any(|f| f.card == KKR);
         if !placed {
             return Err(format!(
@@ -958,7 +963,7 @@ pub fn supply_seeds(step: &Step<'_>) -> Result<(), String> {
         .st
         .marks
         .iter()
-        .filter(|m| m.tile == tg as i32 && crystal(m))
+        .filter(|m| m.tile == tg && crystal(m))
         .map(|m| m.count)
         .sum::<i32>();
     let after = step
@@ -966,7 +971,7 @@ pub fn supply_seeds(step: &Step<'_>) -> Result<(), String> {
         .st
         .marks
         .iter()
-        .filter(|m| m.tile == tg as i32 && crystal(m))
+        .filter(|m| m.tile == tg && crystal(m))
         .map(|m| m.count)
         .sum::<i32>();
     if after < before + 1 {
@@ -1563,7 +1568,7 @@ fn kanon_second_roll_logs_the_plan_dice() {
     let dice: Vec<_> = t
         .events_since(mark)
         .into_iter()
-        .filter(|e| e.r#type == "dice" || rules_spec::event_key(&e) == "log.dice")
+        .filter(|e| e.r#type == "dice" || rules_spec::event_key(e) == "log.dice")
         .collect();
     assert_eq!(
         dice.len(),
@@ -1599,7 +1604,7 @@ fn kanon_silence_second_roll_logs_the_extra_d4() {
     let dice: Vec<_> = t
         .events_since(mark)
         .into_iter()
-        .filter(|e| e.r#type == "dice" || rules_spec::event_key(&e) == "log.dice")
+        .filter(|e| e.r#type == "dice" || rules_spec::event_key(e) == "log.dice")
         .collect();
     let msg = &dice
         .iter()

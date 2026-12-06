@@ -12,7 +12,6 @@
 //! quarter is taken. 「分摊支付」 is the split-pay the vocabulary already has.
 
 use bandori_std::ctx;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 use skill_groups::fans;
 

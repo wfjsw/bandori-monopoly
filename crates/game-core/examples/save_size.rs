@@ -93,7 +93,7 @@ fn main() {
             }
             pops += 1;
             let st = m.inner().state();
-            if pops % 2_000 == 0 {
+            if pops.is_multiple_of(2_000) {
                 eprintln!(
                     "  pop {pops}: phase {} t {} round {} turn {} save {} rec {}",
                     st.phase,

@@ -171,6 +171,12 @@ pub struct Store {
     next_key: i32,
 }
 
+impl Default for Store {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Store {
     pub fn new() -> Self {
         Store {

@@ -555,15 +555,14 @@ pub fn g_bankrupt_08(step: &Step<'_>) -> Result<(), String> {
     if mixed {
         return Ok(());
     }
-    for p in 0..n {
-        if credit[p] == 0 {
+    for (p, &credit) in credit.iter().enumerate().take(n) {
+        if credit == 0 {
             continue;
         }
         let delta = step.post_money(p) as i64 - step.pre_money(p) as i64;
-        if delta != credit[p] {
+        if delta != credit {
             return Err(format!(
-                "player {p} money delta {delta}, expected mortgage credit {} (「[获得]…50%」)",
-                credit[p]
+                "player {p} money delta {delta}, expected mortgage credit {credit} (「[获得]…50%」)"
             ));
         }
     }

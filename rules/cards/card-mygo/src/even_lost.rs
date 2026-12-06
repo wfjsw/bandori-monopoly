@@ -10,7 +10,7 @@
 
 use bandori_std::ctx;
 use card_sdk::abi::{roll_source, ChainKind};
-use card_sdk::{it, items, Action, Activation, CardText, Declared};
+use card_sdk::{it, Action, Activation, CardText, Declared};
 use card_sdk::{key, CardDef, Msg, On};
 
 pub const EVEN_LOST: CardDef = CardDef::new(

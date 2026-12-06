@@ -23,7 +23,7 @@ use game_core::strategy::{
 };
 use game_core::MatchMode;
 
-fn me<'a>(d: &'a GameData) -> &'a PersonaData {
+fn me(d: &GameData) -> &PersonaData {
     d.persona("Alpha").unwrap()
 }
 

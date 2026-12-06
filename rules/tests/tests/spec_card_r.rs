@@ -7,6 +7,11 @@
 //!
 //! A discrepancy is a plain failing test. No `#[ignore]`, no allowlist.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use rules_spec::{forall, frame, tile, Clause, Step, Table};
 
 // ---------------------------------------------------------------- helpers
@@ -407,7 +412,7 @@ pub fn sprechchor_pay(step: &Step<'_>) -> Result<(), String> {
     let who = actor(step);
     let delta = step.post_money(who) as i64 - step.pre_money(who) as i64;
     // X is the d20 face; the only determined shape is 1000 + 120*X.
-    if delta < 1000 + 120 || delta > 1000 + 120 * 20 {
+    if !(1000 + 120..=1000 + 120 * 20).contains(&delta) {
         return Err(format!(
             "money delta {delta} outside 1000+X*120 for X in 1..=20"
         ));
@@ -442,9 +447,7 @@ fn sprechchor_contract() {
             let r = t.play(0, SPRECH);
             drain(&mut t);
             if r.is_ok() {
-                return Err(format!(
-                    "Sprechchor must refuse when the turn started off a Livehouse; play succeeded, start-pos gate broken"
-                ));
+                return Err("Sprechchor must refuse when the turn started off a Livehouse; play succeeded, start-pos gate broken".to_string());
             }
         }
 
@@ -809,7 +812,8 @@ pub const NFO_CLAUSES: &[Clause] = &[
 /// cannot exercise 「若结果严格大于6，则从1开始重新计数」. See the doc.
 #[test]
 fn nfo_face1_pays_1500() {
-    for face in [1] {
+    {
+        let face = 1;
         let mut t = vanilla2();
         t.dice(&[face]);
         let money0 = t.money(0);

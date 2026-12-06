@@ -35,7 +35,7 @@
 //! text (`回合階段&註釋` `C44` blocks the money half; `团技能` `D13` forces the
 //! card half).
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{prop, text_slot, ActionKind, REWARD_CARD, REWARD_MONEY};
+use card_sdk::abi::{prop, text_slot, REWARD_CARD};
 use card_sdk::{Action, CardDef, Msg, On};
 
 /// 「[获得]2000资金」 (专有名词). Matches `game_core::engine::world::CIRCLE_MONEY`.

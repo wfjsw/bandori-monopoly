@@ -1407,7 +1407,6 @@ impl Default for FieldCard {
 
 /// Named counters on a field-card instance live in [`FieldCard::counters`]
 /// under ruleset-defined name strings. The engine holds no well-known names.
-
 /// Tile-mark **categories** -- what sort of thing a [`TileMark`] is. A category
 /// is the mark's identity for the board, as against `TileMark::kind` (the i18n
 /// key that names a particular mark) and `TileMark::owner` (which seat placed a
@@ -1439,7 +1438,7 @@ pub mod mark_kind {
 /// Wire shape of an optional card-instance id: the old field was an `i32`
 /// with `-1` = none. Serde keeps that spelling so `SAVE_VERSION` need not move.
 mod opt_i32_neg1 {
-    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use serde::{Deserialize, Deserializer, Serializer};
 
     pub fn serialize<S: Serializer>(v: &Option<i32>, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_i32(v.unwrap_or(-1))
@@ -1525,6 +1524,7 @@ impl TileMark {}
 /// row whose creator could not be determined at save-migration time.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
+#[derive(Default)]
 pub struct Counter {
     pub name: String,
     pub value: i32,
@@ -1540,16 +1540,6 @@ pub struct Counter {
     pub max: i32,
 }
 
-impl Default for Counter {
-    fn default() -> Self {
-        Self {
-            name: String::new(),
-            value: 0,
-            instance: None,
-            max: 0,
-        }
-    }
-}
 
 /// A filter over [`TileMark`] rows (the generic tile-mark API). Empty
 /// `kind` / `category` and `None` `owner` / `src` / `instance` mean "any".

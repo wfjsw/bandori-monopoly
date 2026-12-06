@@ -32,7 +32,7 @@
 //! cross-host clause: the move gate stays clear while `unstoppable` > 0.
 
 use bandori_std::kind::abnormal;
-use card_sdk::abi::{ActionKind, FilterKind};
+use card_sdk::abi::FilterKind;
 use card_sdk::ctx::trigger;
 use card_sdk::{Action, CardDef, Filter, GateValue, On};
 

@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 use bandori_std::ctx::{self, CardPile};
 use card_sdk::abi::ChainKind;
 use card_sdk::CardText;
-use card_sdk::{key, para, CardDef, On};
+use card_sdk::{key, CardDef, On};
 
 pub const RIOT: CardDef = CardDef::new(
     "RAS:R. I. O. T.",

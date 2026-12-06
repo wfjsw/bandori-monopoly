@@ -40,7 +40,7 @@ pub const MAX_RECORDS: usize = 4;
 /// Production tries the direct kind first and falls back to `Effect`, so the
 /// answer is the disjunction.
 pub fn kind_reaches(links: &[&str], all_kinds: bool, kind: &str, designates: bool) -> bool {
-    let hit = |k: &str| all_kinds || links.iter().any(|s| *s == k);
+    let hit = |k: &str| all_kinds || links.contains(&k);
     hit(kind) || (designates && hit(EFFECT))
 }
 

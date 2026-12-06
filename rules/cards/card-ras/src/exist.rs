@@ -6,7 +6,7 @@
 //! > 你的下回合开始时：将此卡翻入弃卡区。若在此期间此卡没有造成影响，抽1张卡。
 //!
 use bandori_std::ctx::{self};
-use card_sdk::abi::{ActionKind, FilterKind, Payee, Seat};
+use card_sdk::abi::{Payee, Seat};
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, Action, CardDef, Filter, Msg, On, RedirectValue};
 
@@ -66,14 +66,13 @@ fn exist(player_id: i32) -> card_sdk::Asked {
 
 /// The retarget rides `RedirectValue.payee`. The latch is **not** written on
 /// this fold (see [`landed_redirect`]).
-fn redirect(player_id: i32, v: RedirectValue) -> RedirectValue {
+fn redirect(player_id: i32, _v: RedirectValue) -> RedirectValue {
     // 规则书: 「场上及打出的所有对单一玩家生效的手卡（包括其他玩家指向自身的卡）的目标将改为你」
     // -- already aimed at us is the entry's condition (`target != owner`).
     // The 「造成影响」 latch is not written here: it belongs to the settled
     // declaration ([`mark_used`]).
     RedirectValue {
         payee: Some(Payee::Seat(Seat(player_id))),
-        ..v
     }
 }
 

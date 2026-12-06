@@ -140,7 +140,7 @@ impl CanonSettings {
         Self {
             mode,
             step_bits: step.to_bits(),
-            weights: weights.clone(),
+            weights: *weights,
             members: members.iter().map(CanonMember::from).collect(),
             clock: crate::clock::ClockSettings::default(),
         }

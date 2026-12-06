@@ -6,7 +6,7 @@
 //!
 
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, CardDef, Msg, On};
+use card_sdk::{ctx, key, CardDef, Msg, On};
 
 pub const NOBLE_BLUE: CardDef =
     CardDef::new("Mor:高贵的微蓝", &[On::Play("", Some(cant_play), noble_blue)]).meta(&card_sdk::meta::CardMeta::new()

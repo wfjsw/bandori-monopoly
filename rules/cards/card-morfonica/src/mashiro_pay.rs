@@ -10,7 +10,7 @@
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::{ChainKind, PayKind, PayShape};
 use card_sdk::CardText;
-use card_sdk::{key, para, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 
 pub const MASHIRO_PAY: CardDef = CardDef::new(
     "Mor:（小白）",

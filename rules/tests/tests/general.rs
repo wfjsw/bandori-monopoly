@@ -5,6 +5,11 @@
 //! as `// 规则书: 「…」`. Assertions follow the text; a behaviour that disagrees
 //! is `#[ignore = "DISCREPANCY: …"]`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 mod common;
 use common::*;
 use game_core::msg::Arg;
@@ -128,13 +133,17 @@ fn tsugu_ge26_can_buy_any_unowned() {
     t.answer(0, 0).unwrap(); // yes, buy
     let p = t.expect_prompt();
     assert_eq!(p.kind, "tile", "{}", t.dump_prompt());
-    // Must offer purchasable unowned tiles (not CiRCLE / agents / shops).
+    // Must offer purchasable unowned tiles (not CiRCLE), expensive property
+    // included.
     assert!(p.items.contains(&FUJIMI.to_string()), "items {:?}", p.items);
     assert!(
         !p.items.contains(&CIRCLE.to_string()),
         "CiRCLE not purchasable"
     );
-    assert!(!p.items.contains(&SHOPPING.to_string()) || true);
+    assert!(
+        p.items.contains(&SHOPPING.to_string()),
+        "购物中心 property offered"
+    );
     t.answer_tile(0, FUJIMI).unwrap();
     assert_eq!(t.owner(FUJIMI), Some(0));
 }
@@ -1543,7 +1552,7 @@ fn marina_skill_roll_under_six_pays_nothing() {
 // 规则书: 「（3）初始获得“Space”」
 #[test]
 fn tsugu_skill_starts_with_space() {
-    let mut t = Table::new(&["都筑诗船", "户山香澄"]);
+    let t = Table::new(&["都筑诗船", "户山香澄"]);
     // Opening hooks grant it; do not clean() (clean clears owners).
     assert_eq!(t.owner(SPACE), Some(0), "events {:?}", t.recent_keys(6));
 }
@@ -1565,7 +1574,7 @@ fn tsugu_skill_gains_fire_on_pass() {
 // 规则书: 「（初始1，上限2）」
 #[test]
 fn tsugu_skill_starts_with_one_fire() {
-    let mut t = Table::new(&["都筑诗船", "户山香澄"]);
+    let t = Table::new(&["都筑诗船", "户山香澄"]);
     assert_eq!(t.charge(0), 1, "初始1");
 }
 

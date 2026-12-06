@@ -6,6 +6,11 @@
 //!
 //! A discrepancy is a plain failing test. No `#[ignore]`, no allowlist.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use rules_spec::global::settle::{half_ceil10, CLAUSES};
 use rules_spec::{data, forall, frame, tile, Table};
 
@@ -127,8 +132,8 @@ fn g_settle_03_cafe_draws_one_card_then_one_event() {
         );
         // G-SETTLE-04: the drawn event never entered a hand, and is filed.
         let drawn: Vec<String> = {
-            let before: Vec<String> = ev_before.iter().cloned().collect();
-            let after: Vec<String> = t.event_deck().iter().cloned().collect();
+            let before: Vec<String> = ev_before.to_vec();
+            let after: Vec<String> = t.event_deck().to_vec();
             before
                 .iter()
                 .filter(|c| !after.contains(c))
@@ -179,7 +184,7 @@ fn g_settle_05_empty_event_deck_reshuffles_the_discard() {
     assert!(
         !t.event_deck().is_empty()
             || t.event_discard().len() < before_discard
-            || t.event_removed().len() > 0
+            || !t.event_removed().is_empty()
             || t.hand(0).len() == 1,
         "reshuffle: deck={:?} discard was {before_discard} now {:?}",
         t.event_deck(),

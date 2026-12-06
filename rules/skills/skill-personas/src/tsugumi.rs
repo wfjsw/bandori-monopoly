@@ -16,8 +16,7 @@
 //! that is not expressible yet.
 
 use bandori_std::ctx::{self, plan, state};
-use bandori_std::state_key;
-use card_sdk::abi::{ActionKind, Dice, FilterKind};
+use card_sdk::abi::Dice;
 use card_sdk::{key, Action, CardDef, Filter, Msg, On, PlanValue};
 
 use super::ran::REST_TURNS;

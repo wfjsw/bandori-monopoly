@@ -23,7 +23,7 @@
 //! （3） is a standing modifier to （1） that lights up once anyone is out.
 
 use bandori_std::ctx::{self, plan, state, trigger};
-use card_sdk::abi::{prop, ActionKind, ChainKind};
+use card_sdk::abi::{prop, ChainKind};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 const USED: &str = "skill.sayoThorns.used";
@@ -91,7 +91,6 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
 
 /// 「被别的玩家[经过]」 -- another player's step onto **my** tile (行动阶段 12,
 /// `SETTLE-STAGES.md` §4 M4). `actor != owner && tile.id == owner.pos` is the condition.
-
 /// （1）「每次被别的玩家[经过]时获得1个[火罐]」 -- someone passed *this* player.
 fn on_passed(player_id: i32) -> card_sdk::Asked {
     bandori_std::fire::gain(player_id, 1, &Msg::new(key!("sayo_passed")))?;

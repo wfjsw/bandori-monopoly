@@ -438,6 +438,7 @@ pub fn front_or_back_mutant_swapped_share_total() -> i32 {
 /// of the full 1000 from the bank is a PROTOCOL artifact of the model (the
 /// real pipeline only shapes); the remaining `pay_leg`s are the book's
 /// 「分摊」 transfer. Returns the leg gains as `(player, n)`.
+#[allow(clippy::collapsible_match)]
 pub fn front_or_back_share_legs(effects: &[Effect], winners: &[i32]) -> Vec<(i32, i32)> {
     let mut out = Vec::new();
     if winners.is_empty() {

@@ -11,7 +11,7 @@
 //! missing. Clause IDs are sequential (`G-SETTLE-NN`) and do not mirror the
 //! book's item numbers.
 
-use game_core::data::{GameData, TileKind};
+use game_core::data::GameData;
 use game_core::engine::World;
 use game_core::state::MatchEvent;
 use spec_kit::{int_arg, Clause, Step};

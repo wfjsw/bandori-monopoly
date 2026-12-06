@@ -21,8 +21,6 @@
 //! `expires: TurnStart`.
 
 use bandori_std::ctx::{self, plan, state};
-use bandori_std::state_key;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 const GROUP: &str = "skill.misakiOther.group";

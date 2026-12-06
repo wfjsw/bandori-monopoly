@@ -6,6 +6,10 @@
 //! The world is a minimal [`CardWorld`]: an RNG, per-seat money, marks and an
 //! event log, plus the one [`Trigger`] the guard-condition tests inspect.
 
+#![allow(clippy::field_reassign_with_default)]
+#![allow(dead_code)]
+
+#[allow(unused_imports)] // each test binary uses a different subset
 pub use game_rules::{
     Call, CardWorld, Msg, Outcome, PromptKind, PromptOption, RuleError, Ruleset, Trigger,
     TriggerKind,

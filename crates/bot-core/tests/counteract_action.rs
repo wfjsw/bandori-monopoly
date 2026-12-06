@@ -4,6 +4,8 @@
 //! maps back to the right `answer` option index. The search must be able to
 //! branch on *which* card to declare; "the first declaration" is not it.
 
+#![allow(clippy::field_reassign_with_default)]
+
 use bot_core::action::{self, Action};
 use bot_core::view::AiAnswer;
 use game_core::msg::Msg;

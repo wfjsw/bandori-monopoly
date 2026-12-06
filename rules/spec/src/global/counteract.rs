@@ -349,12 +349,11 @@ pub fn g_counter_04(step: &Step<'_>) -> Result<(), String> {
                 // A fan-out onto the user: every leg names the user as the
                 // counterparty (`other`), and the subject is the designated
                 // seat. (登上武道馆: each designated player pays the user.)
-                if ty == "pay" || ty == "rent" {
-                    if c.other != user as i32 {
+                if (ty == "pay" || ty == "rent")
+                    && c.other != user as i32 {
                         fan_out = false;
                         break;
                     }
-                }
                 let seat = c.player_id;
                 if seat < 0 {
                     continue;

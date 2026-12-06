@@ -9,6 +9,11 @@
 //! with the rulebook keep the book's assertion and are marked
 //! `#[ignore = "DISCREPANCY: ..."]`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 mod common;
 use common::*;
 
@@ -582,7 +587,7 @@ fn mutsumi_never_2_band_2_removes_the_crychic_cards() {
     t.set_draw(0, &[]);
     t.set_discard(0, &[]);
     t.set_hand(0, &["CRYCHIC:（睦）从没有觉得..."]);
-    let money_before = t.money(0);
+    let _money_before = t.money(0);
     t.play(0, "CRYCHIC:（睦）从没有觉得...").unwrap();
     let k = t
         .option("opt2")

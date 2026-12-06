@@ -10,7 +10,6 @@
 use alloc::vec::Vec;
 
 use bandori_std::zones::ZoneChangeCause;
-use card_sdk::abi::ActionKind;
 use card_sdk::CardText;
 use card_sdk::{ctx, key, para, sec, Action, CardDef, Msg, On};
 

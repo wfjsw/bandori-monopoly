@@ -192,8 +192,8 @@ fn text_allows_stunned_use(text: &str) -> bool {
             format!("在{stun}状态下使用"),
             format!("在[{stun}]时使用"),
             format!("可在{stun}时打出"),
-            format!("可在眩晕时打出"),
-            format!("可在晕眩时打出"),
+            "可在眩晕时打出".to_string(),
+            "可在晕眩时打出".to_string(),
         ] {
             if text.contains(&form) {
                 return true;

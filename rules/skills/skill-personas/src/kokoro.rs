@@ -15,7 +15,6 @@
 //! between setup and the first turn start would come first.
 
 use bandori_std::ctx::{self, state};
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// Latch so 「开局时」 pays once. Free-form state: this is a consumer naming its

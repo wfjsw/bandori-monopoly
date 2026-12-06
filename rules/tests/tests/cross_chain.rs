@@ -10,6 +10,12 @@
 //! counteraction or ends on an explicit pass, laps continue until a quiet lap,
 //! and a counter's own round starts with its declarer. LIFO resolution is
 //! unchanged.
+#![allow(clippy::while_let_loop)]
+
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
 
 mod common;
 
@@ -290,9 +296,8 @@ fn c05_cancels_one_designation_of_four() {
         assert_eq!(asked.len(), 1, "{}", t.dump_prompt());
         let who = asked[0];
         eprintln!(
-            "DBG who={who} kind={} text={} offered={}",
+            "DBG who={who} kind={} text= offered={}",
             p.text.key(),
-            "",
             t.counteract_offered("通用:网络链接异常")
         );
         if who == 2 && t.counteract_offered("通用:网络链接异常") {
@@ -530,7 +535,7 @@ fn c09_centrifugal_on_the_second_targeting() {
     assert_eq!(t.money(2), 10_000 - x * 2, "P2 pays twice");
     assert_eq!(
         t.money(0),
-        10_000 + x * 3 - 500 * 0,
+        (10_000 + x * 3),
         "P0 receives from P2 twice + P1 once"
     );
 }
@@ -827,7 +832,7 @@ fn c16_cannot_look_away_answers_a_counter() {
     // 规则书: X = 2000 ÷ 「[使用者]以外的[存活]玩家数量」 向上取整10. Two
     // players, so the divisor is 1 (the old `2000 / 2` assumed a 3-player
     // table).
-    let x = ceil10(2000 / 1);
+    let x = ceil10(2000);
     assert_eq!(t.money(0), 10_000 - 500 + x);
     assert_eq!(t.money(1), 10_000 + 500 - x);
 }
@@ -879,7 +884,7 @@ fn c18_tritone_vs_card_payment() {
     let mut t = Table::vanilla(2);
     t.give(1, &["Mor:迷茫之蝶们的三全音"]);
     t.give_play(0, "通用:登上武道馆").unwrap();
-    let x = ceil10(2000 / 1);
+    let x = ceil10(2000);
     assert_eq!(x, 2000);
     // P1 counters the payment with 三全音.
     loop {
@@ -933,7 +938,7 @@ fn c19_shiroko_vs_card_payment() {
     t.begin_turn(0);
     t.give(1, &["Mor:（小白）"]);
     t.give_play(0, "通用:登上武道馆").unwrap();
-    let x = ceil10(2000 / 1);
+    let x = ceil10(2000);
     loop {
         let Some(_) = t.prompt() else { break };
         if t.counteract_offered("Mor:（小白）") {

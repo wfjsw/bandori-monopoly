@@ -10,8 +10,11 @@
 //! ```
 
 /// Touch the real crate surface so LTO cannot drop `cel` or the evaluator.
+///
+/// # Safety
+/// `src_ptr` must point at `src_len` readable bytes.
 #[no_mangle]
-pub extern "C" fn cond_spike(src_ptr: *const u8, src_len: usize) -> i32 {
+pub unsafe extern "C" fn cond_spike(src_ptr: *const u8, src_len: usize) -> i32 {
     let bytes = unsafe { core::slice::from_raw_parts(src_ptr, src_len) };
     match rules_cond::Cond::from_bytes(bytes) {
         Ok(cond) => {
