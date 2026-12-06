@@ -740,7 +740,7 @@ pub fn twoinone_01b_mutant_is_detected() {
     let fire_key = intern::intern(bandori_std::state_key::CHARGE).0;
     invoke::unwrap_done(card_sumimi::two_in_one::play_kani(user));
     let (logbuf, log_n) = log_slice();
-    let effects = effects_of(&logbuf, log_n);
+    let _effects = effects_of(&logbuf, log_n);
     let mut saw_wrong = false;
     let mut i = 0usize;
     while i < log_n {

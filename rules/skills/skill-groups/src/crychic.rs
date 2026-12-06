@@ -110,7 +110,7 @@ fn lock_pay(player_id: i32, _value: i32) -> bool {
 /// 「无法主动进行会直接[消耗]…资金的动作」 -- `SpendBefore` sees the full cost
 /// and zeroes it, so the raw debit moves nothing. `actor == owner` in the
 /// condition already scopes it to this player's own spend.
-fn block_spend(player_id: i32) -> card_sdk::Asked {
+pub fn block_spend(player_id: i32) -> card_sdk::Asked {
     if ctx::trigger::value() <= 0 {
         return Ok(());
     }

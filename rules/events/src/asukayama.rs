@@ -139,7 +139,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
 /// The condition under which the veto closes the play gate.
 pub const NO_HAND_HELD: &str = "state(actor,'noHand') > 0";
 
-fn refuse(_owner: i32, mut g: GateValue) -> GateValue {
+pub fn refuse(_owner: i32, mut g: GateValue) -> GateValue {
     g.allowed = Some(false); // deny
     g
 }
@@ -149,7 +149,7 @@ fn refuse(_owner: i32, mut g: GateValue) -> GateValue {
 /// (the [除外] auto-skip among them), so a skipped turn still spends the veto
 /// and the deadline passes with it -- the event is not affected by what skips
 /// the turn.
-fn no_hand_fold(_owner: i32) -> card_sdk::Asked {
+pub fn no_hand_fold(_owner: i32) -> card_sdk::Asked {
     let who = trigger::player_id();
     if who < 0 {
         return Ok(());
@@ -164,7 +164,7 @@ fn no_hand_fold(_owner: i32) -> card_sdk::Asked {
 
 /// 规则书 「回合结束前」 -- the veto lapses at the holder's turn end (`1 -> 0`).
 /// That spends the event's whole clause, so it files itself (「放入事件弃牌」).
-fn no_hand_clear(_owner: i32) -> card_sdk::Asked {
+pub fn no_hand_clear(_owner: i32) -> card_sdk::Asked {
     let who = trigger::player_id();
     if who < 0 {
         return Ok(());
@@ -182,7 +182,7 @@ fn no_hand_clear(_owner: i32) -> card_sdk::Asked {
 /// bankrupted or forfeits loses the clause instead of keeping a clock that can
 /// never tick (`end_turn` skips `turnEnd` for an out seat, and `remove_from_game`
 /// zeroes the keys). `beforeOut` covers both exits.
-fn no_hand_drop_out(_owner: i32) -> card_sdk::Asked {
+pub fn no_hand_drop_out(_owner: i32) -> card_sdk::Asked {
     let who = trigger::player_id();
     if who < 0 || ctx::state::get(who, state_key::NO_HAND) <= 0 {
         return Ok(());

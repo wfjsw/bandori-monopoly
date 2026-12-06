@@ -1204,7 +1204,7 @@ pub fn aoki_skill_02_mutant_no_draw() {
     });
     world::reset_world(w);
     invoke::unwrap_done(skill_personas::arisa::at_turn_end_kani(me));
-    let (logbuf, log_n) = take_log();
+    let (_logbuf, log_n) = take_log();
     crate::kassert!(log_n == 1, "mutant: card must not match a fire-only spec");
 }
 
@@ -1367,7 +1367,7 @@ pub fn band_skill_01b_crystal_iff() {
         w.player_keys[me as usize].set(crate::intern::intern("crystals"), 0);
         w.player_keys[me as usize].set(crate::intern::intern(spec::STATE_POPPIN_USED), 0);
     });
-    let condition = {
+    let _condition = {
         world::reset_world(w);
         world::snapshot()
     };
@@ -1396,7 +1396,7 @@ pub fn band_skill_01b_noop_no_stickers() {
     });
     world::reset_world(w);
     invoke::unwrap_done(skill_groups::poppin::press_kani(me));
-    let (logbuf, log_n) = take_log();
+    let (_logbuf, log_n) = take_log();
     crate::kassert!(log_n == 0, "C-PPP-band-01b: nothing available ⇒ empty log");
 }
 
@@ -1458,7 +1458,7 @@ pub fn band_skill_01c_crystal_spend_iff() {
         w.deck_pile[1] = 12;
         w.symbolic_answers = true;
     });
-    let condition = {
+    let _condition = {
         world::reset_world(w);
         world::snapshot()
     };
@@ -1492,7 +1492,7 @@ pub fn band_skill_01c_noop_already_used() {
     });
     world::reset_world(w);
     invoke::unwrap_done(skill_groups::poppin::press_kani(me));
-    let (logbuf, log_n) = take_log();
+    let (_logbuf, log_n) = take_log();
     crate::kassert!(
         log_n == 0,
         "C-PPP-band-01c: once-per-turn gate must block the second use"
