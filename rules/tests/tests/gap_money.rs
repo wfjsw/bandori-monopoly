@@ -310,9 +310,10 @@ fn g03_net_error_drops_one_leg_of_a_split() {
 // Doc note: the design's Repaint / 祥，移动 arrangements do not put a multiply
 // and a cancel-one on one shared charge. The 分摊 leg does: P1's share is
 // halved by its own 0.5倍速, P2's leg is dropped.
-// RULING: does the halving apply before or after a cancel-one, and does the
-// share recompute after the drop?
-#[ignore = "RULING: halving vs cancel-one order on a 分摊 leg (and whether the share recomputes)"]
+// Ruled 2026-12-06 from the current rulebook 「资金变动处理顺序」: a cancelled
+// or skipped entry stays in the generated list and the other entries do not
+// re-split; the halving is that leg's own multiplier, rounded up to 10 after
+// the multiply.
 #[test]
 fn g04_half_share_then_cancel_one_payer() {
     let mut t = Table::new(&["白鹭千圣", "青叶摩卡", "仓田真白", "山吹沙绫"]);
@@ -327,8 +328,9 @@ fn g04_half_share_then_cancel_one_payer() {
     counteract_cancelling(&mut t, 2, "通用:网络链接异常", 2);
     drain(&mut t);
     let share = ceil10(2000 / 3);
-    // The surviving halved payer pays share/2; the cancelled one pays 0.
-    assert_eq!(t.money(1), 10_000 - share / 2, "P1 pays {share}/2");
+    // The surviving halved payer pays ceil10(share/2); the cancelled one pays
+    // 0 and P3 keeps the pre-drop share.
+    assert_eq!(t.money(1), 10_000 - ceil10(share / 2), "P1 pays {share}/2↑10");
     assert_eq!(t.money(2), 10_000, "P2 pays nothing");
     assert_eq!(
         t.money(3),

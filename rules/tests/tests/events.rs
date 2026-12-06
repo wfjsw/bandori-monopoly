@@ -825,6 +825,25 @@ fn front_or_back_split_is_shared_by_the_half() {
     );
 }
 
+#[test]
+fn front_or_back_share_rounds_up_individually() {
+    let mut t = Table::vanilla(3);
+    // The draw places P0 on the event tile (index 15, front). All three on the
+    // 0–29 half roll 4 (X=12, Y=0): 1000/3 rounds to 340 per share, so the
+    // sum (1020) exceeds the 1000 total.
+    t.set_pos(1, 10);
+    t.set_pos(2, 20);
+    draw_event_quiet(&mut t, 0, "前场队还是后场队？", &[4, 4, 4]);
+    let m: Vec<i32> = (0..3).map(|p| t.money(p)).collect();
+    assert_eq!(
+        m,
+        vec![10_340; 3],
+        "shares ceil10(1000/3); pos={:?} keys={:?}",
+        (0..3).map(|p| t.pos(p)).collect::<Vec<_>>(),
+        t.recent_keys(25)
+    );
+}
+
 // =====================================================================
 // A10 EX任务挑战
 // 「抽出此卡的玩家投掷1d4并记录结果和26相加为X，然后所有玩家各自投掷3d20，

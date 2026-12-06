@@ -3663,8 +3663,8 @@ impl PlayCtx<'_> {
     /// twice its value (`docs/PURCHASE.md` P3). The `BuyGate` hook runs first
     /// (Poppin's hill lock covers Force too); the price is `FORCE_MULT` × the
     /// deed value (default ×2); `FORCE_STAYS_MORTGAGED` keeps the mortgage.
-    /// TODO(规则书) ruling 6: no `bought` / `buyAfter` hooks until it is decided
-    /// whether 强制购买 is a 「购买」.
+    /// 规则书 资金变动流程「路径二」: 强制购买 is a 「购买」; it skips the
+    /// ordinary money events but still raises `bought` / `buyAfter`.
     fn offer_force_buy(&mut self, i: usize, t: usize) -> Flow<()> {
         let owner = self.w.st.owners[t] as usize;
         // `BuyGate` -- every kind, Force included (Poppin's hill lock covers
@@ -3786,6 +3786,10 @@ impl PlayCtx<'_> {
             e.other = owner as i32;
             e.value = price;
             e.to = t as i32;
+            // 规则书 路径二: the acquisition is a 购买 for its listeners; the
+            // ordinary money events stay skipped (direct transfer above).
+            raise!(self, "bought", i, tile = t as i32)?;
+            raise!(self, "buyAfter", i, tile = t as i32)?;
             self.wait(0.9);
         }
         Ok(())
