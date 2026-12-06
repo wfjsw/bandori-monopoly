@@ -181,8 +181,9 @@ fn heart_rain_fallback_stun_and_money() {
     t.dice(&[15]);
     t.give_play(0, "Mujica:心の雨").unwrap();
     // 规则书: 「若未能使任何玩家获得[停留]，自身获得一层[晕眩]并获得1000资金」
+    // 49: the fresh 晕眩 is 无法收付款, so the same body's gain is cancelled.
     assert_eq!(t.state(0, "stun"), 1);
-    assert_eq!(t.money(0), 11_000, "{:?}", t.recent_keys(40));
+    assert_eq!(t.money(0), 10_000, "{:?}", t.recent_keys(40));
 }
 
 #[test]
@@ -193,8 +194,9 @@ fn heart_rain_nobody_in_range_fallback() {
     t.set_pos(2, 40);
     t.give_play(0, "Mujica:心の雨").unwrap();
     // 规则书: 「若未能使任何玩家获得[停留]，自身获得一层[晕眩]并获得1000资金」
+    // 49: the fresh 晕眩 is 无法收付款, so the same body's gain is cancelled.
     assert_eq!(t.state(0, "stun"), 1);
-    assert_eq!(t.money(0), 11_000, "{:?}", t.recent_keys(40));
+    assert_eq!(t.money(0), 10_000, "{:?}", t.recent_keys(40));
 }
 
 // -- Mujica:骰子已经掷下 -----------------------------------------------

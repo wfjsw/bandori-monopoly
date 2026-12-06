@@ -54,21 +54,20 @@ fn play(_player_id: i32) -> card_sdk::Asked {
     }
     // 规则书: 「如果X>Y则站在格子序号1到30的玩家分摊获得1000资金」 /
     // 「如果Y>X则站在格子序号31到60的玩家分摊获得1000资金」
-    // TODO(规则书): 「分摊」 -- even integer split of the 1000; the remainder
-    // (`1000 % n`) is dropped, the text does not say who gets it.
+    // 规则书: 「分摊」 shares are rounded up to 10 individually; their sum may
+    // exceed the original total (「资金变动流程」). A pre-split stage still
+    // shapes the whole 1000 first (`PIPELINE-AUDIT` Q2).
     let winners = if x > y { front } else { back };
     if winners.is_empty() {
         return Ok(());
     }
-    // `PIPELINE-AUDIT` Q2: the command-wide pre-split stage shapes the 1000
-    // before it divides (the 「分摊前」 figure). TODO(规则书): 「分摊」 -- even
-    // integer split of the remainder (`1000 % n`) is dropped, the text does not
-    // say who gets it.
     let reason = Msg::new("log.event.front_or_back_win");
     let Some(shaped) = ctx::pay_total(-1, winners[0], 1000, &reason)? else {
         return Ok(());
     };
-    let each = shaped / winners.len() as i32;
+    let n = winners.len() as i32;
+    let per = (shaped + n - 1) / n;
+    let each = (per + 9) / 10 * 10;
     for &p in &winners {
         ctx::pay_leg(-1, p, each, &reason.clone().i("n", each as i64))?;
     }

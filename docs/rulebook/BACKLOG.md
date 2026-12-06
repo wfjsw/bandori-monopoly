@@ -15,14 +15,16 @@ items fixed on `worktree-card-rulebook-review`, 65 B items under 15 ABI groups,
 2026-11-06, 2026-11-08 and 2026-11-13 close-out sweeps; the last one closed
 every class-A and class-B item (22 ids) and removed them from this list; this
 file was flattened and re-verified against master `77d56311` on 2026-11-13,
-and the A/B sweep landed as ABI v124.
+and the A/B sweep landed as ABI v124. The 2026-12-06 sweep closed four C items
+(MONEY-02, MONEY-04, MONEY-08, SETTLE-07) against the current rulebook's
+「资金变动处理顺序」 and 「无法收付款」 text.
 
-Sources (re-counted 2026-11-13):
-- **264** `TODO(规则书)` tags in `rules/` + `crates/`. Some are convention
+Sources (re-counted 2026-12-06):
+- **258** `TODO(规则书)` tags in `rules/` + `crates/`. Some are convention
   markers (a module doc naming the policy, not a gap); the convention-marker
   list is at the end.
-- **8** live `#[ignore = "RULING: …"]` rulebook tests in
-  `rules/tests/tests/*.rs` (C-Q13, C-Q38/EVENT-01, C-Q44, C-Q2/MONEY-02,
+- **7** live `#[ignore = "RULING: …"]` rulebook tests in
+  `rules/tests/tests/*.rs` (C-Q13, C-Q38/EVENT-01, C-Q44,
   C-Q23/MOVE-13, C-Q24/MOVE-14, C-Q18/MONEY-07, C-Q45), the one G04 plan-stage
   ignore (`g03_rolls.rs`), and 2 meta `q4_unintended` tooling ignores. Zero live
   `DISCREPANCY:` (doc-comment mentions of the convention do not count). No
@@ -66,35 +68,6 @@ their sites carry a `TODO(规则书)` pointing at the C-Q id, and the verbatim
 questions are in the appendix.
 
 ---
-
-## MONEY-02 — 「支付减半」 vs cancel-one / 分摊 recompute order
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: high
-- **suggested batch**: payment pipeline
-- **locations**
-  - `rules/tests/tests/gap_money.rs:253-255` `g04_half_share_then_cancel_one_payer` `#[ignore = "RULING: halving vs cancel-one order on a 分摊 leg (and whether the share recomputes)"]`
-  - related: `rules/events/src/front_or_back.rs:45-47,57-65` (「分摊」 remainder) — separate small C, see MONEY-08
-- **rulebook text**: 爱心义演 / 分摊 legs; 网络链接异常 cancel-one designation (sheet: 「取消一个指定」).
-- **current**: the split divides the pre-drop shaped total (`pay_total` /
-  `pay_total_stages`, `crates/game-core/src/engine/play.rs:5140-5160,5206-5230`);
-  halving-vs-cancel order undecided.
-- **expected**: decide whether the share recomputes after a designation drop, and whether halving applies before or after the split.
-- **question**: C-Q2.
-
-## MONEY-04 — 强制购买 / auction money sits outside the money pipeline
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: high (force-buy is common)
-- **suggested batch**: payment pipeline
-- **locations**
-  - `crates/game-core/src/engine/play.rs:3477-3480` (ruling 6 TODO on `offer_force_buy`: no `bought`/`buyAfter`), `:3580-3598` (force-buy commit is a direct transfer), `:5868,5880` (auction: money stays direct until ruling 7)
-  - `docs/PURCHASE.md:208-213,232-236` rulings 6/7 undecided; TEST-FINDINGS §6 item 12
-  - `rules/tiles/src/property.rs:17,70` (force-buy 「不受任何资金变动效果影响」)
-- **rulebook**: 基础[结算] 6.2 / 其他 6 — mortgage / redeem / forced purchase 「不受任何资金变动效果影响」; auction win / 支付 through pipeline undecided.
-- **current**: force-buy sum moved outside the pipeline entirely (no pay hook, even one that 「写明改动强制购买」); auction money direct; `bought` fires on auction but `buyAfter` does not; force-buy fires neither.
-- **expected**: decide (a) whether 「不受…影响」 also bars 「写明」 exceptions, (b) whether 强制购买 is a 「购买」 for 「购买…时」 listeners, (c) whether auction is a 「购买格子」 and whether auction [消耗] runs the pipeline.
-- **question**: C-Q3 (three sub-parts).
 
 ## SKILL-04 — 状态2 exit conditions missing (umiri; nyamu carved)
 - **kind**: rulebook divergence
@@ -205,17 +178,6 @@ questions are in the appendix.
   - `rules/tests/tests/mujica.rs:443,490-492` `saki_move_halves_a_forced_stop_and_pay` (green)
 - **question**: C-Q28.
 
-## SETTLE-07 — [晕眩] vs a card's own follow-on gain
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: medium
-- **suggested batch**: payment pipeline
-- **locations**
-  - `rules/cards/card-mujica/src/heart_rain.rs:59` (`TODO(规则书)` on the stun-then-gain order)
-  - `rules/tests/tests/mujica.rs:176,189` `heart_rain_fallback_stun_and_money`, `heart_rain_nobody_in_range_fallback` (green)
-  - TEST-FINDINGS §6 item 9
-- **question**: C-Q29.
-
 ## CH-08 — welcome_mujica (1) 「若指定了不存在状态2的玩家则无效果」
 - **status**: open as a **ruling** only. The implementation reading is in place:
   the switch is a **no-op unless the target's `skillState` is 1 or 2**
@@ -312,15 +274,6 @@ questions are in the appendix.
 - **locations**: `rules/cards/card-ag/src/detour.rs:20-23,247-251`
 - **rulebook**: 「初始Afterglow角色」 is never named; the counter logs 「羽泽鸫式」
   while implementing 美竹兰 reverse.
-
-## MONEY-08 — 分摊 remainder (1000 % n)
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: low
-- **suggested batch**: payment pipeline
-- **locations**
-  - `rules/events/src/front_or_back.rs:57-66` (two TODOs; the split drops the remainder)
-- **question**: C-Q19 (who gets the remainder).
 
 ## MOVE-02 — does a 「固定为X*6」 face still take later additions?
 - **kind**: rulebook divergence
@@ -566,14 +519,16 @@ questions are in the appendix.
 Answer or amend these; an entry leaves the list (and moves to the resolved-ids
 stub section) once ruled. Questions whose sites changed are marked *updated*.
 
-**C-Q2 (MONEY-02, 分摊 × halving × cancel-one).**
-On a 分摊 leg: (1) if one designation is cancelled (网络链接异常 「取消一个指定」), does the per-payer share recompute from the remaining designations, or is it the pre-drop figure? (2) Does a 「支付减半」 apply before the split, to each share, or after? Options for (1): recompute / pre-drop. Options for (2): pre-split / per-share / post-split.
-
-**C-Q3 (MONEY-04, 强制购买 & auction vs the money pipeline).**
+**C-Q3 (MONEY-04, 强制购买 & auction vs the money pipeline) — ruled 2026-12-06.**
 Three related questions on 基础[结算] 6.2 / 其他 6 「不受任何资金变动效果影响」:
 (3a) Does that clause also bar a card that 「写明改动强制购买」?
 (3b) Is 强制购买 a 「购买」 for 「购买…时」 listeners (`bought` / `buyAfter`)?
 (3c) Is an auction win a 「购买格子」 for discounts, and does the auction [消耗] run the pay pipeline?
+
+Answers: (3a) no — the bar is on the ordinary pipeline, and a 写明 effect keeps its own text
+(`BuyAdd`/`BuyMul`/`BuySet` on `Force`); (3b) yes — it is a 「购买」 for `bought` / `buyAfter`,
+while the ordinary money events stay skipped; (3c) no — a 拍卖 is its own special path, not a
+「购买格子」, and its debit is event-free (it raises `bought` only).
 
 **C-Q4 (MONEY-05, 巴 「常规收购价一半」).**
 AG:（巴）商店街的救世主 「立刻支付常规收购价一半的价格从该玩家处收购该地契」:
@@ -609,8 +564,7 @@ Does 「支付」 (and the 支付阶段 shaping / counters) also reach a non-set
 **C-Q18 (MONEY-07, Popipapapipopa).**
 Does Popipapapipopa's crystal 「消耗或支付」 reduce a *rent the owner receives*? (Reads as the owner's own outlay.) Engine assertion in the ignored test: the rent is reduced; the fire gain is independent.
 
-**C-Q19 (MONEY-08, 分摊 remainder).**
-When 1000 is 分摊 n ways and 1000 % n ≠ 0, who gets the remainder? Options: dropped (engine now), to the first seat in turn order, to the payer, other.
+**C-Q19 (MONEY-08, 分摊 remainder) — ruled 2026-12-06.** Each share rounds up to 10 individually; the sum may exceed the original total (「资金变动流程」: 「分摊后的各份金额独立取整，其合计可能高于原总金额」). No seat gets a leftover.
 
 **C-Q20 (MOVE-06, E14 0-step).**
 For a 0-step move / teleport: does [经过] (`passTile`) fire as well as [重叠] (`overlap`)? `E14` names only [重叠]; `B41`+`E13` read as both-fire for a teleport. Engine now: [重叠] only.
@@ -636,8 +590,7 @@ Does 「until your next turn start」 end at the first turn start after, includi
 **C-Q28 (SETTLE-06, two halvings).**
 （香澄）大家我都喜欢哦 halves 「地租」 and 祥，移动 halves 「支付价格」. Do they stack to ¼, or does the 支付阶段 「支付减半/翻倍」 window apply once? Engine now: ¼ (different nouns).
 
-**C-Q29 (SETTLE-07, 晕眩 vs own gain).**
-Rulebook 49 「无法收付款」: does it block a card's own 「获得」 to a player the same card body just stunned? (Mujica:心の雨 fallback does 「眩晕」 then 「获得1000资金」. Engine now: the gain lands.)
+**C-Q29 (SETTLE-07, 晕眩 vs own gain) — ruled 2026-12-06.** Yes: 「无法收付款」 covers 获得, so a gain the same body grants after stunning itself is an auto-cancelled entry and does not land.
 
 **C-Q30 (CH-08, welcome_mujica).**
 「若指定了不存在状态2的玩家则无效果」: does this gate the switch on the target already being in 状态2 (only 2→1), or rule out targets for whom 状态2 is unreachable? Engine now: the switch is a no-op unless the target's `skillState` is 1 or 2 — so a player who cannot reach 状态2 is not toggled.
@@ -1039,6 +992,10 @@ noted where it is known; all of these are closed in the tree.
 
 - **HOST-03** — closed: the 行动阶段 3 「回合开始后」 and 6 「经营、出牌阶段后」 hooks fire in stage order, once, and not on a 眩晕-skipped turn (`host03_windows.rs`, `ab_small.rs`). Cited: `rules/tests/tests/host03_windows.rs`, `rules/tests/tests/ab_small.rs`, `rules/tests/tests/g09_tile_build_pass.rs`.
 - **MONEY-05** — closed (C-Q4 4a ruled): 「常规收购价」 is the force-buy figure `2 * (price + houses * house)`; 「一半」 cancels the 2, so the card pays land + houses. Cited: `rules/cards/card-ag/src/tomoe_savior.rs`, `rules/tests/tests/card_paths.rs`.
+- **MONEY-02** — closed (C-Q2 ruled 2026-12-06): a cancelled 分摊 entry keeps the pre-drop share for the others (no re-split); a halving multiplies the current leg and rounds up to 10 after the multiply. Cited: `rules/tests/tests/gap_money.rs`.
+- **MONEY-04** — closed (C-Q3 ruled 2026-12-06): 「不受任何资金变动效果影响」 bars only the ordinary money pipeline, not an effect that explicitly writes the force-buy figure; 强制购买 is a 「购买」 for `bought` / `buyAfter`; auction is a special money path and raises `bought` only. Cited: `crates/game-core/src/engine/play.rs` (`offer_force_buy`), `rules/tests/tests/ab_payment.rs`.
+- **MONEY-08** — closed (C-Q19 ruled): shares round up to 10 independently and may sum above the total. Cited: `rules/events/src/front_or_back.rs`, `rules/tests/tests/events.rs`.
+- **SETTLE-07** — closed (C-Q29 ruled): a fresh 晕眩 cancels the same body's follow-on gain. Cited: `rules/cards/card-mujica/src/heart_rain.rs`, `rules/tests/tests/mujica.rs`.
 - **LOY-ANON-01** — closed: the capped re-link pays nothing (place-or-refuse stays atomic). Cited: `rules/tests/tests/ab_small.rs`, `crates/card-sdk/src/abi.rs`.
 - **LOY-THANKS-01** — closed: the offer reaches a pay-gated seat. Cited: `rules/tests/tests/ab_small.rs`, `crates/card-sdk/src/abi.rs`.
 - **CD-02** — closed: the folded `crystals_changed_of` guard still fires the j11 drain. Cited: `rules/tests/tests/ab_small.rs`, `crates/card-sdk/src/abi.rs`.

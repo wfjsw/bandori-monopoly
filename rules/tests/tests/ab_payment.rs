@@ -279,6 +279,56 @@ fn a_generic_buy_mul_hook_does_not_retune_a_force_buy() {
     assert!(t.mortgaged(land), "still the force default");
 }
 
+/// 规则书 资金变动流程「路径二」: the acquisition is a 「购买」 for its
+/// listeners even though the ordinary money events stay skipped. The
+/// 演奏我的音乐吧 `bought` listener must pay its user.
+#[test]
+fn force_buy_raises_the_bought_listener() {
+    let mut t = Table::vanilla(3);
+    t.set_character_raw(2, "珠手知由");
+    let shop = tile("山吹面包房"); // 商店街, price 2000
+    t.own(1, &[shop]);
+    t.set_mortgaged(shop, true);
+    t.set_money(0, 10_000);
+    // P2 parks the chuchu card on P0's field.
+    t.begin_turn(2);
+    drain(&mut t);
+    t.give_play(2, "RAS:（chuchu）演奏我的音乐吧").unwrap();
+    for _ in 0..6 {
+        let Some(p) = t.prompt() else { break };
+        if let Some(k) = t.option("PlayerId(0)") {
+            t.answer(2, k).unwrap();
+            continue;
+        }
+        if p.kind == "player" {
+            let k = t.option("P0").or_else(|| t.option("宇田川巴")).unwrap_or(0);
+            t.answer(2, k).unwrap();
+            continue;
+        }
+        t.decline();
+    }
+    drain(&mut t);
+    assert!(
+        t.on_field(0, "RAS:（chuchu）演奏我的音乐吧"),
+        "{:?}",
+        t.field_ids(0)
+    );
+    // P0 force-buys the mortgaged shop from P1.
+    t.begin_turn(0);
+    drain(&mut t);
+    settle_on(&mut t, 0, shop);
+    assert_eq!(t.expect_prompt().kind, "choice", "{}", t.dump_prompt());
+    t.answer_one(0).unwrap();
+    drain(&mut t);
+    assert_eq!(t.owner(shop), Some(0), "deed changed hands");
+    assert_eq!(
+        t.money(2),
+        10_100,
+        "the bought listener paid its user: {:?}",
+        t.recent_keys(12)
+    );
+}
+
 // =====================================================================
 // NFO-CANCEL-01 -- only a payment that reached the split stage uses NFO up
 // =====================================================================

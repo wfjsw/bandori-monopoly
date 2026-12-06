@@ -59,8 +59,11 @@ fn heart_rain(player_id: i32) -> card_sdk::Asked {
             &Msg::new(key!("heart_rain_fallback")).player_id("who", player_id),
         );
         rules_status::stun::add(player_id, 1);
-        // TODO(规则书)（自身获得一层[晕眩]并获得1000资金）: 晕眩 12「无法收付款」是否挡同一效果里随后的获得 -- 引擎放行，照常 gain（BACKLOG C-Q29）
-        ctx::gain(player_id, 1000, &Msg::new(key!("heart_rain_reason")))?;
+        // 规则书 49: the fresh 晕眩 also bars 收款, so this body's own gain is
+        // cancelled by 「无法收付款」 (it covers 获得 as well).
+        if ctx::can_pay(player_id) {
+            ctx::gain(player_id, 1000, &Msg::new(key!("heart_rain_reason")))?;
+        }
     }
     Ok(())
 }
