@@ -132,6 +132,9 @@ export class Animator {
     kind: string;
     /** The `"card"` event id this flash is, so body lines can ride it. */
     actId: number;
+    /** What sounds when the halo blink starts (see `armFlash`); `prompt` for
+     *  a negated activation, `card_play` otherwise. */
+    sound: string;
   } | null = null;
   /** A field card's 「效果适用」: instead of the centre face, its slot in the
    *  cards-in-play row slides out and lights up (Master Duel's activated-card
@@ -201,6 +204,8 @@ export class Animator {
   private flashTimer = 0;
   private hitTimer = 0;
   private pulseTimer = 0;
+  /** The pulse's blink cue, awaited at 25% of it like the CSS glow. */
+  private pulseSfxTimer = 0;
   private pulseCard = "";
   /** Resolver of the shown pulse, so a click can retract it at once. */
   private pulseResolve: (() => void) | null = null;
@@ -293,6 +298,7 @@ export class Animator {
     clearTimeout(this.flashTimer);
     clearTimeout(this.hitTimer);
     clearTimeout(this.pulseTimer);
+    clearTimeout(this.pulseSfxTimer);
     // A pending pulse resolves its await even though its timer is gone; the
     // face is left for `revive` to re-arm.
     const pulse = this.pulseResolve;
@@ -325,6 +331,7 @@ export class Animator {
     }
     if (this.pulse) {
       clearTimeout(this.pulseTimer);
+      clearTimeout(this.pulseSfxTimer);
       const resolve = this.pulseResolve;
       this.pulse = null;
       this.pulseResolve = null;
@@ -597,7 +604,6 @@ export class Animator {
     } else {
       caption = tr("board.cardEffect", { card: cardTitle(e.card) });
     }
-    sfx(e.negated ? "prompt" : "card_play");
     // A negated activation's `results` name what negated it; a live one's
     // outcome lines ride the face as they arrive (`addLog`).
     const detail = (e.results ?? []).map((r) => fmtMsg(r, this.names())).filter(Boolean);
@@ -629,11 +635,19 @@ export class Animator {
     const id = ++this.seq;
     const ms = PULSE_MS;
     this.pulse = { uid, id, ms };
-    if (!fast && sound) sfx("card_play");
     clearTimeout(this.pulseTimer);
+    clearTimeout(this.pulseSfxTimer);
+    // The cue rides the halo, not the slot's slide-out: the glow starts at
+    // the 25% mark (`pulse-glow`'s delay), and a retracted slot drops it.
+    if (!fast && sound) {
+      this.pulseSfxTimer = setTimeout(() => {
+        if (this.pulse?.id === id) sfx("card_play");
+      }, ms * 0.25);
+    }
     this.bump();
     const { promise, resolve } = Promise.withResolvers<void>();
     const done = () => {
+      clearTimeout(this.pulseSfxTimer);
       if (this.pulse?.id === id) {
         this.pulse = null;
         this.bump();
@@ -653,6 +667,7 @@ export class Animator {
     this.flash = {
       card, owner, caption, negated, out: false, id,
       hit: false, hitMs: 0, detail, kind, actId,
+      sound: negated ? "prompt" : "card_play",
     };
     this.armFlash(id);
     this.bump();
@@ -680,6 +695,9 @@ export class Animator {
     }
     this.hitTimer = setTimeout(() => {
       if (this.flash?.id !== id) return;
+      // The cue rides the halo, not the face's appearance: the blink starts
+      // (and restarts on a revive) exactly here.
+      sfx(this.flash.sound);
       this.flash = { ...this.flash, hit: true, hitMs: hit };
       this.bump();
       this.hitTimer = setTimeout(() => {

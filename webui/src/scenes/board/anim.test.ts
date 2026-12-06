@@ -4,7 +4,8 @@
 // - a field card with a self-only effect neither pulses nor flashes;
 // - a cross-player effect pulses once;
 // - a negated activation always shows;
-// - replaying the same event frames twice plays each flash once.
+// - replaying the same event frames twice plays each flash once;
+// - the activation cue sounds when the halo blinks, not when the face appears.
 // The decision never reads the header position, `results`, or `parent`.
 //
 // `Animator` itself is imported through a tiny ESM hook shim (below) so the
@@ -38,6 +39,17 @@ const stub = (spec: string, source: string): string => {
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    // `anim.ts` calls `sfx`; record the name and time instead of touching an
+    // AudioContext (the sfx path needs an unlocked one).
+    if (specifier.endsWith("/core/audio")) {
+      return {
+        url: stub("audio", `
+          export const sfx = (name) => { (globalThis.__sfx ??= []).push([name, Date.now()]); };
+          export const sfxDice = () => {};
+        `),
+        shortCircuit: true,
+      };
+    }
     if (specifier === "react" || specifier === "react-i18next" || specifier === "i18next") {
       return {
         url: stub(specifier, `
@@ -374,6 +386,53 @@ test("Animator: a real card activation still flashes", async () => {
   for (let i = 0; i < 60 && !flashed; i++) { flashed = !!anim.flash; await sleep(10); }
   assert.ok(flashed);
   assert.equal(anim.flash?.card, "TEST:real");
+  // Let its beat finish: a pending hit timer would land in the next test's
+  // sfx recording.
+  for (let i = 0; i < 200 && anim.flash; i++) await sleep(10);
+});
+
+test("Animator: the activation cue rides the halo blink, not the face's appearance", async () => {
+  const calls: Array<[string, number]> = [];
+  (g as Record<string, unknown>).__sfx = calls;
+  const { anim } = makeAnim();
+  const t0 = Date.now();
+  anim.push(frame({
+    id: 95,
+    type: "card",
+    card: "TEST:cue",
+    kind: "play",
+    uid: -1,
+    msg: { k: "log.played" },
+    flash: true,
+  }));
+  for (let i = 0; i < 60 && !anim.flash; i++) await sleep(5);
+  assert.ok(anim.flash, "the face shows");
+  assert.deepEqual(calls, [], "nothing sounds while the face comes up");
+  for (let i = 0; i < 80 && !anim.flash?.hit; i++) await sleep(5);
+  assert.ok(anim.flash?.hit, "the blink is running");
+  assert.deepEqual(calls.map(([n]) => n), ["card_play"]);
+  const delay = calls[0]![1] - t0;
+  // The halo starts at PULSE_MS * 0.25 (375ms); allow timer jitter.
+  assert.ok(delay >= 250 && delay <= 600, `cue at the blink start, took ${delay}ms`);
+});
+
+test("Animator: a negated activation cues the negated sound at its blink", async () => {
+  const calls: Array<[string, number]> = [];
+  (g as Record<string, unknown>).__sfx = calls;
+  const { anim } = makeAnim();
+  anim.push(frame({
+    id: 96,
+    type: "card",
+    card: "TEST:negcue",
+    kind: "counter",
+    uid: -1,
+    msg: { k: "log.played" },
+    flash: false,
+    negated: true,
+  }));
+  for (let i = 0; i < 100 && !anim.flash?.hit; i++) await sleep(5);
+  assert.ok(anim.flash?.hit);
+  assert.deepEqual(calls.map(([n]) => n), ["prompt"]);
 });
 
 test("Animator: a \"flash\" tile cue (no card) banners once and dedupes", async () => {
@@ -420,6 +479,39 @@ test("Animator: two same-name field cards pulse one after the other", async () =
   clearInterval(poll);
   console.log(JSON.stringify(stamps));
   assert.deepEqual(seen.filter((u) => u >= 0), [70, 71]);
+});
+
+test("Animator: a field pulse cues its blink, not the slot's slide-out", async () => {
+  const calls: Array<[string, number]> = [];
+  (g as Record<string, unknown>).__sfx = calls;
+  const view = { state: { players: [{ field: [{ uid: 72, card: "TEST:blink", faceDown: false }] }], prompt: { id: 0 } } } as never;
+  const anim = new Animator(() => {}, () => view, false);
+  const t0 = Date.now();
+  anim.push(frame({ id: 94, type: "card", card: "TEST:blink", kind: "hook", uid: 72, msg: { k: "log.effect_applied" }, flash: true }));
+  for (let i = 0; i < 60 && !anim.pulse; i++) await sleep(5);
+  assert.ok(anim.pulse, "the slot slides out");
+  assert.deepEqual(calls, [], "nothing sounds at slide-out");
+  for (let i = 0; i < 100 && calls.length === 0; i++) await sleep(5);
+  assert.deepEqual(calls.map(([n]) => n), ["card_play"]);
+  const delay = calls[0]![1] - t0;
+  // The glow starts at PULSE_MS * 0.25 (375ms); allow timer jitter.
+  assert.ok(delay >= 250 && delay <= 600, `cue at the blink start, took ${delay}ms`);
+  for (let i = 0; i < 400 && anim.pulse; i++) await sleep(10);
+  assert.equal(anim.pulse, null);
+});
+
+test("Animator: retracting a pulse before its blink cancels the cue", async () => {
+  const calls: Array<[string, number]> = [];
+  (g as Record<string, unknown>).__sfx = calls;
+  const view = { state: { players: [{ field: [{ uid: 73, card: "TEST:gone", faceDown: false }] }], prompt: { id: 0 } } } as never;
+  const anim = new Animator(() => {}, () => view, false);
+  anim.push(frame({ id: 93, type: "card", card: "TEST:gone", kind: "hook", uid: 73, msg: { k: "log.effect_applied" }, flash: true }));
+  for (let i = 0; i < 60 && !anim.pulse; i++) await sleep(5);
+  assert.ok(anim.pulse);
+  anim.skipOne();
+  assert.equal(anim.pulse, null);
+  await sleep(500);
+  assert.deepEqual(calls, [], "the dropped blink stays silent");
 });
 
 test("Animator: a face-down card's slot pulses for its owner only", async () => {
