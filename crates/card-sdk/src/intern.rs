@@ -875,13 +875,13 @@ mod tests {
         reset();
         // Distinct short names fill the table; overflow is INVALID (loud).
         let mut ids = [NameId::INVALID; MAX_INTERN];
-        for i in 0..MAX_INTERN {
-            ids[i] = intern(&format!("k{i}"));
-            assert!(ids[i].is_valid(), "slot {i}");
+        for (i, slot) in ids.iter_mut().enumerate() {
+            *slot = intern(&format!("k{i}"));
+            assert!(slot.is_valid(), "slot {i}");
         }
         assert!(!intern("overflow").is_valid());
-        for i in 0..MAX_INTERN {
-            assert_eq!(resolve_str(ids[i]), format!("k{i}"));
+        for (i, id) in ids.iter().enumerate() {
+            assert_eq!(resolve_str(*id), format!("k{i}"));
         }
     }
 

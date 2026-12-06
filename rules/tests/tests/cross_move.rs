@@ -1,5 +1,12 @@
 //! Cross-card moves and counter-moves: §2 `M*` of `docs/rulebook/CROSS-TESTS.md`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
+#![allow(clippy::while_let_loop)]
+
 mod common;
 
 use common::*;
@@ -324,7 +331,7 @@ fn m06b_reunion_stops_on_passing() {
     let pos = t.pos(0);
     eprintln!("m06b record: pos = {pos} (want just past 10)");
     assert!(
-        pos >= 10 && pos <= 15,
+        (10..=15).contains(&pos),
         "stops on passing P1 at 10, pos = {pos}"
     );
 }
@@ -1148,7 +1155,7 @@ fn m26_two_donuts() {
     t.dice(&[10]);
     t.roll(1).unwrap();
     loop {
-        let Some(p) = t.prompt() else { break };
+        let Some(_p) = t.prompt() else { break };
         eprintln!("m26 prompt: {}", t.dump_prompt());
         let k = t.option("传送").or_else(|| t.option("11"));
         if let Some(k) = k {

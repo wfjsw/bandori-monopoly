@@ -586,8 +586,7 @@ impl PlayCtx<'_> {
         if let Some(r) = self.tx_mut(id) {
             r.main = m.is_main_move;
         }
-        if fixed.is_some() {
-            let f = fixed.expect("checked");
+        if let Some(f) = fixed {
             self.cast_fixed(id, f);
             // A pinned face replaces the resolved face, but an extra-die term
             // is still part of this roll (「此次投掷结果减1d10」): roll it on

@@ -26,6 +26,8 @@
 //! do nothing) -- the numbers that matter are iterations/decision and the
 //! old-vs-new comparison at a fixed budget.
 
+#![allow(clippy::too_many_arguments)]
+
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -66,7 +68,7 @@ fn bot_members(n: i32, seat0_human: bool) -> Vec<RoomMember> {
             // Seat 0 is driven by the harness (a human from the engine's
             // point of view) so the engine never auto-playes it; the rest are
             // ordinary standard bots.
-            bot: if seat0_human && i == 1 { false } else { true },
+            bot: !(seat0_human && i == 1),
             mentality: BotMentality::Standard,
             ..Default::default()
         })
@@ -140,7 +142,7 @@ fn parse_opts() -> Opts {
     let mut i = 0;
     while i < raw.len() {
         let a = raw[i].as_str();
-        let mut next = |i: &mut usize| -> String {
+        let next = |i: &mut usize| -> String {
             *i += 1;
             raw.get(*i).cloned().unwrap_or_default()
         };
@@ -270,10 +272,10 @@ fn run_ismcts(data: &Arc<GameData>, rules: Arc<dyn CardRules>, o: &Opts) -> RunS
             let st = view.state.clone();
             // Heuristic-delegated surfaces: answer without searching.
             let searched =
-                bot_core::action::legal_actions(&data, &st, &view.hand, &view.playable, seat);
+                bot_core::action::legal_actions(data, &st, &view.hand, &view.playable, seat);
             if searched.is_empty() {
                 s.delegated += 1;
-                let msg = bot_core::heuristic_message_with(&data, &mut m, member, &st);
+                let msg = bot_core::heuristic_message_with(data, &mut m, member, &st);
                 let ok = m.act(member, &msg).is_ok();
                 let ok = ok
                     || (st.prompt.id > 0
@@ -307,7 +309,7 @@ fn run_ismcts(data: &Arc<GameData>, rules: Arc<dyn CardRules>, o: &Opts) -> RunS
                 m.tick(0.25);
                 if o.ponder {
                     ponder_next(
-                        &data,
+                        data,
                         &rules,
                         &m,
                         member,
@@ -331,7 +333,7 @@ fn run_ismcts(data: &Arc<GameData>, rules: Arc<dyn CardRules>, o: &Opts) -> RunS
                     if m.act(member, &msg).is_err() {
                         s.failbacks += 1;
                         s.fb_refused += 1;
-                        let msg = bot_core::heuristic_message_with(&data, &mut m, member, &st);
+                        let msg = bot_core::heuristic_message_with(data, &mut m, member, &st);
                         if m.act(member, &msg).is_err() {
                             let _ = m.act(member, &game_core::net::NetMessage::act("end"));
                         }
@@ -339,7 +341,7 @@ fn run_ismcts(data: &Arc<GameData>, rules: Arc<dyn CardRules>, o: &Opts) -> RunS
                     m.tick(0.25);
                     if o.ponder {
                         ponder_next(
-                            &data,
+                            data,
                             &rules,
                             &m,
                             member,
@@ -390,7 +392,7 @@ fn run_ismcts(data: &Arc<GameData>, rules: Arc<dyn CardRules>, o: &Opts) -> RunS
                         out.action, st.prompt.id, st.prompt.kind, st.step
                     );
                 }
-                let msg = bot_core::heuristic_message_with(&data, &mut m, member, &st);
+                let msg = bot_core::heuristic_message_with(data, &mut m, member, &st);
                 if m.act(member, &msg).is_err() {
                     let _ = m.act(member, &game_core::net::NetMessage::act("end"));
                 }
@@ -398,7 +400,7 @@ fn run_ismcts(data: &Arc<GameData>, rules: Arc<dyn CardRules>, o: &Opts) -> RunS
             m.tick(0.25);
             if o.ponder {
                 ponder_next(
-                    &data,
+                    data,
                     &rules,
                     &m,
                     member,

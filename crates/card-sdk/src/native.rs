@@ -85,7 +85,6 @@ mod arena {
 #[cfg(not(kani))]
 mod arena {
     use std::cell::RefCell;
-    use std::vec::Vec;
     thread_local! {
         pub static ARENA: RefCell<Vec<Vec<Vec<u8>>>> = const { RefCell::new(Vec::new()) };
     }
@@ -117,7 +116,6 @@ fn frame_mut<R>(f: impl FnOnce(&mut arena::Frame) -> R) -> R {
 /// [`enter`]). Returns after the stack is non-empty so `last_mut` is safe.
 #[cfg(not(kani))]
 fn ensure_frame() {
-    use std::vec::Vec;
     with_stack(|stack| {
         let mut stack = stack.borrow_mut();
         if stack.is_empty() {
@@ -155,7 +153,6 @@ pub fn enter() -> Frame {
 
 #[cfg(not(kani))]
 pub fn enter() -> Frame {
-    use std::vec::Vec;
     with_stack(|stack| {
         let mut stack = stack.borrow_mut();
         // Safety valve: a trap that skipped `Drop` would otherwise leak frames
@@ -288,7 +285,6 @@ pub fn intern(bytes: &[u8]) -> (i32, i32) {
 
 #[cfg(not(kani))]
 pub fn intern(bytes: &[u8]) -> (i32, i32) {
-    use std::vec::Vec;
     ensure_frame();
     with_stack(|stack| {
         let mut stack = stack.borrow_mut();
@@ -320,7 +316,6 @@ pub fn reserve(len: usize) -> (i32, i32) {
 
 #[cfg(not(kani))]
 pub fn reserve(len: usize) -> (i32, i32) {
-    use std::vec::Vec;
     ensure_frame();
     with_stack(|stack| {
         let mut stack = stack.borrow_mut();
@@ -583,7 +578,6 @@ pub fn read(handle: i32, len: usize) -> Vec<u8> {
 
 #[cfg(not(kani))]
 pub fn read(handle: i32, len: usize) -> Vec<u8> {
-    use std::vec::Vec;
     with_stack(|stack| {
         let stack = stack.borrow();
         // Handles are indices into the bottom (stable) frame; fall back to the
@@ -617,7 +611,6 @@ pub fn read(handle: i32, len: usize) -> Vec<u8> {
 /// panicking when the host wrote fewer bytes (or the handle was stale).
 #[cfg(not(kani))]
 pub fn take(handle: i32, len: usize) -> Vec<u8> {
-    use std::vec::Vec;
     // Destructive, so refuse the wasm-style null handle (a length-only probe
     // or a failed `reserve`) -- `read`'s `(handle - 1).max(0)` would otherwise
     // land on slot 0 and eat an interned name.

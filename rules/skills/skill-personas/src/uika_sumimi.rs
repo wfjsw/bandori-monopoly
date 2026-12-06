@@ -10,10 +10,9 @@
 //! pay is `X*30` where X is how many steps were left *after* passing it. The
 //! mark is spent when it pays out.
 
-use bandori_std::ctx::{self, state};
+use bandori_std::ctx::{self};
 use bandori_std::kind::Actions;
-use bandori_std::state_key;
-use card_sdk::abi::{ActionKind, MarkFilter};
+use card_sdk::abi::MarkFilter;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// The mark kind 「火罐」 this skill parks on a tile.

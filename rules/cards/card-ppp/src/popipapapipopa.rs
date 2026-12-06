@@ -14,7 +14,6 @@
 //! spends them to shrink payments. Both continuous clauses are hooks.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::ActionKind;
 use card_sdk::{it, items, sec, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 

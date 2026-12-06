@@ -10,7 +10,7 @@
 //!
 
 use bandori_std::state_key;
-use card_sdk::abi::{roll_source, RollPurpose};
+use card_sdk::abi::roll_source;
 use card_sdk::CardText;
 use card_sdk::{ctx, key, para, sec, CardDef, Msg, On};
 

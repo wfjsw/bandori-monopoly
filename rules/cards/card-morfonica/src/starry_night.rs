@@ -11,8 +11,8 @@
 //!
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{roll_source, ActionKind, TriggerKind};
-use card_sdk::{it, items, CardText};
+use card_sdk::abi::{roll_source, TriggerKind};
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 const ID: &str = "Mor:蝴蝶飞舞的星月夜";
@@ -151,15 +151,14 @@ fn hook(player_id: i32) -> card_sdk::Asked {
                 attack(player_id, roller, roll)?;
             }
         }
-        TriggerKind::PassTile => {
-            if trigger::player_id() == player_id && ctx::is_start(trigger::tile()) {
+        TriggerKind::PassTile
+            if trigger::player_id() == player_id && ctx::is_start(trigger::tile()) => {
                 ctx::log(
                     player_id,
                     &Msg::new(key!("starry_night_circle")).player_id("who", player_id),
                 );
                 remove_crystal(player_id)?;
             }
-        }
         _ => {}
     }
     Ok(())

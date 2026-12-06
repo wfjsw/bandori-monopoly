@@ -19,12 +19,10 @@
 //! it, and two quiet turns pay out one pot.
 
 use alloc::format;
-use alloc::string::String;
 use alloc::vec::Vec;
 
 use bandori_std::ctx::{self, plan, state};
 use bandori_std::state_key;
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On};
 
 /// 「每两个回合没有玩家发动该技能」 -- a band-wide rest counter.

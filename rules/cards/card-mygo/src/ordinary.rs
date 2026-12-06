@@ -9,7 +9,7 @@
 use bandori_std::ctx;
 use card_sdk::abi::ChainKind;
 use card_sdk::CardText;
-use card_sdk::{key, para, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 
 pub const ORDINARY: CardDef = CardDef::new(
     "MyGO:普通与理所当然",

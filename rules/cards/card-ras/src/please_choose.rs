@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::{prop, ChainKind, TriggerKind};
 use card_sdk::ctx::NameId;
-use card_sdk::{it, items, para, sec, CardText};
+use card_sdk::{para, sec, CardText};
 use card_sdk::{key, CardDef, Msg, On};
 
 pub const PLEASE_CHOOSE: CardDef = CardDef::new(

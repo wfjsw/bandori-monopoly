@@ -43,9 +43,10 @@ use alloc::vec::Vec;
 ///     sec("[持续]：", &[items(&[it("手卡上限数量减1。"), it("…")])]),
 /// ])
 /// ```
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub enum CardText {
     /// No text at all.
+    #[default]
     Empty,
     /// A single unlabelled paragraph -- the shape of a card whose rule text is
     /// one sentence with no sections or bulletpoints.
@@ -195,12 +196,6 @@ impl CardText {
             }
         }
         out
-    }
-}
-
-impl Default for CardText {
-    fn default() -> Self {
-        Self::Empty
     }
 }
 

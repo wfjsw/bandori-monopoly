@@ -12,7 +12,6 @@
 //! teleport if the player is still standing there.
 
 use bandori_std::ctx::{self, plan, state};
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Filter, GateValue, Msg, On};
 
 /// 「每回合可选择只获得第一次受到的[异常移动效果]」 -- 1 once one has landed.
@@ -97,7 +96,7 @@ fn still_on_remembered(player_id: i32) -> bool {
     state::get(player_id, ARMED) != 0
         && t >= 0
         && ctx::tile_at(ctx::player_pos(player_id)) == t
-        && owned_livehouses(player_id).first().is_some()
+        && !owned_livehouses(player_id).is_empty()
 }
 
 /// [`On::Play`]'s residual gate: the press is blocked while the clause's

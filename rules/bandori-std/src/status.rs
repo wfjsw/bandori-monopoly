@@ -185,11 +185,10 @@ pub mod stun {
         if n > 0 && crate::status::unstoppable_refuses(player_id) {
             return;
         }
-        if n > 0 {
-            if !ctx::gate(player_id, abnormal::Stun) {
+        if n > 0
+            && !ctx::gate(player_id, abnormal::Stun) {
                 return;
             }
-        }
         if n == 0 {
             return;
         }

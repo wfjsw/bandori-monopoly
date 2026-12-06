@@ -316,7 +316,7 @@ pub(crate) fn redeem(player_id: i32) -> card_sdk::Asked {
     if ctx::money_of(player_id) < cost {
         return Ok(());
     }
-    ctx::commit_redeem(player_id, at, cost);
+    ctx::commit_redeem(player_id, at, cost)?;
     Ok(())
 }
 

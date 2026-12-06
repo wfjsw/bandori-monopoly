@@ -8,7 +8,7 @@
 //! 被触发，将x设置为5」) -- every skill fire during the resolution, immediately.
 
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, Action, CardDef, Msg, On};
+use card_sdk::{ctx, key, Action, CardDef, Msg, On};
 
 pub const RUI_DEVIL: CardDef = CardDef::new(
     "Mor:（Rui）正论恶魔",

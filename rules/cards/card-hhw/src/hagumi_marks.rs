@@ -15,8 +15,8 @@
 //!
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{roll_source, ActionKind, ChainKind, MarkFilter, MoveKind, RollPurpose};
-use card_sdk::{it, items, CardText};
+use card_sdk::abi::{roll_source, ChainKind, MarkFilter, RollPurpose};
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 const ID: &str = "HHW:（育美）";

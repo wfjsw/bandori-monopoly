@@ -14,6 +14,11 @@
 //! * `rulebook-doc.md:114` 「可在所有玩家同意时结束游戏。…」
 //! * `rulebook-doc.md:121` 「仅剩一名[存活]玩家时游戏结束，那名玩家获胜。」
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use game_core::net::NetMessage;
 use rules_spec::global::bankruptcy::CLAUSES;
 use rules_spec::{data, forall, frame, StepAct, Table};

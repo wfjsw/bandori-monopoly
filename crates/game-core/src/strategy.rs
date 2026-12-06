@@ -145,6 +145,7 @@ impl Default for SkillParams {
 /// and wants held back writes `propensity_milli: 0` explicitly.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
+#[derive(Default)]
 pub struct CounterParams {
     /// Propensity to declare this card on a counteract offer, 0..=1000
     /// (`0` = never -- hold this card back).
@@ -156,18 +157,6 @@ pub struct CounterParams {
     pub by_kind: BTreeMap<String, i32>,
 }
 
-impl Default for CounterParams {
-    fn default() -> Self {
-        Self {
-            // An entry that omits `propensity_milli` holds the card back at
-            // the base level (a `by_kind` override can still apply). Absent
-            // cards do not use this -- they take the seat's
-            // `counteract_propensity_milli`.
-            propensity_milli: 0,
-            by_kind: BTreeMap::new(),
-        }
-    }
-}
 
 /// Every tunable the standard heuristic reads (`docs/BOT.md` §3.8).
 ///
@@ -567,7 +556,6 @@ impl StrategyParams {
 
     // -- search priors (bot-core `action_priors`) ---------------------------
     /// Preferred-action prior is always `1.0`; these are the alternates.
-
     /// Buy prior when `wants_buy` holds.
     pub fn prior_buy_yes(&self) -> f64 {
         self.prior_buy_yes_milli as f64 / 1000.0

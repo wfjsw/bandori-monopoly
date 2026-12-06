@@ -833,7 +833,7 @@ impl Match {
             data,
             rules,
             members,
-            ((id as i32) & 0x7FFF_FFFF) | 1,
+            (id & 0x7FFF_FFFF) | 1,
             mode,
             weights,
             Rng::from_seed256(key),
@@ -1676,7 +1676,7 @@ impl Match {
             let (ok, ai_ok) = *memo.entry(c.as_str()).or_insert_with(|| {
                 (
                     cx.cant_play(i, c, false).is_none(),
-                    self.rules.ai_play(&cx, i, c),
+                    self.rules.ai_play(cx, i, c),
                 )
             });
             playable.push(ok);
@@ -1698,7 +1698,7 @@ impl Match {
                 card: id.clone(),
                 ..Default::default()
             };
-            let reason = cant_act(&cx, i, &m, busy);
+            let reason = cant_act(cx, i, &m, busy);
             // `skill:<owner>:<name>` -- the owner is the persona or group the
             // skill came from (granted copies keep the original owner).
             let source = id
@@ -2498,10 +2498,6 @@ impl Match {
     /// closed if their pool still has time. Bankruptcy leftover auctions
     /// (`use_pool = false`) and every pre-settings (`legacy_clock`) prompt keep
     /// the old fixed-window behaviour.
-    // Indexing by prompt player walks several parallel vectors at once.
-    #[allow(clippy::needless_range_loop)]
-
-    /// `TickAsk` / `TickAuction` -- the pending prompt's clock.
     ///
     /// The engine answers nothing itself any more (`docs/BOT-DRIVE.md`): a bot
     /// and a taken-over human alike answer through their driver, and this only

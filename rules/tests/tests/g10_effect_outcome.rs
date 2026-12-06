@@ -4,6 +4,11 @@
 //! Each test drives the shipped card or a `TEST:` fixture through the shared
 //! black-box harness and reads only state / log lines.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 mod common;
 use common::*;
 
@@ -327,7 +332,7 @@ fn g10_deferred_record_survives_save_restore() {
     drain(&mut t);
     assert_eq!(deferred(&t), 1);
     let saved = t.m.save();
-    let mut t2 = game_core::engine::Match::restore(data(), rules(), &saved).expect("restore");
+    let t2 = game_core::engine::Match::restore(data(), rules(), &saved).expect("restore");
     assert_eq!(t2.world().deferred_events.len(), 1, "the record survived");
     let mut t = Table { m: t2, n: 2 };
     pass(&mut t, 1);
@@ -1029,7 +1034,7 @@ fn g10_world_snapshot_survives_a_prompt() {
     let mk = t.mark();
     t.give_play(0, "TEST:snapAsk").unwrap();
     let saved = t.m.save();
-    let mut t2 = game_core::engine::Match::restore(data(), rules(), &saved).expect("restore");
+    let t2 = game_core::engine::Match::restore(data(), rules(), &saved).expect("restore");
     let mut t = Table { m: t2, n: 2 };
     // The +500 is a direct guest write, and a later prompt in the same body
     // drops direct writes from the live world (design G10 §5.2): the change

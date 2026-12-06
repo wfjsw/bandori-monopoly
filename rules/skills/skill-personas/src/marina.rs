@@ -17,7 +17,7 @@
 //! move, so there is nothing to latch.
 
 use bandori_std::ctx;
-use card_sdk::abi::{roll_source, ActionKind, RollPurpose};
+use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const MARINA: CardDef = CardDef::new(

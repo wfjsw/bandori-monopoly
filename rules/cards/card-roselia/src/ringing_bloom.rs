@@ -14,8 +14,8 @@
 //! best tile and pays out when one of your non-RiNG tiles collects rent.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{prop, ActionKind, TriggerKind};
-use card_sdk::{it, it_sub, items, CardText};
+use card_sdk::abi::{prop, TriggerKind};
+use card_sdk::{it, it_sub, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const RINGING_BLOOM: CardDef = CardDef::new(

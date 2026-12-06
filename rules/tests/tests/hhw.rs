@@ -1,6 +1,11 @@
 //! Black-box rulebook tests for Hello, Happy World! (hhw).
 //! Spec: `target/scratch/rb/hhw.md` (live Google Sheet extract).
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 mod common;
 use common::*;
 
@@ -252,7 +257,7 @@ fn believe_in_you_costs_800_and_swaps_hand_cards() {
     t.set_draw(0, &["HHW:热气球演出", "HHW:爱心义演", "HHW:运动的天赋"]);
     t.play(0, "HHW:因为我一直相信着你").unwrap();
     while t.prompt().is_some() {
-        let d = t.dump_prompt();
+        let _d = t.dump_prompt();
         if t.expect_prompt().kind == "player"
             || t.expect_prompt().kind == "pick"
             || t.expect_prompt().kind == "card"
@@ -289,7 +294,7 @@ fn backstage_looks_at_two_and_pays_1000_per_discarded() {
             || t.expect_prompt().kind == "pick"
         {
             // put 0 back -> both go to the discard
-            let _ = t.answer_one(t.expect_prompt().items.len().max(0) as i32);
+            let _ = t.answer_one(t.expect_prompt().items.len() as i32);
         } else {
             t.decline();
         }
@@ -1551,7 +1556,7 @@ fn band_record_is_per_player_and_consumed_once() {
     t.dice(&[1]);
     t.roll(2).unwrap();
     drain(&mut t);
-    assert_eq!(t.money(1) >= 0, true);
+    assert!(t.money(1) >= 0);
     assert_eq!(
         t.state(0, "skill.hhw.saved"),
         saved,
@@ -1626,7 +1631,7 @@ fn interaction_smile_patrol_and_owned_houses() {
     t.give(0, &["HHW:微笑巡逻队"]);
     t.play(0, "HHW:微笑巡逻队").unwrap();
     while t.prompt().is_some() {
-        let d = t.dump_prompt();
+        let _d = t.dump_prompt();
         if t.expect_prompt().kind == "tile" {
             let _ = t.answer_tile(0, blue);
         } else {

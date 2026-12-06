@@ -22,7 +22,6 @@
 use alloc::vec::Vec;
 
 use bandori_std::ctx::{self, trigger, CardPile};
-use bandori_std::state_key;
 use card_sdk::abi::prop;
 use card_sdk::ctx::NameId;
 use card_sdk::{it, items, para, sec, steps, CardText};
@@ -59,7 +58,7 @@ fn pool(player_id: i32) -> Vec<NameId> {
     let mut out: Vec<NameId> = Vec::new();
     for pile in [CardPile::Graveyard, CardPile::Deck] {
         for id in ctx::cards_in(player_id, pile) {
-            if id.as_str().starts_with("Sumimi:") && !out.iter().any(|x| *x == id) {
+            if id.as_str().starts_with("Sumimi:") && !out.contains(&id) {
                 out.push(id);
             }
         }

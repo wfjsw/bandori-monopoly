@@ -10,6 +10,9 @@
 //! character skills (`the roster` `band == "Ave Mujica"`), and the
 //! band skill `假面之下的真实` (`the roster`).
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
 use rules_spec::{forall, frame, Clause, Step, Table};
 
 // ---------------------------------------------------------------- cards
@@ -251,11 +254,11 @@ fn black_birthday_contract() {
         // Exact numbers, independent of the clause fns.
         let expect = |m: i64| if m <= 1000 { 800 } else { 400 };
         let d1 = m1 - t.money(1);
-        if d1 != expect(m1 as i64) as i32 {
+        if d1 != expect(m1 as i64) {
             return Err(format!("P1 {m1} paid {d1}, expected {}", expect(m1 as i64)));
         }
         let d2 = m2 - t.money(2);
-        if d2 != expect(m2 as i64) as i32 {
+        if d2 != expect(m2 as i64) {
             return Err(format!("P2 {m2} paid {d2}, expected {}", expect(m2 as i64)));
         }
         let gain = t.money(0) - m0;
@@ -1287,12 +1290,12 @@ fn band_starts_in_state1() {
     }
 }
 
-/// 规则书: 「处于状态2时可消耗一个奇迹水晶使你的一次[支付]金额减半。」
-///
-/// Documented as untestable-by-contract in the body below: the half-pay is an
-/// optional interrupt on an arbitrary payment, and the Table harness has no
-/// seam to arm "spend a crystal to halve this pay" without driving a full
-/// payment pipeline. The quote is recorded so the clause is not lost.
+// 规则书: 「处于状态2时可消耗一个奇迹水晶使你的一次[支付]金额减半。」
+//
+// Documented as untestable-by-contract in the body below: the half-pay is an
+// optional interrupt on an arbitrary payment, and the Table harness has no
+// seam to arm "spend a crystal to halve this pay" without driving a full
+// payment pipeline. The quote is recorded so the clause is not lost.
 // C-MUJICA-团技能-03 (spend 1 crystal to halve a payment) has no executable
 // predicate: the Table harness has no seam to arm an optional crystal-spend
 // interrupt on a payment. Recorded in the doc so the clause is not lost.

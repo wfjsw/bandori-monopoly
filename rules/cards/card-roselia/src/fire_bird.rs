@@ -12,7 +12,6 @@
 //! rent, and the card hits the discard when the crystals run out.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, FilterKind, TriggerKind};
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, Action, CardDef, Filter, Msg, On};
 

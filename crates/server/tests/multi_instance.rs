@@ -519,24 +519,18 @@ async fn concurrent_acts_on_two_servers_serialise() {
             .as_i64()
             .unwrap() as i32
     };
-    let mut done = false;
-    for _ in 0..40 {
-        let s = seq(&handle);
-        let (r1, r2) = tokio::join!(
-            host.post(&path1, json!({ "seq": s })),
-            host_on_b.post(&path2, json!({ "seq": s })),
-        );
-        assert_eq!(r1.0, StatusCode::OK, "{r1:?}");
-        assert_eq!(r2.0, StatusCode::OK, "{r2:?}");
-        let released = [&r1.1["released"], &r2.1["released"]]
-            .iter()
-            .filter(|v| v.as_bool() == Some(true))
-            .count();
-        assert_eq!(released, 1, "one ack releases: {r1:?} {r2:?}");
-        done = true;
-        break;
-    }
-    assert!(done);
+    let s = seq(&handle);
+    let (r1, r2) = tokio::join!(
+        host.post(&path1, json!({ "seq": s })),
+        host_on_b.post(&path2, json!({ "seq": s })),
+    );
+    assert_eq!(r1.0, StatusCode::OK, "{r1:?}");
+    assert_eq!(r2.0, StatusCode::OK, "{r2:?}");
+    let released = [&r1.1["released"], &r2.1["released"]]
+        .iter()
+        .filter(|v| v.as_bool() == Some(true))
+        .count();
+    assert_eq!(released, 1, "one ack releases: {r1:?} {r2:?}");
     let lines = store.record_log_get(&id).unwrap();
     let anims = lines.iter().filter(|l| l.contains("AnimDone")).count();
     assert_eq!(anims, 1, "only the releasing ack is recorded: {lines:?}");

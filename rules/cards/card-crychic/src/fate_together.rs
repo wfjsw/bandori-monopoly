@@ -12,8 +12,8 @@
 //! (rent legs only at present -- see the TODO at the hook).
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, TriggerKind};
-use card_sdk::{it, items, CardText};
+use card_sdk::abi::TriggerKind;
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const FATE_TOGETHER: CardDef = CardDef::new(
@@ -62,7 +62,7 @@ fn fate_together(player_id: i32) -> card_sdk::Asked {
 
 /// Pure guard for [`counteract`] -- the activation gate. `false` means the card
 /// is not activated at all.
-fn counteract_guard(player_id: i32) -> bool {
+fn counteract_guard(_player_id: i32) -> bool {
     ctx::is_placed()
 }
 

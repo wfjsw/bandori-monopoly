@@ -20,7 +20,6 @@
 
 use bandori_std::ctx::{self, state};
 use bandori_std::state_key;
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On};
 
 /// Turns spent in 状态2. 「处于状态2的第三回合开始时」 reads this.
@@ -76,6 +75,7 @@ pub const AVE_MUJICA: CardDef = CardDef::new(
 .rule();
 
 /// 「你在状态2时…」 -- the bends only apply in 状态2.
+#[allow(dead_code)]
 fn in_two(player_id: i32) -> bool {
     ctx::is_placed() && state::get(player_id, state_key::SKILL_STATE) == 2
 }

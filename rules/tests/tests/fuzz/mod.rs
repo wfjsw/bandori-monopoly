@@ -4,6 +4,11 @@
 //! or `target/scratch/tainted/` is opened; the generator reads the shipped
 //! manifest at runtime and `docs/rulebook/footprints.json` for surface bias.
 
+#![allow(dead_code)]
+#![allow(clippy::needless_range_loop)]
+#![allow(clippy::collapsible_if)]
+#![allow(clippy::field_reassign_with_default)]
+
 pub mod drive;
 pub mod gen;
 pub mod meta;

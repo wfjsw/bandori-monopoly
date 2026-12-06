@@ -2,6 +2,8 @@
 //! reads on top of the shared `MatchState`: the engine's own AI answer for the
 //! viewer's own prompt, and which hand cards `cant_play` would allow.
 
+#![allow(clippy::nonminimal_bool)]
+
 use std::sync::Arc;
 
 use game_core::engine::{Match, StubRules};

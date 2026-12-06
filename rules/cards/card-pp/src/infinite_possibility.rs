@@ -14,8 +14,7 @@
 //!
 //! placed (`can_swap`); the crystal growth runs on the `Drew` hook.
 
-use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::ActionKind;
+use bandori_std::ctx::{self};
 use card_sdk::{it, items, para, sec, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
@@ -91,7 +90,7 @@ fn draw_after(player_id: i32) -> card_sdk::Asked {
 // swap takes each card out of its pile before filing it into the other one.
 
 /// 规则书[持续]（2）: 「[共鸣]交换[拥有者]的抽卡区和弃卡区」.
-fn can_swap(player_id: i32) -> Option<Msg> {
+fn can_swap(_player_id: i32) -> Option<Msg> {
     if !ctx::is_placed() {
         return Some(Msg::new(key!("infinite_possibility_not_placed")));
     }

@@ -13,7 +13,7 @@
 use alloc::vec::Vec;
 use bandori_std::ctx;
 use bandori_std::ctx::{plan, trigger};
-use card_sdk::abi::{roll_source, BuyKind, FilterKind, MoveKind, RollPurpose};
+use card_sdk::abi::{roll_source, BuyKind, MoveKind, RollPurpose};
 use card_sdk::{key, CardDef, Filter, Msg, On};
 use card_sdk::{para, sec, steps, CardText};
 
@@ -121,7 +121,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
             })
             .collect();
         if !free.is_empty() {
-            free.sort_by(|a, b| b.1.cmp(&a.1));
+            free.sort_by_key(|&(_, price)| core::cmp::Reverse(price));
             let tiles: Vec<i32> = free.iter().map(|&(t, _)| t).collect();
             let title = Msg::new(key!("tsugu_buy_title"));
             let text = Msg::new(key!("tsugu_buy_ask"));

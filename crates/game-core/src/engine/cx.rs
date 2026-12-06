@@ -518,7 +518,6 @@ impl SettleOutcome {
 /// the entry's own settle-scoped writes compose on top without re-reading the
 /// stack. `outcome` starts
 /// [`SettleOutcome::Settled`] and is only lowered by a terminal branch.
-
 /// A card-issued **house write** (设计 5.4): the effective change is computed
 /// against the tile's cap first, and an unchanged count opens no window.
 #[derive(Clone, Copy, Debug)]
@@ -1118,7 +1117,7 @@ impl BoardDelta {
                 if *v == *b {
                     *v = *w;
                 } else if *v != *w {
-                    *v = *v + (*w - *b);
+                    *v += *w - *b;
                 }
             }
         }
@@ -1188,7 +1187,7 @@ impl BoardDelta {
             for wr in wrote {
                 match w.st.marks.iter().position(|m| m.uid == wr.uid) {
                     Some(i) => {
-                        if !base.iter().any(|b| *b == *wr) {
+                        if !base.contains(wr) {
                             w.st.marks[i] = wr.clone();
                         }
                     }
@@ -1251,7 +1250,7 @@ impl BoardDelta {
         }
         if let Some((base, wrote)) = &self.marks {
             for wr in wrote {
-                if !base.iter().any(|b| *b == *wr) {
+                if !base.contains(wr) {
                     if let Some(i) = w.st.marks.iter().position(|m| *m == *wr) {
                         w.st.marks.remove(i);
                     }
@@ -1260,7 +1259,7 @@ impl BoardDelta {
             for b in base {
                 match w.st.marks.iter().position(|m| m.uid == b.uid) {
                     Some(i) => {
-                        if !wrote.iter().any(|wr| *wr == *b) {
+                        if !wrote.contains(b) {
                             w.st.marks[i] = b.clone();
                         }
                     }
@@ -2015,10 +2014,10 @@ fn revert_overlay_on(w: &mut World, o: GuestOverlay) -> Vec<i32> {
 }
 
 /// Mutable field list of a [`PassBase`] (the board's or a player's).
-fn base_field_mut<'b>(
-    base: &'b mut PassBase,
+fn base_field_mut(
+    base: &mut PassBase,
     owner: Option<usize>,
-) -> Option<&'b mut Vec<crate::state::FieldCard>> {
+) -> Option<&mut Vec<crate::state::FieldCard>> {
     match owner {
         Some(i) => base.field.get_mut(i),
         None => Some(&mut base.board_field),
@@ -2106,11 +2105,11 @@ pub struct FieldDelta {
     pub changed: Vec<(i32, FieldWrite, FieldWrite)>,
 }
 
-fn base_of<'a>(
-    base: &'a PassBase,
+fn base_of(
+    base: &PassBase,
     owner: Option<usize>,
     uid: i32,
-) -> Option<&'a crate::state::FieldCard> {
+) -> Option<&crate::state::FieldCard> {
     match owner {
         Some(i) => base.field.get(i)?.iter().find(|f| f.uid == uid),
         None => base.board_field.iter().find(|f| f.uid == uid),
@@ -2712,7 +2711,7 @@ impl<'a> PlayCtx<'a> {
                 // Only a *delta* (absent live key, or a different value):
                 // a re-run re-writes the same latch and must stay a no-op.
                 if to.state.get(k).map(|x| x.value) != Some(v.value) {
-                    to.state.insert(k.clone(), v.clone());
+                    to.state.insert(k.clone(), *v);
                 }
             }
         }
@@ -3274,14 +3273,6 @@ impl<'a> PlayCtx<'a> {
         rows
     }
 
-    /// Does an overlay row still on the stack carry this instance? Then the
-    /// live copy is this drive's own earlier crossing, not a nested commit.
-    fn own_overlay_has_field(&self, uid: i32) -> bool {
-        self.guest_overlays
-            .iter()
-            .any(|(_, o)| o.field.added.iter().any(|(_, _, f)| f.uid == uid))
-    }
-
     /// Capture the guest's **direct field writes** against the pass-start
     /// `base` into `self.w` and return them. Placement, removal and in-place
     /// rewrites (`set_tile_at`, `set_prop`, `counter`, face-down) are imports,
@@ -3485,7 +3476,6 @@ impl<'a> PlayCtx<'a> {
         let mut seen = SeenRows::new();
         while self.guest_overlays.len() > base {
             let (drive, mut o) = self.guest_overlays.pop().expect("len > base");
-            if o.state.iter().any(|(_, k, _, _, _)| k == "exile") {}
             if drive != own {
                 // A nested drive crossed this and is in flight; the restart
                 // above `base` re-runs this drive's body, not that one, so the
@@ -4043,7 +4033,7 @@ impl<'a> PlayCtx<'a> {
         let mut pool: Vec<i32> = (0..n).collect();
         let mut mask = 0i32;
         for _ in 0..want {
-            let i = self.w.rng.below(pool.len()) as usize;
+            let i = self.w.rng.below(pool.len());
             let x = pool.swap_remove(i);
             mask |= 1 << x;
         }

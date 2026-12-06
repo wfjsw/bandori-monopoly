@@ -7,9 +7,9 @@
 //! ineffective branch is 「小于10」. So 10 builds, 15 draws, 20 places.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{roll_source, ActionKind, BuildCharge, RollPurpose};
+use card_sdk::abi::{roll_source, BuildCharge, RollPurpose};
 use card_sdk::CardText;
-use card_sdk::{key, para, Action, CardDef, Msg, On};
+use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const HANEOKA: CardDef = CardDef::new(
     "MyGO:羽丘的不可思议女孩",
@@ -69,7 +69,7 @@ fn haneoka(player_id: i32) -> card_sdk::Asked {
         // mortgaged / house-cap veto), runs `buildBefore` / `houseAdded` /
         // `buildAfter`, and charges nothing (`Free`). Only an actual layer rise
         // is announced -- a tile that cannot take another house is refused.
-        let before = ctx::houses_of(t);
+        let _before = ctx::houses_of(t);
         if ctx::card_build_as(player_id, t, BuildCharge::Free, 0, 0, 0, true) {
             ctx::log(
                 player_id,

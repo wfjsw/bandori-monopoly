@@ -12,7 +12,6 @@
 //! turn start; the free turn is announced when it is taken.
 
 use bandori_std::ctx::{self, state};
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// Did this player's own build commit last turn?

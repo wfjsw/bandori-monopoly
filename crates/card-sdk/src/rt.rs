@@ -18,8 +18,8 @@ pub fn manifest(bands: &'static [&'static [CardDef]]) -> i64 {
             on: c
                 .on
                 .iter()
-                .enumerate()
-                .map(|(_, o)| ManifestOn {
+                
+                .map(|o| ManifestOn {
                     kind: o.kind() as i32,
                     triggers: o.triggers(),
                     condition: {

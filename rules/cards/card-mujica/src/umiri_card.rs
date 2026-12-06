@@ -12,9 +12,8 @@
 //! > 2. 抽1张卡。
 //!
 
-use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::ActionKind;
-use card_sdk::{it, it_sub, items, CardText};
+use bandori_std::ctx::{self};
+use card_sdk::{it, it_sub, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 const ID: &str = "Mujica:（海铃）";

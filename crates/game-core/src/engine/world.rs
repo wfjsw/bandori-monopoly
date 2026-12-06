@@ -216,7 +216,7 @@ impl<'de> Deserialize<'de> for Extreme {
 /// `play_doubled`'s wire shape: the old field was an `i32` with `-1` = none.
 /// Serde keeps that spelling so `SAVE_VERSION` need not move.
 mod opt_i32_neg1 {
-    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use serde::{Deserialize, Deserializer, Serializer};
 
     pub fn serialize<S: Serializer>(v: &Option<i32>, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_i32(v.unwrap_or(-1))

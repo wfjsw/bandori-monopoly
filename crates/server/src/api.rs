@@ -871,6 +871,7 @@ fn download(id: &str, match_id: Option<&str>, bytes: Vec<u8>) -> Response {
 /// `Ok(Ok((bytes, match_id)))` serves it; `Ok(Err(exists))` is the refusal,
 /// and `exists` tells the caller whether `403` or `404` is the honest answer.
 /// The outer `Err` is a store failure.
+#[allow(clippy::type_complexity)]
 fn caller_record(
     s: &Server,
     me: Option<i32>,

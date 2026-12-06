@@ -34,6 +34,9 @@
 //!
 //! Character / band quotes live on the individual test fns.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
 use rules_spec::{forall, frame, Clause, Rng, Step, Table};
 
 // Board indices (`data/board.json`, engine index = 「#N格」 − 1).
@@ -596,9 +599,7 @@ fn riot_contract() {
         t.set_hand(0, &["通用:登上武道馆"]);
         t.set_hand(1, &["RAS:R. I. O. T.", "R:[衍生] 压"]);
         let mut p2hand = vec!["R:[衍生] 压", "R:[衍生] 压"];
-        for _ in 0..extra {
-            p2hand.push("R:[衍生] 压");
-        }
+        p2hand.extend(std::iter::repeat_n("R:[衍生] 压", extra as usize));
         t.set_hand(2, &p2hand);
         t.set_draw(0, &["AG:Y.O.L.O", "AG:Y.O.L.O"]);
         t.set_draw(1, &["通用:安可", "通用:安可", "通用:安可"]);

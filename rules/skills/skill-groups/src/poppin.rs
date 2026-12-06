@@ -13,10 +13,9 @@
 //! crystal. （3） is the hill's ownership shared across the band.
 
 use bandori_std::ctx::{self, plan, state};
-use bandori_std::state_key;
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::{key, Action, CardDef, Filter, GateValue, Msg, On};
 
+#[allow(dead_code)]
 const ID: &str = "skill:Poppin' Party:星之鼓动";
 /// 「星星贴纸」.
 const STICKER: &str = "星星贴纸";

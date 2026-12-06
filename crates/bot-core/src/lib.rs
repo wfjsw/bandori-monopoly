@@ -19,6 +19,10 @@
 //! its own RNG ([`DeterminizerRng`], seeded per decision) and only ever works
 //! on forks.
 
+// Action variants carry different payload widths; the search allocates them
+// once per node and the boxed ones are already behind a pointer.
+#![allow(clippy::large_enum_variant)]
+
 pub mod action;
 pub mod clock;
 pub mod determinize;

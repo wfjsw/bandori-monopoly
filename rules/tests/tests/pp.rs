@@ -8,6 +8,11 @@
 //! spends and what TITLE IDOL / 同一个梦想 write. Book assertions about
 //! 「乐队卡」 target that pool.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 mod common;
 use common::*;
 
@@ -680,7 +685,7 @@ fn dream_ahead_extra_rent() {
     walk_onto(&mut t, 1, 5, 7);
     let paid = 10_000 - t.money(1);
     // base rent 140 + (4 fans * 1 + MIN(30, 300)) = 140 + 34
-    assert_eq!(paid, 140 + 4 * 1 + 30, "rent + fans*X + MIN(X*30,300)");
+    assert_eq!(paid, 140 + 4 + 30, "rent + fans*X + MIN(X*30,300)");
 }
 
 /// 规则书（4）: 「[共鸣][反击][拥有者]回合结束时且在[拥有者]所在格子前后3格以内有

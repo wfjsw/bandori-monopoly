@@ -7,7 +7,7 @@
 use bandori_std::ctx;
 use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::CardText;
-use card_sdk::{key, para, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 
 pub const COURAGE_WINGS: CardDef =
     CardDef::new("Mor:勇气展翅高飞之时", &[On::Play("", None, courage_wings)]).meta(&card_sdk::meta::CardMeta::new()

@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 use bandori_std::ctx::is_color;
 use card_sdk::abi::{mark, prop, MarkFilter};
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, CardDef, Msg, On};
+use card_sdk::{ctx, key, CardDef, Msg, On};
 
 pub const TOKO_SWAP: CardDef =
     CardDef::new("Mor:（toko）", &[On::Play("", Some(cant_play), toko_swap)])

@@ -5,6 +5,10 @@
 //! (const band offsets). A drift would make `tile_named` / `by_idx` return
 //! the wrong entry — a soundness bug, not a performance one.
 
+#![allow(clippy::duplicated_attributes, unused_parens, clippy::manual_clamp, unreachable_patterns)]
+
+#![allow(dead_code, clippy::field_reassign_with_default, clippy::needless_range_loop)]
+
 // Force-link `game_rules::native_shims` so the `ruleset_*` C symbols that
 // `card-sdk`'s `guest` feature declares resolve at test-binary link time.
 // (Same trick conf_model uses by calling `install_host`.)

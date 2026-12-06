@@ -287,6 +287,12 @@ pub struct Trace {
     pub counteracts: u32,
 }
 
+impl Default for Trace {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Trace {
     pub fn new() -> Self {
         Self {

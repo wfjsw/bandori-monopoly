@@ -198,8 +198,7 @@ pub fn near_duplicates(log: &NameLog) -> Vec<Anomaly> {
             .filter(|c| c.is_alphanumeric() || *c == ':')
             .map(|c| c.to_ascii_lowercase())
             .collect::<String>()
-            .replace('✽', "*")
-            .replace('＊', "*")
+            .replace(['✽', '＊'], "*")
     };
     let names: Vec<String> = log
         .writes

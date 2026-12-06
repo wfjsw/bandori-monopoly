@@ -12,7 +12,7 @@
 use card_sdk::abi::{self, export, OnKind, PromptKind, ZoneChangeCause};
 
 use crate::host::{
-    engine_msg, CallOut, GuestMem, HostCtx, HostError, HostRequest, HostState, Prompt,
+    engine_msg, CallOut, HostCtx, HostError, HostRequest, HostState, Prompt,
     PromptOption, RulesHandle, MAX_NESTING,
 };
 use crate::world::CardWorld;
@@ -633,7 +633,7 @@ pub fn gain<C: HostCtx>(
             src: Some(src),
             runs_total_stage: true,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
@@ -655,7 +655,7 @@ pub fn gain_typed<C: HostCtx>(
             typ,
             text: Some(text),
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
@@ -717,7 +717,7 @@ pub fn pay<C: HostCtx>(
             src: Some(src),
             runs_total_stage: true,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
@@ -738,7 +738,7 @@ pub fn pay_to<C: HostCtx>(
             src: Some(src),
             runs_total_stage: true,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
@@ -780,7 +780,7 @@ pub fn pay_total<C: HostCtx>(
             amount,
             src: Some(src),
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
@@ -801,7 +801,7 @@ pub fn pay_leg<C: HostCtx>(
             src: Some(src),
             runs_total_stage: false,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
@@ -810,15 +810,15 @@ pub fn player_count<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
 }
 
 pub fn player_out<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().player_out(player_id) })
+    Ok(c.st().wr().player_out(player_id))
 }
 
 pub fn others_count<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().others_count(player_id) })
+    Ok(c.st().wr().others_count(player_id))
 }
 
 pub fn others_at<C: HostCtx>(c: &mut C, player_id: i32, index: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().others_at(player_id, index) })
+    Ok(c.st().wr().others_at(player_id, index))
 }
 
 pub fn tile_named<C: HostCtx>(c: &mut C, p: i32, n: i32) -> Result<i32, HostError> {
@@ -827,7 +827,7 @@ pub fn tile_named<C: HostCtx>(c: &mut C, p: i32, n: i32) -> Result<i32, HostErro
 }
 
 pub fn tile_owner<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().tile_owner(tile) })
+    Ok(c.st().wr().tile_owner(tile))
 }
 
 /// Add a co-holder to `tile`'s deed (「视为同时拥有」); answers whether it was
@@ -837,19 +837,19 @@ pub fn add_co_owner<C: HostCtx>(c: &mut C, tile: i32, player_id: i32) -> Result<
 }
 
 pub fn is_co_owner<C: HostCtx>(c: &mut C, tile: i32, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().is_co_owner(tile, player_id) as i32 })
+    Ok(c.st().wr().is_co_owner(tile, player_id) as i32)
 }
 
 pub fn owns_tile<C: HostCtx>(c: &mut C, tile: i32, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().owns_tile(tile, player_id) as i32 })
+    Ok(c.st().wr().owns_tile(tile, player_id) as i32)
 }
 
 pub fn mortgaged_for<C: HostCtx>(c: &mut C, tile: i32, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().mortgaged_for(tile, player_id) as i32 })
+    Ok(c.st().wr().mortgaged_for(tile, player_id) as i32)
 }
 
 pub fn player_pos<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().player_pos(player_id) })
+    Ok(c.st().wr().player_pos(player_id))
 }
 
 pub fn tile_steps_ahead<C: HostCtx>(
@@ -861,19 +861,19 @@ pub fn tile_steps_ahead<C: HostCtx>(
 }
 
 pub fn rent_of<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().rent_of(tile) })
+    Ok(c.st().wr().rent_of(tile))
 }
 
 pub fn buy_price<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().buy_price(tile) })
+    Ok(c.st().wr().buy_price(tile))
 }
 
 pub fn build_cost<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().build_cost(tile) })
+    Ok(c.st().wr().build_cost(tile))
 }
 
 pub fn build_price<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().build_price(tile) })
+    Ok(c.st().wr().build_price(tile))
 }
 
 pub fn build_cost_percent<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
@@ -902,7 +902,7 @@ pub fn tile_extra_count<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostErr
 }
 
 pub fn mortgage_value<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().mortgage_value(tile) })
+    Ok(c.st().wr().mortgage_value(tile))
 }
 
 pub fn owned_count<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
@@ -910,7 +910,7 @@ pub fn owned_count<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostErr
 }
 
 pub fn owned_at<C: HostCtx>(c: &mut C, player_id: i32, index: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().owned_at(player_id, index) })
+    Ok(c.st().wr().owned_at(player_id, index))
 }
 
 /// `tile_is(tile, kind_ptr, kind_len) -> i32` -- data kind by wire spelling.
@@ -943,7 +943,7 @@ pub fn tile_in<C: HostCtx>(
 }
 
 pub fn paid_in_settle<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().paid_in_settle() })
+    Ok(c.st().wr().paid_in_settle())
 }
 
 pub fn turn_rolls<C: HostCtx>(c: &mut C, buf: i32, cap: i32) -> Result<i32, HostError> {
@@ -1161,15 +1161,15 @@ pub fn tile_of<C: HostCtx>(c: &mut C, uid: i32) -> Result<i32, HostError> {
 }
 
 pub fn set_tile_at<C: HostCtx>(c: &mut C, uid: i32, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st_mut().w().set_tile_at(uid, tile) as i32 })
+    Ok(c.st_mut().w().set_tile_at(uid, tile) as i32)
 }
 
 pub fn is_own_placement<C: HostCtx>(c: &mut C, uid: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().is_own_placement(uid) as i32 })
+    Ok(c.st().wr().is_own_placement(uid) as i32)
 }
 
 pub fn is_face_down_at<C: HostCtx>(c: &mut C, uid: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().is_face_down_at(uid) as i32 })
+    Ok(c.st().wr().is_face_down_at(uid) as i32)
 }
 
 pub fn set_face_down_at<C: HostCtx>(
@@ -1187,17 +1187,17 @@ pub fn set_face_down_at<C: HostCtx>(
 }
 
 pub fn is_immune_at<C: HostCtx>(c: &mut C, uid: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().is_immune_at(uid) as i32 })
+    Ok(c.st().wr().is_immune_at(uid) as i32)
 }
 
 pub fn set_immune_at<C: HostCtx>(c: &mut C, uid: i32, on: i32) -> Result<i32, HostError> {
-    Ok({ c.st_mut().w().set_immune_at(uid, on != 0) as i32 })
+    Ok(c.st_mut().w().set_immune_at(uid, on != 0) as i32)
 }
 
 /// Causer-aware immunity: `immune`, or the except-owner flavour when `by` is
 /// not the instance's owner.
 pub fn is_immune_from_at<C: HostCtx>(c: &mut C, uid: i32, by: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().is_immune_from_at(uid, by) as i32 })
+    Ok(c.st().wr().is_immune_from_at(uid, by) as i32)
 }
 
 pub fn set_build_discount<C: HostCtx>(c: &mut C, n: i32, layers: i32) -> Result<(), HostError> {
@@ -1211,7 +1211,7 @@ pub fn set_build_cost_pct<C: HostCtx>(c: &mut C, pct: i32) -> Result<(), HostErr
 }
 
 pub fn turn_start_pos<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().turn_start_pos(player_id) })
+    Ok(c.st().wr().turn_start_pos(player_id))
 }
 
 pub fn turn_snapshot<C: HostCtx>(c: &mut C, player_id: i32, buf: i32) -> Result<i32, HostError> {
@@ -1223,19 +1223,19 @@ pub fn turn_snapshot<C: HostCtx>(c: &mut C, player_id: i32, buf: i32) -> Result<
 }
 
 pub fn tile_group<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().tile_group(tile) })
+    Ok(c.st().wr().tile_group(tile))
 }
 
 pub fn tile_price<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().tile_price(tile) })
+    Ok(c.st().wr().tile_price(tile))
 }
 
 pub fn houses_of<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().houses_of(tile) })
+    Ok(c.st().wr().houses_of(tile))
 }
 
 pub fn rent_houses_of<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().rent_houses_of(tile) })
+    Ok(c.st().wr().rent_houses_of(tile))
 }
 
 pub fn set_houses<C: HostCtx>(c: &mut C, tile: i32, n: i32) -> Result<(), HostError> {
@@ -1258,7 +1258,7 @@ pub fn add_house<C: HostCtx>(c: &mut C, tile: i32, n: i32) -> Result<i32, HostEr
 }
 
 pub fn mortgaged_of<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().mortgaged_of(tile) })
+    Ok(c.st().wr().mortgaged_of(tile))
 }
 
 pub fn set_mortgaged<C: HostCtx>(c: &mut C, tile: i32, v: i32) -> Result<(), HostError> {
@@ -1277,11 +1277,11 @@ pub fn set_owner<C: HostCtx>(c: &mut C, tile: i32, player_id: i32) -> Result<(),
 }
 
 pub fn dist<C: HostCtx>(c: &mut C, a: i32, b: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().dist(a, b) })
+    Ok(c.st().wr().dist(a, b))
 }
 
 pub fn tile_forward<C: HostCtx>(c: &mut C, a: i32, b: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().tile_forward(a, b) })
+    Ok(c.st().wr().tile_forward(a, b))
 }
 
 /// `ctx::nearest` -- the nearest other present seat(s) by distance kind,
@@ -1324,11 +1324,11 @@ pub fn nearest_with_prop<C: HostCtx>(
 }
 
 pub fn neighbor<C: HostCtx>(c: &mut C, player_id: i32, dir: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().neighbor(player_id, dir) })
+    Ok(c.st().wr().neighbor(player_id, dir))
 }
 
 pub fn players_on_count<C: HostCtx>(c: &mut C, tile: i32, except: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().players_on_count(tile, except) })
+    Ok(c.st().wr().players_on_count(tile, except))
 }
 
 pub fn players_on_at<C: HostCtx>(
@@ -1337,7 +1337,7 @@ pub fn players_on_at<C: HostCtx>(
     except: i32,
     index: i32,
 ) -> Result<i32, HostError> {
-    Ok({ c.st().wr().players_on_at(tile, except, index) })
+    Ok(c.st().wr().players_on_at(tile, except, index))
 }
 
 pub fn draw<C: HostCtx>(c: &mut C, player_id: i32, n: i32, flags: i32) -> Result<i32, HostError> {
@@ -1382,7 +1382,7 @@ pub fn draw<C: HostCtx>(c: &mut C, player_id: i32, n: i32, flags: i32) -> Result
 pub fn draw_event<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
     {
         let req = HostRequest::DrawEvent { player_id };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
@@ -1399,7 +1399,7 @@ pub fn event_defer<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
     let (kind, event, player_id, tile, ordinal) = {
         let t = c.st().wr().trigger();
         (
-            t.kind.clone(),
+            t.kind,
             t.card.clone(),
             t.player_id,
             t.tile,
@@ -1475,7 +1475,7 @@ pub fn pay_rent<C: HostCtx>(
             tile,
             half: half != 0,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
@@ -1495,28 +1495,28 @@ pub fn charge_rent<C: HostCtx>(
             tile,
             milli_scale,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
 pub fn offer_buy<C: HostCtx>(c: &mut C, player_id: i32, tile: i32) -> Result<i32, HostError> {
     {
         let req = HostRequest::OfferBuy { player_id, tile };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
 pub fn offer_force_buy<C: HostCtx>(c: &mut C, player_id: i32, tile: i32) -> Result<i32, HostError> {
     {
         let req = HostRequest::OfferForceBuy { player_id, tile };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
 pub fn offer_build<C: HostCtx>(c: &mut C, player_id: i32, tile: i32) -> Result<i32, HostError> {
     {
         let req = HostRequest::OfferBuildOne { player_id, tile };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Sentinel)
     }
 }
 
@@ -1678,7 +1678,7 @@ pub fn discard_count<C: HostCtx>(
 }
 
 pub fn hand_size<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().hand_size(player_id) })
+    Ok(c.st().wr().hand_size(player_id))
 }
 
 pub fn deck_count<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
@@ -1687,7 +1687,7 @@ pub fn deck_count<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostErro
 }
 
 pub fn discard_size<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().discard_size(player_id) })
+    Ok(c.st().wr().discard_size(player_id))
 }
 
 pub fn discard_from_hand<C: HostCtx>(
@@ -1857,11 +1857,11 @@ pub fn self_position<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
 }
 
 pub fn set_self_tile<C: HostCtx>(c: &mut C, tile: i32) -> Result<i32, HostError> {
-    Ok({ c.st_mut().w().set_self_tile(tile) as i32 })
+    Ok(c.st_mut().w().set_self_tile(tile) as i32)
 }
 
 pub fn self_face_down<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().self_face_down() as i32 })
+    Ok(c.st().wr().self_face_down() as i32)
 }
 
 pub fn set_self_face_down<C: HostCtx>(c: &mut C, on: i32, cause: i32) -> Result<i32, HostError> {
@@ -1875,15 +1875,15 @@ pub fn set_self_face_down<C: HostCtx>(c: &mut C, on: i32, cause: i32) -> Result<
 }
 
 pub fn self_immune<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().self_immune() as i32 })
+    Ok(c.st().wr().self_immune() as i32)
 }
 
 pub fn set_self_immune<C: HostCtx>(c: &mut C, on: i32) -> Result<i32, HostError> {
-    Ok({ c.st_mut().w().set_self_immune(on != 0) as i32 })
+    Ok(c.st_mut().w().set_self_immune(on != 0) as i32)
 }
 
 pub fn set_self_immune_except_owner<C: HostCtx>(c: &mut C, on: i32) -> Result<i32, HostError> {
-    Ok({ c.st_mut().w().set_self_immune_except_owner(on != 0) as i32 })
+    Ok(c.st_mut().w().set_self_immune_except_owner(on != 0) as i32)
 }
 
 pub fn self_prop<C: HostCtx>(c: &mut C, kp: i32, kl: i32) -> Result<i32, HostError> {
@@ -2337,7 +2337,7 @@ pub fn invoke_frame<C: HostCtx>(c: &mut C, out_ptr: i32, cap: i32) -> Result<i32
 pub fn raise_bought<C: HostCtx>(c: &mut C, player_id: i32, tile: i32) -> Result<i32, HostError> {
     {
         let req = HostRequest::RaiseBought { player_id, tile };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -2629,7 +2629,7 @@ pub fn can_pay<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> 
 }
 
 pub fn cant_move<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().cant_move(player_id) })
+    Ok(c.st().wr().cant_move(player_id))
 }
 
 /// [`cant_move`] for the activation the caller is running under: a move this
@@ -2639,7 +2639,7 @@ pub fn cant_move_code_for_activation<C: HostCtx>(
     player_id: i32,
     activation_ordinal: i32,
 ) -> Result<i32, HostError> {
-    Ok({ c.st().wr().cant_move_from(player_id, activation_ordinal) })
+    Ok(c.st().wr().cant_move_from(player_id, activation_ordinal))
 }
 
 /// Generic marker spend. The name is data; opens `markerSpend` with that name.
@@ -2994,11 +2994,11 @@ pub fn transfer_to_dest<C: HostCtx>(
 }
 
 pub fn rent_unit_mult<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().rent_unit_mult() })
+    Ok(c.st().wr().rent_unit_mult())
 }
 
 pub fn add_rent_unit_bonus<C: HostCtx>(c: &mut C, n: i32) -> Result<i32, HostError> {
-    Ok({ c.st_mut().w().add_rent_unit_bonus(n) })
+    Ok(c.st_mut().w().add_rent_unit_bonus(n))
 }
 
 pub fn teleport_to<C: HostCtx>(c: &mut C, player_id: i32, tile: i32) -> Result<(), HostError> {
@@ -3030,21 +3030,21 @@ pub fn gate<C: HostCtx>(c: &mut C, player_id: i32, kind: i32) -> Result<i32, Hos
 }
 
 pub fn abnormal_count<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().abnormal_count(player_id) })
+    Ok(c.st().wr().abnormal_count(player_id))
 }
 
 pub fn targeted_count<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().targeted_count(player_id) })
+    Ok(c.st().wr().targeted_count(player_id))
 }
 
 pub fn gains_this_turn<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().gains_this_turn(player_id) })
+    Ok(c.st().wr().gains_this_turn(player_id))
 }
 
 /// 「本回合开始后…失去资金的总额」 (ABI-11): the running total `player_id` has
 /// lost since their own turn started.
 pub fn lost_this_turn<C: HostCtx>(c: &mut C, player_id: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().losses_this_turn(player_id) })
+    Ok(c.st().wr().losses_this_turn(player_id))
 }
 
 pub fn designations<C: HostCtx>(
@@ -3068,7 +3068,7 @@ pub fn cancel_designation<C: HostCtx>(c: &mut C, seat: i32) -> Result<(), HostEr
 }
 
 pub fn designation_cancelled<C: HostCtx>(c: &mut C, seat: i32) -> Result<i32, HostError> {
-    Ok({ c.st().wr().designation_cancelled(seat) as i32 })
+    Ok(c.st().wr().designation_cancelled(seat) as i32)
 }
 
 pub fn target<C: HostCtx>(
@@ -3086,7 +3086,7 @@ pub fn target<C: HostCtx>(
             tile,
             single_target: single_target != 0,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3129,7 +3129,7 @@ pub fn settle_tile_at<C: HostCtx>(
             tile,
             is_main_move: is_main_move != 0,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3140,7 +3140,7 @@ pub fn card_buy<C: HostCtx>(c: &mut C, player_id: i32, tile: i32) -> Result<i32,
             tile,
             kind: 2, // `BuyKind::Card` -- the legacy `card_buy` shape.
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3151,7 +3151,7 @@ pub fn buy<C: HostCtx>(c: &mut C, player_id: i32, tile: i32, kind: i32) -> Resul
             tile,
             kind,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3192,7 +3192,7 @@ pub fn ai_agent_choice<C: HostCtx>(
         .collect();
     {
         let req = HostRequest::AiAgentChoice { player_id, tiles };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3210,7 +3210,7 @@ pub fn acquire<C: HostCtx>(
             tile,
             price,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3228,21 +3228,21 @@ pub fn agent_offer<C: HostCtx>(
             tile,
             kind,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
 pub fn linger<C: HostCtx>(c: &mut C, player_id: i32, expires: i32) -> Result<i32, HostError> {
     {
         let req = HostRequest::Linger { player_id, expires };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
 pub fn card_build<C: HostCtx>(c: &mut C, player_id: i32, tile: i32) -> Result<i32, HostError> {
     {
         let req = HostRequest::Build { player_id, tile };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3282,14 +3282,14 @@ pub fn card_offer_build<C: HostCtx>(
         .collect();
     {
         let req = HostRequest::OfferBuild { player_id, tiles };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
 pub fn card_mortgage<C: HostCtx>(c: &mut C, player_id: i32, tile: i32) -> Result<i32, HostError> {
     {
         let req = HostRequest::Mortgage { player_id, tile };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3306,7 +3306,7 @@ pub fn commit_mortgage<C: HostCtx>(
             tile,
             amount,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3323,7 +3323,7 @@ pub fn commit_redeem<C: HostCtx>(
             tile,
             amount,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3343,7 +3343,7 @@ pub fn pay_buy<C: HostCtx>(
             amount,
             kind,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3360,7 +3360,7 @@ pub fn pay_build<C: HostCtx>(
             tile,
             amount,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3381,7 +3381,7 @@ pub fn assign_deed<C: HostCtx>(
             houses,
             mortgaged,
         };
-        return crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap);
+        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
     }
 }
 
@@ -3509,7 +3509,8 @@ pub fn ask<C: HostCtx>(
     // `ctx::ask_*` can hand the card `Err(Prompt)` instead of unwinding.
     // In simulation mode the provider answers inline (or declines and
     // this pauses, tree-relevant prompts only).
-    let dbg = crate::inline::prompt_or_pause(
+    
+    crate::inline::prompt_or_pause(
         c,
         Prompt {
             kind,
@@ -3522,8 +3523,7 @@ pub fn ask<C: HostCtx>(
             ai_hint,
             count,
         },
-    );
-    dbg
+    )
 }
 
 /// The raise's [`TriggerKind`] wire **spelling** (`TriggerKind::spelling`).
@@ -3534,7 +3534,7 @@ pub fn trig_kind<C: HostCtx>(c: &mut C, p: i32, n: i32) -> Result<i32, HostError
 }
 
 pub fn trig_player<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().trigger().player_id })
+    Ok(c.st().wr().trigger().player_id)
 }
 
 pub fn trig_target<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
@@ -3579,7 +3579,7 @@ pub fn trig_step<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
 }
 
 pub fn trig_by_card<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().trigger().by_card.unwrap_or(-1) })
+    Ok(c.st().wr().trigger().by_card.unwrap_or(-1))
 }
 
 /// The raise's unique id (0 outside a raise). The one current trigger is the
@@ -3635,7 +3635,7 @@ pub fn body_enter<C: HostCtx>(c: &mut C, p: i32, n: i32) -> Result<i32, HostErro
 /// Leave the body. The frame deliberately stays up: the hooks the body's own
 /// money moves raised are walked *after* the guest call returns, so the host
 /// drops the frame when the raise behind it finishes (`raise_core`), not here.
-pub fn body_leave<C: HostCtx>(c: &mut C) -> Result<(), HostError> {
+pub fn body_leave<C: HostCtx>(_c: &mut C) -> Result<(), HostError> {
     Ok(())
 }
 
@@ -3892,7 +3892,7 @@ pub fn trig_set_spare<C: HostCtx>(c: &mut C, seat: i32) -> Result<(), HostError>
 }
 
 pub fn trig_cancelled<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().trigger().is_cancelled() as i32 })
+    Ok(c.st().wr().trigger().is_cancelled() as i32)
 }
 
 pub fn trig_seq<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
@@ -3900,11 +3900,11 @@ pub fn trig_seq<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
 }
 
 pub fn trig_answers<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().trigger().answers as i32 })
+    Ok(c.st().wr().trigger().answers as i32)
 }
 
 pub fn trig_effect_count<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().trigger().effects.len() as i32 })
+    Ok(c.st().wr().trigger().effects.len() as i32)
 }
 
 /// The effect `i`'s kind **spelling**. Two-call out-buffer like [`trig_name`].
@@ -4003,7 +4003,7 @@ pub fn play_card<C: HostCtx>(c: &mut C, p: i32, n: i32, player_id: i32) -> Resul
     let saved = st.w().enter_card(&id);
     let was_from_hand = st.w().play_from_hand();
     st.w().set_play_from_hand(false);
-    let mut nested = HostState::new(
+    let nested = HostState::new(
         rules.clone(),
         st.world.take().expect("world present"),
         std::mem::take(&mut st.log),
@@ -4175,11 +4175,7 @@ fn query_guard_entry<C: HostCtx>(
                 let (res, _inner, left) =
                     c.call_entry(nested, card, entry, export::OP_GUARD, player_id, &[], true);
                 c.set_fuel(left)?;
-                let playable = match res {
-                    Ok(CallOut::Msg(None)) => true,
-                    Ok(CallOut::Code(0)) => true,
-                    _ => false,
-                };
+                let playable = matches!(res, Ok(CallOut::Msg(None)) | Ok(CallOut::Code(0)));
                 Ok(if playable { None } else { Some(()) })
             },
         );
@@ -4233,11 +4229,12 @@ pub fn fixed_roll<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
 }
 
 pub fn set_next_steps<C: HostCtx>(c: &mut C, player_id: i32, n: i32) -> Result<(), HostError> {
-    Ok(c.st_mut().w().set_next_steps(player_id, n))
+    c.st_mut().w().set_next_steps(player_id, n);
+    Ok(())
 }
 
 pub fn turn_main_steps<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().turn_main_steps() })
+    Ok(c.st().wr().turn_main_steps())
 }
 
 /// Generic marker-cap move. The name is data; dumb storage fold.
@@ -4555,7 +4552,7 @@ pub fn move_stop_at<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
 }
 
 pub fn move_stopped<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().move_stopped() as i32 })
+    Ok(c.st().wr().move_stopped() as i32)
 }
 
 pub fn move_parity<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
@@ -4563,7 +4560,7 @@ pub fn move_parity<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
 }
 
 pub fn move_settles<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().move_settles() as i32 })
+    Ok(c.st().wr().move_settles() as i32)
 }
 
 pub fn move_kind<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
@@ -4575,7 +4572,7 @@ pub fn move_steps<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
 }
 
 pub fn move_remaining<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
-    Ok({ c.st().wr().move_remaining() })
+    Ok(c.st().wr().move_remaining())
 }
 
 pub fn move_total<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {

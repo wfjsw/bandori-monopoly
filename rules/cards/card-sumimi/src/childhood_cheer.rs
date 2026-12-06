@@ -9,10 +9,9 @@
 //! `settleBefore`+`settleAfter`+`teleported` triple that missed a
 //! 「不触发结算」 walk.
 
-use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::ActionKind;
+use bandori_std::ctx::{self};
 use card_sdk::CardText;
-use card_sdk::{key, para, Action, CardDef, Msg, On};
+use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const CHILDHOOD_CHEER: CardDef = CardDef::new(
     "Sumimi:(初华（Sumimi）)儿时玩伴的鼓励",

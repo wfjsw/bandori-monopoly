@@ -15,7 +15,7 @@
 //! turn-end [停留].
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, TriggerKind};
+use card_sdk::abi::TriggerKind;
 use card_sdk::{it, items, para, sec, steps, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
@@ -110,11 +110,11 @@ fn play(player_id: i32) -> card_sdk::Asked {
 /// Runs through the hook dispatch, so these are field effects, not [反击]. Pure
 /// guard for [`counteract`] -- the activation gate. `false` means the card is not
 /// activated at all.
-fn counteract_guard(player_id: i32) -> bool {
+fn counteract_guard(_player_id: i32) -> bool {
     ctx::is_placed()
 }
 
-fn counteract(player_id: i32) -> card_sdk::Asked {
+fn counteract(_player_id: i32) -> card_sdk::Asked {
     match trigger::kind() {
         // First card to claim the settle wins, so bail out once another has
         // (`trigger::cancelled()`).

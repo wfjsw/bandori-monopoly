@@ -26,8 +26,8 @@
 //! `settle_tile_at` (ABI-13).
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, ChainKind};
-use card_sdk::{it, items, CardText};
+use card_sdk::abi::ChainKind;
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 const ID: &str = "HHW:笑容大游行";
@@ -278,7 +278,7 @@ fn move_after(player_id: i32) -> card_sdk::Asked {
     )? {
         return Ok(());
     }
-    let ok = ctx::set_self_tile(to);
+    let _ok = ctx::set_self_tile(to);
     // The card just arrived on this settle's tile. (3) 「任何玩家在此卡放置的格子上
     // [触发结算]后」 is for a settle *on* the card's tile -- not the settle whose
     // `settleAfter` placed it here. Park a one-shot card-instance latch so this

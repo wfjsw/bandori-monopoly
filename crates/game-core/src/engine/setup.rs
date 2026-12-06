@@ -175,7 +175,7 @@ impl PlayCtx<'_> {
                     let c = self.data.persona(&persona).expect("checked");
                     if self.is_chaos(i) {
                         let picked = {
-                            let (data, rng) = (&*self.data, &mut self.w.rng);
+                            let (data, rng) = (self.data, &mut self.w.rng);
                             deck::random(data, c, |n| rng.below(n))
                         };
                         if deck::is_complete(self.data, c, &picked) {

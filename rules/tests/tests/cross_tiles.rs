@@ -1,6 +1,13 @@
 //! Connected tiles, their effects and counter-effects: §3 `T*` of
 //! `docs/rulebook/CROSS-TESTS.md`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
+#![allow(clippy::while_let_loop)]
+
 mod common;
 
 use common::*;
@@ -152,7 +159,9 @@ fn t02_anon_link_plus_fire_bird() {
     drain(&mut t);
     let base = rent(t1, 0) + rent(t2, 0) / 2;
     let low = rent(t1, 0) * 3 / 2;
-    assert!(10_000 - t.money(1) >= low, "at least 1.5 × R(1)");
+    let paid = 10_000 - t.money(1);
+    assert!(paid >= low, "at least 1.5 × R(1)");
+    assert!(paid >= base, "linked half is paid before or after the boost");
 }
 
 // =====================================================================

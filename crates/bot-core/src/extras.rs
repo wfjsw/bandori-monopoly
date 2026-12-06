@@ -80,7 +80,7 @@ pub fn view_extras(
     }
     let member = view.you;
     let mut rng = DeterminizerRng::new(seed);
-    let (mut m, _report) = determinize(view, data, rules, &mut rng)?;
+    let (m, _report) = determinize(view, data, rules, &mut rng)?;
     // Same gates as the server path (`Match::view_extra_parts`): `cant_play`
     // per hand card, `card_prop(EST_COST)`, `cant_act` per skill.
     let extra = m.view_extras_typed(member);

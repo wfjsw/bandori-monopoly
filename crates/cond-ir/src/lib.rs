@@ -64,6 +64,9 @@ impl Value {
 
     /// CEL `try_bool`: only a real bool is truthy/falsy; anything else is an
     /// error (including `null`, `List`, and `Err`).
+    // The error carries no payload by design: every non-bool is the same
+    // CEL error.
+    #[allow(clippy::result_unit_err)]
     pub fn try_bool(self) -> Result<bool, ()> {
         match self {
             Value::Bool(b) => Ok(b),

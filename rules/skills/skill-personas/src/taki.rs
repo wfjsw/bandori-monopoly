@@ -14,8 +14,6 @@
 
 use bandori_std::counter;
 use bandori_std::ctx::{self, state, trigger};
-use bandori_std::state_key;
-use card_sdk::abi::{AbKind, ActionKind};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// Latch for the 「[立希]」 status. 「每回合限一次」 / 「不拥有[立希]」 are the

@@ -20,7 +20,7 @@
 
 use bandori_std::ctx::{self, state};
 use bandori_std::state_key;
-use card_sdk::abi::{roll_source, ActionKind, Dice, FilterKind, RollPurpose};
+use card_sdk::abi::{roll_source, Dice, RollPurpose};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On, PlanValue};
 
 /// 「回忆地块」 -- the three the clause names.

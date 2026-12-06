@@ -6,7 +6,7 @@
 //!
 
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, CardDef, Msg, On};
+use card_sdk::{ctx, key, CardDef, Msg, On};
 
 pub const IDOL_AND_BAND: CardDef = CardDef::new(
     "Sumimi:兼顾偶像与乐队",

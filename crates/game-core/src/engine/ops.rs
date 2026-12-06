@@ -68,7 +68,6 @@ impl World {
         self.plan_mut().no_buy = on;
     }
     /// The walk cannot build where it lands.
-
     /// Clamp the final face up to this after the counteractions. `None` = no
     /// floor.
     pub fn set_min_roll(&mut self, n: Option<i32>) {
@@ -102,7 +101,6 @@ impl World {
     }
 
     /// Passing the start square pays nothing on this walk.
-
     /// The tile the walk begins on instead of where the player stands
     /// (`None` = the player's own tile). `reason` names the effect on the log line.
     pub fn set_start(&mut self, tile: Option<game_kinds::Tile>, reason: &str) {
@@ -740,7 +738,6 @@ impl World {
     /// what their caps are, belongs to whoever uses them. The status-layer / marker
     /// / ... accessors below are readers and verbs over this, not the other way
     /// round.
-
     /// The whole item (`StateVar::default()` when the key is absent).
     pub fn state_var(&self, player_id: i32, key: &str) -> StateVar {
         self.player_id(player_id)
@@ -1996,7 +1993,6 @@ impl World {
     /// `(uid, id)` in placement order. The dispatch walks this rather than the
     /// names, so two copies of the same card are two hooks. `BOARD_OWNER` lists
     /// the board field. An attachment (`on >= 0`) is reachable through its host
-
     /// instead, so it is not listed twice.
     pub fn field_instances(&self, player_id: i32) -> Vec<(i32, String)> {
         if player_id == crate::state::BOARD_OWNER {
@@ -3184,7 +3180,7 @@ impl World {
         );
         self.st.event_active.push(crate::state::ActiveEvent {
             id: id.to_string(),
-            player_id: player_id as i32,
+            player_id,
             counter: 0,
             counter2: 0,
             turns_left: 0,

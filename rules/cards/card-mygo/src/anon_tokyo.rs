@@ -15,7 +15,7 @@
 use alloc::vec::Vec;
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{prop, FilterKind, MarkFilter, TriggerKind};
+use card_sdk::abi::{prop, MarkFilter};
 use card_sdk::{key, CardDef, Filter, Msg, On, PayAddValue};
 use card_sdk::{para, sec, steps, CardText};
 

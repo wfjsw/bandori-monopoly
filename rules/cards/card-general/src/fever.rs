@@ -11,7 +11,6 @@
 //! > （2）[拥有者]回合开始时将此卡放入[使用者]弃卡区。
 //!
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, FilterKind};
 use card_sdk::{it, items, para, sec, CardText};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On, PayAddValue};
 
@@ -68,7 +67,7 @@ fn x_of(player_id: i32) -> i32 {
 /// `t.target` is the payee (a gain is the bank paying the owner) and `value` the
 /// pending amount. Early-returns that skipped the log still return `value`
 /// unchanged without logging.
-fn pay_add(player_id: i32, mut v: PayAddValue) -> PayAddValue {
+fn pay_add(player_id: i32, v: PayAddValue) -> PayAddValue {
     if trigger::target() != player_id || v.value <= 0 {
         return PayAddValue {
             value: v.value,

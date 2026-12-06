@@ -10,8 +10,6 @@
 
 use bandori_std::ctx::{self, state};
 use bandori_std::kind::Actions;
-use bandori_std::state_key;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// 「选择[获得]资金次数」 -- how many times the money option has been taken.

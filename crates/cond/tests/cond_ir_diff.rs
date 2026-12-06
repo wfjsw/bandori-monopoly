@@ -9,8 +9,7 @@
 
 use rules_cond::vocab::Value as FillVal;
 use rules_cond::{compile, CandidateCtx, WindowCtx};
-use rules_cond_ir::ctx::{FnId, IrCtx, SeatField, SetId};
-use rules_cond_ir::eval::values_cmp;
+use rules_cond_ir::ctx::{IrCtx, SeatField, SetId};
 use rules_cond_ir::nodes::{Kind, Node};
 use rules_cond_ir::vars::{VarId, VarType, VARS};
 use rules_cond_ir::{spec, Value};
@@ -107,10 +106,6 @@ fn set_scalar(f: &mut Fixture, id: VarId, ty: VarType, v: FillVal) {
         VarId::PendingNegation => f.win.pending_negation = raw,
         VarId::ChainDepth => f.win.chain_depth = raw,
         VarId::ChargeIsSkill => f.win.charge_is_skill = raw != 0,
-        VarId::SubjectRangeCard => f.win.subject_range_card = raw != 0,
-        VarId::ExtremeArmed => f.win.extreme_armed = raw != 0,
-        VarId::PendingNegation => f.win.pending_negation = raw,
-        VarId::ChainDepth => f.win.chain_depth = raw,
         VarId::SettleTile => f.win.settle_tile = raw,
         VarId::SettleOwner => f.win.settle_owner = raw,
         VarId::SettleHouses => f.win.settle_houses = raw,
@@ -149,7 +144,7 @@ fn set_scalar(f: &mut Fixture, id: VarId, ty: VarType, v: FillVal) {
             // `effect_count` binds `win.chain.len()`. Grow/shrink the list and
             // keep the IR scalar in step (the raw boundary value is not a
             // length).
-            let n = raw.max(0).min(8) as usize;
+            let n = raw.clamp(0, 8) as usize;
             f.win.chain = (0..n)
                 .map(|i| rules_cond::ChainLink {
                     kind: format!("kind{i}"),
@@ -172,7 +167,6 @@ fn set_scalar(f: &mut Fixture, id: VarId, ty: VarType, v: FillVal) {
         VarId::CardId => f.cand.card_id = raw,
         VarId::CardPlaced => f.cand.card_placed = raw != 0,
         VarId::CardTile => f.cand.card_tile = if raw == -1 { None } else { Some(raw) },
-        VarId::CardIsSkill => f.win.trigger_card_is_skill = raw != 0,
     }
     let _ = ty;
 }
@@ -819,7 +813,7 @@ fn ir_eval_matches_written_spec() {
                 spec::spec_eq(a, b),
                 {
                     // Mirror the interpreter's Eq on a 2-node program.
-                    let nodes = [
+                    let _nodes = [
                         Node::leaf_const_int(0),
                         Node::leaf_const_int(0),
                         Node::binary(Kind::Eq, 0, 1),
@@ -867,14 +861,15 @@ fn ir_eval_matches_written_spec() {
                 };
                 assert_eq!(s, i, "cmp({op:?}, {a:?}, {b:?})");
             }
-            for (op, imp) in [(
+            {
+                let (op, imp) = (
                 spec::Arith::Add,
                 match (a, b) {
                     (Value::Int(x), Value::Int(y)) => x.checked_add(y),
                     (Value::Err, _) | (_, Value::Err) => Some(i64::MIN), // marker
                     _ => Some(i64::MIN),
                 },
-            )] {
+            );
                 let _ = (op, imp);
             }
             // Arithmetic via spec_* vs checked_*.
@@ -971,7 +966,7 @@ fn error_roots_are_false() {
     ] {
         assert!(compile(src).is_ok(), "should compile: {src}");
         let f = fixture_empty();
-        assert_eq!(cel_eval(src, &f), false, "cel root {src}");
-        assert_eq!(ir_eval(src, &f), false, "ir root {src}");
+        assert!(!cel_eval(src, &f), "cel root {src}");
+        assert!(!ir_eval(src, &f), "ir root {src}");
     }
 }

@@ -18,7 +18,7 @@
 //! the reshuffle stack growth runs on `Reshuffled`.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{prop, ActionKind, FilterKind, RollPurpose};
+use card_sdk::abi::{prop, RollPurpose};
 use card_sdk::{it, items, para, sec, steps, CardText};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On, PayAddValue, RollValue};
 

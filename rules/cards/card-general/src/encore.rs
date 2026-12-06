@@ -7,7 +7,7 @@
 //!
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{AbKind, ChainKind};
+use card_sdk::abi::ChainKind;
 use card_sdk::{key, CardDef, Msg, On};
 use card_sdk::{para, sec, CardText};
 

@@ -5,6 +5,11 @@
 //! Spec: `docs/ENGINE.md` + `docs/rulebook/TEST-FINDINGS.md` §1.2. Naming:
 //! `<slug>_<what>`. Each assertion block carries the clause it checks.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 mod common;
 use common::*;
 
@@ -105,7 +110,7 @@ fn negative_gain_modifier_shrinks_the_gain() {
     t.give_play(0, "通用:GREAT").unwrap();
     let gained = t.money(0) - 10_000;
     assert!(
-        gained >= 0 && gained <= 2000,
+        (0..=2000).contains(&gained),
         "gain stays in [0, 2000]: {gained} (events {:?})",
         t.recent_keys(6)
     );

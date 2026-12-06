@@ -280,7 +280,7 @@ fn player_idx(p: i32) -> usize {
 }
 
 fn tile_idx(t: i32) -> usize {
-    if t >= 0 && t < 60 {
+    if (0..60).contains(&t) {
         t as usize
     } else {
         0
@@ -1421,7 +1421,7 @@ pub fn arm_add_band_skill(a: Args) -> i64 {
 }
 
 pub fn arm_add_card_counter(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [_a0, _a1, _a2, a3, a4, a5] = a;
     let key = name_id(a3, a4);
     let n = a5;
     let max = 0;
@@ -1455,7 +1455,7 @@ pub fn arm_add_card_counter(a: Args) -> i64 {
 }
 
 pub fn arm_add_counter_at(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, a3, a4, _a5] = a;
     {
         // `add_counter_at(uid, np, nl, n, max)` — same clamp on `uid`.
         let uid = a0;
@@ -1491,7 +1491,7 @@ pub fn arm_add_counter_at(a: Args) -> i64 {
 }
 
 pub fn arm_add_counter_self(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, a3, _a4, _a5] = a;
     let key = name_id(a0, a1);
     let n = a2;
     let max = a3;
@@ -1540,7 +1540,7 @@ pub fn arm_add_held(a: Args) -> i64 {
 }
 
 pub fn arm_add_house(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     {
         world::with_world_mut(|w| {
             let t = tile_idx(a0);
@@ -1561,7 +1561,7 @@ pub fn arm_add_to_dest(a: Args) -> i64 {
     match a3 {
         0 => arm_to_discard([a0, a1, a2, 0, 0, 0]),
         1 => arm_add_to_hand([a0, a1, a2, 0, 0, 0]),
-        4 | 5 | 6 => {
+        4..=6 => {
             let id = card_u16(a1, a2);
             world::with_world_mut(|w| world::pile_push(&mut w.deck_pile, &mut w.deck_n, id));
             0
@@ -1571,7 +1571,7 @@ pub fn arm_add_to_dest(a: Args) -> i64 {
 }
 
 pub fn arm_add_to_hand(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, _a3, _a4, _a5] = a;
     {
         let id = card_u16(a1, a2);
         let slot = card_slot(a1, a2);
@@ -1593,7 +1593,7 @@ pub fn arm_add_to_hand(a: Args) -> i64 {
 }
 
 pub fn arm_adjust_money(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     {
         // Raw money adjustment: a gain is `money += delta` with **no** payment
         // pipeline. A loss is a 消耗: it first raises the `spendBefore` window
@@ -1631,7 +1631,7 @@ pub fn arm_adjust_money(a: Args) -> i64 {
 
 pub fn arm_ask(a: Args) -> i64 {
     let _ = a;
-    let n = world::with_world(|w| w.opt_n.max(1));
+    let _n = world::with_world(|w| w.opt_n.max(1));
     world::with_world_mut(|w| w.opt_n = 0);
     #[cfg(kani)]
     {
@@ -1759,7 +1759,7 @@ pub fn arm_build_cost(a: Args) -> i64 {
 }
 
 pub fn arm_buy_price(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     {
         let s = board::tile_slot(a0);
         if s < 0 {
@@ -1778,12 +1778,12 @@ pub fn arm_can_build_on(_a: Args) -> i64 {
 }
 
 pub fn arm_can_pay(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| (w.money[player_idx(a0)] > 0) as i64)
 }
 
 pub fn arm_card_counter(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [_a0, _a1, _a2, a3, a4, _a5] = a;
     let key = name_id(a3, a4);
     world::with_world(|w| {
         if key == known().crystals {
@@ -1926,7 +1926,7 @@ pub fn arm_card_offer_build(_a: Args) -> i64 {
 }
 
 pub fn arm_cards_in(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, a3, _a4, _a5] = a;
     {
         // Bounded layout `[n, id…]` under Kani (see ctx::cards_in). The
         // guest rebuilds names from interned ids via the same table.
@@ -2163,7 +2163,7 @@ pub fn arm_count_marks_f(a: Args) -> i64 {
 }
 
 pub fn arm_counter_at(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, _a3, _a4, _a5] = a;
     {
         // `counter_at(uid, np, nl)` — the **uid** instance's counter.
         let uid = a0;
@@ -2179,7 +2179,7 @@ pub fn arm_counter_at(a: Args) -> i64 {
 }
 
 pub fn arm_counter_self(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     let key = name_id(a0, a1);
     world::with_world(|w| {
         if key == known().crystals {
@@ -2196,7 +2196,7 @@ pub fn arm_deck_count(a: Args) -> i64 {
 }
 
 pub fn arm_discard_from_hand(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, _a3, _a4, _a5] = a;
     {
         let slot = card_slot(a1, a2);
         let id = card_u16(a1, a2);
@@ -2233,7 +2233,7 @@ pub fn arm_discard_size(a: Args) -> i64 {
 }
 
 pub fn arm_dist(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     {
         // Forward distance on a 60-tile ring (hostfns `dist`).
         let n = world::TILE_COUNT;
@@ -2536,7 +2536,7 @@ pub fn arm_turn_end_settle_answer(a: Args) -> i64 {
 }
 
 pub fn arm_draw(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, _a3, _a4, _a5] = a;
     {
         // hostfns::draw: reply is the count drawn. Model: push `n` generic
         // cards into hand (bounded) and record the effect.
@@ -2558,7 +2558,7 @@ pub fn arm_draw(a: Args) -> i64 {
 }
 
 pub fn arm_exile_layers(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| w.exile[player_idx(a0)]) as i64
 }
 
@@ -2614,12 +2614,12 @@ pub fn arm_field_instances(a: Args) -> i64 {
 }
 
 pub fn arm_fire(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| w.charge[player_idx(a0)]) as i64
 }
 
 pub fn arm_marker_max(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| w.charge_max[player_idx(a0)]) as i64
 }
 
@@ -2637,7 +2637,7 @@ pub fn arm_gain(a: Args) -> i64 {
 }
 
 pub fn arm_gain_marker(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, a3, _a4, _a5] = a;
     // The `markerGain` window opens **before** the markers move
     // (`hostfns::gain_marker`), with the name as data and delta `+n`; a
     // non-positive delta opens no window.
@@ -2672,7 +2672,7 @@ pub fn arm_gain_marker(a: Args) -> i64 {
 }
 
 pub fn arm_gains_this_turn(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     {
         world::with_world(|w| w.gains_this_turn[player_idx(a0)]) as i64
     }
@@ -2745,7 +2745,7 @@ pub fn arm_hand_count(a: Args) -> i64 {
 }
 
 pub fn arm_hand_size(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| {
         let p = player_idx(a0);
         let mut n = w.hand_resonance[p];
@@ -2761,7 +2761,7 @@ pub fn arm_hand_size(a: Args) -> i64 {
 }
 
 pub fn arm_houses_of(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| w.tiles[tile_idx(a0)].houses) as i64
 }
 
@@ -3006,7 +3006,7 @@ fn arm_nearest_impl(a: Args, with_prop: bool) -> i64 {
         let mut encoded = [0u8; MAX_PLAYERS * 4];
         let mut i = 0usize;
         while i < raw_n {
-            let b = (raw[i] as i32).to_le_bytes();
+            let b = raw[i].to_le_bytes();
             let o = i * 4;
             encoded[o] = b[0];
             encoded[o + 1] = b[1];
@@ -3102,7 +3102,7 @@ pub fn arm_money(a: Args) -> i64 {
 }
 
 pub fn arm_mortgaged_of(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     {
         world::with_world(|w| w.tiles[tile_idx(a0)].mortgaged) as i64
     }
@@ -3130,7 +3130,7 @@ pub fn arm_opt_count(a: Args) -> i64 {
 }
 
 pub fn arm_others_at(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| {
         let me = a0;
         let idx = a1;
@@ -3151,7 +3151,7 @@ pub fn arm_others_at(a: Args) -> i64 {
 }
 
 pub fn arm_others_count(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| {
         let me = a0;
         let mut n = 0;
@@ -3167,7 +3167,7 @@ pub fn arm_others_count(a: Args) -> i64 {
 }
 
 pub fn arm_owned_at(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| {
         let p = a0;
         let idx = a1;
@@ -3194,7 +3194,7 @@ pub fn arm_owned_at(a: Args) -> i64 {
 }
 
 pub fn arm_owned_count(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| {
         let p = a0;
         // 8×8 chunk walk over the 60-tile board (unwind bound 8, not 60).
@@ -3216,7 +3216,7 @@ pub fn arm_owned_count(a: Args) -> i64 {
 }
 
 pub fn arm_pay(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     {
         // `pay_shortfall` = the payer cannot cover the amount: move what is
         // there and answer it (the real side's shortfall path).
@@ -3238,7 +3238,7 @@ pub fn arm_pay(a: Args) -> i64 {
 }
 
 pub fn arm_pay_leg(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, _a3, _a4, _a5] = a;
     {
         if a2 > 0 {
             world::with_world_mut(|w| {
@@ -3258,10 +3258,10 @@ pub fn arm_pay_leg(a: Args) -> i64 {
 }
 
 pub fn arm_pay_to(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, _a3, _a4, _a5] = a;
     {
         if a1 > 0 {
-            world::with_world_mut(|w| {
+            world::with_world_mut(|_w| {
                 let from = player_idx(a0);
                 let to = player_idx(a1); // wrong slot — see note below
                 let _ = to;
@@ -3291,7 +3291,7 @@ pub fn arm_pay_to(a: Args) -> i64 {
 }
 
 pub fn arm_pay_total(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, _a3, _a4, _a5] = a;
     {
         // (from, to, total) — same as pay_to for the model.
         let from = a0;
@@ -3341,7 +3341,7 @@ pub fn arm_place_card(a: Args) -> i64 {
 }
 
 pub fn arm_place_card_at(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, _a3, _a4, _a5] = a;
     {
         // ABI `[player, cp, cl, ptr, len, 0]` — card name at (a1, a2).
         // Same dest/dest split as `arm_place_card`: PlaceCard.dest is
@@ -3362,7 +3362,7 @@ pub fn arm_place_card_at(a: Args) -> i64 {
 }
 
 pub fn arm_place_card_on(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, a3, _a4, _a5] = a;
     {
         // ABI `[player, tile, cp, cl, ptr, len]` — card name at (a2, a3),
         // landing tile at a1 (HHW kkr-02 「放置在CiRCLE」). The old arm
@@ -3481,7 +3481,7 @@ pub fn arm_player_out(a: Args) -> i64 {
 }
 
 pub fn arm_player_pos(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| w.pos[player_idx(a0)]) as i64
 }
 
@@ -3560,6 +3560,7 @@ pub fn arm_raise(a: Args) -> i64 {
         w.trig_cancelled = false;
         saved
     });
+    #[cfg_attr(not(all(kani, feature = "skills-groups")), allow(unused_mut))]
     let mut settled = 1i64;
     #[cfg(all(kani, feature = "skills-groups"))]
     {
@@ -3677,7 +3678,7 @@ pub fn arm_self_uid(a: Args) -> i64 {
 }
 
 pub fn arm_set_counter_self(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, _a3, _a4, _a5] = a;
     {
         let key = name_id(a0, a1);
         let v = a2;
@@ -3698,7 +3699,7 @@ pub fn arm_set_counter_self(a: Args) -> i64 {
 }
 
 pub fn arm_set_fate(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     {
         world::with_world_mut(|w| {
             w.dest = a0;
@@ -4093,7 +4094,7 @@ pub fn arm_set_held_name(a: Args) -> i64 {
 }
 
 pub fn arm_set_mortgaged(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     {
         world::with_world_mut(|w| {
             w.tiles[tile_idx(a0)].mortgaged = a1 != 0;
@@ -4131,7 +4132,7 @@ pub fn arm_apply_redeem(a: Args) -> i64 {
 }
 
 pub fn arm_set_owner(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     {
         world::with_world_mut(|w| {
             // `World::set_tile_owner` also keeps the acquisition ledger
@@ -4237,7 +4238,7 @@ pub fn arm_set_tile_prop(a: Args) -> i64 {
 }
 
 pub fn arm_shuffle_into_deck(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [_a0, a1, a2, _a3, _a4, _a5] = a;
     {
         // Engine: move `hand` / `discard` into `draw` and shuffle. Order is
         // symbolic/irrelevant — model as a multiset move (task B8).
@@ -4285,7 +4286,7 @@ pub fn arm_shuffle_into_deck(a: Args) -> i64 {
 }
 
 pub fn arm_spend_marker(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, a3, _a4, _a5] = a;
     // `markerSpend` opens before the write (`hostfns::spend_marker`; user
     // ruling 2026-10-07), delta `-n`. It opens even when the pool cannot
     // cover the cost -- the window is the owner's policy, the write refuses.
@@ -4344,7 +4345,7 @@ fn fan_kind(key: NameId) -> i32 {
 }
 
 pub fn arm_state_add(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, a3, _a4, _a5] = a;
     {
         let key = name_id(a1, a2);
         let fan = fan_kind(key);
@@ -4412,7 +4413,7 @@ pub fn arm_raise_after(a: Args) -> i64 {
 }
 
 pub fn arm_state_get(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, a3, _a4, _a5] = a;
     {
         // hostfns `state_get(player, ptr, len, field)`: field 1/2/3/4 read
         // the declared MIN / MAX / EXPIRES / FLAGS column; anything else is
@@ -4441,7 +4442,7 @@ pub fn arm_state_get(a: Args) -> i64 {
 }
 
 pub fn arm_state_set(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, a3, a4, _a5] = a;
     {
         // hostfns `state_set(player, ptr, len, field, v)`:
         //   a3 = field (0 value / 1 min / 2 max / 3 expires / 4 flags),
@@ -4518,12 +4519,12 @@ pub fn arm_state_set(a: Args) -> i64 {
 }
 
 pub fn arm_stay_layers(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| w.stay[player_idx(a0)]) as i64
 }
 
 pub fn arm_stun_layers(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| w.stun[player_idx(a0)]) as i64
 }
 
@@ -4582,7 +4583,7 @@ pub fn arm_take_card(a: Args) -> i64 {
 }
 
 pub fn arm_target(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     // A refused designation is the test-facing shape of 网络链接异常: answer -1.
     if world::with_world(|w| w.target_refused) {
         return -1;
@@ -4638,7 +4639,7 @@ pub fn arm_target(a: Args) -> i64 {
 }
 
 pub fn arm_teleport_to(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     {
         world::with_world_mut(|w| {
             if (a0 as usize) < MAX_PLAYERS {
@@ -4659,7 +4660,7 @@ pub fn arm_tile_count(a: Args) -> i64 {
 }
 
 pub fn arm_tile_group(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     {
         let s = board::tile_slot(a0);
         if s < 0 {
@@ -4692,7 +4693,7 @@ pub fn arm_tile_in(a: Args) -> i64 {
 }
 
 pub fn arm_tile_is(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, a2, _a3, _a4, _a5] = a;
     {
         // ABI: tile_is(tile, kind_ptr, kind_len)
         let s = board::tile_slot(a0);
@@ -4719,7 +4720,7 @@ pub fn arm_tile_is(a: Args) -> i64 {
 }
 
 pub fn arm_tile_named(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     {
         // Real board: `data.tiles.iter().position(|t| t.name == name)`
         // (hostfns `tile_named`). Every `board.json` name resolves; unknown
@@ -4739,7 +4740,7 @@ pub fn arm_tile_named(a: Args) -> i64 {
 }
 
 pub fn arm_tile_owner(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     world::with_world(|w| w.tiles[tile_idx(a0)].owner) as i64
 }
 
@@ -4798,7 +4799,7 @@ pub fn arm_mortgaged_for(a: Args) -> i64 {
 }
 
 pub fn arm_tile_price(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     {
         let s = board::tile_slot(a0);
         if s < 0 {
@@ -4810,7 +4811,7 @@ pub fn arm_tile_price(a: Args) -> i64 {
 }
 
 pub fn arm_tile_steps_ahead(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, a1, _a2, _a3, _a4, _a5] = a;
     {
         let pos = world::with_world(|w| w.pos[player_idx(a0)]);
         ((pos + a1).rem_euclid(60)) as i64
@@ -4889,7 +4890,7 @@ pub fn arm_inspection_begin(a: Args) -> i64 {
 pub fn arm_inspection_end(a: Args) -> i64 {
     let [a0, _a1, ..] = a;
     world::with_world_mut(|w| {
-        let owner = w.inspection_deck_owner;
+        let _owner = w.inspection_deck_owner;
         let mut n = 0i32;
         let mut j = w.inspection_n;
         while j > 0 {
@@ -4977,14 +4978,14 @@ pub fn arm_tok_names(a: Args) -> i64 {
 /// `ctx::cancel_designation(seat)` -- the modelled cancel bit; the last write
 /// wins (the Kani world has no per-pair list).
 pub fn arm_cancel_designation(a: Args) -> i64 {
-    let seat = a[0] as i32;
+    let seat = a[0];
     world::with_world_mut(|w| w.designated_cancelled = seat);
     1
 }
 
 /// `ctx::designation_cancelled(seat)`.
 pub fn arm_designation_cancelled(a: Args) -> i64 {
-    let seat = a[0] as i32;
+    let seat = a[0];
     world::with_world(|w| (w.designated_cancelled == seat) as i64)
 }
 
@@ -5255,7 +5256,7 @@ pub fn arm_trig_cards(a: Args) -> i64 {
         return -1;
     }
     // 1-element list: just the name id as i32.
-    let bytes = (id as i32).to_le_bytes();
+    let bytes = id.to_le_bytes();
     card_sdk::native::write(buf, &bytes);
     1
 }
@@ -5285,7 +5286,7 @@ pub fn arm_trig_set_abnormal_allowed(a: Args) -> i64 {
 }
 
 pub fn arm_trig_set_move_roll(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     {
         world::with_world_mut(|w| w.move_snap.roll = a0);
         0
@@ -5301,7 +5302,7 @@ pub fn arm_trig_set_negate_effect(a: Args) -> i64 {
 }
 
 pub fn arm_trig_set_pay_amount(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     {
         world::with_world_mut(|w| {
             w.pay_amount = a0;
@@ -5430,7 +5431,7 @@ pub fn arm_set_pay_factor(a: Args) -> i64 {
 }
 
 pub fn arm_trig_set_pay_target(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     {
         world::with_world_mut(|w| w.trig_target = a0);
         0
@@ -5474,7 +5475,7 @@ pub fn arm_unplace(a: Args) -> i64 {
 }
 
 pub fn arm_unplace_card(a: Args) -> i64 {
-    let [a0, a1, a2, a3, a4, a5] = a;
+    let [a0, _a1, _a2, _a3, _a4, _a5] = a;
     {
         world::with_world_mut(|w| {
             // `unplace_card` = running instance (`last_uid`); `unplace_at`

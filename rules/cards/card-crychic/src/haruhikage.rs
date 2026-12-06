@@ -11,8 +11,8 @@
 use alloc::vec::Vec;
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, ChainKind, TriggerKind};
-use card_sdk::{it, items, CardText};
+use card_sdk::abi::{ChainKind, TriggerKind};
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const HARUHIKAGE: CardDef = CardDef::new(
@@ -137,7 +137,7 @@ fn use_skill(player_id: i32) -> card_sdk::Asked {
     }
     let options: alloc::vec::Vec<Msg> = avail
         .iter()
-        .map(|id| Msg::new(key!("haruhikage_option")).card("card", *id))
+        .map(|id| Msg::new(key!("haruhikage_option")).card("card", id))
         .collect();
     let k = ctx::ask_choice(
         player_id,

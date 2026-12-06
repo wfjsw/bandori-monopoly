@@ -10,6 +10,8 @@
 //! * sampled opponent hands only contain cards their deck rules allow minus
 //!   public sightings.
 
+#![allow(clippy::field_reassign_with_default)]
+
 use std::collections::BTreeSet;
 use std::sync::Arc;
 

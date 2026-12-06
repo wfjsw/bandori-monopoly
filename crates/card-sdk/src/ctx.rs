@@ -155,7 +155,7 @@ fn out_read(p: i32, n: i32, scratch: alloc::vec::Vec<u8>) -> alloc::vec::Vec<u8>
     #[cfg(not(kani))]
     #[cfg(target_arch = "wasm32")]
     {
-        let _ = p;
+        let _ = (p, n);
         scratch
     }
     #[cfg(not(kani))]
@@ -1082,7 +1082,6 @@ pub fn take_card(player_id: i32, card: &str, src: CardPile) -> bool {
 /// a card that places itself out of the frame is gone before the next
 /// statement. Pauses on a hook that prompts; the body must `?` it. Always
 /// close the frame with [`inspection_end`] when the body is done.
-#[must_use]
 #[cfg_attr(kani, inline(always))]
 pub fn inspection_begin(looker: i32, owner: i32, count: i32, public: bool) -> Result<i32, Prompt> {
     asked(unsafe { sys::inspection_begin(looker, owner, count, public as i32) })
@@ -3198,7 +3197,7 @@ pub fn ask_player_cards(
             return Ok(-1);
         }
         let i = ask_choice(player_id, title, text, &options)?;
-        Ok(players[(i.max(0) as usize).min(players.len().saturating_sub(1))])
+        Ok(players[i.min(players.len().saturating_sub(1))])
     }
 }
 
@@ -3712,7 +3711,7 @@ pub mod plan {
         }
     }
 
-    /// Passing CiRCLE pays nothing on this walk.
+    // Passing CiRCLE pays nothing on this walk.
 
     /// Settle this move as the 地产商 landing.
     pub fn set_settle_as_agent(on: bool) {
@@ -4706,7 +4705,7 @@ pub mod trigger {
 pub mod join {
     use alloc::vec::Vec;
 
-    use crate::abi::PromptKind as _;
+    
     use crate::Prompt;
 
     /// The opener when this counter answers inside a join window, `None`
@@ -5530,7 +5529,7 @@ fn uid_list(call: impl Fn(i32, i32) -> i32) -> Vec<i32> {
     // The host writes LE `i32`s; the cap only bounds a garbage length.
     let need = ((n as usize) * 4).min(4096);
     let (p, scratch) = out_buf(need);
-    if unsafe { call(p, need as i32) } != n {
+    if call(p, need as i32) != n {
         return Vec::new();
     }
     let buf = out_read(p, need as i32, scratch);

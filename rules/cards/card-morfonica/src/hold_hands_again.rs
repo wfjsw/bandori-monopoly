@@ -11,7 +11,7 @@
 //! Counteraction-only (`Normal => false`).
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, ChainKind, FilterKind};
+use card_sdk::abi::ChainKind;
 use card_sdk::{key, Action, CardDef, Filter, Msg, On};
 use card_sdk::{para, sec, CardText};
 

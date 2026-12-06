@@ -16,7 +16,6 @@
 //!   `trigger::set_move_roll` between the two totals.
 
 use bandori_std::ctx::{self, state};
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// 「你以外玩家中上一次进行的移动掷骰结果」.

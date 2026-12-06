@@ -423,7 +423,7 @@ pub fn tile_quotes_base(data: &crate::data::GameData, w: &World) -> Vec<Option<T
     let st = &w.st;
     let n = data.tiles.len().max(st.owners.len());
     let mut out: Vec<Option<TileQuote>> = vec![None; n];
-    for t in 0..n {
+    for (t, slot) in out.iter_mut().enumerate() {
         let Some(tile) = data.tiles.get(t) else {
             continue;
         };
@@ -434,7 +434,7 @@ pub fn tile_quotes_base(data: &crate::data::GameData, w: &World) -> Vec<Option<T
         if owner < 0 {
             let price = quote_native(data, st, t);
             if price >= 0 {
-                out[t] = Some(TileQuote {
+                *slot = Some(TileQuote {
                     kind: TileQuoteKind::Buy,
                     flow: MoneyFlow::MayPay,
                     value: price,
@@ -442,7 +442,7 @@ pub fn tile_quotes_base(data: &crate::data::GameData, w: &World) -> Vec<Option<T
                 });
             }
         } else if w.any_mortgaged(t as i32) {
-            out[t] = Some(TileQuote {
+            *slot = Some(TileQuote {
                 kind: TileQuoteKind::ForceBuy,
                 flow: MoneyFlow::MayPay,
                 value: force_price_native(data, st, t),
@@ -450,7 +450,7 @@ pub fn tile_quotes_base(data: &crate::data::GameData, w: &World) -> Vec<Option<T
             });
         } else {
             let (value, max) = rent_quote(data, w, t, None);
-            out[t] = Some(TileQuote {
+            *slot = Some(TileQuote {
                 kind: TileQuoteKind::Rent,
                 flow: MoneyFlow::MustPay,
                 value,
@@ -481,7 +481,7 @@ pub fn tile_quotes_viewer(
     // Batch the bank-sold Land quotes (seller is always the bank). Force
     // quotes name a per-tile seller, so they remain one-by-one.
     let mut land: Vec<usize> = Vec::new();
-    for t in 0..out.len() {
+    for (t, slot) in out.iter_mut().enumerate() {
         let Some(tile) = data.tiles.get(t) else {
             continue;
         };
@@ -489,11 +489,11 @@ pub fn tile_quotes_viewer(
             continue;
         }
         let owner = st.owners.get(t).copied().unwrap_or(-1);
-        out[t] = None;
+        *slot = None;
         if w.owns(t as i32, me as i32) {
             if w.stake_mortgaged(t as i32, me as i32) {
                 // Mortgaged-mine: redeem (see the doc comment above).
-                out[t] = Some(TileQuote {
+                *slot = Some(TileQuote {
                     kind: TileQuoteKind::Redeem,
                     flow: MoneyFlow::MayPay,
                     value: redeem_cost(data, t),
@@ -504,7 +504,7 @@ pub fn tile_quotes_viewer(
                 && w.gate_open(rules, crate::engine::Gate::Pay, me)
                 && !st.players.get(me).is_some_and(|p| p.out())
             {
-                out[t] = Some(TileQuote {
+                *slot = Some(TileQuote {
                     kind: TileQuoteKind::Build,
                     flow: MoneyFlow::MayPay,
                     value: build_cost(data, t),
@@ -514,7 +514,7 @@ pub fn tile_quotes_viewer(
                 // Off-turn, build cap, the flat deed / `NO_BUILD`: the income
                 // the viewer's tile generates.
                 let (value, max) = rent_quote(data, w, t, Some(me));
-                out[t] = Some(TileQuote {
+                *slot = Some(TileQuote {
                     kind: TileQuoteKind::OwnRent,
                     flow: MoneyFlow::Receive,
                     value,
@@ -530,7 +530,7 @@ pub fn tile_quotes_viewer(
                     eligible: false,
                 });
                 if q.price >= 0 {
-                    out[t] = Some(TileQuote {
+                    *slot = Some(TileQuote {
                         kind: TileQuoteKind::ForceBuy,
                         flow: MoneyFlow::MayPay,
                         value: q.price,
@@ -541,7 +541,7 @@ pub fn tile_quotes_viewer(
                 // Someone else's land: the rent the viewer pays on a landing,
                 // `-`-captioned.
                 let (value, max) = rent_quote(data, w, t, Some(me));
-                out[t] = Some(TileQuote {
+                *slot = Some(TileQuote {
                     kind: TileQuoteKind::Rent,
                     flow: MoneyFlow::MustPay,
                     value,

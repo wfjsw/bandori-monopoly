@@ -276,7 +276,7 @@ impl CondView for SnapshotView<'_> {
             .tile_attrs
             .get(&(tile, attr.to_string()))
             .copied()
-            .unwrap_or_else(|| match attr {
+            .unwrap_or(match attr {
                 "group" | "tier" | "area" | "index" => -1,
                 _ => 0,
             })

@@ -23,9 +23,10 @@ pub struct AiAnswer {
 /// Serde shape is the **view frame** the client gets (`rules-worker`'s `view`
 /// op / `web-glue`'s `SoloMatch::view`): `state` + own `hand` + sorted `draw`
 /// + `you` / `playerId` + `aiAnswer` / `playable`. Extra frame fields
-/// (`handNotes`) are ignored, so the bot service can take the frame verbatim.
+///   (`handNotes`) are ignored, so the bot service can take the frame verbatim.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase")]
+#[derive(Default)]
 pub struct SeatView {
     /// The public state, live prompt / vote / clocks filled in.
     pub state: MatchState,
@@ -60,23 +61,6 @@ pub struct SeatView {
     pub estimated_cost: Vec<i32>,
 }
 
-impl Default for SeatView {
-    fn default() -> Self {
-        Self {
-            state: MatchState::default(),
-            hand: Vec::new(),
-            draw: Vec::new(),
-            you: 0,
-            player_id: 0,
-            ai_answer: None,
-            played: Vec::new(),
-            cards_played: 0,
-            playable: Vec::new(),
-            ai_playable: Vec::new(),
-            estimated_cost: Vec::new(),
-        }
-    }
-}
 
 impl SeatView {
     /// Per hand card: `cant_play` allows it **and** a bot would offer it. A

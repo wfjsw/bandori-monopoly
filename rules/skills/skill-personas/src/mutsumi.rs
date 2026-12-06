@@ -24,7 +24,7 @@
 
 use bandori_std::ctx::{self, state};
 use bandori_std::state_key;
-use card_sdk::abi::{ActionKind, ZoneChangeCause};
+use card_sdk::abi::ZoneChangeCause;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// 「上一位打出过手牌的玩家」 -- latched from **any** player's `CardPlayed` so
@@ -94,8 +94,8 @@ fn at_turn_start(player_id: i32) -> card_sdk::Asked {
     }
     // [主动]（2）「自己未处于[人偶模式]，回合开始时且手牌数为5：可选择进入
     // [人偶模式]」
-    if ctx::hand_size(player_id) == 5 {
-        if ctx::ask_yes(
+    if ctx::hand_size(player_id) == 5
+        && ctx::ask_yes(
             player_id,
             &Msg::new(key!("mutsumi_title")),
             &Msg::new(key!("mutsumi_enter")),
@@ -104,7 +104,6 @@ fn at_turn_start(player_id: i32) -> card_sdk::Asked {
             enter_state2(player_id);
             ctx::log(player_id, &Msg::new(key!("mutsumi_two")));
         }
-    }
     Ok(())
 }
 

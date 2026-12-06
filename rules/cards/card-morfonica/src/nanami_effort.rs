@@ -14,7 +14,7 @@
 //! > （4）当奇迹水晶耗尽时，将此卡置入弃卡区。
 //!
 
-use bandori_std::ctx::{self, trigger, CardPile};
+use bandori_std::ctx::{self, CardPile};
 use card_sdk::abi::REWARD_MONEY;
 use card_sdk::{it, items, para, sec, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};

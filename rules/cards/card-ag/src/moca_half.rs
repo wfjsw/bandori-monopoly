@@ -12,7 +12,7 @@
 
 use bandori_std::ctx;
 use card_sdk::abi::ZoneChangeCause;
-use card_sdk::{it, items, CardText};
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On, RollValue};
 
 const ID: &str = "AG:（摩卡）0.5倍速";

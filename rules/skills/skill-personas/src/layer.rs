@@ -14,7 +14,7 @@
 //! whole point of spending the pot.
 
 use bandori_std::ctx;
-use card_sdk::abi::{roll_source, ActionKind};
+use card_sdk::abi::roll_source;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const LAYER: CardDef = CardDef::new(

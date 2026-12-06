@@ -1,6 +1,13 @@
 //! Black-box rulebook tests for Roselia.
 //! Spec: `target/scratch/rb/roselia.md` (live Google Sheet extract).
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
+#![allow(clippy::while_let_loop)]
+
 mod common;
 use common::*;
 use game_core::state::stage;
@@ -669,7 +676,7 @@ fn lisa_skill_2_shapes_the_main_move_into_a_teleport() {
     let skill = t.skill_id(0, "慈爱女神");
     t.skill(0, &skill).unwrap();
     // The optional settle-cancel ask may come up (P1 stands on the target).
-    while let Some(_) = t.prompt() {
+    while t.prompt().is_some() {
         t.decline();
     }
     let before = t.pos(0);
@@ -706,7 +713,7 @@ fn lisa_link_offers_on_skill_teleport_and_places_on_target_field() {
     let skill = t.skill_id(0, "慈爱女神");
     t.skill(0, &skill).unwrap();
     // Decline the optional settle-cancel (「此次传送不触发任何结算」).
-    while let Some(_) = t.prompt() {
+    while t.prompt().is_some() {
         t.decline();
     }
     t.dice(&[3]);

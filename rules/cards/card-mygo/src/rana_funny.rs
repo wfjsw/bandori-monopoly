@@ -7,9 +7,9 @@
 //! grow a miracle crystal on it, and at 5+ the next foreign passer is trapped.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, PayFactorScope};
+use card_sdk::abi::PayFactorScope;
 use card_sdk::CardText;
-use card_sdk::{key, para, Action, CardDef, Msg, On};
+use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const RANA_FUNNY: CardDef = CardDef::new(
     "MyGO:（乐奈）有趣的女人",

@@ -5,7 +5,7 @@
 //! Note: the 回合流程 table rows 1-3 are corrupt in the book; use
 //! **行动阶段** (`rulebook-doc.md:199+`) for the turn's action order.
 
-use game_core::state::{key, stage};
+use game_core::state::stage;
 use spec_kit::{Clause, Step, StepAct};
 
 /// Turn-flow clauses. Each entry is one book sentence, checked as a predicate
@@ -1249,8 +1249,8 @@ pub fn g_flow_18(step: &Step<'_>) -> Result<(), String> {
     }
     // Ranked must not pick before its ban phase is over. A pick in a window
     // that also still has an unbanned seat with `!ban_done` is a mid-ban pick.
-    if step.post.st.mode == game_core::MatchMode::Ranked as i32 {
-        if seen.iter().any(|(r, _)| *r == 1) {
+    if step.post.st.mode == game_core::MatchMode::Ranked as i32
+        && seen.iter().any(|(r, _)| *r == 1) {
             // Every seat has finished ban (possibly a skip) before the first pick.
             let unbanned = step
                 .condition
@@ -1268,6 +1268,5 @@ pub fn g_flow_18(step: &Step<'_>) -> Result<(), String> {
                 ));
             }
         }
-    }
     Ok(())
 }

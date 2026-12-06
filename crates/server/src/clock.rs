@@ -8,6 +8,8 @@
 //!
 //! See `docs/SERVER.md` §Turn clock.
 
+#![allow(clippy::field_reassign_with_default)]
+
 use std::sync::OnceLock;
 use std::time::Instant;
 
@@ -62,9 +64,7 @@ pub fn clock_for_state(st: &MatchState, now_ms: f64) -> Option<ClockWire> {
         return None;
     }
     let turn = st.turn as usize;
-    let Some(cur) = st.players.get(turn) else {
-        return None;
-    };
+    let cur = st.players.get(turn)?;
     if cur.ai {
         return None;
     }

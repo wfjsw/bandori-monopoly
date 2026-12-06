@@ -592,7 +592,7 @@ pub struct NameMap {
     /// Bit `i` of word `i / 64` set = key `NameId(i)` is present (even if
     /// `vals[i] == 0`). One word per 64 slots -- a single `u64` overflows at
     /// slot 64 in the debug build.
-    present: [u64; (crate::intern::SLOTS + 63) / 64],
+    present: [u64; crate::intern::SLOTS.div_ceil(64)],
     /// Linear fallback for ids outside the intern range (derived columns on
     /// field cards / tiles). Player state columns live on [`World`], not here:
     /// a per-map column array would have to be paid by all 60 tile maps.
@@ -600,11 +600,17 @@ pub struct NameMap {
     extra_n: u8,
 }
 
+impl Default for NameMap {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl NameMap {
     pub const fn new() -> Self {
         Self {
             vals: [0; crate::intern::SLOTS],
-            present: [0; (crate::intern::SLOTS + 63) / 64],
+            present: [0; crate::intern::SLOTS.div_ceil(64)],
             extra: [(NameId::INVALID, 0); MAX_EXTRA],
             extra_n: 0,
         }
@@ -777,7 +783,7 @@ pub fn dest_zone(dest: i32) -> i32 {
         1 => ZONE_HAND,
         2 => ZONE_FIELD,
         3 => ZONE_BANISHED,
-        4 | 5 | 6 => ZONE_DECK,
+        4..=6 => ZONE_DECK,
         _ => ZONE_GRAVEYARD,
     }
 }
@@ -879,6 +885,12 @@ pub struct TileState {
     pub houses: i32,
     pub mortgaged: bool,
     pub props: NameMap,
+}
+
+impl Default for TileState {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl TileState {
@@ -1001,7 +1013,7 @@ pub struct World {
     /// `[player][column][base key]`. Off `NameMap` on purpose: the 60 tile
     /// maps and 8 field maps would otherwise each carry four column arrays.
     pub player_cols: [[[i32; crate::intern::SLOTS]; 4]; MAX_PLAYERS],
-    pub player_cols_present: [[[u64; (crate::intern::SLOTS + 63) / 64]; 4]; MAX_PLAYERS],
+    pub player_cols_present: [[[u64; crate::intern::SLOTS.div_ceil(64)]; 4]; MAX_PLAYERS],
     /// Band crystals / skills (kept explicit; also mirrored in player_keys).
     pub group_pool: [i32; MAX_PLAYERS],
 
@@ -1349,6 +1361,12 @@ fn column_of(tag: usize) -> Option<usize> {
     }
 }
 
+impl Default for World {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl World {
     pub const fn new() -> Self {
         Self {
@@ -1369,7 +1387,7 @@ impl World {
             persona_skill: 0,
             player_keys: [NameMap::new(); MAX_PLAYERS],
             player_cols: [[[0; crate::intern::SLOTS]; 4]; MAX_PLAYERS],
-            player_cols_present: [[[0; (crate::intern::SLOTS + 63) / 64]; 4]; MAX_PLAYERS],
+            player_cols_present: [[[0; crate::intern::SLOTS.div_ceil(64)]; 4]; MAX_PLAYERS],
             group_pool: [0; MAX_PLAYERS],
             fans_pos: [0; MAX_PLAYERS],
             fans_neg: [0; MAX_PLAYERS],
@@ -1996,7 +2014,7 @@ impl World {
     /// `from` and the landing holder, `None` when refused (dead row, dead or
     /// non-played host, cycle). Mirrors `World::resolve_zone_transition`.
     pub fn zone_prepare_attach(&self, uid: i32, host: i32) -> Option<(i32, i32)> {
-        let row = self.field_by_uid(uid)?;
+        let _row = self.field_by_uid(uid)?;
         let from = self.zone_of(uid);
         if !is_played(from) {
             return None;
@@ -2204,12 +2222,11 @@ impl World {
         let mut best_tile = -1;
         let mut t = 0usize;
         while t < 60 {
-            if self.tiles[t].owner == player_id && self.owned_seq[t] >= 0 {
-                if self.owned_seq[t] < best_seq {
+            if self.tiles[t].owner == player_id && self.owned_seq[t] >= 0
+                && self.owned_seq[t] < best_seq {
                     best_seq = self.owned_seq[t];
                     best_tile = t as i32;
                 }
-            }
             t += 1;
         }
         best_tile

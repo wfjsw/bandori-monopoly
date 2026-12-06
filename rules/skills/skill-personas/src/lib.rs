@@ -42,7 +42,6 @@
 
 extern crate alloc;
 
-use card_sdk::kinds::Action;
 use card_sdk::CardDef;
 
 /// 「初始N，上限M」 -- declare this seat's fire pots from **this skill's own**

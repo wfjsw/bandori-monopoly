@@ -17,7 +17,7 @@
 //! deck. 「剩余观看的牌洗回卡组」 is the return Ok(()), not a discard.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, CardPile};
+use card_sdk::abi::CardPile;
 use card_sdk::ctx::NameId;
 use card_sdk::{key, Action, CardDef, Msg, On};
 use skill_groups::fans;

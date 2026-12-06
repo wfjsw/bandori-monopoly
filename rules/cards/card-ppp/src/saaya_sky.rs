@@ -11,8 +11,8 @@
 //!
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{roll_source, ActionKind, RollPurpose};
-use card_sdk::{it, it_sub, items, CardText};
+use card_sdk::abi::{roll_source, RollPurpose};
+use card_sdk::{it, it_sub, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 const ID: &str = "PPP:（沙绫）总有一天要给这片天空命名";

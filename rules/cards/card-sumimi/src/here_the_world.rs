@@ -11,8 +11,8 @@
 
 use bandori_std::ctx::{self, trigger};
 use bandori_std::zones::ZoneChangeCause;
-use card_sdk::abi::{ActionKind, ChainKind};
-use card_sdk::{it, items, CardText};
+use card_sdk::abi::ChainKind;
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 const ID: &str = "Sumimi:Here the world";
@@ -32,6 +32,7 @@ fn held_uid() -> i32 {
 }
 
 /// Is `uid` still this copy's held card?
+#[allow(dead_code)]
 fn holds(uid: i32) -> bool {
     uid >= 0 && ctx::attachment_host(uid) == ctx::self_uid()
 }

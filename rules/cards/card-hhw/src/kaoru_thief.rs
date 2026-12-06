@@ -7,7 +7,7 @@
 //!
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{prop, ActionKind, Dice, FilterKind};
+use card_sdk::abi::{prop, Dice};
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, Action, CardDef, Filter, Msg, On, PlanValue};
 

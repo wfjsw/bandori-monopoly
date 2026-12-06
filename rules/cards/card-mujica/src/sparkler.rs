@@ -11,8 +11,7 @@
 //!
 //! last, which only discards the card and gives 2 [眩晕].
 
-use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::ActionKind;
+use bandori_std::ctx::{self};
 use card_sdk::CardText;
 use card_sdk::{it, items, key, sec, Action, CardDef, Msg, On};
 

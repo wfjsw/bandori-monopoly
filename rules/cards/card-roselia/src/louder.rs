@@ -8,7 +8,7 @@
 
 use bandori_std::ctx;
 use card_sdk::CardText;
-use card_sdk::{key, para, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 
 // 规则书: 「每次打出此卡时」 -- `On::Play` fires on every play, no gate.
 pub const LOUDER: CardDef = CardDef::new("R:（ykn）louder", &[On::Play("", None, louder)])

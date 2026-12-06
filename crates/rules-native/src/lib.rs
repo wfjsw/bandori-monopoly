@@ -17,18 +17,22 @@
 //! `panic = "unwind"` (the root workspace's profile), not the `rules/`
 //! workspace's `panic = "abort"`.
 
-use std::cell::RefCell;
+// The native host mirrors the ABI shims it replaces: flat argument lists and
+// inline window tuples.
+#![allow(clippy::too_many_arguments)]
+#![allow(clippy::type_complexity)]
+#![allow(dead_code)]
+
 use std::collections::{BTreeMap, HashMap};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
 
 use card_sdk::abi::{export, ManifestOn, ManifestTileText, OnKind, ABI_VERSION};
 use card_sdk::On;
-use game_rules::hostfns;
 use game_rules::tile_class;
 use game_rules::{
     Call, CallOut, CardInfo, CardModules, DeclareOut, HookRun, HostCtx, HostError, HostState,
-    Outcome, RuleError, RulesHandle, Run, TriggerKind, DEFAULT_FUEL, MAX_NESTING,
+    Outcome, RuleError, RulesHandle, Run, TriggerKind, DEFAULT_FUEL,
 };
 use game_rules::{CardWorld, Msg, RulesBridge};
 
@@ -100,8 +104,8 @@ impl NativeRulesHandle {
                 let on: Vec<ManifestOn> = card
                     .on
                     .iter()
-                    .enumerate()
-                    .map(|(_, o)| ManifestOn {
+                    
+                    .map(|o| ManifestOn {
                         kind: o.kind() as i32,
                         triggers: o.triggers(),
                         condition: {
@@ -472,20 +476,17 @@ fn run_on(
     entry: i32,
     op: i32,
     player_id: i32,
-    arg: &[u8],
+    _arg: &[u8],
     want_msg: bool,
     fuel: u64,
 ) -> (Result<CallOut, HostError>, NativeHostState, u64) {
-    let rules = match nested.rules.clone() {
-        Some(r) => r,
-        None => {
-            return (
-                Err(HostError::trap("call_entry without rules")),
-                nested,
-                fuel,
-            )
-        }
-    };
+    if nested.rules.is_none() {
+        return (
+            Err(HostError::trap("call_entry without rules")),
+            nested,
+            fuel,
+        );
+    }
     let _depth = match DepthGuard::enter() {
         Ok(g) => g,
         Err(e) => return (Err(e), nested, fuel),
@@ -686,7 +687,7 @@ impl NativeModules {
         scope: &game_rules::condition::WindowScope,
         cand: &game_rules::condition::CandidateCtx,
         log: &game_core::engine::GuestLog,
-        mut on_trap: Option<&mut dyn FnMut(&mut Run, i32, &str)>,
+        on_trap: Option<&mut dyn FnMut(&mut Run, i32, &str)>,
     ) -> bool {
         let condition = self.index.condition(card, entry);
         if self.entry_guard_is_none(card, entry) {
@@ -725,7 +726,7 @@ impl NativeModules {
                         // declines the entry, but must not do so silently
                         // (DECLARE-TRAP-LOG). The callback (from `run_hook`)
                         // writes the `log.card_trap` line.
-                        if let Some(cb) = on_trap.as_deref_mut() {
+                        if let Some(cb) = on_trap {
                             let detail = match &e {
                                 HostError::Trap(m) => m.clone(),
                                 HostError::NeedInput => "need input".into(),
@@ -810,7 +811,7 @@ impl CardModules for NativeModules {
         world: &Run,
         call: Call,
         log: &game_core::engine::GuestLog,
-        mut on_body: Option<&mut dyn FnMut(&mut Run, i32)>,
+        on_body: Option<&mut dyn FnMut(&mut Run, i32)>,
     ) -> Result<Outcome<Run>, RuleError> {
         let (card, player_id) = (call.card(), call.player_id());
         let info = self
@@ -876,7 +877,7 @@ impl CardModules for NativeModules {
         }
         // Body entry: the activation announcement goes here (mirrors
         // `Ruleset::run`), never for a bodyless drive.
-        if let Some(cb) = on_body.as_deref_mut() {
+        if let Some(cb) = on_body {
             cb(state.w(), entry);
         }
         let (res, state, _fuel) = run_on(

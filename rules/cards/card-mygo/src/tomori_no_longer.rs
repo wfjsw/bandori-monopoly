@@ -9,13 +9,10 @@
 //!
 //! not the skill-cost substitution is refunded immediately.
 
-use alloc::vec::Vec;
 
-use alloc::string::String;
 use bandori_std::ctx::{self, trigger, CardPile};
 use bandori_std::kind::Actions;
-use card_sdk::abi::ActionKind;
-use card_sdk::{it, items, CardText};
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const TOMORI_NO_LONGER: CardDef = CardDef::new(

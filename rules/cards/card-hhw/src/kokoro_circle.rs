@@ -6,7 +6,7 @@
 //! > 其他玩家在该格子[结算]时：向所有者[支付]6000资金，视为该格子的收款。
 //!
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, PayKind};
+use card_sdk::abi::PayKind;
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, Action, CardDef, Msg, On};
 

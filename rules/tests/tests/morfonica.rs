@@ -5,6 +5,11 @@
 //! checks. Disagreements with the text are marked
 //! `#[ignore = "DISCREPANCY: ..."]` after ruling out setup errors.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 mod common;
 use common::*;
 use game_core::state::{stage, Counter};
@@ -90,9 +95,7 @@ fn add_token(t: &mut Table, who: usize, name: &str, value: i32) {
 /// crystals land on that one; [`Table::crystals`] reads the first copy.
 fn last_copy_crystals(t: &Table, card: &str) -> Option<i32> {
     t.field(0)
-        .into_iter()
-        .filter(|f| f.card == card)
-        .next_back()
+        .into_iter().rfind(|f| f.card == card)
         .map(|f| f.counters.get("crystals").copied().unwrap_or(0))
 }
 
@@ -1017,7 +1020,7 @@ fn noble_on_own_tile_places_a_no_target_mark() {
     t.play(0, "Mor:高贵的微蓝").unwrap();
     // G-SETTLE-06/07: 「立刻进行一次触发结算」 on your own deed opens the
     // optional build prompt; answer it so the mark (rule 2) lands.
-    while let Some(_) = t.prompt() {
+    while t.prompt().is_some() {
         t.decline();
     }
     let ms = t.marks_on(tsukinomori);

@@ -9,6 +9,13 @@
 //! (`the roster` lists two extras `Sumimi:#L11` / `#L12` that the sheet
 //! export does not -- out of scope; see the doc's source-discrepancy note.)
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
+#![allow(clippy::unusual_byte_groupings)]
+
 use rules_spec::{forall, frame, Clause, Step, Table};
 
 // ------------------------------------------------------------ local helpers

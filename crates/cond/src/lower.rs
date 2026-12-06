@@ -20,7 +20,7 @@ use rules_cond_ir::{ctx::id_of, ctx::FnId};
 
 use crate::ext::{self, LowerAs};
 use crate::kinds;
-use crate::vocab::{self, Scope};
+use crate::vocab::Scope;
 use crate::CondError;
 
 /// Lower a rewritten AST to a [`Program`]. `nodes` is post-order; the root is
@@ -404,9 +404,7 @@ fn strip_rust_comments(src: &str) -> String {
                                 }
                             }
                             if ok {
-                                for _ in 0..h {
-                                    out.push(b'#');
-                                }
+                                out.extend(core::iter::repeat_n(b'#', h));
                                 k += h + 1;
                                 break;
                             }
@@ -583,7 +581,7 @@ fn find_ctor_call(s: &str) -> Option<(usize, usize)> {
     while i < b.len() && b[i].is_ascii_whitespace() {
         i += 1;
     }
-    let mut name_end = 0;
+    let mut name_end;
     loop {
         let start = i;
         while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_') {

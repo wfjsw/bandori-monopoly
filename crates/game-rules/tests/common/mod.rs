@@ -146,7 +146,7 @@ impl Table {
     }
 
     fn new_with_draw(chars: &[&str], top_first: &[&str]) -> Self {
-        use game_core::engine::{CardRules, Match};
+        use game_core::engine::Match;
         use game_core::net::RoomMember;
         use game_core::scoring::ScoreWeights;
         let n = chars.len();
@@ -260,7 +260,7 @@ impl Table {
     /// (`docs/BOT-DRIVE.md`). Advanced keeps `ai` off here too -- the seat is
     /// held for an external driver and its prompts time out to the fallback.
     pub fn make_bot(&mut self, who: usize, mentality: game_core::state::BotMentality) {
-        use game_core::state::BotMentality;
+        
         let p = &mut self.m.world_mut().st.players[who];
         p.bot = true;
         p.mentality = mentality;
@@ -1036,7 +1036,7 @@ impl Table {
 
     /// The last `n` event keys (for assertion messages).
     pub fn recent_keys(&self, n: usize) -> Vec<String> {
-        let all: Vec<String> = self.m.world().recent.iter().map(|e| log_key(e)).collect();
+        let all: Vec<String> = self.m.world().recent.iter().map(log_key).collect();
         all[all.len().saturating_sub(n)..].to_vec()
     }
 }

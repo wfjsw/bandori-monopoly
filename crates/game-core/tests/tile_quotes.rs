@@ -6,6 +6,8 @@
 //! generates otherwise. A viewer with no seat gets the seat-independent
 //! reading. See `purchase::tile_quotes`.
 
+#![allow(clippy::field_reassign_with_default)]
+
 use std::sync::Arc;
 
 use game_core::data::GameData;

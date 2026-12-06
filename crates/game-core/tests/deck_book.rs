@@ -64,7 +64,7 @@ fn book(entries: Vec<DeckBookEntry>) -> DeckBook {
 }
 
 /// 戸山香澄 (GroupA) at a 3-seat table.
-fn me<'a>(d: &'a GameData) -> &'a PersonaData {
+fn me(d: &GameData) -> &PersonaData {
     d.persona("Alpha").unwrap()
 }
 

@@ -18,8 +18,6 @@
 //! and a forced stop bought with a pot when someone passes you.
 
 use bandori_std::ctx::{self, state};
-use bandori_std::state_key;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// 「首次经过CiRCLE不获得经过奖励」.
@@ -90,7 +88,6 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
 /// 「当其他玩家移动[经过]您时」 -- another player's step onto **my** tile.
 /// `actor != owner && tile.id == owner.pos && charge(owner) >= 1 &&
 /// move.remaining > 0` is the condition.
-
 /// （1）「初始获得"RiNG 4"格子，从"RiNG 4"格子开始游戏，首次经过CiRCLE不获得
 /// 经过奖励」.
 fn at_start(player_id: i32) -> card_sdk::Asked {
@@ -125,15 +122,14 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
     }
     // （2） 「可以在[经过]的第一个RiNG停止移动」 -- offered on the first RiNG
     // the walk passes.
-    if is_deed(t) && ctx::trigger::move_remaining() > 0 {
-        if ctx::ask_yes(
+    if is_deed(t) && ctx::trigger::move_remaining() > 0
+        && ctx::ask_yes(
             player_id,
             &Msg::new(key!("yukina_stop_title")),
             &Msg::new(key!("yukina_stop_ask")).tile("tile", t),
         )? {
             ctx::plan::set_stop_at(t);
         }
-    }
     // （3） 「任何时刻当你不位于RiNG时，失去所有的火罐」.
     if !is_deed(t) {
         let have = bandori_std::fire::get(player_id);

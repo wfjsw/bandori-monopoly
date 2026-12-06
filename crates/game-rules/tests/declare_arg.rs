@@ -369,7 +369,7 @@ fn logged_i(t: &Table, needle: &str, name: &str) -> Option<i64> {
         }
         match e.msg.args.get(name) {
             Some(game_core::msg::Arg::Integer(v)) | Some(game_core::msg::Arg::Number(v)) => {
-                Some(*v as i64)
+                Some(*v)
             }
             _ => None,
         }

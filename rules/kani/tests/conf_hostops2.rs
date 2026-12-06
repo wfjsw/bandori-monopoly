@@ -12,6 +12,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use card_sdk::kani_host::Op;
 // Pull in `native_shims` so the `ruleset_*` host-import symbols link
 // (unmodified card bodies / ctx:: call them on native).
+#[allow(unused_imports)] // force-link only; no symbol is named
 use game_rules::native_shims as _;
 use rules_kani::world::{self as kworld, World as KWorld};
 
@@ -114,19 +115,17 @@ fn play_doubled_defaults_to_no_doubling() {
 fn trig_set_cancelled_and_negate_are_noarg_setters() {
     let _g = model_lock();
     install(base());
-    assert_eq!(
-        kworld::with_world(|w| w.trig_cancelled),
-        false,
+    assert!(
+        !kworld::with_world(|w| w.trig_cancelled),
         "condition: not cancelled"
     );
     rules_kani::host::dispatch(Op::trig_set_cancelled, [0; 6]);
-    assert_eq!(
+    assert!(
         kworld::with_world(|w| w.trig_cancelled),
-        true,
         "setter with [0;6] must still cancel"
     );
     rules_kani::host::dispatch(Op::trig_set_negate_effect, [0; 6]);
-    assert_eq!(kworld::with_world(|w| w.trig_negate), true);
+    assert!(kworld::with_world(|w| w.trig_negate));
 }
 /// `tile_named` resolves every `board.json` name (0-based engine index).
 #[test]

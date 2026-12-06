@@ -499,7 +499,7 @@ impl BotService {
 impl Drop for BotService {
     fn drop(&mut self) {
         if let Backend::Child { child, .. } = &mut self.backend {
-            if let Ok(mut c) = child.lock() {
+            if let Ok(c) = child.get_mut() {
                 let _ = c.kill();
                 let _ = c.wait();
             }

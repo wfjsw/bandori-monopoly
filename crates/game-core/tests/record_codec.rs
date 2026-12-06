@@ -313,8 +313,8 @@ fn size_comparison_on_a_real_200_round_bot_game() {
 /// plus a native encode-time proxy for the browser encoder.
 fn report_sizes(label: &str, file: &game_core::record::RecordFile) {
     use std::time::Instant;
-    let json = encode_record_json(&file).into_bytes();
-    let shipped = encode_record_zst(&file);
+    let json = encode_record_json(file).into_bytes();
+    let shipped = encode_record_zst(file);
     // What wasm32 writes: the pure-Rust `structured-zstd` level-1 encoder.
     let browser = game_core::record::zst_encode_pure(&json);
     let ref1 = zstd::stream::encode_all(&json[..], 1).unwrap();

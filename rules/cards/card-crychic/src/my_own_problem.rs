@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 
 use bandori_std::ctx;
 use card_sdk::abi::ChainKind;
-use card_sdk::{it, items, para, sec, CardText};
+use card_sdk::{it, items, sec, CardText};
 use card_sdk::{key, CardDef, Msg, On};
 
 pub const MY_OWN_PROBLEM: CardDef = CardDef::new(

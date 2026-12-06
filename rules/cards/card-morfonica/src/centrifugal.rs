@@ -9,9 +9,9 @@
 //! Counteraction-only (`Normal => false`).
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, ChainKind, FilterKind, TriggerKind};
+use card_sdk::abi::ChainKind;
 use card_sdk::CardText;
-use card_sdk::{key, para, Action, CardDef, Filter, GateValue, Msg, On};
+use card_sdk::{key, Action, CardDef, Filter, GateValue, Msg, On};
 
 const ID: &str = "Mor:离心力，不为所动";
 

@@ -16,7 +16,6 @@
 //! per-source cooldown; the offer is now unbounded apart from the pot.
 
 use bandori_std::ctx::{self, state};
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 use super::ran::REST_TURNS;

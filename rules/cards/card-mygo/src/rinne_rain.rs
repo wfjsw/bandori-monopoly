@@ -5,9 +5,8 @@
 //! > 使自己获得一层[停留]并在回合结束时额外进行一次[结算]。
 //!
 
-use card_sdk::abi::ActionKind;
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, Action, CardDef, Msg, On};
+use card_sdk::{ctx, key, CardDef, Msg, On};
 
 pub const RINNE_RAIN: CardDef = CardDef::new(
     "MyGO:轮符雨",

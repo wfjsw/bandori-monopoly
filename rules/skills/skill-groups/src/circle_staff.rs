@@ -9,7 +9,6 @@
 //! play's own numbers are already tagged for a doubling to target.
 
 use bandori_std::ctx::{self, CardPile};
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const CIRCLE_STAFF: CardDef = CardDef::new(

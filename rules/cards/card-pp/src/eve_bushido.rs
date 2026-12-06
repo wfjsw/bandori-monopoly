@@ -22,7 +22,7 @@
 //! runs on the `Drew` hook.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{roll_source, ActionKind, RollPurpose, TriggerKind};
+use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::{it, it_sub, items, para, sec, steps, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 

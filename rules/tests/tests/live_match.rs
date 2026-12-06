@@ -8,6 +8,11 @@
 //!
 //! Build the modules first: `node tools/build-ruleset.mjs`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 use std::path::Path;
 use std::sync::Arc;
 
@@ -18,7 +23,7 @@ use game_core::net::{NetMessage, RoomMember};
 use game_core::scoring::ScoreWeights;
 use game_core::state::stage;
 use game_core::MatchMode;
-use game_rules::{Ruleset, WasmRules};
+use game_rules::WasmRules;
 
 fn data() -> Arc<GameData> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");

@@ -878,7 +878,7 @@ fn run_search(
             let mut c = c.borrow_mut();
             c.trees.insert(member, tree);
             // Trees are small; the ponder-result cap is the one that matters.
-            while c.trees.len() > opts.cache_cap.max(1).min(64) {
+            while c.trees.len() > opts.cache_cap.clamp(1, 64) {
                 if let Some((&old, _)) = c.trees.iter().next() {
                     c.trees.remove(&old);
                 } else {

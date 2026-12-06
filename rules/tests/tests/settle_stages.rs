@@ -9,6 +9,13 @@
 //! 经过 effects; a no-settle teleport still fires [经过]/[重叠] at its
 //! destination; a settleBefore relocation redirects the settle.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
+#![allow(clippy::while_let_loop)]
+
 mod common;
 use common::*;
 
@@ -63,7 +70,7 @@ fn m1_no_settle_move_still_grants_the_move_after_fire() {
     t.play(0, "PPP:向着未来的路标").unwrap();
     drain(&mut t);
     assert!(
-        t.charge(0) >= before + 1,
+        t.charge(0) > before,
         "「并在移动后获得一个火罐」 fires on a 「不触发结算」 move: fire={} -> {} keys={:?}",
         before,
         t.charge(0),
@@ -398,7 +405,6 @@ fn q7_settle_before_relocation_settles_at_the_new_tile() {
 /// branch). Deliberate behaviour change: this clause was previously unimplemented.
 ///
 /// Setup: P0 owns the skill (and so every 抹茶芭菲), P1 owns Space, P2 settles it.
-
 fn rana_transfer_setup() -> Table {
     let mut t = Table::new(&["要乐奈", "仓田真白", "花园多惠"]);
     t.clean();

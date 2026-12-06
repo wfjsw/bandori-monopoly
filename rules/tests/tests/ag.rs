@@ -5,6 +5,13 @@
 //! as `// 规则书: 「…」`. Assertions follow the text; a behaviour that disagrees
 //! is `#[ignore = "DISCREPANCY: …"]`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
+#![allow(clippy::while_let_loop)]
+
 mod common;
 use common::*;
 
@@ -1034,7 +1041,7 @@ fn one_of_us_hands_over_a_deed_sold_to_a_third_party() {
 // 规则书: 美竹兰「（1）每四回合没有使用Afterglow角色的（2）技能获得一个[火罐]（初始1，上限1）」
 #[test]
 fn ran_skill_starts_with_one_fire() {
-    let mut t = Table::new(&["美竹兰", "户山香澄"]);
+    let t = Table::new(&["美竹兰", "户山香澄"]);
     assert_eq!(t.charge(0), 1, "初始1");
     assert_eq!(t.charge_max(0), 1, "上限1");
 }

@@ -349,7 +349,7 @@ pub fn request_or_pause<C: HostCtx>(
                 && row.as_ref().is_some_and(|e| {
                     recomputed(&e.request, &mirrored) || !same_request(&e.request, &mirrored)
                 });
-            if let Some(entry) = row.as_ref().filter(|_| drifted) {
+            if let Some(_entry) = row.as_ref().filter(|_| drifted) {
                 let mut req = req;
                 // The position is a move's whole effect and the plan states
                 // the new destination absolutely, so the re-run overwrites it;

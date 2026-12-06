@@ -42,6 +42,7 @@ fn drain(t: &mut Table) {
     }
 }
 
+#[allow(dead_code)]
 fn play(t: &mut Table, card: &str) {
     t.set_hand(0, &[]);
     t.set_hand(1, &[]);

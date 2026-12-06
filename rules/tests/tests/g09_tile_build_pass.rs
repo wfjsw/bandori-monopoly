@@ -4,6 +4,11 @@
 //! Everything is observed on match state (money, houses, owners, field cards,
 //! prompts, log keys), never on engine internals.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
 mod common;
 use common::*;
 use game_core::engine::CardRules;
@@ -277,7 +282,7 @@ fn g09_marina_does_not_suppress_the_base_rule() {
     }
     drain(&mut t);
     assert!(
-        t.hand(0).len() >= hand + 1,
+        t.hand(0).len() > hand,
         "base draw: hand {} -> {}: {:?}",
         hand,
         t.hand(0).len(),
@@ -383,7 +388,7 @@ fn g09_parade_identity_stays() {
     t.roll(0).unwrap();
     let hand = t.hand(0).len();
     walk_to_rest(&mut t);
-    assert!(t.hand(0).len() >= hand + 1, "{:?}", t.recent_keys(25));
+    assert!(t.hand(0).len() > hand, "{:?}", t.recent_keys(25));
 }
 
 #[test]
@@ -836,8 +841,8 @@ fn g09_path_is_every_step() {
         .st()
         .events
         .iter()
-        .filter(|e| log_key(e) == full)
-        .last()
+        .rev()
+        .find(|e| log_key(e) == full)
         .and_then(|e| int_arg(&e.msg, "n"));
     assert_eq!(n, Some(3), "every step: {:?}", t.recent_keys(25));
 }

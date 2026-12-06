@@ -9,8 +9,8 @@
 //!
 
 use bandori_std::ctx;
-use card_sdk::abi::{ActionKind, CardPile};
-use card_sdk::{it, items, CardText};
+use card_sdk::abi::CardPile;
+use card_sdk::{it, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const LOCK_DREAM: CardDef = CardDef::new(

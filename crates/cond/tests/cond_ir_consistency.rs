@@ -59,7 +59,7 @@ fn parse_generated() -> Vec<(String, OwnedProgram)> {
     //       program: Program { nodes: G_..._NODES, root: N },
     //   };
     // with the NODES array just above.
-    let mut lines = text.lines().map(str::to_string).collect::<Vec<_>>();
+    let lines = text.lines().map(str::to_string).collect::<Vec<_>>();
     let mut i = 0;
     while i < lines.len() {
         if lines[i].contains("pub static") && lines[i].contains("_NODES: &[Node]") {

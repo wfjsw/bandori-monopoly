@@ -111,7 +111,6 @@ impl TileData {
 /// declares which rule settles each opaque tile kind (`tile_rule_id`) and
 /// which standing board rules exist (`mark_rule_ids` / `status_rule_ids`).
 /// The engine keeps no kind→rule table.
-
 /// One card row of the roster (was `cards.json`; now ruleset metadata).
 /// Display-only copy (`rawName`, `cell`) lives in `display.json`. `text` is
 /// dual-role and remains here: the ruleset queries it at runtime

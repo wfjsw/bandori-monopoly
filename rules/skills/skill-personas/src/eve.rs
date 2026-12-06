@@ -34,7 +34,7 @@
 //! path.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{roll_source, ActionKind, RollPurpose};
+use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::{key, Action, CardDef, Msg, On};
 use skill_groups::fans;
 
@@ -144,7 +144,7 @@ fn on_before(player_id: i32) -> card_sdk::Asked {
         roll_source::SKILL,
     )?
     .max(0);
-    let face = trigger::move_roll().unwrap_or_else(|| trigger::value());
+    let face = trigger::move_roll().unwrap_or_else(trigger::value);
     trigger::set_move_roll(face + add);
     ctx::log(
         player_id,

@@ -19,7 +19,7 @@
 
 use bandori_std::ctx::{self, state, trigger, CardPile};
 use bandori_std::state_key;
-use card_sdk::abi::{AbKind, ActionKind};
+use card_sdk::abi::AbKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// 「自己[获得](X+Y)×500资金」 -- per transferred layer.

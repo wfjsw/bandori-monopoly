@@ -16,7 +16,7 @@
 use bandori_std::ctx::{self, state};
 use bandori_std::kind::Actions;
 use bandori_std::state_key;
-use card_sdk::abi::{ActionKind, CardPile, FilterKind};
+use card_sdk::abi::CardPile;
 use card_sdk::ctx::NameId;
 use card_sdk::{key, Action, CardDef, Filter, GateValue, Msg, On};
 
@@ -170,7 +170,7 @@ fn at_turn_end(player_id: i32) -> card_sdk::Asked {
     // it here (not on a separate empty-piles hook) is the text: the band (2)
     // effect is what moves the card, and by then the deck is already refilled.
     const SHOUT: &str = "CRYCHIC:（灯）内心的呐喊";
-    let mut shout_at = |player_id: i32, card: NameId| {
+    let shout_at = |player_id: i32, card: NameId| {
         if card != SHOUT {
             return false;
         }

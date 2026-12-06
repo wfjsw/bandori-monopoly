@@ -17,6 +17,8 @@
 //! `budget + 400 ms` capped at 1.5 s that triggered routinely on 4-thread
 //! searches. `--ponder` sends a speculative `ponder` before each decide.
 
+#![allow(clippy::too_many_arguments, clippy::field_reassign_with_default)]
+
 use std::time::{Duration, Instant};
 
 use bot_service::{decide_request, handle, ponder_request, BotAnswer, Ctx};

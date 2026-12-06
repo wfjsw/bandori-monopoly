@@ -8,9 +8,8 @@
 //! out 60 per tile walked, and a long main move burns a crystal.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, TriggerKind};
 use card_sdk::CardText;
-use card_sdk::{key, para, Action, CardDef, Msg, On};
+use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const ENDLESS_JOURNEY: CardDef = CardDef::new(
     "MyGO:哪怕这旅程没有终点",
@@ -57,7 +56,7 @@ fn endless_journey(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-fn turn_end(player_id: i32) -> card_sdk::Asked {
+fn turn_end(_player_id: i32) -> card_sdk::Asked {
     if ctx::turn_main_steps() <= 6 {
         return Ok(());
     }

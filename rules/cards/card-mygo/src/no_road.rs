@@ -7,9 +7,9 @@
 
 use alloc::vec::Vec;
 
-use card_sdk::abi::{prop, FilterKind, Payee, Seat};
+use card_sdk::abi::{prop, Payee, Seat};
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, Action, CardDef, Filter, Msg, On, PayAddValue};
+use card_sdk::{ctx, key, Action, CardDef, Filter, Msg, On, PayAddValue};
 
 pub const NO_ROAD: CardDef = CardDef::new(
     "MyGO:无路矢",

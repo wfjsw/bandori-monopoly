@@ -11,7 +11,15 @@
 //! * [`generated`] / [`ir_fill`] -- single-source guard IRs + World → IrCtx.
 //! * [`proofs`] -- `#[kani::proof]` harnesses asserting card == spec (iff).
 
-#![allow(dead_code)]
+// Proof harnesses are cfg(kani)-only and share static state; range loops and
+// wide predicate signatures mirror the model they check.
+#![allow(dead_code, static_mut_refs, unreachable_patterns)]
+#![allow(clippy::unreachable, clippy::manual_clamp, clippy::unnecessary_cast)]
+#![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
+#![allow(clippy::doc_lazy_continuation, clippy::doc_overindented_list_items, unused_doc_comments)]
+#![allow(clippy::empty_line_after_doc_comments, clippy::if_same_then_else, unused_assignments, unreachable_code)]
+
+#![allow(clippy::field_reassign_with_default)]
 
 pub mod board;
 pub mod generated;

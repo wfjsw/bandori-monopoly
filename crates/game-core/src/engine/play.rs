@@ -1080,11 +1080,13 @@ impl PlayCtx<'_> {
             && self.w.blocked_settle_answer(i) == super::world::SettleAnswer::Settle
         {
             let at = self.w.st.players[i].pos;
-            let mut m = Move::default();
-            m.player_id = i;
-            m.from = at;
-            m.to = at;
-            m.settles = true;
+            let mut m = Move {
+                player_id: i,
+                from: at,
+                to: at,
+                settles: true,
+                ..Default::default()
+            };
             // A blocked-turn settle: the fact is exposed so a card can tell it
             // from a landing's (glossary 47 「…且不[结算]」). Passed by argument
             // (not ctx state) so a settle a `settleBefore` hook opens inside
@@ -1629,8 +1631,8 @@ impl PlayCtx<'_> {
             }
             let r = (|| -> Flow<()> {
                 let mut fm = self.w.plan().clone();
-                if fm.teleport_to.is_some() {
-                    let to = fm.teleport_to.unwrap().0 as usize;
+                if let Some(to) = fm.teleport_to {
+                    let to = to.0 as usize;
                     let settles = fm.settles;
                     let reason = fm.reason.clone();
                     self.teleport(fi, to, settles, reason)?;
@@ -2401,7 +2403,7 @@ impl PlayCtx<'_> {
             let remaining = planned - k - 1;
             m.total = planned as i32;
             m.remaining = remaining as i32;
-            let at = next as usize;
+            let _at = next as usize;
             let last = remaining == 0;
             // The step's **governing tile**, resolved once: the whole step
             // (window, pass, path, settle) uses it even if a binding is written
@@ -2694,8 +2696,8 @@ impl PlayCtx<'_> {
             return Ok(false);
         }
         fold_plan_delta(&mut m, &plan_before, &self.w.plan().clone());
-        let to = if m.teleport_to.is_some() {
-            m.teleport_to.unwrap().0 as usize
+        let to = if let Some(t) = m.teleport_to {
+            t.0 as usize
         } else {
             to
         };
@@ -2765,7 +2767,7 @@ impl PlayCtx<'_> {
         }
         // A pass-reward (if any) is the tile rule's Pass entry on the
         // `passTile` raise above. The engine keeps no built-in fallback.
-        m.to = self.w.st.players[i].pos as i32;
+        m.to = self.w.st.players[i].pos;
         // `moveAfter` (行动阶段 13 「移动后」/「主要移动结束时」) -- after
         // overlap, before the settle stages, for every completed move including
         // a 「不[触发结算]」 one (`SETTLE-STAGES.md` §7, ruling R1).
@@ -2834,7 +2836,7 @@ impl PlayCtx<'_> {
             self.w.turn.move_open = false;
             return Ok(());
         }
-        m.to = self.w.st.players[i].pos as i32;
+        m.to = self.w.st.players[i].pos;
         raise!(self, "moveAfter", i, @m m, position = m.to)?;
         Ok(())
     }
@@ -2880,7 +2882,7 @@ impl PlayCtx<'_> {
         // `trigger::set_pay_amount` in the (last, non-redirecting)
         // `settleBefore` window shapes the settle that follows: it is carried
         // onto the settle entry so the tile body's own trigger starts at it.
-        let mut seed: Option<i32> = None;
+        let mut seed;
         loop {
             let at = self.w.st.players[i].pos as usize;
             // `at` is re-read each redirect, so resolve with it (the move's
@@ -2970,7 +2972,7 @@ impl PlayCtx<'_> {
     /// that asked for it) finish before this settle's next stage, exactly
     /// where `settle_at` returned to the hook body.
     pub fn step_settle(&mut self, frame: &mut crate::engine::work::SettleFrame) -> Flow<()> {
-        use crate::engine::work::ContinueSettleWork;
+        
         // Rulebook runaway guard (not stack safety): two cards can settle each
         // other forever. Count only while a settle is actually in flight.
         // Rulebook runaway guard: cap settles per pump chain.
@@ -3055,7 +3057,7 @@ impl PlayCtx<'_> {
     }
 
     fn step_settle_run(&mut self, frame: &mut crate::engine::work::SettleFrame) -> Flow<()> {
-        use crate::engine::work::ContinueSettleWork;
+        
         use crate::engine::work::SettleStage;
         loop {
             let more = match frame.stage {
@@ -3847,11 +3849,10 @@ impl PlayCtx<'_> {
         .with_ai(|_| if wants { 0 } else { 1 })
         .with_tile(self.w.position_of_tile(t as i32) as usize);
         ask.view.price = price;
-        if self.ask(ask)?.of(i) == 0 && self.w.st.owners[t] < 0 && !self.out(i) {
-            if self.deed_buy(i, t, purchase::BuyKind::Land, 0)? {
+        if self.ask(ask)?.of(i) == 0 && self.w.st.owners[t] < 0 && !self.out(i)
+            && self.deed_buy(i, t, purchase::BuyKind::Land, 0)? {
                 self.note_settle_operation(super::cx::SettleOperation::Bought(t));
             }
-        }
         Ok(())
     }
 
@@ -6581,7 +6582,7 @@ impl PlayCtx<'_> {
             let props = self.rules.card_props(id);
             let ok = self
                 .w
-                .place_card(&self.data, i as i32, id, Msg::default(), props)
+                .place_card(self.data, i as i32, id, Msg::default(), props)
                 >= 0;
             if ok {
                 self.w.turn.placed_during_play = true;
@@ -6908,7 +6909,7 @@ impl PlayCtx<'_> {
 
     /// The monotone turn counter a deferral waits on (design G10 §6.2).
     fn turn_key(&self) -> i32 {
-        self.w.st.round as i32
+        self.w.st.round
     }
 
     fn draw_event_at(&mut self, i: usize, tile: i32, cause: Option<i32>) -> Flow<()> {

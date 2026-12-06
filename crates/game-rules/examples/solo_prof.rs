@@ -146,7 +146,7 @@ fn main() {
                     st.round, st.phase, st.step
                 ),
             ));
-            if n % 20 == 0 {
+            if n.is_multiple_of(20) {
                 let t = Instant::now();
                 let _ = m.save();
                 saves.push(ms(t));

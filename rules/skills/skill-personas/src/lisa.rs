@@ -24,9 +24,7 @@
 //! on a passive spend (「被冲榜类效果被动消耗无需支付」), which is
 //! `fire::spend_passive`.
 
-use bandori_std::ctx::{self, plan, state};
-use bandori_std::state_key;
-use card_sdk::abi::ActionKind;
+use bandori_std::ctx::{self, plan};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const LISA: CardDef = CardDef::new(

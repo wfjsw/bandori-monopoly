@@ -9,6 +9,12 @@
 //! same field names, and `#[serde(default)]` so missing fields take the typed
 //! default.
 
+// Engine verbs intentionally take wide, flat argument lists (seat, tile, move,
+// windows) instead of context structs at every call; the two journal/RNG
+// enums carry one large serde variant each.
+#![allow(clippy::too_many_arguments)]
+#![allow(clippy::large_enum_variant)]
+
 pub mod clock;
 pub mod data;
 pub mod deck;

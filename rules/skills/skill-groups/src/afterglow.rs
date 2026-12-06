@@ -7,7 +7,6 @@
 //! 「自动免费在上面加盖一栋房子」 is `card_build` with the build cost waived.
 
 use bandori_std::ctx;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const AFTERGLOW: CardDef = CardDef::new(

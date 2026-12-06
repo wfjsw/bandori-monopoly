@@ -33,8 +33,6 @@
 //! effects fire) but it is not the landing.
 
 use bandori_std::ctx::{self, plan, state};
-use bandori_std::state_key;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// The mark kind 「[怪盗标记]」 -- a held counter on the marked player
@@ -112,7 +110,6 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
 
 /// 「被[经过]」 -- another player's step onto **my** tile (行动阶段 12,
 /// `SETTLE-STAGES.md` §4 M4). `actor != owner && tile.id == owner.pos` is the condition.
-
 /// [自动]（1） 「每次[经过]…时」 -- the owner's own step. `actor == owner` is the condition.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     settle(player_id)?;
@@ -225,7 +222,7 @@ fn blocked_tile(player_id: i32) -> bool {
 
 /// [自动]（2）「不会[经过]…格子」 -- one more step, so this tile is passed over
 /// rather than landed on.
-fn skip_tile(player_id: i32) -> card_sdk::Asked {
+fn skip_tile(_player_id: i32) -> card_sdk::Asked {
     plan::add_extra_steps(1);
     Ok(())
 }

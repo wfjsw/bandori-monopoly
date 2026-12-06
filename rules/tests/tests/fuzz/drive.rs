@@ -2,7 +2,8 @@
 //! with a legal random answer (counteract declarations included). Records the
 //! answer sequence so a second run can replay it.
 
-use game_core::msg::Msg;
+#![allow(clippy::collapsible_if)]
+
 use game_core::net::NetMessage;
 use game_core::state::MatchEvent;
 
@@ -127,6 +128,7 @@ pub fn drive(t: &mut Table, rng: &mut Rng, turns: u32, mode: AnswerMode) -> Resu
 /// Cards named by these events (played, declared in a [反击] window, or
 /// named by a trigger). This is what "co-occurred in a resolved chain or
 /// turn" means for the coverage report.
+#[allow(clippy::collapsible_match)]
 fn cards_in_events(events: &[MatchEvent]) -> Vec<String> {
     let mut out = std::collections::BTreeSet::new();
     for e in events {
@@ -498,7 +500,7 @@ pub fn check_money(
                 // A player-to-player transfer nets to 0; an unequal pair is an
                 // implicit bank leg (money created or destroyed).
                 let amount = e.value as i64;
-                let gain = int_arg(&e.msg, "gain").unwrap_or(amount) as i64;
+                let gain = int_arg(&e.msg, "gain").unwrap_or(amount);
                 bank_flow += gain - amount;
             }
             "lose" => bank_flow -= e.value as i64,
@@ -511,13 +513,12 @@ pub fn check_money(
             "auction" => {
                 return Err("money: excluded window (auction escrow)".into());
             }
-            "text" => {
-                if key.starts_with("log.build_refund") {
-                    bank_flow += int_arg(&e.msg, "cost").unwrap_or(0) as i64;
+            "text"
+                if key.starts_with("log.build_refund") => {
+                    bank_flow += int_arg(&e.msg, "cost").unwrap_or(0);
                 }
                 // log.money_locked / log.blocked_pay / log.blocked_gain move
                 // nothing. Other `text` events are not money.
-            }
             // buy/build set `value = 0` (the money leg is the `lose` above);
             // everything else is non-money.
             _ => {}

@@ -18,7 +18,6 @@
 use alloc::vec::Vec;
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::ActionKind;
 use card_sdk::{it, it_sub, items, para, sec, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 use skill_groups::fans;
@@ -101,7 +100,7 @@ fn unrecorded_colors() -> Vec<i32> {
             continue;
         }
         let g = ctx::tile_group(t);
-        if g < 0 || g >= 31 || out.contains(&g) {
+        if !(0..31).contains(&g) || out.contains(&g) {
             continue;
         }
         if recorded & (1 << g) != 0 {
@@ -204,7 +203,7 @@ fn pay_choose(player_id: i32) -> card_sdk::Asked {
 
 /// [持续]（2）「[共鸣]记录一个此卡未记录的颜色，[拥有者]获得1个正面[P✽P粉丝]」 --
 /// a press: the same resonance cost every other [共鸣] card uses.
-fn can_record(player_id: i32) -> Option<Msg> {
+fn can_record(_player_id: i32) -> Option<Msg> {
     if !ctx::is_placed() {
         return Some(Msg::new(key!("shine_again_not_placed")));
     }

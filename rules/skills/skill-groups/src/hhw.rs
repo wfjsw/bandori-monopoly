@@ -10,9 +10,9 @@
 //! total this card holds. （3） spends that total against a build.
 
 use bandori_std::ctx::{self, state};
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
+#[allow(dead_code)]
 const ID: &str = "skill:Hello, Happy World!:传播笑容";
 /// One held mark per doubled payer: `[X玩家标记（HHW）]`. The player's seat
 /// number is in the key, so a second doubled payment keeps the first.

@@ -12,7 +12,6 @@
 //! goes up rather than a payment going down, and the fan tail is identical.
 
 use bandori_std::ctx;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 use skill_groups::fans;
 

@@ -95,6 +95,13 @@
 //!    exact numbers, then [`rules_spec::frame`] the rest.
 //! 4. A discrepancy is a plain failing test. No `#[ignore]`.
 
+#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
+#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+
+#![allow(dead_code)]
+
+#![allow(clippy::while_let_loop)]
+
 use rules_spec::{forall, frame, Clause, Step, Table};
 
 /// Engine tile index of the rulebook 「#N格」 is `N - 1`.
@@ -1009,13 +1016,13 @@ pub fn c_gen_tsugu_frame(step: &Step<'_>) -> Result<(), String> {
     }
     let who = step.player_of_act();
     let allowed = [
-        format!("money:P"),
+        "money:P".to_string(),
         format!("hand:P{who}"),
         format!("draw:P{who}"),
         format!("discard:P{who}"),
-        format!("hand_n:P"),
-        format!("draw_n:P"),
-        format!("discard_pub:P"),
+        "hand_n:P".to_string(),
+        "draw_n:P".to_string(),
+        "discard_pub:P".to_string(),
         format!("pos:P{who}"),
         "owner:T".into(),
         "houses:T".into(),
@@ -1702,7 +1709,7 @@ pub fn c_gen_parking_frame(step: &Step<'_>) -> Result<(), String> {
         format!("fprop:P{who}"),
         "houses:T".into(),
         "owner:T".into(),
-        format!("state:P"),
+        "state:P".to_string(),
         "mark:".into(),
         "pool:".into(),
     ];
@@ -1903,7 +1910,7 @@ pub fn c_gen_harvest_frame(step: &Step<'_>) -> Result<(), String> {
     }
     let who = step.player_of_act();
     let allowed = [
-        format!("money:P"),
+        "money:P".to_string(),
         format!("hand:P{who}"),
         format!("draw:P{who}"),
         format!("discard:P{who}"),

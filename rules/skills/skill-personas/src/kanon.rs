@@ -21,8 +21,7 @@
 
 use bandori_std::ctx::{self, plan, state};
 use bandori_std::kind::Actions;
-use bandori_std::state_key;
-use card_sdk::abi::{ActionKind, Dice, FilterKind};
+use card_sdk::abi::Dice;
 use card_sdk::{key, Action, CardDef, Filter, Msg, On, PlanValue};
 
 /// Turns since the last CiRCLE reward. Cleared on the reward.
@@ -124,7 +123,7 @@ fn at_turn_end(player_id: i32) -> card_sdk::Asked {
 /// （3） 「用于确定移动步数的[投掷]改为1d20+1d4」 -- the plan's dice table,
 /// rewritten while the latch holds. Pure: the base is `1d20` and the extra d4
 /// rides `add_base` (the wrapper appends it).
-fn on_plan(player_id: i32, mut v: PlanValue) -> PlanValue {
+fn on_plan(_player_id: i32, mut v: PlanValue) -> PlanValue {
     v.base = Some(Dice {
         count: 1,
         sides: 20,

@@ -68,7 +68,7 @@ pub fn segment_path(from: i32, to: i32, value: i32, n: usize) -> Result<Vec<i32>
     // 「不包括[移动起点]」 excludes the tile the piece *leaves*, not every
     // later visit to it. A full lap (|value| >= n) legitimately re-enters
     // the start; that later visit is a [经过] (rulebook-doc.md:151's wrap).
-    if steps < n && path.iter().any(|&t| t == from) {
+    if steps < n && path.contains(&from) {
         return Err(format!(
             "walk segment {from} -> {to} by {value} revisits the start before a full lap (n={n})"
         ));
@@ -283,7 +283,7 @@ pub fn g_move_02(step: &Step<'_>) -> Result<(), String> {
                 let path = segment_path(from, to, value, n)?;
                 if value != 0
                     && (value.unsigned_abs() as usize) < n
-                    && path.iter().any(|&t| t == from)
+                    && path.contains(&from)
                 {
                     return Err(format!(
                         "path {:?} of {from} -> {to} by {value} includes the start before a full lap",
@@ -520,8 +520,10 @@ pub fn g_move_06(step: &Step<'_>) -> Result<(), String> {
     if step.pre_prompt_open || window_rewritten(step.events) {
         return Ok(());
     }
-    if start.is_some() && !circle_reward_modified(step, circle as usize) {
-        let start = start.unwrap();
+    if let Some(start) = start {
+        if circle_reward_modified(step, circle as usize) {
+            return Ok(());
+        }
         let start_is_start = start == circle;
         if passed && !start_is_start && !rewarded {
             // The reward step may still be waiting on a prompt (the walk

@@ -5,6 +5,8 @@
 //! another seat's hand (`docs/BOT.md` §1). StubRules is enough here -- this
 //! pins the wire shape and the decision plumbing, not playing strength.
 
+#![allow(clippy::field_reassign_with_default)]
+
 use std::sync::Arc;
 use std::time::Duration;
 

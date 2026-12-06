@@ -31,7 +31,7 @@
 //! turn end.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, Dice, FilterKind, MarkFilter};
+use card_sdk::abi::{Dice, MarkFilter};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On, PlanValue};
 
 /// The mark kind 「可乐饼」 parked on a tile.

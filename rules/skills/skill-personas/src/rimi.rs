@@ -15,8 +15,6 @@
 //! teleport resolving, and 「可选择盖房」 is the build offer that follows.
 
 use bandori_std::ctx::{self, plan, state};
-use bandori_std::state_key;
-use card_sdk::abi::ActionKind;
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// 「你的回合中[经过]」 -- latched on the pass, paid at turn end.

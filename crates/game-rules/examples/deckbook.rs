@@ -32,6 +32,8 @@
 //! Deterministic given `--seed`; resumable via a checkpoint under
 //! `target/scratch/deckbook/`. Each worker thread owns its own `WasmRules`.
 
+#![allow(clippy::too_many_arguments)]
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -163,7 +165,7 @@ fn parse_args() -> Config {
             "--levels" => {
                 levels = take("--levels")
                     .split(',')
-                    .filter_map(|s| Level::parse(s))
+                    .filter_map(Level::parse)
                     .collect();
                 if levels.is_empty() {
                     eprintln!(
@@ -199,7 +201,7 @@ fn parse_args() -> Config {
         i += 1;
     }
     let rung0 = if rung0 == 0 {
-        games_per_candidate.min(8).max(2)
+        games_per_candidate.clamp(2, 8)
     } else {
         rung0
     };
@@ -650,9 +652,7 @@ fn play_one_seed(
     if st.phase != "deck" {
         return None;
     }
-    let Some(target_seat) = st.players.iter().position(|p| p.persona == task.me) else {
-        return None;
-    };
+    let target_seat = st.players.iter().position(|p| p.persona == task.me)?;
     if let Some(want) = task.seat {
         if target_seat as u32 != want {
             return None;
@@ -866,9 +866,7 @@ fn race(
                 let results = results.clone();
                 let by_id = &by_id;
                 let (ng, gs) = run_jobs(cfg, data, ruleset, jobs, move |rules, (id, idx)| {
-                    let Some(cand) = by_id.get(id) else {
-                        return None;
-                    };
+                    let cand = by_id.get(id)?;
                     let seed = game_seed(cfg, task, *idx);
                     let r = play_one(data, rules.clone(), book, sha, task, &cand.cards, seed, cfg)?;
                     let secs = r.secs;
@@ -908,7 +906,7 @@ fn race(
             })
             .collect();
         ranked.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-        let keep = (alive.len() + 1) / 2;
+        let keep = alive.len().div_ceil(2);
         alive = ranked.into_iter().take(keep).map(|(_, id)| id).collect();
         if let Some(a) = &anchor {
             if !alive.contains(a) {
@@ -1244,12 +1242,12 @@ fn main() {
             Level::Exact => out.exact.push(e),
         }
     }
-    out.me.sort_by(|a, b| a.me.cmp(&b.me));
+    out.me.sort_by_key(|a| a.me.clone());
     out.seat_groups
-        .sort_by(|a, b| (a.seat, a.me.clone()).cmp(&(b.seat, b.me.clone())));
-    out.groups.sort_by(|a, b| a.me.cmp(&b.me));
+        .sort_by_key(|a| (a.seat, a.me.clone()));
+    out.groups.sort_by_key(|a| a.me.clone());
     out.exact
-        .sort_by(|a, b| (a.seat, a.me.clone()).cmp(&(b.seat, b.me.clone())));
+        .sort_by_key(|a| (a.seat, a.me.clone()));
 
     if let Some(dir) = cfg.out.parent() {
         let _ = std::fs::create_dir_all(dir);

@@ -25,8 +25,7 @@
 //! skill.
 
 use bandori_std::ctx::{self, state};
-use bandori_std::state_key;
-use card_sdk::abi::{roll_source, ActionKind, RollPurpose};
+use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// The counter X. 「X初始为0」.

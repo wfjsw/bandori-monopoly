@@ -1,3 +1,6 @@
+#![allow(dead_code)]
+#![allow(clippy::too_many_arguments)]
+
 //! Shared test fixture: a local `CondExt` covering the three [`LowerAs`]
 //! shapes plus the sugar names the kernel tests need. **Not** `bandori-std`:
 //! kernel tests must not depend on content.

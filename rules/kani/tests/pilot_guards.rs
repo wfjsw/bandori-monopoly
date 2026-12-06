@@ -3,6 +3,12 @@
 //!
 //! The machine-checked half lives in `src/proofs/{cond_ops,money_shave,wrong_guard}.rs`.
 
+#![allow(clippy::duplicated_attributes, unused_parens, clippy::manual_clamp, unreachable_patterns)]
+
+#![allow(dead_code, clippy::field_reassign_with_default, clippy::needless_range_loop)]
+
+#![allow(clippy::field_reassign_with_default)]
+
 use rules_cond_ir::ctx::{IrCtx, SetId};
 use rules_cond_ir::vars::VarId;
 use rules_kani::{generated, ir_fill};

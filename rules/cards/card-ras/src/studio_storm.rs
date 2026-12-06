@@ -10,7 +10,6 @@
 //!
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::ActionKind;
 use card_sdk::{it, items, para, sec, CardText};
 use card_sdk::{key, Action, CardDef, Msg, On};
 

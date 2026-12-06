@@ -10,7 +10,7 @@
 use bandori_std::state_key;
 use card_sdk::abi::prop;
 use card_sdk::CardText;
-use card_sdk::{ctx, key, para, CardDef, Msg, On};
+use card_sdk::{ctx, key, CardDef, Msg, On};
 
 pub const HITOSHIZUKU: CardDef = CardDef::new("MyGO:壱雫空", &[On::Play("", None, hitoshizuku)])
     // The exile and no-hand gates have no such exception. The prop name is ruleset

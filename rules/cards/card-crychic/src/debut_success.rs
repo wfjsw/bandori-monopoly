@@ -7,9 +7,8 @@
 //!
 
 use bandori_std::ctx;
-use card_sdk::abi::ActionKind;
 use card_sdk::CardText;
-use card_sdk::{key, para, sec, Action, CardDef, Msg, On};
+use card_sdk::{key, para, sec, CardDef, Msg, On};
 
 pub const DEBUT_SUCCESS: CardDef = CardDef::new(
     "CRYCHIC:初演大成功",

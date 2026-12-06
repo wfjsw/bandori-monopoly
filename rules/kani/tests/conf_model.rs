@@ -17,6 +17,10 @@
 //! `tests/conf_model.rs` is the entry point. The generated `SymOps` bridge
 //! (HostOps -> dispatch) comes from `build.rs` via OUT_DIR.
 
+#![allow(clippy::duplicated_attributes, unused_parens, clippy::manual_clamp, unreachable_patterns)]
+
+#![allow(dead_code, clippy::field_reassign_with_default, clippy::needless_range_loop)]
+
 use std::collections::BTreeMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -222,6 +226,12 @@ pub struct ConfWorld {
     pub plan: game_core::engine::MoveCtx,
 }
 
+impl Default for ConfWorld {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ConfWorld {
     pub fn new() -> Self {
         Self {
@@ -301,7 +311,7 @@ impl ConfWorld {
 
     fn d(&mut self, sides: i32) -> i32 {
         // Same mid-value formula as the model's native `roll_dice`.
-        (1 * (sides.max(1) + 1)) / 2
+        (sides.max(1) + 1) / 2
     }
 
     fn pile_of(&mut self, pile: CardPile) -> &mut Vec<Vec<String>> {
@@ -644,7 +654,7 @@ impl CardWorld for ConfWorld {
                 self.hands[p].push(card.to_string());
                 self.events.push(format!("add_to_dest {player_id} {card}"));
             }
-            4 | 5 | 6 => {
+            4..=6 => {
                 self.decks[p].push(card.to_string());
             }
             // Field / Banished are not piles.
@@ -1264,12 +1274,11 @@ impl CardWorld for ConfWorld {
         let mut best_seq = i32::MAX;
         let mut best_tile = -1;
         for t in 0..60 {
-            if self.tiles_owner[t] == player_id && self.owned_seq[t] >= 0 {
-                if self.owned_seq[t] < best_seq {
+            if self.tiles_owner[t] == player_id && self.owned_seq[t] >= 0
+                && self.owned_seq[t] < best_seq {
                     best_seq = self.owned_seq[t];
                     best_tile = t as i32;
                 }
-            }
         }
         best_tile
     }
@@ -1832,7 +1841,7 @@ impl InlineHost for ConfInline {
                 card,
                 cause,
                 face_down,
-            } => Some(w.attach_card(host, &card, cause, face_down != 0) as i32),
+            } => Some(w.attach_card(host, &card, cause, face_down != 0)),
             HostRequest::Detach {
                 uid,
                 destination,
@@ -2263,7 +2272,7 @@ fn diff_with(
     let mut conf_h = ConfHost::new(conf, Vec::new());
     let mut inline = ConfInline;
     let real_ret = with_inline_host(&mut inline, || real(&mut conf_h));
-    let real_snap = snap_real(&conf_h.st().wr());
+    let real_snap = snap_real(conf_h.st().wr());
     if real_ret != model_ret {
         panic!(
             "MODEL-vs-ENGINE DIVERGENCE [{label}]: return real={real_ret} model={model_ret} (BUG IN THE MODEL unless engine)"
@@ -2345,7 +2354,7 @@ fn diff_op(
     let mut conf = ConfHost::new(base_conf(), answers.to_vec());
     let mut inline = ConfInline;
     let real_ret = with_inline_host(&mut inline, || real(&mut conf));
-    let real_snap = snap_real(&conf.st().wr());
+    let real_snap = snap_real(conf.st().wr());
     if real_ret != model_ret {
         panic!(
             "MODEL-vs-ENGINE DIVERGENCE [{label}]: return real={real_ret} model={model_ret} (BUG IN THE MODEL unless engine)"
@@ -2371,7 +2380,7 @@ fn diff_op_seq(
     let mut conf = ConfHost::new(base_conf(), answers.to_vec());
     let mut inline = ConfInline;
     let real_ret = with_inline_host(&mut inline, || real(&mut conf));
-    let real_snap = snap_real(&conf.st().wr());
+    let real_snap = snap_real(conf.st().wr());
     if real_ret != model_ret {
         panic!(
             "MODEL-vs-ENGINE DIVERGENCE [{label}]: return real={real_ret} model={model_ret} (BUG IN THE MODEL unless engine)"
@@ -2953,7 +2962,7 @@ fn op_ask_yes_fixed_answers() {
 
 /// Run `f` on the model side (SymOps installed) and on the real side
 /// (ConfHost installed) from the same pre-state and answers.
-fn diff_card(label: &str, id: &str, answers: &[i32], run: impl Fn(&str, i32) -> ()) {
+fn diff_card(label: &str, id: &str, answers: &[i32], run: impl Fn(&str, i32)) {
     let _g = model_lock();
     card_sdk::native::clear();
     // ---- model side ----
@@ -3779,7 +3788,7 @@ fn op_pay_command_moves_money() {
     big(|| {
         let (mp, ml) = intern_msg("conf.pay_command");
         // spec: shape 0 (normal), kind 1 (rent), no flags, no tile.
-        let spec = 0 | (1 << 4);
+        let spec = (1 << 4);
         diff_op(
             "pay_command",
             &[],
@@ -3788,7 +3797,7 @@ fn op_pay_command_moves_money() {
             Op::pay_command,
         );
         // A fixed leg with a card kind to seat 2, tile index 5 (stored +1).
-        let spec = 1 | (0 << 4) | (4 << 2) | ((5 + 1) << 12);
+        let spec = 1 | (4 << 2) | ((5 + 1) << 12);
         diff_op(
             "pay_command fixed",
             &[],
@@ -3902,7 +3911,7 @@ fn op_zone_family_reads() {
 fn op_field_instances_skips_attached() {
     big(|| {
         let _g = model_lock();
-        let mut conf_h = ConfHost::new(base_conf_with_zone(), Vec::new());
+        let conf_h = ConfHost::new(base_conf_with_zone(), Vec::new());
         let mut inline = ConfInline;
         let real = with_inline_host(&mut inline, || conf_h.st().wr().field_instances(0));
         let real_uids: Vec<i32> = real.iter().map(|(uid, _)| *uid).collect();

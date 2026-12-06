@@ -124,7 +124,7 @@ fn boost_armed(_player_id: i32) -> bool {
 
 /// 规则书（2）: the boost armed last turn start lands on this roll. A pure Add
 /// body so every settle re-folds it after a reroll.
-fn boost_add(player_id: i32, v: RollValue) -> RollValue {
+fn boost_add(_player_id: i32, v: RollValue) -> RollValue {
     let boost = (ctx::prop(SLOT_BOOST) - 1).max(0);
     RollValue {
         value: v.value + boost,

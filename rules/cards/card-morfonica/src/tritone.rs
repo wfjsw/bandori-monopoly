@@ -9,9 +9,9 @@
 //! Counteraction-only (`Normal => false`): the player is about to lose or pay money.
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::{ActionKind, ChainKind, TriggerKind};
+use card_sdk::abi::{ChainKind, TriggerKind};
 use card_sdk::CardText;
-use card_sdk::{key, para, Action, CardDef, Msg, On};
+use card_sdk::{key, Action, CardDef, Msg, On};
 
 pub const TRITONE: CardDef = CardDef::new(
     "Mor:迷茫之蝶们的三全音",

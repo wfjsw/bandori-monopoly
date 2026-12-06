@@ -124,7 +124,7 @@ pub fn journey_01_log_ok(effects: &[Effect], player: i32, card: u8, tile: i32) -
 }
 
 /// MUTANT: demands two PlaceCard effects.
-pub fn journey_01_log_ok_mutant(effects: &[Effect], player: i32, card: u8, tile: i32) -> bool {
+pub fn journey_01_log_ok_mutant(effects: &[Effect], player: i32, _card: u8, tile: i32) -> bool {
     let _ = tile;
     effects.len() == 2
         && matches!(
