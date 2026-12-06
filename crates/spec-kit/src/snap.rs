@@ -167,6 +167,10 @@ pub fn snapshot(w: &World) -> Snap {
     m.insert("turn.fixed_roll".into(), format!("{:?}", t.fixed_roll));
     m.insert("turn.main_steps".into(), t.main_steps.to_string());
     m.insert("turn.abnormal".into(), format!("{:?}", t.abnormal));
+    m.insert(
+        "turn.abnormal_origin".into(),
+        format!("{:?}", t.abnormal_origin),
+    );
     m.insert("turn.extreme".into(), t.extreme.to_string());
     m.insert("turn.play_from_hand".into(), t.play_from_hand.to_string());
     m.insert("turn.paid_in_settle".into(), t.paid_in_settle.to_string());

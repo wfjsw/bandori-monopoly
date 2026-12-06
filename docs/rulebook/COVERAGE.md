@@ -99,7 +99,7 @@ assert the clause (or the reason it is not).
 | `AG:即使夕阳落山#4` | delete 1 house per designated tile | **shl** | ix_band_house_then_sunset_demolish (demolish side only) |
 | `AG:即使夕阳落山#5` | designated players pay user X | **unc** | no test asserts the X payment |
 | `AG:(兰) 像往常一样#1` | may be used as a [反击] | **ok** | ran_card_is_exclusive |
-| `AG:(兰) 像往常一样#2` | after an abnormal move: return to start at turn end, cancel all effects | **ok** | m08_ran_undoes_forced_move (ran_card_returns_to_start_after_abnormal only pins the [停留] decay; its setup cannot show the return-to-start) |
+| `AG:(兰) 像往常一样#2` | after an abnormal move: return to the pre-move square at turn end, cancel all effects | **ok** | m08_ran_undoes_forced_move (ran_card_returns_to_start_after_abnormal only pins the [停留] decay; its setup cannot show the return-to-start) |
 | `AG:（摩卡）0.5倍速#1` | place on field, gain 3 miracle crystals | **ok** | moca_card_places_with_three_crystals |
 | `AG:（摩卡）0.5倍速#2` | turn end: remove 1 crystal; 0 -> discard | **ok** | moca_card_places_with_three_crystals |
 | `AG:（摩卡）0.5倍速#3` | on field: move-roll final /2 (ceil) | **ok** | moca_card_halves_move_and_spend,ix_encore_and_moca_half_speed |
