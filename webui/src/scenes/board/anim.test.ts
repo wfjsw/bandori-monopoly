@@ -314,6 +314,35 @@ test("Animator: a bare play slides its face through without a halo", async () =>
   assert.equal(anim.flash, null, "the face slides out on its own");
 });
 
+test("Animator: a second play of the same card holds the bare face", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  const play = frame({ id: 39, type: "play", card: "TEST:twice", msg: { k: "log.play" } });
+  anim.push(play);
+  for (let i = 0; i < 100 && !anim.flash; i++) await sleep(5);
+  assert.ok(anim.flash, "the play face shows");
+  const face = anim.flash.id;
+  // An immune play logs a second `play` for the same card: it must not remount.
+  anim.push(frame({ id: 40, type: "play", card: "TEST:twice", msg: { k: "log.play_immune" } }));
+  await sleep(80);
+  assert.equal(anim.flash?.id, face, "the face is held, not re-entered");
+  assert.equal(anim.flash?.activation, false, "and still has no halo");
+  for (let i = 0; i < 400 && anim.flash; i++) await sleep(10);
+  assert.equal(anim.flash, null);
+});
+
+test("Animator: a play waits for another card's face instead of overwriting it", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.push(frame({ id: 41, type: "play", card: "TEST:first", msg: { k: "log.play" } }));
+  for (let i = 0; i < 100 && !anim.flash; i++) await sleep(5);
+  assert.ok(anim.flash, "the first face shows");
+  const first = anim.flash.id;
+  anim.push(frame({ id: 42, type: "play", card: "TEST:second", msg: { k: "log.play" } }));
+  await sleep(100);
+  assert.equal(anim.flash?.id, first, "the first face is not overwritten");
+  for (let i = 0; i < 400 && anim.flash?.card !== "TEST:second"; i++) await sleep(10);
+  assert.equal(anim.flash?.card, "TEST:second", "the second face follows after it");
+});
+
 test("Animator: a play and its later activation share one face and one halo", async () => {
   const anim = new Animator(() => {}, () => null, false);
   anim.push(frame({ id: 33, type: "play", card: "TEST:both", msg: { k: "log.play" } }));
@@ -351,11 +380,16 @@ test("Animator: a counteraction prompt holds the play face for its activation", 
   assert.equal(anim.flash?.out, false, "and it has not slid out");
   prompt = 0;
   anim.push(frame({ id: 331, type: "card", card: "TEST:prompt", kind: "play", flash: true, msg: { k: "log.played" } }));
-  for (let i = 0; i < 200 && anim.flash; i++) {
+  let hits = 0;
+  let wasHit = false;
+  for (let i = 0; i < 300 && anim.flash; i++) {
     assert.equal(anim.flash.id, face, "still the one face");
+    if (anim.flash.hit && !wasHit) hits++;
+    wasHit = anim.flash.hit;
     await sleep(10);
   }
   assert.equal(anim.flash, null);
+  assert.equal(hits, 1, "the activation's halo runs once after the prompt");
 });
 
 test("Animator: a suppressed activation leaves the play a bare slide", async () => {

@@ -613,9 +613,16 @@ export class Animator {
    *  continuous face. */
   private async playFlash(e: MatchEvent, fast: boolean): Promise<void> {
     if (!this.flashOnce.claim(e.id)) return;
-    // A different card's face must not be overwritten unseen; the same card's
-    // face is simply presented again.
-    while (this.flash && !this.disposed && this.flash.card !== e.card) {
+    // A different card's face must not be overwritten unseen. The same card's
+    // bare face is only held on: an immune play logs a second `play` for the
+    // same card and must not replay the slide-in or its cue.
+    while (this.flash && !this.disposed) {
+      const shown = this.flash;
+      if (shown.card === e.card && !shown.out && !shown.activation) {
+        this.holdFlash(shown.id);
+        if (!fast) sfx("card_play");
+        return;
+      }
       await sleep(30 / Math.max(1, this.speed));
     }
     if (this.disposed) return;
@@ -771,11 +778,14 @@ export class Animator {
         this.bump();
       }, CARD_FLASH_FADE_MS);
     };
+    const started = Date.now();
     const beat = () => {
       if (this.flash?.id !== id) return;
       // A prompt can hold the play's activation decision (a counteraction
-      // window): keep the face while the board waits for the answer.
-      if (this.view()?.state.prompt.id) {
+      // window): keep the face while the board waits for the answer, but
+      // never let an unrelated prompt pin the face -- and the queue behind
+      // it -- past a few beats.
+      if (this.view()?.state.prompt.id && Date.now() - started < PULSE_MS * 4) {
         this.flashTimer = setTimeout(beat, 250);
         return;
       }
@@ -1228,7 +1238,12 @@ export class Animator {
         // one, the face only slides out again.
         if (!e.card) break;
         this.lastDiscard = e.card;
-        if (!this.noFlash()) await this.playFlash(e, fast);
+        // Above 2x the face is skipped, but a live match still keeps its cue.
+        if (this.noFlash()) {
+          if (!fast) sfx("card_play");
+          break;
+        }
+        await this.playFlash(e, fast);
         break;
       case "card":
         // A card's effect activated -- or a counteraction negated it. This is
