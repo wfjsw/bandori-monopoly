@@ -9,13 +9,19 @@ sources once with Lanczos plus a light unsharp pass, at twice their size:
 
   img/char/stand_<id>.webp -> img/char/stand_<id>@2x.webp
   img/band/<logo>.webp     -> img/band/<logo>@2x.webp
+  img/res/bandoriboot/<id>.webp -> ...<id>@2x.webp, ...<id>@2.5x.webp
 
-and records them under `personas.<id>.stand2x` / `groups2x.<band>`, so the
-manifest stays the single source of paths. Upscaling adds no detail, but it
-removes most of the browser's soft bilinear pass (it only downscales or mildly
-upscales from there) and the pre-sharpening keeps the edges crisp. Only the
-enlarged surfaces reference these (`CardPreview`, the card detail art); the
-small card faces and grids keep the native stand.
+The first two are for the card faces shown enlarged; their paths are recorded
+under `personas.<id>.stand2x` / `groups2x.<band>`, so the manifest stays the
+single source of paths. Only those enlarged surfaces reference them
+(`CardPreview`, the card detail art); the small faces and grids keep the
+native stand. The boot splash is full-bleed and stretched by `cover`, so its
+1624px source is not enough on a 2560/4K screen -- the boot `srcSet` asks for
+its upscales there and derives the names by suffix (no manifest key).
+
+Upscaling adds no detail, but it removes most of the browser's soft bilinear
+pass (it only downscales or mildly upscales from there) and the pre-sharpening
+keeps the edges crisp.
 
 extract.py's manifest writer calls build() after the img export, so a full
 re-extract keeps the keys; this script is the fast standalone path.
@@ -42,57 +48,63 @@ except ImportError:
 WEB = Path(__file__).resolve().parents[2]
 OUT_DEFAULT = WEB / "webui" / "public" / "assets"
 
-FACTOR = 2
 QUALITY = 85
+# Splash art is opaque and drawn over the whole viewport; the larger two sizes
+# are pre-sharpened upscales that the boot `srcSet` only fetches when the
+# viewport is wide enough to need them. q82 keeps the weight near the source.
+SPLASH = ((2.0, "@2x"), (2.5, "@2.5x"))
+SPLASH_QUALITY = 82
 # Light enough that the resample does not ring on the hair / outline edges the
 # stands have; it is a de-blur of the Lanczos pass, not a sharpening filter.
 SHARPEN = ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=2)
 
 
-def two_x(rel: str) -> str:
-    """`img/char/stand_001.webp` -> `img/char/stand_001@2x.webp` (same dir)."""
+def variant(rel: str, suffix: str) -> str:
+    """`img/char/stand_001.webp` + `@2x` -> `img/char/stand_001@2x.webp`."""
     p = Path(rel)
-    return str(p.with_name(p.stem + "@2x" + p.suffix)).replace("\\", "/")
+    return str(p.with_name(p.stem + suffix + p.suffix)).replace("\\", "/")
 
 
-def make(src: Path, dest: Path) -> int:
-    """Write `dest` as a 2x, lightly sharpened WebP (alpha kept). Returns bytes."""
+def make(src: Path, dest: Path, factor: float, quality: int) -> int:
+    """Write `dest` as a `factor`x, lightly sharpened WebP. Returns bytes."""
     with Image.open(src) as im:
-        im = im.convert("RGBA")
-        size = (im.width * FACTOR, im.height * FACTOR)
+        alpha = im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info)
+        im = im.convert("RGBA" if alpha else "RGB")
+        size = (round(im.width * factor), round(im.height * factor))
         im = im.resize(size, Image.LANCZOS).filter(SHARPEN)
         tmp = dest.with_suffix(".tmp")
-        im.save(tmp, "WEBP", quality=QUALITY, method=4)
+        im.save(tmp, "WEBP", quality=quality, method=4)
     os.replace(tmp, dest)
     return dest.stat().st_size
 
 
-def _one(out: Path, src_rel: str, force: bool) -> str | None:
-    """Generate one 2x file; returns the new rel path (None when the source is
+def _one(out: Path, src_rel: str, force: bool, suffix: str = "@2x", factor: float = 2.0, quality: int = QUALITY) -> str | None:
+    """Generate one variant; returns the new rel path (None when the source is
     missing). Up-to-date outputs are kept as they are."""
     if not src_rel:
         return None
     src = out / src_rel
     if not src.exists():
-        print(f"   2x: missing source {src_rel}", file=sys.stderr)
+        print(f"   {suffix}: missing source {src_rel}", file=sys.stderr)
         return None
-    dest_rel = two_x(src_rel)
+    dest_rel = variant(src_rel, suffix)
     dest = out / dest_rel
     if dest.exists() and not force and dest.stat().st_mtime >= src.stat().st_mtime:
         return dest_rel
     try:
-        make(src, dest)
+        make(src, dest, factor, quality)
     except Exception as e:  # noqa: BLE001
-        print(f"   2x: {dest_rel}: {e}", file=sys.stderr)
+        print(f"   {suffix}: {dest_rel}: {e}", file=sys.stderr)
         return None
     return dest_rel
 
 
-def build(out: Path, personas: dict, groups: dict, force: bool = False, quiet: bool = False) -> tuple[dict[str, dict[str, str]], dict[str, str]]:
-    """Generate the 2x variants of every stand and band logo.
+def build(out: Path, personas: dict, groups: dict, resources: dict, force: bool = False, quiet: bool = False) -> tuple[dict[str, dict[str, str]], dict[str, str]]:
+    """Generate the 2x stand / logo variants and the splash upscales.
 
-    `personas` is manifest["personas"] and `groups` manifest["groups"]; both
-    are only read. Returns ({id: {manifest key: rel}}, {band: rel}).
+    `personas`, `groups` and `resources` are manifest sections; only read.
+    Returns ({id: {manifest key: rel}}, {band: rel}); the splash files need no
+    manifest key (the boot UI derives them from the resource URL by suffix).
     """
     char_extra: dict[str, dict[str, str]] = {}
     band_extra: dict[str, str] = {}
@@ -103,7 +115,7 @@ def build(out: Path, personas: dict, groups: dict, force: bool = False, quiet: b
         rel = art.get("stand")
         if not rel:
             continue
-        before = (out / two_x(rel)).exists()
+        before = (out / variant(rel, "@2x")).exists()
         dest = _one(out, rel, force)
         if dest:
             char_extra[cid] = {"stand2x": dest}
@@ -112,14 +124,22 @@ def build(out: Path, personas: dict, groups: dict, force: bool = False, quiet: b
     for band, rel in groups.items():
         if not rel:
             continue
-        before = (out / two_x(rel)).exists()
+        before = (out / variant(rel, "@2x")).exists()
         dest = _one(out, rel, force)
         if dest:
             band_extra[band] = dest
             made += not before
             skipped += before
+    for key, rel in resources.items():
+        if not key.startswith("bandoriboot/"):
+            continue
+        for factor, suffix in SPLASH:
+            before = (out / variant(rel, suffix)).exists()
+            if _one(out, rel, force, suffix, factor, SPLASH_QUALITY):
+                made += not before
+                skipped += before
     if not quiet:
-        print(f"== 2x: {made} written, {skipped} up to date")
+        print(f"== hires: {made} written, {skipped} up to date")
     return char_extra, band_extra
 
 
@@ -136,7 +156,8 @@ def main() -> int:
     manifest = json.loads(mf.read_text(encoding="utf-8"))
     chars = manifest.get("personas") or {}
     bands = manifest.get("groups") or {}
-    char_extra, band_extra = build(out, chars, bands, force=args.force)
+    resources = manifest.get("resources") or {}
+    char_extra, band_extra = build(out, chars, bands, resources, force=args.force)
     if not args.no_manifest:
         for cid, e in char_extra.items():
             chars.setdefault(cid, {}).update(e)
