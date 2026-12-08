@@ -6,6 +6,7 @@ the game data JSON into `data/`.
 ```sh
 python -m pip install UnityPy           # Pillow with WebP comes with it
 python tools/asset-pipe/extract.py      # ~30 s first run; re-runs skip existing files
+python tools/asset-pipe/hires.py        # 2x stand/logo art for the enlarged card faces
 sh tools/live2d/build.sh                # compile the Live2D models (see docs/LIVE2D.md)
 python tools/asset-pipe/check.py        # coverage check; exits 1 on any failure
 ```
@@ -33,6 +34,8 @@ Flags: `--only img,audio,fonts,text,live2d,data`, `--force`, `--jobs N`, `--prob
   "resources":  { "bandoribgm/21_enjoy": "audio/bandoribgm/21_enjoy.ogg", ... }, // lower-case keys
   "personas":   { "001": { "stand": "...", "kv": "...", "sd": "...", "sdHappy": "...", "namePlate": "..." } },
   "groups":     { "Poppin' Party": "img/band/band_001.webp" },
+  // 2x the stand / logo, for the card faces shown enlarged only (`hires.py`)
+  "groups2x":   { "Poppin' Party": "img/band/band_001@2x.webp" },
   "rooms":      { "<band>": "img/room/..." },
   "cards":      { "AG:Y.O.L.O": "img/card/....webp" },          // card id from the roster (docs/ROSTER-TOOLS.md)
   "fx":         { "tapRing": "...", "tapLight": "...", "tapStar": "...", "tapSparkle": "..." },

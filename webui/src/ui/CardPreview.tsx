@@ -8,7 +8,7 @@
 import { memo, useSyncExternalStore, type CSSProperties, type ReactElement } from "react";
 import { useMountEffect } from "../hooks/mount";
 import { cx } from "../core/cx";
-import { cardBody, cardColor, cardText, cardTitle, cardArtUrl, D } from "../core/data";
+import { cardBody, cardColor, cardText, cardTitle, cardArtUrl, cardArtSrcSet, D } from "../core/data";
 import { t as tr } from "../i18n/t";
 import type { PersonaData } from "../core/types";
 import { Avatar } from "./Character";
@@ -61,7 +61,7 @@ export const CardPreview = memo(function CardPreview({ id, note, pills, place = 
       aria-label={cardTitle(id)}
     >
       <div className={s.art} style={{ borderColor: cardColor(id) }}>
-        <img src={cardArtUrl(id)} alt="" draggable={false} />
+        <img src={cardArtUrl(id)} srcSet={cardArtSrcSet(id)} alt="" draggable={false} />
       </div>
       <div className={s.title}>{cardTitle(id)}</div>
       {!!pills?.length && (

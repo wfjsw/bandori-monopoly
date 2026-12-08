@@ -6,7 +6,7 @@
 
 import { memo, useCallback, type CSSProperties, type ReactNode } from "react";
 import { cx } from "../core/cx";
-import { D, cardTitle, cardText, cardBody, cardColor, cardArtUrl, skillCard, GENERAL_GROUP } from "../core/data";
+import { D, cardTitle, cardText, cardBody, cardColor, cardArtUrl, cardArtSrcSet, skillCard, GENERAL_GROUP } from "../core/data";
 import type { CardData } from "../core/types";
 import { useLatestRef } from "../hooks/latest";
 import { Btn } from "./Button";
@@ -123,7 +123,7 @@ function CardDetail({ id, actions, note, close }: { id: string; actions: CardAct
   const c = D.card(id);
   return (
     <div className={s.detail}>
-      <div className={s.bigArt} style={{ borderColor: cardColor(id) }}><img src={cardArtUrl(id)} alt="" /></div>
+      <div className={s.bigArt} style={{ borderColor: cardColor(id) }}><img src={cardArtUrl(id)} srcSet={cardArtSrcSet(id)} alt="" /></div>
       <div className={s.info}>
         <div className={s.kindRow}>
           {c && <KindChip kind={cardKind(c)} />}

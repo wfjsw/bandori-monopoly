@@ -120,7 +120,7 @@ class Pipeline:
         self.manifest: dict = {
             "version": 1,
             "resources": {},  # lower-case Resources path -> asset file
-            "personas": {}, "groups": {}, "rooms": {}, "cards": {}, "fx": {},
+            "personas": {}, "groups": {}, "groups2x": {}, "rooms": {}, "cards": {}, "fx": {},
             "scene": {"img": {}, "audio": {}},
             "fonts": {},
             "live2d": None,
@@ -399,6 +399,14 @@ def run(args) -> int:
     from thumbs import build as build_thumbs  # noqa: E402
     for cid, extra in build_thumbs(out, p.manifest["personas"]).items():
         p.manifest["personas"].setdefault(cid, {}).update(extra)
+
+    # 7c) 2x variants of the stand art / band logos, for the card faces that are
+    #     shown enlarged (tools/asset-pipe/hires.py).
+    from hires import build as build_hires  # noqa: E402
+    char_2x, band_2x = build_hires(out, p.manifest["personas"], p.manifest["groups"])
+    for cid, extra in char_2x.items():
+        p.manifest["personas"].setdefault(cid, {}).update(extra)
+    p.manifest["groups2x"] = band_2x
 
     # 7b) face-centered square avatars (tools/asset-pipe/faces.py). Anchors are
     #     tracked in faces.json, so this needs no detector; a new character
