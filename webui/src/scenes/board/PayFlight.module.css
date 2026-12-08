@@ -62,12 +62,10 @@
 }
 .chipPay em { color: var(--money-pay); }
 .chipGet em { color: var(--money-receive); }
-/* Anchored inside the payer's / payee's own panel edge; flipped when the
-   seat sits against the top or bottom of the viewport. */
-.chipFrom { transform: translate(-100%, -100%); }
-.chipFromDown { transform: translate(-100%, 0); }
-.chipTo { transform: translate(0, 0); }
-.chipToUp { transform: translate(0, -100%); }
+/* Outside the seat panel, centred on its coin count: above it, or below when
+   the seat is the top row. */
+.chipUp { transform: translate(-50%, -100%); }
+.chipDown { transform: translate(-50%, 0); }
 /* The bank has no panel: centre the badge over the board. */
 .bank { transform: translate(-50%, -170%); }
 @keyframes chip {
