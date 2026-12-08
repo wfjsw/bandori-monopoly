@@ -616,7 +616,8 @@
    "thumb": "img/char/thumb_stand_001.webp",
    "sdThumb": "img/char/thumb_sd_001.webp",
    "sdHappyThumb": "img/char/thumb_sd_001_happy.webp",
-   "avatar": "img/char/avatar_sd_001.webp"
+   "avatar": "img/char/avatar_sd_001.webp",
+   "stand2x": "img/char/stand_001@2x.webp"
   },
   "002": {
    "stand": "img/char/stand_002.webp",
@@ -627,7 +628,8 @@
    "thumb": "img/char/thumb_stand_002.webp",
    "sdThumb": "img/char/thumb_sd_002.webp",
    "sdHappyThumb": "img/char/thumb_sd_002_happy.webp",
-   "avatar": "img/char/avatar_sd_002.webp"
+   "avatar": "img/char/avatar_sd_002.webp",
+   "stand2x": "img/char/stand_002@2x.webp"
   },
   "003": {
    "stand": "img/char/stand_003.webp",
@@ -638,7 +640,8 @@
    "thumb": "img/char/thumb_stand_003.webp",
    "sdThumb": "img/char/thumb_sd_003.webp",
    "sdHappyThumb": "img/char/thumb_sd_003_happy.webp",
-   "avatar": "img/char/avatar_sd_003.webp"
+   "avatar": "img/char/avatar_sd_003.webp",
+   "stand2x": "img/char/stand_003@2x.webp"
   },
   "004": {
    "stand": "img/char/stand_004.webp",
@@ -649,7 +652,8 @@
    "thumb": "img/char/thumb_stand_004.webp",
    "sdThumb": "img/char/thumb_sd_004.webp",
    "sdHappyThumb": "img/char/thumb_sd_004_happy.webp",
-   "avatar": "img/char/avatar_sd_004.webp"
+   "avatar": "img/char/avatar_sd_004.webp",
+   "stand2x": "img/char/stand_004@2x.webp"
   },
   "005": {
    "stand": "img/char/stand_005.webp",
@@ -660,7 +664,8 @@
    "thumb": "img/char/thumb_stand_005.webp",
    "sdThumb": "img/char/thumb_sd_005.webp",
    "sdHappyThumb": "img/char/thumb_sd_005_happy.webp",
-   "avatar": "img/char/avatar_sd_005.webp"
+   "avatar": "img/char/avatar_sd_005.webp",
+   "stand2x": "img/char/stand_005@2x.webp"
   },
   "006": {
    "stand": "img/char/stand_006.webp",
@@ -671,7 +676,8 @@
    "thumb": "img/char/thumb_stand_006.webp",
    "sdThumb": "img/char/thumb_sd_006.webp",
    "sdHappyThumb": "img/char/thumb_sd_006_happy.webp",
-   "avatar": "img/char/avatar_sd_006.webp"
+   "avatar": "img/char/avatar_sd_006.webp",
+   "stand2x": "img/char/stand_006@2x.webp"
   },
   "007": {
    "stand": "img/char/stand_007.webp",
@@ -682,7 +688,8 @@
    "thumb": "img/char/thumb_stand_007.webp",
    "sdThumb": "img/char/thumb_sd_007.webp",
    "sdHappyThumb": "img/char/thumb_sd_007_happy.webp",
-   "avatar": "img/char/avatar_sd_007.webp"
+   "avatar": "img/char/avatar_sd_007.webp",
+   "stand2x": "img/char/stand_007@2x.webp"
   },
   "008": {
    "stand": "img/char/stand_008.webp",
@@ -693,7 +700,8 @@
    "thumb": "img/char/thumb_stand_008.webp",
    "sdThumb": "img/char/thumb_sd_008.webp",
    "sdHappyThumb": "img/char/thumb_sd_008_happy.webp",
-   "avatar": "img/char/avatar_sd_008.webp"
+   "avatar": "img/char/avatar_sd_008.webp",
+   "stand2x": "img/char/stand_008@2x.webp"
   },
   "009": {
    "stand": "img/char/stand_009.webp",
@@ -704,7 +712,8 @@
    "thumb": "img/char/thumb_stand_009.webp",
    "sdThumb": "img/char/thumb_sd_009.webp",
    "sdHappyThumb": "img/char/thumb_sd_009_happy.webp",
-   "avatar": "img/char/avatar_sd_009.webp"
+   "avatar": "img/char/avatar_sd_009.webp",
+   "stand2x": "img/char/stand_009@2x.webp"
   },
   "010": {
    "stand": "img/char/stand_010.webp",
@@ -715,7 +724,8 @@
    "thumb": "img/char/thumb_stand_010.webp",
    "sdThumb": "img/char/thumb_sd_010.webp",
    "sdHappyThumb": "img/char/thumb_sd_010_happy.webp",
-   "avatar": "img/char/avatar_sd_010.webp"
+   "avatar": "img/char/avatar_sd_010.webp",
+   "stand2x": "img/char/stand_010@2x.webp"
   },
   "011": {
    "stand": "img/char/stand_011.webp",
@@ -726,7 +736,8 @@
    "thumb": "img/char/thumb_stand_011.webp",
    "sdThumb": "img/char/thumb_sd_011.webp",
    "sdHappyThumb": "img/char/thumb_sd_011_happy.webp",
-   "avatar": "img/char/avatar_sd_011.webp"
+   "avatar": "img/char/avatar_sd_011.webp",
+   "stand2x": "img/char/stand_011@2x.webp"
   },
   "012": {
    "stand": "img/char/stand_012.webp",
@@ -737,7 +748,8 @@
    "thumb": "img/char/thumb_stand_012.webp",
    "sdThumb": "img/char/thumb_sd_012.webp",
    "sdHappyThumb": "img/char/thumb_sd_012_happy.webp",
-   "avatar": "img/char/avatar_sd_012.webp"
+   "avatar": "img/char/avatar_sd_012.webp",
+   "stand2x": "img/char/stand_012@2x.webp"
   },
   "013": {
    "stand": "img/char/stand_013.webp",
@@ -748,7 +760,8 @@
    "thumb": "img/char/thumb_stand_013.webp",
    "sdThumb": "img/char/thumb_sd_013.webp",
    "sdHappyThumb": "img/char/thumb_sd_013_happy.webp",
-   "avatar": "img/char/avatar_sd_013.webp"
+   "avatar": "img/char/avatar_sd_013.webp",
+   "stand2x": "img/char/stand_013@2x.webp"
   },
   "014": {
    "stand": "img/char/stand_014.webp",
@@ -759,7 +772,8 @@
    "thumb": "img/char/thumb_stand_014.webp",
    "sdThumb": "img/char/thumb_sd_014.webp",
    "sdHappyThumb": "img/char/thumb_sd_014_happy.webp",
-   "avatar": "img/char/avatar_sd_014.webp"
+   "avatar": "img/char/avatar_sd_014.webp",
+   "stand2x": "img/char/stand_014@2x.webp"
   },
   "015": {
    "stand": "img/char/stand_015.webp",
@@ -770,7 +784,8 @@
    "thumb": "img/char/thumb_stand_015.webp",
    "sdThumb": "img/char/thumb_sd_015.webp",
    "sdHappyThumb": "img/char/thumb_sd_015_happy.webp",
-   "avatar": "img/char/avatar_sd_015.webp"
+   "avatar": "img/char/avatar_sd_015.webp",
+   "stand2x": "img/char/stand_015@2x.webp"
   },
   "016": {
    "stand": "img/char/stand_016.webp",
@@ -781,7 +796,8 @@
    "thumb": "img/char/thumb_stand_016.webp",
    "sdThumb": "img/char/thumb_sd_016.webp",
    "sdHappyThumb": "img/char/thumb_sd_016_happy.webp",
-   "avatar": "img/char/avatar_sd_016.webp"
+   "avatar": "img/char/avatar_sd_016.webp",
+   "stand2x": "img/char/stand_016@2x.webp"
   },
   "017": {
    "stand": "img/char/stand_017.webp",
@@ -792,7 +808,8 @@
    "thumb": "img/char/thumb_stand_017.webp",
    "sdThumb": "img/char/thumb_sd_017.webp",
    "sdHappyThumb": "img/char/thumb_sd_017_happy.webp",
-   "avatar": "img/char/avatar_sd_017.webp"
+   "avatar": "img/char/avatar_sd_017.webp",
+   "stand2x": "img/char/stand_017@2x.webp"
   },
   "018": {
    "stand": "img/char/stand_018.webp",
@@ -803,7 +820,8 @@
    "thumb": "img/char/thumb_stand_018.webp",
    "sdThumb": "img/char/thumb_sd_018.webp",
    "sdHappyThumb": "img/char/thumb_sd_018_happy.webp",
-   "avatar": "img/char/avatar_sd_018.webp"
+   "avatar": "img/char/avatar_sd_018.webp",
+   "stand2x": "img/char/stand_018@2x.webp"
   },
   "019": {
    "stand": "img/char/stand_019.webp",
@@ -814,7 +832,8 @@
    "thumb": "img/char/thumb_stand_019.webp",
    "sdThumb": "img/char/thumb_sd_019.webp",
    "sdHappyThumb": "img/char/thumb_sd_019_happy.webp",
-   "avatar": "img/char/avatar_sd_019.webp"
+   "avatar": "img/char/avatar_sd_019.webp",
+   "stand2x": "img/char/stand_019@2x.webp"
   },
   "020": {
    "stand": "img/char/stand_020.webp",
@@ -825,7 +844,8 @@
    "thumb": "img/char/thumb_stand_020.webp",
    "sdThumb": "img/char/thumb_sd_020.webp",
    "sdHappyThumb": "img/char/thumb_sd_020_happy.webp",
-   "avatar": "img/char/avatar_sd_020.webp"
+   "avatar": "img/char/avatar_sd_020.webp",
+   "stand2x": "img/char/stand_020@2x.webp"
   },
   "021": {
    "stand": "img/char/stand_021.webp",
@@ -836,7 +856,8 @@
    "thumb": "img/char/thumb_stand_021.webp",
    "sdThumb": "img/char/thumb_sd_021.webp",
    "sdHappyThumb": "img/char/thumb_sd_021_happy.webp",
-   "avatar": "img/char/avatar_sd_021.webp"
+   "avatar": "img/char/avatar_sd_021.webp",
+   "stand2x": "img/char/stand_021@2x.webp"
   },
   "022": {
    "stand": "img/char/stand_022.webp",
@@ -847,7 +868,8 @@
    "thumb": "img/char/thumb_stand_022.webp",
    "sdThumb": "img/char/thumb_sd_022.webp",
    "sdHappyThumb": "img/char/thumb_sd_022_happy.webp",
-   "avatar": "img/char/avatar_sd_022.webp"
+   "avatar": "img/char/avatar_sd_022.webp",
+   "stand2x": "img/char/stand_022@2x.webp"
   },
   "023": {
    "stand": "img/char/stand_023.webp",
@@ -858,7 +880,8 @@
    "thumb": "img/char/thumb_stand_023.webp",
    "sdThumb": "img/char/thumb_sd_023.webp",
    "sdHappyThumb": "img/char/thumb_sd_023_happy.webp",
-   "avatar": "img/char/avatar_sd_023.webp"
+   "avatar": "img/char/avatar_sd_023.webp",
+   "stand2x": "img/char/stand_023@2x.webp"
   },
   "024": {
    "stand": "img/char/stand_024.webp",
@@ -869,7 +892,8 @@
    "thumb": "img/char/thumb_stand_024.webp",
    "sdThumb": "img/char/thumb_sd_024.webp",
    "sdHappyThumb": "img/char/thumb_sd_024_happy.webp",
-   "avatar": "img/char/avatar_sd_024.webp"
+   "avatar": "img/char/avatar_sd_024.webp",
+   "stand2x": "img/char/stand_024@2x.webp"
   },
   "025": {
    "stand": "img/char/stand_025.webp",
@@ -880,7 +904,8 @@
    "thumb": "img/char/thumb_stand_025.webp",
    "sdThumb": "img/char/thumb_sd_025.webp",
    "sdHappyThumb": "img/char/thumb_sd_025_happy.webp",
-   "avatar": "img/char/avatar_sd_025.webp"
+   "avatar": "img/char/avatar_sd_025.webp",
+   "stand2x": "img/char/stand_025@2x.webp"
   },
   "026": {
    "stand": "img/char/stand_026.webp",
@@ -891,7 +916,8 @@
    "thumb": "img/char/thumb_stand_026.webp",
    "sdThumb": "img/char/thumb_sd_026.webp",
    "sdHappyThumb": "img/char/thumb_sd_026_happy.webp",
-   "avatar": "img/char/avatar_sd_026.webp"
+   "avatar": "img/char/avatar_sd_026.webp",
+   "stand2x": "img/char/stand_026@2x.webp"
   },
   "027": {
    "stand": "img/char/stand_027.webp",
@@ -902,7 +928,8 @@
    "thumb": "img/char/thumb_stand_027.webp",
    "sdThumb": "img/char/thumb_sd_027.webp",
    "sdHappyThumb": "img/char/thumb_sd_027_happy.webp",
-   "avatar": "img/char/avatar_sd_027.webp"
+   "avatar": "img/char/avatar_sd_027.webp",
+   "stand2x": "img/char/stand_027@2x.webp"
   },
   "028": {
    "stand": "img/char/stand_028.webp",
@@ -913,7 +940,8 @@
    "thumb": "img/char/thumb_stand_028.webp",
    "sdThumb": "img/char/thumb_sd_028.webp",
    "sdHappyThumb": "img/char/thumb_sd_028_happy.webp",
-   "avatar": "img/char/avatar_sd_028.webp"
+   "avatar": "img/char/avatar_sd_028.webp",
+   "stand2x": "img/char/stand_028@2x.webp"
   },
   "029": {
    "stand": "img/char/stand_029.webp",
@@ -924,7 +952,8 @@
    "thumb": "img/char/thumb_stand_029.webp",
    "sdThumb": "img/char/thumb_sd_029.webp",
    "sdHappyThumb": "img/char/thumb_sd_029_happy.webp",
-   "avatar": "img/char/avatar_sd_029.webp"
+   "avatar": "img/char/avatar_sd_029.webp",
+   "stand2x": "img/char/stand_029@2x.webp"
   },
   "030": {
    "stand": "img/char/stand_030.webp",
@@ -935,7 +964,8 @@
    "thumb": "img/char/thumb_stand_030.webp",
    "sdThumb": "img/char/thumb_sd_030.webp",
    "sdHappyThumb": "img/char/thumb_sd_030_happy.webp",
-   "avatar": "img/char/avatar_sd_030.webp"
+   "avatar": "img/char/avatar_sd_030.webp",
+   "stand2x": "img/char/stand_030@2x.webp"
   },
   "031": {
    "stand": "img/char/stand_031.webp",
@@ -946,7 +976,8 @@
    "thumb": "img/char/thumb_stand_031.webp",
    "sdThumb": "img/char/thumb_sd_031.webp",
    "sdHappyThumb": "img/char/thumb_sd_031_happy.webp",
-   "avatar": "img/char/avatar_sd_031.webp"
+   "avatar": "img/char/avatar_sd_031.webp",
+   "stand2x": "img/char/stand_031@2x.webp"
   },
   "032": {
    "stand": "img/char/stand_032.webp",
@@ -957,7 +988,8 @@
    "thumb": "img/char/thumb_stand_032.webp",
    "sdThumb": "img/char/thumb_sd_032.webp",
    "sdHappyThumb": "img/char/thumb_sd_032_happy.webp",
-   "avatar": "img/char/avatar_sd_032.webp"
+   "avatar": "img/char/avatar_sd_032.webp",
+   "stand2x": "img/char/stand_032@2x.webp"
   },
   "033": {
    "stand": "img/char/stand_033.webp",
@@ -968,7 +1000,8 @@
    "thumb": "img/char/thumb_stand_033.webp",
    "sdThumb": "img/char/thumb_sd_033.webp",
    "sdHappyThumb": "img/char/thumb_sd_033_happy.webp",
-   "avatar": "img/char/avatar_sd_033.webp"
+   "avatar": "img/char/avatar_sd_033.webp",
+   "stand2x": "img/char/stand_033@2x.webp"
   },
   "034": {
    "stand": "img/char/stand_034.webp",
@@ -979,7 +1012,8 @@
    "thumb": "img/char/thumb_stand_034.webp",
    "sdThumb": "img/char/thumb_sd_034.webp",
    "sdHappyThumb": "img/char/thumb_sd_034_happy.webp",
-   "avatar": "img/char/avatar_sd_034.webp"
+   "avatar": "img/char/avatar_sd_034.webp",
+   "stand2x": "img/char/stand_034@2x.webp"
   },
   "035": {
    "stand": "img/char/stand_035.webp",
@@ -990,7 +1024,8 @@
    "thumb": "img/char/thumb_stand_035.webp",
    "sdThumb": "img/char/thumb_sd_035.webp",
    "sdHappyThumb": "img/char/thumb_sd_035_happy.webp",
-   "avatar": "img/char/avatar_sd_035.webp"
+   "avatar": "img/char/avatar_sd_035.webp",
+   "stand2x": "img/char/stand_035@2x.webp"
   },
   "036": {
    "stand": "img/char/stand_036.webp",
@@ -1001,7 +1036,8 @@
    "thumb": "img/char/thumb_stand_036.webp",
    "sdThumb": "img/char/thumb_sd_036.webp",
    "sdHappyThumb": "img/char/thumb_sd_036_happy.webp",
-   "avatar": "img/char/avatar_sd_036.webp"
+   "avatar": "img/char/avatar_sd_036.webp",
+   "stand2x": "img/char/stand_036@2x.webp"
   },
   "036c": {
    "stand": "img/char/stand_036c.webp",
@@ -1012,7 +1048,8 @@
    "thumb": "img/char/thumb_stand_036c.webp",
    "sdThumb": "img/char/thumb_sd_036c.webp",
    "sdHappyThumb": "img/char/thumb_sd_036c_happy.webp",
-   "avatar": "img/char/avatar_sd_036c.webp"
+   "avatar": "img/char/avatar_sd_036c.webp",
+   "stand2x": "img/char/stand_036c@2x.webp"
   },
   "037": {
    "stand": "img/char/stand_037.webp",
@@ -1023,7 +1060,8 @@
    "thumb": "img/char/thumb_stand_037.webp",
    "sdThumb": "img/char/thumb_sd_037.webp",
    "sdHappyThumb": "img/char/thumb_sd_037_happy.webp",
-   "avatar": "img/char/avatar_sd_037.webp"
+   "avatar": "img/char/avatar_sd_037.webp",
+   "stand2x": "img/char/stand_037@2x.webp"
   },
   "038": {
    "stand": "img/char/stand_038.webp",
@@ -1034,7 +1072,8 @@
    "thumb": "img/char/thumb_stand_038.webp",
    "sdThumb": "img/char/thumb_sd_038.webp",
    "sdHappyThumb": "img/char/thumb_sd_038_happy.webp",
-   "avatar": "img/char/avatar_sd_038.webp"
+   "avatar": "img/char/avatar_sd_038.webp",
+   "stand2x": "img/char/stand_038@2x.webp"
   },
   "039": {
    "stand": "img/char/stand_039.webp",
@@ -1045,7 +1084,8 @@
    "thumb": "img/char/thumb_stand_039.webp",
    "sdThumb": "img/char/thumb_sd_039.webp",
    "sdHappyThumb": "img/char/thumb_sd_039_happy.webp",
-   "avatar": "img/char/avatar_sd_039.webp"
+   "avatar": "img/char/avatar_sd_039.webp",
+   "stand2x": "img/char/stand_039@2x.webp"
   },
   "039c": {
    "stand": "img/char/stand_039c.webp",
@@ -1056,7 +1096,8 @@
    "thumb": "img/char/thumb_stand_039c.webp",
    "sdThumb": "img/char/thumb_sd_039c.webp",
    "sdHappyThumb": "img/char/thumb_sd_039c_happy.webp",
-   "avatar": "img/char/avatar_sd_039c.webp"
+   "avatar": "img/char/avatar_sd_039c.webp",
+   "stand2x": "img/char/stand_039c@2x.webp"
   },
   "040": {
    "stand": "img/char/stand_040.webp",
@@ -1067,7 +1108,8 @@
    "thumb": "img/char/thumb_stand_040.webp",
    "sdThumb": "img/char/thumb_sd_040.webp",
    "sdHappyThumb": "img/char/thumb_sd_040_happy.webp",
-   "avatar": "img/char/avatar_sd_040.webp"
+   "avatar": "img/char/avatar_sd_040.webp",
+   "stand2x": "img/char/stand_040@2x.webp"
   },
   "040c": {
    "stand": "img/char/stand_040c.webp",
@@ -1078,7 +1120,8 @@
    "thumb": "img/char/thumb_stand_040c.webp",
    "sdThumb": "img/char/thumb_sd_040c.webp",
    "sdHappyThumb": "img/char/thumb_sd_040c_happy.webp",
-   "avatar": "img/char/avatar_sd_040c.webp"
+   "avatar": "img/char/avatar_sd_040c.webp",
+   "stand2x": "img/char/stand_040c@2x.webp"
   },
   "201": {
    "stand": "img/char/stand_201.webp",
@@ -1086,7 +1129,8 @@
    "sd": "img/char/sd_201.webp",
    "thumb": "img/char/thumb_stand_201.webp",
    "sdThumb": "img/char/thumb_sd_201.webp",
-   "avatar": "img/char/avatar_sd_201.webp"
+   "avatar": "img/char/avatar_sd_201.webp",
+   "stand2x": "img/char/stand_201@2x.webp"
   },
   "215": {
    "stand": "img/char/stand_215.webp",
@@ -1094,7 +1138,8 @@
    "sd": "img/char/sd_215.webp",
    "thumb": "img/char/thumb_stand_215.webp",
    "sdThumb": "img/char/thumb_sd_215.webp",
-   "avatar": "img/char/avatar_sd_215.webp"
+   "avatar": "img/char/avatar_sd_215.webp",
+   "stand2x": "img/char/stand_215@2x.webp"
   },
   "229": {
    "stand": "img/char/stand_229.webp",
@@ -1102,7 +1147,8 @@
    "sd": "img/char/sd_229.webp",
    "thumb": "img/char/thumb_stand_229.webp",
    "sdThumb": "img/char/thumb_sd_229.webp",
-   "avatar": "img/char/avatar_sd_229.webp"
+   "avatar": "img/char/avatar_sd_229.webp",
+   "stand2x": "img/char/stand_229@2x.webp"
   },
   "337": {
    "stand": "img/char/stand_337.webp",
@@ -1110,7 +1156,8 @@
    "sd": "img/char/sd_337.webp",
    "thumb": "img/char/thumb_stand_337.webp",
    "sdThumb": "img/char/thumb_sd_337.webp",
-   "avatar": "img/char/avatar_sd_337.webp"
+   "avatar": "img/char/avatar_sd_337.webp",
+   "stand2x": "img/char/stand_337@2x.webp"
   },
   "337s": {
    "stand": "img/char/stand_337s.webp",
@@ -1118,7 +1165,8 @@
    "sd": "img/char/sd_337s.webp",
    "thumb": "img/char/thumb_stand_337s.webp",
    "sdThumb": "img/char/thumb_sd_337s.webp",
-   "avatar": "img/char/avatar_sd_337s.webp"
+   "avatar": "img/char/avatar_sd_337s.webp",
+   "stand2x": "img/char/stand_337s@2x.webp"
   },
   "338": {
    "stand": "img/char/stand_338.webp",
@@ -1126,7 +1174,8 @@
    "sd": "img/char/sd_338.webp",
    "thumb": "img/char/thumb_stand_338.webp",
    "sdThumb": "img/char/thumb_sd_338.webp",
-   "avatar": "img/char/avatar_sd_338.webp"
+   "avatar": "img/char/avatar_sd_338.webp",
+   "stand2x": "img/char/stand_338@2x.webp"
   },
   "338c": {
    "stand": "img/char/stand_338c.webp",
@@ -1134,7 +1183,8 @@
    "sd": "img/char/sd_338c.webp",
    "thumb": "img/char/thumb_stand_338c.webp",
    "sdThumb": "img/char/thumb_sd_338c.webp",
-   "avatar": "img/char/avatar_sd_338c.webp"
+   "avatar": "img/char/avatar_sd_338c.webp",
+   "stand2x": "img/char/stand_338c@2x.webp"
   },
   "339": {
    "stand": "img/char/stand_339.webp",
@@ -1142,7 +1192,8 @@
    "sd": "img/char/sd_339.webp",
    "thumb": "img/char/thumb_stand_339.webp",
    "sdThumb": "img/char/thumb_sd_339.webp",
-   "avatar": "img/char/avatar_sd_339.webp"
+   "avatar": "img/char/avatar_sd_339.webp",
+   "stand2x": "img/char/stand_339@2x.webp"
   },
   "340": {
    "stand": "img/char/stand_340.webp",
@@ -1150,7 +1201,8 @@
    "sd": "img/char/sd_340.webp",
    "thumb": "img/char/thumb_stand_340.webp",
    "sdThumb": "img/char/thumb_sd_340.webp",
-   "avatar": "img/char/avatar_sd_340.webp"
+   "avatar": "img/char/avatar_sd_340.webp",
+   "stand2x": "img/char/stand_340@2x.webp"
   },
   "341": {
    "stand": "img/char/stand_341.webp",
@@ -1158,7 +1210,8 @@
    "sd": "img/char/sd_341.webp",
    "thumb": "img/char/thumb_stand_341.webp",
    "sdThumb": "img/char/thumb_sd_341.webp",
-   "avatar": "img/char/avatar_sd_341.webp"
+   "avatar": "img/char/avatar_sd_341.webp",
+   "stand2x": "img/char/stand_341@2x.webp"
   },
   "341c": {
    "stand": "img/char/stand_341c.webp",
@@ -1166,7 +1219,8 @@
    "sd": "img/char/sd_341c.webp",
    "thumb": "img/char/thumb_stand_341c.webp",
    "sdThumb": "img/char/thumb_sd_341c.webp",
-   "avatar": "img/char/avatar_sd_341c.webp"
+   "avatar": "img/char/avatar_sd_341c.webp",
+   "stand2x": "img/char/stand_341c@2x.webp"
   }
  },
  "groups": {
@@ -2093,5 +2147,15 @@
  "live2d": {
   "catalog": "live2d/catalog.json",
   "framing": "live2d/framing.json"
+ },
+ "groups2x": {
+  "Poppin' Party": "img/band/band_001@2x.webp",
+  "Afterglow": "img/band/band_002@2x.webp",
+  "Pastel✽Palettes": "img/band/band_004@2x.webp",
+  "Roselia": "img/band/band_005@2x.webp",
+  "Hello, Happy World!": "img/band/band_003@2x.webp",
+  "Morfonica": "img/band/band_021@2x.webp",
+  "RAISE A SUILEN": "img/band/band_018@2x.webp",
+  "MyGO!!!!!": "img/band/band_045@2x.webp"
  }
 }

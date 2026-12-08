@@ -7,7 +7,7 @@
 
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { cx } from "../../core/cx";
-import { D, cardTitle, cardText, cardBody, cardColor, cardArtUrl, cardCounterReason } from "../../core/data";
+import { D, cardTitle, cardText, cardBody, cardColor, cardArtUrl, cardArtSrcSet, cardCounterReason } from "../../core/data";
 import { n0, plain } from "../../core/format";
 import { useAutoplay, useMatchView, useTick } from "../../core/hooks";
 import { useCloseWhen, useMountEffect } from "../../hooks/mount";
@@ -179,7 +179,7 @@ const Prompt = memo(function Prompt({ sess, id, close }: { sess: GameSession; id
                 tabIndex={0}
               >
                 <div className={s.dArt} style={{ borderColor: cardColor(cid) }}>
-                  <img src={cardArtUrl(cid)} alt="" />
+                  <img src={cardArtUrl(cid)} srcSet={cardArtSrcSet(cid)} alt="" />
                 </div>
                 <div className={s.dTitle}>{cardTitle(cid)}</div>
                 {!!c?.tags.length && <div className={s.dTags}>{c.tags.map((t) => <TagChip key={t} tag={t} />)}</div>}
@@ -601,7 +601,7 @@ const CardGrid = memo(function CardGrid({ ids, picked, onPick, onConfirm, multip
       <div className={s.detail} onDoubleClick={() => focus !== null && onConfirm?.(focus)}>
         {id && c ? (
           <>
-            <div className={s.dArt} style={{ borderColor: bandColor(c.group) }}><img src={cardArtUrl(id)} alt="" /></div>
+            <div className={s.dArt} style={{ borderColor: bandColor(c.group) }}><img src={cardArtUrl(id)} srcSet={cardArtSrcSet(id)} alt="" /></div>
             <div className={s.dTitle}>{cardTitle(id)}</div>
             {!!c.tags.length && <div className={s.dTags}>{c.tags.map((t) => <TagChip key={t} tag={t} />)}</div>}
             <div className={s.dText}><SkillBody blocks={c.body} text={c.text} /></div>

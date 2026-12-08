@@ -9,7 +9,7 @@ import { t as tr } from "../i18n/t";
 import { toast } from "../ui/Toast";
 import { applyRuleset, fetchRuleset, type RulesetBundle } from "./rulesetLoad";
 import { buildId, buildNameOf, dataBase, isRemote, rulesBase, serverBase, setBuild, setServer } from "../net/server";
-import { bandLogo, charArt, cardArt } from "./assets";
+import { bandLogo, bandLogo2x, charArt, cardArt } from "./assets";
 import { cardFaceTitle } from "./cardFace";
 import type { GroupData, CardData, PersonaData, EventData, TileData, VoiceLine, DisplayFile, Block } from "./types";
 
@@ -650,18 +650,29 @@ export function cardTitle(id: string): string {
 /** A `skill:<owner>:<skill>` id (the engine's band / character skill stand-in,
  *  e.g. the 团卡 `skill:Poppin' Party:星之鼓动`) resolved for display: title and
  *  body come from the roster's bands / characters, art from the band logo or
- *  the character's art. Undefined for anything that is not a skill id. */
-export function skillCard(id: string): { title: string; text: string; group?: string; color: string; art: string } | undefined {
+ *  the character's art. `art2x` is the 2x variant for the enlarged surfaces
+ *  (`cardArtSrcSet`). Undefined for anything that is not a skill id. */
+export function skillCard(id: string): { title: string; text: string; group?: string; color: string; art: string; art2x: string } | undefined {
   if (!id || !D || !id.startsWith("skill:")) return undefined;
   const band = D.groups.find((b) => b.skill && id === `skill:${b.name}:${b.skill}`);
-  if (band) return { title: band.skill, text: skillText(band), group: band.name, color: band.color, art: bandLogo(band.name) };
+  if (band) return { title: band.skill, text: skillText(band), group: band.name, color: band.color, art: bandLogo(band.name), art2x: bandLogo2x(band.name) ?? "" };
   const character = D.personas.find((c) => c.skill && id === `skill:${c.name}:${c.skill}`);
-  if (character) return { title: character.skill, text: skillText(character), group: character.group, color: character.color, art: charArt(D.artId(character), "thumb") };
+  // The full stand art, not the grid thumb: this image is a card face, and a
+  // card face is shown enlarged (the 420px detail art, the 260px hover strip),
+  // where the 192px-wide thumb is up to 4x short at DPR 2.
+  if (character) return { title: character.skill, text: skillText(character), group: character.group, color: character.color, art: charArt(D.artId(character), "stand"), art2x: charArt(D.artId(character), "stand2x") };
   return undefined;
 }
 
+/** `srcSet` for a card face that is drawn enlarged: `undefined` (the plain
+ *  `src`) unless the id is a skill stand-in with a 2x art variant. */
+export function cardArtSrcSet(id: string): string | undefined {
+  const art2x = skillCard(id)?.art2x;
+  return art2x ? `${art2x} 2x` : undefined;
+}
+
 /** Art url for any card id: a skill stand-in's own art (band logo / character
- *  thumb), else the manifest's card art (or the card back). `||`, not `??` --
+ *  stand art), else the manifest's card art (or the card back). `||`, not `??` --
  *  `skillCard` returns `""` when the roster entry has no art, and that must
  *  still fall through to the card back rather than a broken image. */
 export function cardArtUrl(id: string): string {
