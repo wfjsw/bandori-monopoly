@@ -146,8 +146,8 @@ CeilTo when another modifier stacks after it.
   **standing** count and reads `ctx::houses_of`; the rent and its half-charge
   are unchanged. 改变世界's `n` (「房屋层数」) still reads the counted value and
   is not ruled — align it only if the same noun is meant.
-* **Worked card examples:** BACKLOG C-Q36 (a–d: raised empty tile, partial
-  raise, caught-up tile, razed owned tile).
+* **Worked card examples:** `BACKLOG.md` at master `2f1fe0ad`, C-Q36 (a–d:
+  raised empty tile, partial raise, caught-up tile, razed owned tile).
 
 ---
 
