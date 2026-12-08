@@ -130,13 +130,17 @@ export class Animator {
   pay: PayFlight | null = null;
   /** Only the new-turn announcement appears over the board. */
   turnAnnouncement: { label: string; id: number } | null = null;
-  /** The card activation flash: the face shown prominently over the board,
-   *  with the owner's colour and a short caption (who/what triggered it).
-   *  `detail` holds the activation's effect lines (「<卡名> 的效果：…」) that
-   *  ride the flash instead of popping their own modal. */
+  /** The card flash: the face shown prominently over the board for a card
+   *  leaving its hand (slide in / slide out) or an activation (in the owner's
+   *  colour, with a halo and a short caption). `detail` holds the activation's
+   *  effect lines (「<卡名> 的效果：…」) that ride the flash instead of popping
+   *  their own modal. */
   flash: {
     card: string; owner: number; caption: string; negated: boolean;
     out: boolean; id: number;
+    /** True once this face is (or has become) an activation: only an
+     *  activation arms the single halo below. A plain play never does. */
+    activation: boolean;
     /** The single halo pulse is running (see `armFlash`). */
     hit: boolean;
     /** Its length in ms: the CSS keyframe is driven by the same clock. */
@@ -296,8 +300,10 @@ export class Animator {
           this.flash = null;
           this.bump();
         }, CARD_FLASH_FADE_MS);
-      } else {
+      } else if (this.flash.activation) {
         this.armFlash(id);
+      } else {
+        this.holdFlash(id);
       }
     }
     if (this.queue.length) {
@@ -458,7 +464,7 @@ export class Animator {
     }
     // History rows have already been shown (or were never animated): seal
     // their flash identity so a reconnect / seek cannot play them now.
-    if (opts?.history && (e.type === "flash" || e.type === "card")) this.flashOnce.seal(e.id);
+    if (opts?.history && (e.type === "flash" || e.type === "card" || e.type === "play")) this.flashOnce.seal(e.id);
   }
 
   /**
@@ -476,7 +482,7 @@ export class Animator {
         if (this.logged.has(e.id)) continue;
         this.logged.add(e.id);
       }
-      if (e.type === "flash" || e.type === "card") this.flashOnce.seal(e.id);
+      if (e.type === "flash" || e.type === "card" || e.type === "play") this.flashOnce.seal(e.id);
       const names = e.type === "turn" ? turnNamesOf(this.view()?.state) : this.names();
       const r = this.rowsFor(e, names);
       this.appendRows(rows, e, r.line, r.indent, r.rows);
@@ -600,6 +606,26 @@ export class Animator {
     }, (this.skipCurrent ? 0 : PAY_HOLD_MS) / scale);
   }
 
+  /** A card left its hand (a `play` event): its face slides in and out with
+   *  no halo -- a play whose effect never activates only passes by. A `card`
+   *  activation of the same card while it is still up reuses this face and
+   *  arms the single halo (`cardFlash`), so a play plus its activation is one
+   *  continuous face. */
+  private async playFlash(e: MatchEvent, fast: boolean): Promise<void> {
+    if (!this.flashOnce.claim(e.id)) return;
+    // A different card's face must not be overwritten unseen; the same card's
+    // face is simply presented again.
+    while (this.flash && !this.disposed && this.flash.card !== e.card) {
+      await sleep(30 / Math.max(1, this.speed));
+    }
+    if (this.disposed) return;
+    const caption = tr("board.cardKind.play", {
+      who: e.playerId >= 0 ? this.player(e.playerId) : tr("board.cardNeutral"),
+    });
+    this.showFlash(e.card, e.playerId, caption, false, "play", [], e.id, false);
+    if (!fast) sfx("card_play");
+  }
+
   /** The card activation flash: the face up for ~1.2s, barred in the owner's
    *  colour with a short caption, and marked 无效 when a counteraction negated
    *  it. The queue plays simultaneous activations one after another, so none
@@ -624,8 +650,6 @@ export class Animator {
         return;
       }
     }
-    while (this.flash && !this.disposed) await sleep(30 / Math.max(1, this.speed));
-    if (this.disposed) return;
     // A genuine activation (play / [反击] / skill / event) names who did it.
     // An already-in-play card's 「效果适用」 line carries the why; the flash
     // shows that short why (plus a one-line outcome summary when there is
@@ -647,6 +671,24 @@ export class Animator {
     // A negated activation's `results` name what negated it; a live one's
     // outcome lines ride the face as they arrive (`addLog`).
     const detail = (e.results ?? []).map((r) => fmtMsg(r, this.names())).filter(Boolean);
+    // The hand play's face is already sliding by (`playFlash`): its activation
+    // rides the same face and arms the one halo instead of stacking a second
+    // appearance.
+    const shown = this.flash;
+    if (kind === "play" && shown && !shown.activation
+        && shown.card === e.card && shown.owner === e.playerId) {
+      this.flash = {
+        ...shown, activation: true, out: false, hit: false, kind, actId: e.id,
+        negated: shown.negated || !!e.negated, caption,
+        detail: [...shown.detail, ...detail].slice(0, 2),
+        sound: e.negated ? "prompt" : "",
+      };
+      this.armFlash(shown.id);
+      this.bump();
+      return;
+    }
+    while (this.flash && !this.disposed) await sleep(30 / Math.max(1, this.speed));
+    if (this.disposed) return;
     this.showFlash(e.card, e.playerId, caption, !!e.negated, kind, detail, e.id);
   }
 
@@ -700,17 +742,46 @@ export class Animator {
     return promise;
   }
 
-  /** Put a card face up; `armFlash` starts its hold. The hold is the one
-   *  `PULSE_MS` at every queue depth. */
-  private showFlash(card: string, owner: number, caption: string, negated: boolean, kind: string, detail: string[], actId = -1): void {
+  /** Put a card face up. An activation arms its halo (`armFlash`); a plain
+   *  play only owes the slide-out (`holdFlash`). Both live exactly `PULSE_MS`. */
+  private showFlash(card: string, owner: number, caption: string, negated: boolean, kind: string, detail: string[], actId = -1, activation = true): void {
     const id = ++this.seq;
     this.flash = {
-      card, owner, caption, negated, out: false, id,
+      card, owner, caption, negated, out: false, id, activation,
       hit: false, hitMs: 0, detail, kind, actId,
-      sound: negated ? "prompt" : "card_play",
+      sound: activation ? (negated ? "prompt" : "card_play") : "",
     };
-    this.armFlash(id);
+    if (activation) this.armFlash(id);
+    else this.holdFlash(id);
     this.bump();
+  }
+
+  /** The slide-out charge of a face with no halo (a plain hand play): the
+   *  same total length as an activation's beat, minus the blink. */
+  private holdFlash(id: number): void {
+    clearTimeout(this.flashTimer);
+    clearTimeout(this.hitTimer);
+    const out = () => {
+      if (this.flash?.id !== id) return;
+      this.flash = { ...this.flash, out: true, hit: false };
+      this.bump();
+      this.flashTimer = setTimeout(() => {
+        if (this.flash?.id !== id || !this.flash.out) return;
+        this.flash = null;
+        this.bump();
+      }, CARD_FLASH_FADE_MS);
+    };
+    const beat = () => {
+      if (this.flash?.id !== id) return;
+      // A prompt can hold the play's activation decision (a counteraction
+      // window): keep the face while the board waits for the answer.
+      if (this.view()?.state.prompt.id) {
+        this.flashTimer = setTimeout(beat, 250);
+        return;
+      }
+      out();
+    };
+    this.flashTimer = setTimeout(beat, PULSE_MS - CARD_FLASH_FADE_MS);
   }
 
   /** Start the flash's beat, on the field slot's clock: the face stays up for
@@ -737,7 +808,7 @@ export class Animator {
       if (this.flash?.id !== id) return;
       // The cue rides the halo, not the face's appearance: the blink starts
       // (and restarts on a revive) exactly here.
-      sfx(this.flash.sound);
+      if (this.flash.sound) sfx(this.flash.sound);
       this.flash = { ...this.flash, hit: true, hitMs: hit };
       this.bump();
       this.hitTimer = setTimeout(() => {
@@ -827,11 +898,6 @@ export class Animator {
     this.turn = null;
     this.onDrain();
     this.bump();
-  }
-
-  private name(playerId: number): string {
-    const v = this.view();
-    return playerId === v?.playerId ? tr("common.you") : this.player(playerId);
   }
 
   private player(playerId: number): string {
@@ -1157,13 +1223,12 @@ export class Animator {
         await wait(450);
         break;
       case "play":
-        // The card leaves the hand. Its face comes up with the `card`
-        // activation event that follows (one flash per play, not two).
+        // The card leaves the hand and its face slides in. A following
+        // `card` activation reuses that face and adds its one halo; without
+        // one, the face only slides out again.
         if (!e.card) break;
         this.lastDiscard = e.card;
-        this.showBanner(ok ? tr("anim.playedBy", { who: this.name(playerId) }) : tr("board.play"), body);
-        if (!fast) sfx("card_play");
-        await wait(450);
+        if (!this.noFlash()) await this.playFlash(e, fast);
         break;
       case "card":
         // A card's effect activated -- or a counteraction negated it. This is

@@ -230,11 +230,12 @@
 }
 @keyframes phaseSweep { to { transform: translateX(120%); } }
 
-/* Below the status banner: a card activation flash overlaps it at vertical
-   centre. The face carries the owner's colour, the activation's caption and,
-   when its body applied an effect (正论暴击 and kin), that effect's line --
-   the flash is where those land, never their own modal. A negated activation
-   is marked 无效. */
+/* Below the status banner: a card flash (a play's face, or an activation's)
+   overlaps it at vertical centre. The face carries the owner's colour, a
+   short caption and, when its body applied an effect (正论暴击 and kin), that
+   effect's line -- the flash is where those land, never their own modal. A
+   play without an activation only slides through; an activated card blinks
+   its halo once. A negated activation is marked 无效. */
 .flash {
   position: absolute;
   left: 50%;

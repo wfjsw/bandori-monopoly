@@ -296,6 +296,81 @@ test("replaying the same event frames twice plays each flash once", async () => 
   assert.equal(ids.filter((id) => id === 22).length, 1);
 });
 
+test("Animator: a bare play slides its face through without a halo", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  const play = frame({ id: 32, type: "play", card: "TEST:bare", msg: { k: "log.play" } });
+  anim.push(play);
+  for (let i = 0; i < 100 && !anim.flash; i++) await sleep(5);
+  assert.ok(anim.flash, "the played card shows");
+  assert.equal(anim.flash.activation, false, "a play is not an activation");
+  await sleep(500);
+  assert.ok(anim.flash && !anim.flash.hit, "no halo without an activation");
+  // A re-delivered play frame does not stack a second face.
+  const face = anim.flash.id;
+  anim.push(play);
+  await sleep(50);
+  assert.equal(anim.flash?.id, face, "the same face stays");
+  for (let i = 0; i < 400 && anim.flash; i++) await sleep(10);
+  assert.equal(anim.flash, null, "the face slides out on its own");
+});
+
+test("Animator: a play and its later activation share one face and one halo", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.push(frame({ id: 33, type: "play", card: "TEST:both", msg: { k: "log.play" } }));
+  for (let i = 0; i < 100 && !anim.flash; i++) await sleep(5);
+  assert.ok(anim.flash, "the play face shows");
+  const face = anim.flash.id;
+  // The activation lands after the engine's play beat, while the face is
+  // already sliding out: it must come back as the same face, not a new one.
+  for (let i = 0; i < 400 && !anim.flash.out; i++) await sleep(10);
+  assert.ok(anim.flash.out, "the bare play has started to slide out");
+  anim.push(frame({ id: 34, type: "card", card: "TEST:both", kind: "play", flash: true, msg: { k: "log.played" } }));
+  let hits = 0;
+  let wasHit = false;
+  for (let i = 0; i < 400 && anim.flash; i++) {
+    const f = anim.flash;
+    assert.equal(f.id, face, "the activation reuses the play's face");
+    if (f.hit && !wasHit) hits++;
+    wasHit = f.hit;
+    await sleep(10);
+  }
+  assert.equal(hits, 1, "the halo blinks exactly once");
+});
+
+test("Animator: a counteraction prompt holds the play face for its activation", async () => {
+  let prompt = 1;
+  const view = () => ({ state: { prompt: { id: prompt }, players: [] } }) as never;
+  const anim = new Animator(() => {}, view, false);
+  anim.shownView = () => view();
+  anim.push(frame({ id: 330, type: "play", card: "TEST:prompt", msg: { k: "log.play" } }));
+  for (let i = 0; i < 100 && !anim.flash; i++) await sleep(5);
+  const face = anim.flash?.id;
+  assert.ok(face, "the play face shows");
+  await sleep(1800);
+  assert.equal(anim.flash?.id, face, "the open prompt keeps the same face up");
+  assert.equal(anim.flash?.out, false, "and it has not slid out");
+  prompt = 0;
+  anim.push(frame({ id: 331, type: "card", card: "TEST:prompt", kind: "play", flash: true, msg: { k: "log.played" } }));
+  for (let i = 0; i < 200 && anim.flash; i++) {
+    assert.equal(anim.flash.id, face, "still the one face");
+    await sleep(10);
+  }
+  assert.equal(anim.flash, null);
+});
+
+test("Animator: a suppressed activation leaves the play a bare slide", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.push(frame({ id: 35, type: "play", card: "TEST:quiet", msg: { k: "log.play" } }));
+  anim.push(frame({ id: 36, type: "card", card: "TEST:quiet", kind: "play", flash: false, msg: { k: "log.played" } }));
+  for (let i = 0; i < 100 && !anim.flash; i++) await sleep(5);
+  assert.ok(anim.flash, "the play face still shows");
+  await sleep(700);
+  assert.equal(anim.flash?.activation, false, "no activation was attached");
+  assert.equal(anim.flash?.hit, false, "and no halo ran");
+  for (let i = 0; i < 400 && anim.flash; i++) await sleep(10);
+  assert.equal(anim.flash, null);
+});
+
 test("Animator: addLog history ingest seals the flash id (mount replay)", async () => {
   const { anim } = makeAnim();
   const card = frame({
