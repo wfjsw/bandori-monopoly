@@ -44,16 +44,19 @@ const EVENT_SFX: Record<string, string> = {
   gain: "coin_gain", pass: "bonus", lose: "coin_pay", draw: "draw", mulligan: "draw", discard: "card_play",
 };
 
-/** How long the payer / payee badges and coins stay up, then fade. */
-const PAY_HOLD_MS = 700;
-const PAY_FADE_MS = 260;
+/** The flight keeps its 720ms; the hold and fade stretch 40% so the prompt
+ *  stays readable. Every one divides by the animator speed. */
+const PAY_FLY_MS = 720;
+const PAY_HOLD_MS = 980;
+const PAY_FADE_MS = 364;
 
 /** One payment being flown across the board: `from` -> `to` (a seat, or `-1`
  *  for the bank on a raw loss / gain), what the payer loses, what the payee
- *  actually receives (`gain` can be lower: split / redirect effects), and
- *  whether it is fading. */
+ *  actually receives (`gain` can be lower: split / redirect effects), how long
+ *  the coins take (`ms`, already scaled by playback speed), and whether it is
+ *  fading. */
 export interface PayFlight {
-  id: number; from: number; to: number; amount: number; gain: number; kind: string; out: boolean;
+  id: number; from: number; to: number; amount: number; gain: number; kind: string; out: boolean; ms: number;
 }
 
 /** The caption key of a `card` activation's trigger kind. An already-in-play
@@ -591,9 +594,9 @@ export class Animator {
   private showPay(from: number, to: number, amount: number, gain: number, kind: string): void {
     clearTimeout(this.payTimer);
     const id = ++this.seq;
-    this.pay = { id, from, to, amount, gain, kind, out: false };
-    this.bump();
     const scale = Math.max(1, this.speed);
+    this.pay = { id, from, to, amount, gain, kind, out: false, ms: PAY_FLY_MS / scale };
+    this.bump();
     this.payTimer = setTimeout(() => {
       if (this.pay?.id !== id) return;
       this.pay = { ...this.pay, out: true };
@@ -1191,7 +1194,7 @@ export class Animator {
           sfx("coin_pay");
           if (amount > 0) this.showPay(playerId, to, amount, gain, e.type);
         }
-        await wait(amount > 0 ? (rent ? 900 : 700) : 250);
+        await wait(amount > 0 ? (rent ? 1260 : 980) : 250);
         break;
       }
       case "buy": this.showBanner(tr("anim.buyOk"), body); if (!fast) sfx("buy"); await wait(600); break;
@@ -1281,15 +1284,34 @@ export class Animator {
       case "status": this.showBanner(ok ? this.player(playerId) : tr("anim.status"), body); await wait(500); break;
       case "skill": this.showBanner(ok ? tr("anim.skillOf", { who: this.player(playerId) }) : tr("anim.skill"), body); if (!fast) sfx("place"); await wait(500); break;
       case "place": case "unplace": this.showBanner(e.type === "place" ? tr("anim.place") : tr("anim.unplace"), body); if (!fast) sfx("place"); await wait(450); break;
-      case "pass": if (!fast) sfx(EVENT_SFX[e.type]); await wait(250); break;
-      case "gain": case "lose": {
+      case "pass": {
+        // The start-square reward prints money to the seat (`Pay` with
+        // `typ = pass`, `value` = amount): fly it out of the bank like any
+        // other bank payout, so both bank directions read.
         const amount = Math.abs(e.value || 0);
-        const gain = e.type === "gain";
         if (!fast) {
           sfx(EVENT_SFX[e.type]);
-          if (amount > 0) this.showPay(gain ? -1 : playerId, gain ? playerId : -1, amount, amount, e.type);
+          if (amount > 0) this.showPay(-1, playerId, amount, amount, e.type);
         }
-        await wait(amount > 0 ? 600 : 150);
+        await wait(amount > 0 ? 840 : 250);
+        break;
+      }
+      case "gain": case "lose": {
+        const raw = e.value || 0;
+        const amount = Math.abs(raw);
+        // The type alone does not name the direction: a negative `gain_fixed`
+        // is a bare loss, and a `lose` carrying `other` is a seat-to-seat
+        // purchase (the buyer is `playerId`).
+        const loss = e.type === "lose" || raw < 0;
+        const from = loss ? playerId : -1;
+        const to = loss ? (e.other >= 0 ? e.other : -1) : playerId;
+        const split = e.msg && typeof e.msg === "object" && e.msg.k === "log.with_received" ? e.msg.a?.gain : undefined;
+        const gain = split && "n" in split ? Math.abs(split.n) : amount;
+        if (!fast) {
+          sfx(EVENT_SFX[e.type]);
+          if (amount > 0) this.showPay(from, to, amount, gain, e.type);
+        }
+        await wait(amount > 0 ? 840 : 150);
         break;
       }
       default: await wait(120);

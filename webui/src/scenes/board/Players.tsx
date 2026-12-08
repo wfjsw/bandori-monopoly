@@ -155,7 +155,7 @@ export const Players = memo(function Players({ m, solo, at, held, frozen }: { m:
             <div className={s.who}>
               <b>{c ? (c.variantTag ? `${c.variantOf}(${c.variantTag})` : c.display) : "—"}</b>
             </div>
-            <div className={s.money}><img src={sceneImg("icon_coin")} alt="" /><b>{n0(x.money)}</b></div>
+            <div className={s.money} data-pay-money={i}><img src={sceneImg("icon_coin")} alt="" /><b>{n0(x.money)}</b></div>
             <div className={s.sub}>
               {x.player && <span className={s.nick} title={x.player}>{x.player}</span>}
               {status.map((t) => <span key={t} className={s.status}>{t}</span>)}

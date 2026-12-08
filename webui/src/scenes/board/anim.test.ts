@@ -912,6 +912,16 @@ test("Animator: a split payment shows the payer loss but the payee's real gain",
   assert.equal(anim.pay, null);
 });
 
+test("Animator: a start-square reward flies out of the bank", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.speed = 2;
+  anim.push(frame({ id: 842, type: "pass", playerId: 4, value: 1500, msg: { k: "log.pass_reward_money" } }));
+  for (let i = 0; i < 100 && !anim.pay; i++) await sleep(5);
+  assert.deepEqual([anim.pay?.from, anim.pay?.to, anim.pay?.amount], [-1, 4, 1500]);
+  for (let i = 0; i < 400 && anim.pay; i++) await sleep(5);
+  assert.equal(anim.pay, null);
+});
+
 test("Animator: a raw loss flies to the bank and a gain flies from it", async () => {
   const anim = new Animator(() => {}, () => null, false);
   anim.speed = 2;
@@ -922,6 +932,29 @@ test("Animator: a raw loss flies to the bank and a gain flies from it", async ()
   anim.push(frame({ id: 841, type: "gain", playerId: 4, value: 200, msg: { k: "log.x" } }));
   for (let i = 0; i < 100 && !anim.pay; i++) await sleep(5);
   assert.deepEqual([anim.pay?.from, anim.pay?.to, anim.pay?.amount], [-1, 4, 200]);
+  for (let i = 0; i < 400 && anim.pay; i++) await sleep(5);
+  assert.equal(anim.pay, null);
+});
+
+test("Animator: a negative gain is a bare loss to the bank", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.speed = 2;
+  anim.push(frame({ id: 843, type: "gain", playerId: 3, value: -450, msg: { k: "log.x" } }));
+  for (let i = 0; i < 100 && !anim.pay; i++) await sleep(5);
+  assert.deepEqual([anim.pay?.from, anim.pay?.to, anim.pay?.amount], [3, -1, 450]);
+  for (let i = 0; i < 400 && anim.pay; i++) await sleep(5);
+  assert.equal(anim.pay, null);
+});
+
+test("Animator: a lose with a counterparty flies seat to seat", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.speed = 2;
+  anim.push(frame({
+    id: 844, type: "lose", playerId: 1, other: 3, value: 500,
+    msg: { k: "log.with_received", a: { gain: { n: 200 } } },
+  }));
+  for (let i = 0; i < 100 && !anim.pay; i++) await sleep(5);
+  assert.deepEqual([anim.pay?.from, anim.pay?.to, anim.pay?.amount, anim.pay?.gain], [1, 3, 500, 200]);
   for (let i = 0; i < 400 && anim.pay; i++) await sleep(5);
   assert.equal(anim.pay, null);
 });
