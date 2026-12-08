@@ -158,6 +158,7 @@
   "anim.resolve": "Resolve",
   "anim.pay": "Payment",
   "anim.payRent": "Rent paid",
+  "anim.bank": "Bank",
   "anim.place": "Placed on the field",
   "anim.playedBy": "{{who}} played",
   "anim.redraw": "Redrew hand",

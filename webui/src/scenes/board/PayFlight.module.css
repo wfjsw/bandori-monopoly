@@ -1,0 +1,101 @@
+/* Money movement over the board: the seats sit in the left column, so the
+   layer is viewport-fixed and each anchor is measured from the seat panel. */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--z-fx-banner) + 4);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.24s ease;
+}
+.layer.out {
+  opacity: 0;
+}
+
+/* A ring on each end: red where the money leaves, green where it arrives. */
+.halo {
+  position: absolute;
+  width: 78px;
+  height: 78px;
+  margin: -39px 0 0 -39px;
+  border: 3px solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  animation: halo 0.7s ease-out both;
+}
+.haloPay { color: var(--money-pay); }
+.haloGet { color: var(--money-receive); }
+@keyframes halo {
+  0% { opacity: 0; transform: scale(0.55); }
+  25% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+
+/* The two name / amount badges: the payer keeps the red −amount, the payee
+   the green +amount. The amount is emphatic; the name says who. */
+.chip {
+  position: absolute;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 13px 6px;
+  border-radius: var(--r-lg);
+  background: rgba(255, 253, 253, 0.97);
+  box-shadow: 0 6px 20px rgba(80, 30, 50, 0.28);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  animation: chip 0.24s var(--ease-snap, ease-out) both;
+}
+.chip b {
+  color: var(--fg);
+  font-weight: 700;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip em {
+  font-style: normal;
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.chipPay em { color: var(--money-pay); }
+.chipGet em { color: var(--money-receive); }
+/* Anchored inside the payer's / payee's own panel edge; flipped when the
+   seat sits against the top or bottom of the viewport. */
+.chipFrom { transform: translate(-100%, -100%); }
+.chipFromDown { transform: translate(-100%, 0); }
+.chipTo { transform: translate(0, 0); }
+.chipToUp { transform: translate(0, -100%); }
+/* The bank has no panel: centre the badge over the board. */
+.bank { transform: translate(-50%, -170%); }
+@keyframes chip {
+  from { opacity: 0; translate: 0 5px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Coins arc to the payee; `--mx/--my` is the arc midpoint's offset and
+   `--dx/--dy` the landing delta. */
+.coin {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  filter: drop-shadow(0 2px 3px rgba(80, 30, 50, 0.35));
+  animation-name: fly;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.35, 1);
+  animation-fill-mode: both;
+}
+@keyframes fly {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.45) rotate(-12deg); }
+  12% { opacity: 1; }
+  50% { transform: translate(var(--mx), var(--my)) scale(1.12) rotate(8deg); }
+  88% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.7) rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coin { display: none; }
+  .halo { animation: none; opacity: 0.8; }
+}

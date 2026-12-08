@@ -27,6 +27,7 @@ import { openDeed, showLeave } from "./Popups";
 import { openPrompt, waitingOn } from "./Prompt";
 import { showResults } from "./Results";
 import { Ring } from "./Ring";
+import { PayFlight } from "./PayFlight";
 import { Inspection } from "./Inspection";
 import { Hand, SettleVote, Side } from "./Side";
 import { shouldFinishTurn, movementControl } from "./turnFlow";
@@ -345,6 +346,7 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
               the map -- sized and placed by this column, never clipped or
               scaled by the ring's window or zoom. */}
           <div className={s.fx} ref={fxRef} style={{ ["--k" as string]: chainK }}>
+            <PayFlight pay={anim.pay} nameOf={m.nameOf} />
             {anim.banner && (
               <div key={anim.banner.id} className={s.banner}>
                 <b>{anim.banner.title}</b>

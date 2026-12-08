@@ -158,6 +158,7 @@
   "anim.resolve": "结算",
   "anim.pay": "支付",
   "anim.payRent": "付地租",
+  "anim.bank": "银行",
   "anim.place": "放到场上",
   "anim.playedBy": "{{who}} 打出",
   "anim.redraw": "重抽手牌",

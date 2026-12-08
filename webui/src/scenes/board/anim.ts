@@ -44,6 +44,18 @@ const EVENT_SFX: Record<string, string> = {
   gain: "coin_gain", pass: "bonus", lose: "coin_pay", draw: "draw", mulligan: "draw", discard: "card_play",
 };
 
+/** How long the payer / payee badges and coins stay up, then fade. */
+const PAY_HOLD_MS = 700;
+const PAY_FADE_MS = 260;
+
+/** One payment being flown across the board: `from` -> `to` (a seat, or `-1`
+ *  for the bank on a raw loss / gain), what the payer loses, what the payee
+ *  actually receives (`gain` can be lower: split / redirect effects), and
+ *  whether it is fading. */
+export interface PayFlight {
+  id: number; from: number; to: number; amount: number; gain: number; kind: string; out: boolean;
+}
+
 /** The caption key of a `card` activation's trigger kind. An already-in-play
  *  card's effect (`hook`) is captioned 「<卡名> 的效果」 instead. */
 const KIND_KEY: Record<string, string> = {
@@ -113,6 +125,9 @@ export class Animator {
   dice = 0;
   rolling = false;
   banner: { title: string; body: string; id: number } | null = null;
+  /** A payment on its way: coins from the payer's seat to the payee's (or the
+   *  bank when one side is `-1`). `out` starts the fade once the coins land. */
+  pay: PayFlight | null = null;
   /** Only the new-turn announcement appears over the board. */
   turnAnnouncement: { label: string; id: number } | null = null;
   /** The card activation flash: the face shown prominently over the board,
@@ -200,6 +215,7 @@ export class Animator {
   private seq = 0;
   private localLogId = 0;
   private bannerTimer = 0;
+  private payTimer = 0;
   private turnTimer = 0;
   private flashTimer = 0;
   private hitTimer = 0;
@@ -293,6 +309,7 @@ export class Animator {
   dispose(): void {
     this.disposed = true;
     clearTimeout(this.bannerTimer);
+    clearTimeout(this.payTimer);
     clearTimeout(this.chainTitleTimer);
     clearTimeout(this.turnTimer);
     clearTimeout(this.flashTimer);
@@ -341,6 +358,8 @@ export class Animator {
     // event the skip advances to.
     clearTimeout(this.bannerTimer);
     this.banner = null;
+    clearTimeout(this.payTimer);
+    this.pay = null;
     clearTimeout(this.turnTimer);
     this.turnAnnouncement = null;
     clearTimeout(this.chainTitleTimer);
@@ -558,6 +577,27 @@ export class Animator {
       this.bump();
     }, 2200 / Math.max(1, this.speed));
     this.bump();
+  }
+
+  /** Fly the money: coins from the payer's seat to the payee's (or the bank),
+   *  with a `−amount` badge on the payer and `+amount` on the payee, held for
+   *  the event's beat and then faded. A skip drops it with the banner. */
+  private showPay(from: number, to: number, amount: number, gain: number, kind: string): void {
+    clearTimeout(this.payTimer);
+    const id = ++this.seq;
+    this.pay = { id, from, to, amount, gain, kind, out: false };
+    this.bump();
+    const scale = Math.max(1, this.speed);
+    this.payTimer = setTimeout(() => {
+      if (this.pay?.id !== id) return;
+      this.pay = { ...this.pay, out: true };
+      this.bump();
+      this.payTimer = setTimeout(() => {
+        if (this.pay?.id !== id) return;
+        this.pay = null;
+        this.bump();
+      }, PAY_FADE_MS / scale);
+    }, (this.skipCurrent ? 0 : PAY_HOLD_MS) / scale);
   }
 
   /** The card activation flash: the face up for ~1.2s, barred in the owner's
@@ -1062,11 +1102,22 @@ export class Animator {
         this.bump();
         await wait(350);
         break;
-      case "rent": case "pay":
-        this.showBanner(e.type === "rent" ? tr("anim.payRent") : tr("anim.pay"), body);
-        if (!fast) sfx("coin_pay");
-        await wait(e.type === "rent" ? 800 : 350);
+      case "rent": case "pay": {
+        const rent = e.type === "rent";
+        const to = e.other >= 0 ? e.other : -1;
+        const amount = Math.abs(e.value || 0);
+        // A split / redirect pays the payee less than the payer loses; the
+        // engine states that extra figure on a `log.with_received` wrapper.
+        const split = e.msg && typeof e.msg === "object" && e.msg.k === "log.with_received" ? e.msg.a?.gain : undefined;
+        const gain = split && "n" in split ? Math.abs(split.n) : amount;
+        this.showBanner(rent ? tr("anim.payRent") : tr("anim.pay"), body);
+        if (!fast) {
+          sfx("coin_pay");
+          if (amount > 0) this.showPay(playerId, to, amount, gain, e.type);
+        }
+        await wait(amount > 0 ? (rent ? 900 : 700) : 250);
         break;
+      }
       case "buy": this.showBanner(tr("anim.buyOk"), body); if (!fast) sfx("buy"); await wait(600); break;
       case "build": this.showBanner(tr("anim.build"), body); if (!fast) sfx("build"); await wait(600); break;
       case "mortgage": case "redeem":
@@ -1150,7 +1201,17 @@ export class Animator {
       case "status": this.showBanner(ok ? this.player(playerId) : tr("anim.status"), body); await wait(500); break;
       case "skill": this.showBanner(ok ? tr("anim.skillOf", { who: this.player(playerId) }) : tr("anim.skill"), body); if (!fast) sfx("place"); await wait(500); break;
       case "place": case "unplace": this.showBanner(e.type === "place" ? tr("anim.place") : tr("anim.unplace"), body); if (!fast) sfx("place"); await wait(450); break;
-      case "pass": case "gain": case "lose": if (!fast) sfx(EVENT_SFX[e.type]); await wait(250); break;
+      case "pass": if (!fast) sfx(EVENT_SFX[e.type]); await wait(250); break;
+      case "gain": case "lose": {
+        const amount = Math.abs(e.value || 0);
+        const gain = e.type === "gain";
+        if (!fast) {
+          sfx(EVENT_SFX[e.type]);
+          if (amount > 0) this.showPay(gain ? -1 : playerId, gain ? playerId : -1, amount, amount, e.type);
+        }
+        await wait(amount > 0 ? 600 : 150);
+        break;
+      }
       default: await wait(120);
     }
   }

@@ -136,7 +136,7 @@ export const Players = memo(function Players({ m, solo, at, held, frozen }: { m:
         // seat number keeps its own badge.
         const clock = i === S.turn ? t : null;
         return (
-          <button key={i} type="button" style={{ height }} className={cx(s.panel, i === m.playerId && s.me, i === S.turn && s.turn, out && s.out, height < 58 && s.compact)} onClick={() => showPlayerInfo(m, i)} {...holdPeek(() => setHoverSeat(i), () => setHoverSeat(-1))}>
+          <button key={i} type="button" data-pay-seat={i} style={{ height }} className={cx(s.panel, i === m.playerId && s.me, i === S.turn && s.turn, out && s.out, height < 58 && s.compact)} onClick={() => showPlayerInfo(m, i)} {...holdPeek(() => setHoverSeat(i), () => setHoverSeat(-1))}>
             <span className={s.n}>{i + 1}</span>
             <div className={s.av}>
               <Avatar c={c} size={height < 58 ? 40 : 54} />

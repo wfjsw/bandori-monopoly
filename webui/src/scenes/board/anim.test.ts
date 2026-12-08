@@ -777,6 +777,55 @@ test("Animator: a click with only a held face up drops it and skips nothing else
   assert.ok(Date.now() - t >= 200, "a later event still gets its full beat");
 });
 
+test("Animator: a rent flies coins from payer to payee, then clears them", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.speed = 2;
+  anim.push(frame({ id: 830, type: "rent", playerId: 1, other: 3, value: 500, msg: { k: "log.x" } }));
+  for (let i = 0; i < 100 && !anim.pay; i++) await sleep(5);
+  assert.ok(anim.pay, "the flight is up");
+  assert.equal(anim.pay.from, 1);
+  assert.equal(anim.pay.to, 3);
+  assert.equal(anim.pay.amount, 500);
+  for (let i = 0; i < 400 && anim.pay; i++) await sleep(5);
+  assert.equal(anim.pay, null, "the flight clears itself");
+});
+
+test("Animator: a split payment shows the payer loss but the payee's real gain", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.speed = 2;
+  anim.push(frame({
+    id: 835, type: "rent", playerId: 1, other: 2, value: 500,
+    msg: { k: "log.with_received", a: { gain: { n: 300 } } },
+  }));
+  for (let i = 0; i < 100 && !anim.pay; i++) await sleep(5);
+  assert.deepEqual([anim.pay?.amount, anim.pay?.gain], [500, 300]);
+  for (let i = 0; i < 400 && anim.pay; i++) await sleep(5);
+  assert.equal(anim.pay, null);
+});
+
+test("Animator: a raw loss flies to the bank and a gain flies from it", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.speed = 2;
+  anim.push(frame({ id: 840, type: "lose", playerId: 2, value: 300, msg: { k: "log.x" } }));
+  for (let i = 0; i < 100 && !anim.pay; i++) await sleep(5);
+  assert.deepEqual([anim.pay?.from, anim.pay?.to, anim.pay?.amount], [2, -1, 300]);
+  for (let i = 0; i < 400 && anim.pay; i++) await sleep(5);
+  anim.push(frame({ id: 841, type: "gain", playerId: 4, value: 200, msg: { k: "log.x" } }));
+  for (let i = 0; i < 100 && !anim.pay; i++) await sleep(5);
+  assert.deepEqual([anim.pay?.from, anim.pay?.to, anim.pay?.amount], [-1, 4, 200]);
+  for (let i = 0; i < 400 && anim.pay; i++) await sleep(5);
+  assert.equal(anim.pay, null);
+});
+
+test("Animator: a skip drops the payment flight with the banner", async () => {
+  const anim = new Animator(() => {}, () => null, false);
+  anim.push(frame({ id: 850, type: "rent", playerId: 0, other: 1, value: 100, msg: { k: "log.x" } }));
+  for (let i = 0; i < 100 && !anim.pay; i++) await sleep(5);
+  assert.ok(anim.pay);
+  anim.skipOne();
+  assert.equal(anim.pay, null);
+});
+
 test("Animator: a click on an idle board queues no skip", async () => {
   const anim = new Animator(() => {}, () => null, false);
   anim.skipOne();
