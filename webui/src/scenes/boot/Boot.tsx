@@ -39,7 +39,25 @@ const BOOT_ART = ["001", "002", "003", "004", "005", "018", "021", "045"];
  *  made before any game data is in and every boot of the same page shows it. */
 const bootArtId = BOOT_ART[Math.floor(Math.random() * BOOT_ART.length)];
 
-const bootArtUrl = () => res(`BandoriBoot/${bootArtId}`);
+/** Widths `tools/asset-pipe/hires.py` generates, native first. The rest are
+ *  pre-sharpened upscales; the boot must not stretch the 1624px source 2.4x on
+ *  a 4K screen (nor 1.6x on a 2560 one) when a prepared size costs one fetch. */
+const BOOT_WIDTHS = [1624, 3248, 4060];
+const BOOT_SUFFIX = ["", "@2x", "@2.5x"];
+
+const bootArtBase = () => res(`BandoriBoot/${bootArtId}`);
+const splashAt = (base: string, k: number) => base.replace(/\.webp$/, `${BOOT_SUFFIX[k]}.webp`);
+
+/** The smallest splash that covers this viewport at its device pixel ratio.
+ *  The `srcSet` can still override it (a resize, a DPR change); this is the
+ *  eager pick, so the preload and the first paint agree. */
+function bootArtUrl(): string {
+  const base = bootArtBase();
+  if (!base) return "";
+  const need = (window.innerWidth || 1600) * (window.devicePixelRatio || 1);
+  const k = BOOT_WIDTHS.findIndex((w) => w >= need);
+  return splashAt(base, k === -1 ? BOOT_WIDTHS.length - 1 : k);
+}
 
 /**
  * Full-bleed boot splash. The URL lands with the asset manifest (the first
@@ -47,8 +65,14 @@ const bootArtUrl = () => res(`BandoriBoot/${bootArtId}`);
  * for the whole load, not gated on game data.
  */
 function BootArt() {
-  const art = bootArtUrl();
-  return <div className={s.art} style={{ backgroundImage: art ? `url("${art}")` : undefined }} />;
+  const base = bootArtBase();
+  if (!base) return <div className={s.art} />;
+  const set = BOOT_WIDTHS.map((w, k) => `${splashAt(base, k)} ${w}w`).join(", ");
+  return (
+    <div className={s.art}>
+      <img src={bootArtUrl()} srcSet={set} sizes="100vw" alt="" draggable={false} />
+    </div>
+  );
 }
 
 let loading: Promise<void> | null = null;

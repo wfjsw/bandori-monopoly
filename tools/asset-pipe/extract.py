@@ -400,10 +400,10 @@ def run(args) -> int:
     for cid, extra in build_thumbs(out, p.manifest["personas"]).items():
         p.manifest["personas"].setdefault(cid, {}).update(extra)
 
-    # 7c) 2x variants of the stand art / band logos, for the card faces that are
-    #     shown enlarged (tools/asset-pipe/hires.py).
+    # 7c) 2x variants of the stand art / band logos, and splash upscales, for the
+    #     surfaces that are drawn enlarged (tools/asset-pipe/hires.py).
     from hires import build as build_hires  # noqa: E402
-    char_2x, band_2x = build_hires(out, p.manifest["personas"], p.manifest["groups"])
+    char_2x, band_2x = build_hires(out, p.manifest["personas"], p.manifest["groups"], p.manifest["resources"])
     for cid, extra in char_2x.items():
         p.manifest["personas"].setdefault(cid, {}).update(extra)
     p.manifest["groups2x"] = band_2x

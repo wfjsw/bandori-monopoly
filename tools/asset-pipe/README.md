@@ -6,7 +6,7 @@ the game data JSON into `data/`.
 ```sh
 python -m pip install UnityPy           # Pillow with WebP comes with it
 python tools/asset-pipe/extract.py      # ~30 s first run; re-runs skip existing files
-python tools/asset-pipe/hires.py        # 2x stand/logo art for the enlarged card faces
+python tools/asset-pipe/hires.py        # 2x stand/logo and splash art for large views
 sh tools/live2d/build.sh                # compile the Live2D models (see docs/LIVE2D.md)
 python tools/asset-pipe/check.py        # coverage check; exits 1 on any failure
 ```
