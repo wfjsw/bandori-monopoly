@@ -322,16 +322,24 @@ pub async fn tick_all(server: &Arc<Server>, jobs_in: &[(String, f32, u8)]) {
                 }
                 if playing {
                     let ticked = match m.tick(dt, k) {
-                        Ok((c, d)) => {
+                        Ok((c, d, over)) => {
                             changed |= c;
+                            ended = over;
                             d
                         }
                         Err(e) => {
                             eprintln!("room {id} tick failed: {e}");
+                            // A sealed match makes `tick` fail ("match already
+                            // sealed") -- `finish`, an action, or another
+                            // instance's tick got there first. Still read the
+                            // state so the reset, fair-slot roll and rematch
+                            // below run; skipping it would leave the room
+                            // playing a dead match until the next tick fails
+                            // the same way.
+                            ended = m.ended().unwrap_or(false);
                             Vec::new()
                         }
                     };
-                    ended = m.ended().unwrap_or(false);
                     drive = claim_drive(&server, &id, ticked);
                 }
             }

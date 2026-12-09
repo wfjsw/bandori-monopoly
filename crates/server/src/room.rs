@@ -370,25 +370,29 @@ impl MatchHandle {
         )
     }
 
-    /// Advance the clock by `dt` (`k` quanta of `header.step`). Returns whether
-    /// the match changed; `k` is what the record's `Ticks` run-length counts.
-    /// `(changed, drive)` -- the drive list is the same reply's, so a beat
-    /// needs one worker round-trip instead of `tick` plus `drive`.
-    pub fn tick(&self, dt: f32, k: u8) -> Result<(bool, Vec<i32>), String> {
-        self.run(|_| Input::Ticks { k, n: 1 }, |s, e| {
-            e.tick(s, dt).map(|(out, drive)| Out {
-                state: out.state,
-                value: (out.value, drive),
-                checkpoint: out.checkpoint,
-                ended: out.ended,
-                // Always true even when the engine says "unchanged": the hold
-                // budget (`clock_hold.elapsed`) and the wait beat live in the
-                // blob and move every tick, so a skipped write would rewind
-                // them on the next load.
-                changed: true,
-                recorded: true,
-            })
-        })
+    /// Advance the clock by `dt` (`k` quanta of `header.step`). Returns
+    /// `(changed, drive, ended)`: whether the match changed, the drive list
+    /// from the same reply (a beat needs one worker round-trip instead of
+    /// `tick` plus `drive`), and whether it has just ended. `k` is what the
+    /// record's `Ticks` run-length counts.
+    pub fn tick(&self, dt: f32, k: u8) -> Result<(bool, Vec<i32>, bool), String> {
+        self.run(
+            |_| Input::Ticks { k, n: 1 },
+            |s, e| {
+                e.tick(s, dt).map(|(out, drive)| Out {
+                    state: out.state,
+                    value: (out.value, drive, out.ended),
+                    checkpoint: out.checkpoint,
+                    ended: out.ended,
+                    // Always true even when the engine says "unchanged": the hold
+                    // budget (`clock_hold.elapsed`) and the wait beat live in the
+                    // blob and move every tick, so a skipped write would rewind
+                    // them on the next load.
+                    changed: true,
+                    recorded: true,
+                })
+            },
+        )
     }
 
     /// Members a driver must move now (`MatchState::drive`), without building

@@ -5,7 +5,7 @@
 // resumed on load; an online player is re-attached through the server session
 // (the token lives in sessionStorage) and `GET /api/rooms/{id}/state`.
 
-import { D, currentSources, customRules, customRulesActive, customRulesBytes, rules, subscribeData, switchSource } from "../core/data";
+import { D, currentSources, customRules, customRulesActive, customRulesBytes, engineReady, rules, sourcesReady, subscribeData, switchSource } from "../core/data";
 import type { BotMentality, Command, MatchEvent, MatchView, RoomInfo, RoomMember, ScoreWeights } from "../core/types";
 import { api, ensureSession, openStream } from "../net/api";
 import { absolute, buildId } from "../net/server";
@@ -32,6 +32,7 @@ import { SoloEngine } from "./soloEngine";
 import { autoBids } from "./autoBid";
 import type { SaveSnap, SoloBootOpts, SoloPush } from "./soloProtocol";
 import { clearSoloSave, hasSoloSave, loadSoloSave, saveSoloSave } from "./soloSave.ts";
+import { scheduleSoloWarm } from "./soloWarm.ts";
 import { kv } from "../core/kv.ts";
 
 const prefs = kv("prefs");
@@ -511,6 +512,22 @@ export function warmSoloEngine(): void {
   });
 }
 
+/**
+ * A page reload on a saved solo match: warm the worker as soon as the boot
+ * source is resolved (`resolveTargets` has answered), so `resumeSolo` does not
+ * cold-boot it. Only `/play/solo`, only with a hydrated save, and the checks
+ * run again at resolution because a navigation can happen first. The defaults
+ * are injectable for tests.
+ */
+export function warmSoloAfterSources(
+  path: () => string = () => location.pathname,
+  sources: Promise<void> = sourcesReady,
+  saved: () => boolean = hasSoloSave,
+  warm: () => void = warmSoloEngine,
+): void {
+  scheduleSoloWarm({ path, sources, saved, warm });
+}
+
 /** The warmed worker (handed over once) when it matches the current source,
  *  else a fresh one. */
 function takeSoloEngine(): SoloEngine {
@@ -951,6 +968,9 @@ export function discardSolo(): void {
 /** The running solo match, or the one saved before a refresh. */
 export async function resumeSolo(): Promise<SoloSession | null> {
   if (session instanceof SoloSession) return session;
+  // A worker must boot from the resolved boot source. If the engine load fails
+  // before that resolves, a cold worker may still try the defaults.
+  await Promise.race([sourcesReady, engineReady.catch(() => undefined)]);
   const s = await SoloSession.resume();
   if (s) {
     endSession();

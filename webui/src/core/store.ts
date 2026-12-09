@@ -1,7 +1,7 @@
 // Profile and sound settings, persisted in the `account` store. All game logic
 // (fire refill, EXP, rewards, deck slots) runs in the shared Rust code via wasm.
 
-import { DEFAULT_HOME_PERSONA, RULES_VERSION, rules } from "./data";
+import { DEFAULT_HOME_PERSONA, RULES_VERSION, engineIsReady, rules } from "./data";
 import { kv } from "./kv.ts";
 import type { MatchReward, PlayerProfile, SoundSettings } from "./types";
 
@@ -39,6 +39,10 @@ export function loadProfile(): PlayerProfile | null {
   const raw = account.get(PROFILE_KEY);
   if (!raw) return null;
   try {
+    // Before the engine is up, show the profile exactly as stored so a resumed
+    // route can render the shell; Boot calls this again once the engine is
+    // ready to repair / migrate / refresh it.
+    if (!engineIsReady()) return save(raw);
     let json = rules.profile_refresh_daily(rules.profile_load(raw), today());
     // Slice-2 `profile_load` falls back to an empty home ("the client
     // substitutes its own default"); land it on the UI constant here.

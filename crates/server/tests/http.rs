@@ -1513,6 +1513,13 @@ async fn a_finished_room_resets_and_can_start_again() {
     };
     handle.quick_start().unwrap();
     handle.finish().unwrap();
+    // `finish` runs outside the tick: the next tick now fails on the sealed
+    // match, and the tick loop's error fallback is what still reads `ended`
+    // and resets the room.
+    assert!(
+        handle.tick(0.05, 1).is_err(),
+        "a sealed match refuses a tick"
+    );
     assert!(
         wait_ended(&a, &id, Duration::from_secs(10)).await,
         "the match ended"
