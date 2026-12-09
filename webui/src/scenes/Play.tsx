@@ -10,13 +10,14 @@ import { playSceneBgm } from "../core/audio";
 import { useMatchView } from "../core/hooks";
 import { useCrossfade } from "../hooks/scene";
 import { type GameSession, type SoloSession, discardSolo, matchScene, resumeSolo } from "../game/session";
+import { MatchLoading } from "../ui/MatchLoading";
 import { toast } from "../ui/Toast";
 import { Board } from "./board/Board";
 import { useOnline } from "./lobby/Room";
+import { EngineGate, DataGate } from "./EngineGate";
 import { DeckAdjust } from "./select/DeckAdjust";
 import { Select } from "./select/Select";
 import { t as tr } from "../i18n/t";
-import s from "./Play.module.css";
 import { useConsoleSession } from "../console/context";
 
 /**
@@ -50,16 +51,6 @@ function useSoloResume(sess: SoloSession | null, loaded: boolean): void {
   }, [sess, loaded]);
 }
 
-/** Shown while the solo engine worker boots and opens the match. */
-function Opening() {
-  return (
-    <div className={s.opening} role="status">
-      <div className={s.spinner} />
-      <div>{tr("play.opening")}</div>
-    </div>
-  );
-}
-
 function SoloPlay() {
   const [sess, setSess] = useState<SoloSession | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -83,14 +74,14 @@ function SoloPlay() {
       alive = false;
     };
   }, [sess]);
-  if (!loaded) return <Opening />;
+  if (!loaded) return <MatchLoading />;
   if (!sess) return null;
-  return open ? <Match sess={sess} /> : <Opening />;
+  return open ? <Match sess={sess} /> : <MatchLoading />;
 }
 
 function OnlinePlay({ id }: { id: string }) {
   const sess = useOnline(id);
-  return sess ? <Match sess={sess} /> : null;
+  return sess ? <Match sess={sess} /> : <MatchLoading />;
 }
 
 /**
@@ -121,13 +112,15 @@ function Match({ sess }: { sess: GameSession }) {
 
   return (
     <div style={{ opacity: fading ? 0 : 1, transition: "opacity 0.18s" }}>
-      {shown === "select" && <Select sess={sess} />}
-      {shown === "deck" && <DeckAdjust sess={sess} />}
-      {shown === "board" && <Board sess={sess} />}
+      {shown === "select" && <EngineGate><Select sess={sess} /></EngineGate>}
+      {shown === "deck" && <EngineGate><DeckAdjust sess={sess} /></EngineGate>}
+      {shown === "board" && <DataGate><Board sess={sess} /></DataGate>}
     </div>
   );
 }
 
 export function Play({ id }: { id: string }) {
-  return id === "solo" ? <SoloPlay /> : <OnlinePlay id={id} />;
+  // Online attaches through `D` (home persona); the solo path itself is gated
+  // per phase, so its worker-driven board can render before the page engine.
+  return id === "solo" ? <SoloPlay /> : <EngineGate><OnlinePlay id={id} /></EngineGate>;
 }

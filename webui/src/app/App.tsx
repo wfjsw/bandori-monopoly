@@ -17,9 +17,11 @@ import { ToastHost } from "../ui/Toast";
 import { href, navigate, parse, type Route, usePath } from "./router";
 import { setBackdrop, Stage } from "./Stage";
 import { CrashBoundary } from "./CrashBoundary";
+import { EngineGate } from "../scenes/EngineGate";
 import { InstallHint } from "./InstallHint";
 import { RotateHint } from "./RotateHint";
 import { Console } from "../console/Console";
+import { engineIsReady } from "../core/data";
 import { LazyScene } from "./scenes";
 import { SourceOverlay } from "./SourceOverlay";
 
@@ -27,15 +29,22 @@ const BACKDROP: Record<Route["name"], string> = { menu: "bg_common", lobby: "bg_
 const BGM: Record<Route["name"], string> = { menu: "menu", lobby: "lobby", room: "lobby", play: "select", gallery: "gallery", deck: "deck", replay: "menu", replayView: "board" };
 
 function scene(r: Route): ReactNode {
+  // /play gates itself: its select / deck phases wait for the engine, while
+  // its worker-driven board may render as soon as the worker opened the match.
+  if (r.name === "play") return <Play id={r.id} />;
+  return <EngineGate>{inner(r)}</EngineGate>;
+}
+
+function inner(r: Route): ReactNode {
   switch (r.name) {
     case "menu": return <Menu />;
     case "gallery": return <LazyScene name="gallery" />;
     case "deck": return <LazyScene name="deck" />;
     case "lobby": return <Lobby />;
     case "room": return <Room id={r.id} />;
-    case "play": return <Play id={r.id} />;
     case "replay": return <LazyScene name="replay" />;
     case "replayView": return <LazyScene name="replayView" />;
+    case "play": return null;
   }
 }
 
@@ -86,9 +95,10 @@ export function App() {
   const profile = useProfile();
   const lang = useLangVersion();
   const dataVersion = useDataVersion();
-  // Everything behind the switch overlay is inert while it loads: no click or
-  // tab may reach a control whose roster / build is about to be replaced.
   const busy = useLoadState().busy;
+  // Initial boot also reports `busy`, but it is not a source switch: an early
+  // board must remain uncovered and interactive until its own gates open.
+  const switching = busy && engineIsReady();
   const path = usePath();
   // Parsed once per path: `useCrossfade` keys on this object, and a fresh one
   // every render would re-run its effect (and cancel its timers) on every
@@ -129,7 +139,7 @@ export function App() {
       <Stage transitioning={fading}>
         {/* Inert under the switch overlay; `contents` keeps the absolute scene
             layer positioned by the stage and the fixed hosts unaffected. */}
-        <div inert={busy || undefined} style={{ display: "contents" }}>
+        <div inert={switching || undefined} style={{ display: "contents" }}>
           {/* Remount on language change so every already-rendered string is re-read. */}
           <div key={lang} style={{ position: "absolute", inset: 0 }}>
             {/* `dimmed` fades this layer out to the backdrop on the fallback path. */}
@@ -146,7 +156,7 @@ export function App() {
         {/* Boot has its own meter for the whole start-up (wasm, rules, tables,
             art), so the overlay only belongs to a switch made after it: during
             boot it would paint a second, coarser bar over Boot's own. */}
-        {booted && <SourceOverlay />}
+        {booted && switching && <SourceOverlay />}
       </Stage>
       <InstallHint />
       <RotateHint />

@@ -35,6 +35,71 @@ use serde_json::{json, Value};
 /// could store the result. Kept below [`crate::store::LOCK_TTL_MS`].
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// One round-trip of the state-cache protocol over `exchange`: the body moves
+/// out of `req` and is put back only when the responder needs it (a cold
+/// entry, or a named state it missed). `cached` is the pair this worker was
+/// last known to hold; the returned pair is what it holds after the call, or
+/// `None` when the op named no state and returned none. Kept apart from
+/// [`Worker`] so the wire shape is testable without a child process.
+fn exchange_cached(
+    cached: Option<(u64, usize)>,
+    mut req: Value,
+    mut exchange: impl FnMut(&Value) -> Result<Value, String>,
+) -> Result<(Value, Option<(u64, usize)>), String> {
+    // The body moves out instead of being copied: it is the bulk of every
+    // frame. A non-object request, or a non-string `state`, is sent as-is.
+    let mut body = match req.as_object_mut().and_then(|o| o.remove("state")) {
+        Some(Value::String(s)) => Some(s),
+        Some(other) => {
+            if let Some(obj) = req.as_object_mut() {
+                obj.insert("state".into(), other);
+            }
+            None
+        }
+        None => None,
+    };
+    let mut hit = false;
+    let mut cached_after = None;
+    if let Some(state) = &body {
+        let hash = game_core::record::fnv1a64(state.as_bytes());
+        let len = state.len();
+        if let Some(obj) = req.as_object_mut() {
+            obj.insert("stateHash".into(), json!(hash));
+            obj.insert("stateLen".into(), json!(len));
+        }
+        hit = cached == Some((hash, len));
+        cached_after = Some((hash, len));
+    }
+    let restore = |req: &mut Value, body: &mut Option<String>| {
+        if let (Some(state), Some(obj)) = (body.take(), req.as_object_mut()) {
+            obj.insert("state".into(), Value::String(state));
+        }
+    };
+    let mut resp = if hit {
+        exchange(&req)?
+    } else {
+        restore(&mut req, &mut body);
+        exchange(&req)?
+    };
+    if hit && resp.get("ok").and_then(Value::as_bool) == Some(false) {
+        let miss = matches!(
+            resp.get("error").and_then(Value::as_str),
+            Some("state cache miss") | Some("state cache empty")
+        );
+        if miss {
+            restore(&mut req, &mut body);
+            resp = exchange(&req)?;
+        }
+    }
+    // What the process holds after this call: the state it returned, else
+    // the one it was sent (a read-only op keeps it). An op with no state at
+    // all (`info`, the mount-time stamp) leaves the pair untouched.
+    if let Some(s) = resp.get("state").and_then(Value::as_str) {
+        cached_after = Some((game_core::record::fnv1a64(s.as_bytes()), s.len()));
+    }
+    Ok((resp, cached_after))
+}
+
 /// One worker process plus the reader thread that owns its stdout.
 struct Worker {
     child: Child,
@@ -105,39 +170,14 @@ impl Worker {
     /// when this worker does not already hold that exact string. A miss (the
     /// worker was respawned between the bookkeeping and the call) is retried
     /// once with the full body.
-    fn roundtrip(&mut self, req: &Value, timeout: Duration) -> Result<Value, String> {
-        let state = req.get("state").and_then(Value::as_str);
-        let mut hit = None;
-        let mut lean = req.clone();
-        if let Some(body) = state {
-            let hash = game_core::record::fnv1a64(body.as_bytes());
-            let len = body.len();
-            if let Some(obj) = lean.as_object_mut() {
-                obj.insert("stateHash".into(), json!(hash));
-                obj.insert("stateLen".into(), json!(len));
-                if self.cached == Some((hash, len)) {
-                    obj.remove("state");
-                    hit = Some((hash, len));
-                }
-            }
-        }
-        let mut resp = self.exchange(&lean, timeout)?;
-        if hit.is_some() && resp.get("ok").and_then(Value::as_bool) == Some(false) {
-            let miss = matches!(
-                resp.get("error").and_then(Value::as_str),
-                Some("state cache miss") | Some("state cache empty")
-            );
-            if miss {
-                resp = self.exchange(req, timeout)?;
-            }
-        }
-        // What the process holds after this call: the state it returned, else
-        // the one it was sent (a read-only op keeps it). An op with no state
-        // at all (`info`, the mount-time stamp) must not clear it.
-        if let Some(s) = resp.get("state").and_then(Value::as_str) {
-            self.cached = Some((game_core::record::fnv1a64(s.as_bytes()), s.len()));
-        } else if let Some(s) = state {
-            self.cached = Some((game_core::record::fnv1a64(s.as_bytes()), s.len()));
+    fn roundtrip(&mut self, req: Value, timeout: Duration) -> Result<Value, String> {
+        let cached = self.cached;
+        let exchange = |req: &Value| self.exchange(req, timeout);
+        let (resp, cached_after) = exchange_cached(cached, req, exchange)?;
+        // No pair means the op named no state and returned none (`info`, the
+        // mount-time stamp): the process still holds what it held before.
+        if let Some(c) = cached_after {
+            self.cached = Some(c);
         }
         Ok(resp)
     }
@@ -300,7 +340,7 @@ impl Pool {
         let i = self.next.fetch_add(1, Ordering::Relaxed) % self.workers.len();
         let mut slot = self.workers[i].lock().unwrap();
         let out = match slot.as_mut() {
-            Some(w) => w.roundtrip(&req, self.timeout),
+            Some(w) => w.roundtrip(req, self.timeout),
             None => Err("worker not running".to_string()),
         };
         match out {
@@ -591,5 +631,107 @@ mod timeout_tests {
     fn worker_timeout_fits_inside_the_lock_ttl() {
         assert!(crate::store::LOCK_TTL_MS > (DEFAULT_TIMEOUT.as_millis() as u64));
         assert!((crate::store::LOCK_DEADLINE.as_millis() as u64) < crate::store::LOCK_TTL_MS);
+    }
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::exchange_cached;
+    use serde_json::{json, Value};
+
+    fn pair(state: &str) -> (u64, usize) {
+        (game_core::record::fnv1a64(state.as_bytes()), state.len())
+    }
+
+    #[test]
+    fn a_cold_request_sends_the_full_body_and_the_pair() {
+        let state = "{\"turn\":1}";
+        let (h, l) = pair(state);
+        let mut sent: Vec<Value> = Vec::new();
+        let (resp, cached) = exchange_cached(None, json!({"op": "tick", "state": state}), |r| {
+            sent.push(r.clone());
+            Ok(json!({"ok": true, "state": state}))
+        })
+        .unwrap();
+        assert_eq!(resp["ok"], json!(true));
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0]["state"], json!(state), "the body is sent on a miss");
+        assert_eq!(sent[0]["stateHash"], json!(h));
+        assert_eq!(sent[0]["stateLen"], json!(l));
+        assert_eq!(cached, Some((h, l)), "the sent state is what it holds");
+    }
+
+    #[test]
+    fn a_hit_omits_the_body() {
+        let state = "{\"turn\":1}";
+        let (h, l) = pair(state);
+        let mut sent: Vec<Value> = Vec::new();
+        let (resp, cached) =
+            exchange_cached(Some((h, l)), json!({"op": "tick", "state": state}), |r| {
+                sent.push(r.clone());
+                Ok(json!({"ok": true, "state": "{\"turn\":2}"}))
+            })
+            .unwrap();
+        assert_eq!(resp["ok"], json!(true));
+        assert!(
+            sent[0].get("state").is_none(),
+            "the body is omitted on a hit"
+        );
+        assert_eq!(sent[0]["stateHash"], json!(h));
+        assert_eq!(sent[0]["stateLen"], json!(l));
+        assert_eq!(
+            cached,
+            Some(pair("{\"turn\":2}")),
+            "the returned state replaces the pair"
+        );
+    }
+
+    #[test]
+    fn a_forced_miss_retries_with_the_exact_body() {
+        let state = "{\"turn\":1,\"pad\":\"xx\"}";
+        let (h, l) = pair(state);
+        let mut sent: Vec<Value> = Vec::new();
+        let (resp, _) = exchange_cached(Some((h, l)), json!({"op": "tick", "state": state}), |r| {
+            sent.push(r.clone());
+            if sent.len() == 1 {
+                Ok(json!({"ok": false, "error": "state cache miss"}))
+            } else {
+                Ok(json!({"ok": true, "state": state}))
+            }
+        })
+        .unwrap();
+        assert_eq!(resp["ok"], json!(true));
+        assert_eq!(sent.len(), 2, "one retry, no more");
+        assert!(sent[0].get("state").is_none());
+        assert_eq!(sent[1]["state"], json!(state), "the exact body is restored");
+        assert_eq!(sent[1]["stateHash"], json!(h));
+        assert_eq!(sent[1]["stateLen"], json!(l));
+    }
+
+    #[test]
+    fn a_non_object_request_is_sent_unchanged() {
+        let req = json!(["state", 1]);
+        let mut sent: Vec<Value> = Vec::new();
+        let (resp, cached) = exchange_cached(Some((1, 2)), req.clone(), |r| {
+            sent.push(r.clone());
+            Ok(json!({"ok": true}))
+        })
+        .unwrap();
+        assert_eq!(resp["ok"], json!(true));
+        assert_eq!(sent, vec![req]);
+        assert_eq!(cached, None);
+    }
+
+    #[test]
+    fn a_non_string_state_is_sent_unchanged_without_a_pair() {
+        let req = json!({"op": "tick", "state": 42});
+        let mut sent: Vec<Value> = Vec::new();
+        let (_, cached) = exchange_cached(Some((1, 2)), req.clone(), |r| {
+            sent.push(r.clone());
+            Ok(json!({"ok": true}))
+        })
+        .unwrap();
+        assert_eq!(sent, vec![req], "a non-string state is not moved");
+        assert_eq!(cached, None);
     }
 }

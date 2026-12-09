@@ -71,6 +71,42 @@ export function currentSources(): { rules: string; data: string } {
   return sources;
 }
 
+const sourcesGate = Promise.withResolvers<void>();
+/** Resolves once the boot source has been resolved and `currentSources` names
+ *  it. A solo worker may only boot from that point; `switchSource` waits for
+ *  `engineReady`, so a live switch cannot overtake it. */
+export const sourcesReady = sourcesGate.promise;
+
+const engineGate = Promise.withResolvers<void>();
+/**
+ * Resolves once the page's wasm engine has booted, received the game data and
+ * the ruleset -- everything `rules.*` needs. Rejects with the same error the
+ * load threw. Screens that only draw (`D`) or are driven by the engine worker
+ * do not wait for it; `EngineGate` holds everything else back.
+ */
+export let engineReady = engineGate.promise;
+// The boot screen is not always awaiting it (a resumed route renders the
+// shell first); keep an unobserved failure from becoming an unhandled
+// rejection while still rejecting every real await.
+engineReady.catch(() => undefined);
+let engineUp = false;
+let engineFailed = false;
+
+/** Synchronous readiness check for render paths. */
+export const engineIsReady = (): boolean => engineUp;
+
+const dataGate = Promise.withResolvers<void>();
+/**
+ * Resolves as soon as `D` is assigned -- before the engine has finished booting
+ * -- and rejects if the load fails before that. The worker-driven board draws
+ * from `D` and its worker, not from `rules.*`, so it gates on this rather than
+ * on `engineReady`.
+ */
+export const dataReady = dataGate.promise;
+dataReady.catch(() => undefined);
+let dataUp = false;
+export const dataIsReady = (): boolean => dataUp;
+
 interface Target {
   rules: string;
   data: string;
@@ -398,6 +434,8 @@ async function loadTables(target: Target, run: number, onProgress?: (p: number) 
     artId: (c) => c.art || c.cnId,
     homeTag: (c) => homeLines.find((x: { name: string; tag: string }) => x.name === c.name && x.tag)?.tag ?? c.display,
   };
+  dataUp = true;
+  dataGate.resolve();
   bumpData();
 }
 
@@ -440,9 +478,8 @@ async function loadInto(target: Target, fatal: boolean, onProgress?: (p: number)
   } else {
     rulesetLoaded = false;
   }
-  // The public source identity is just the two directories (`indexText` is a
-  // fetch detail of this run).
-  sources = { rules: target.rules, data: target.data };
+  // The public source identity is set by the caller as soon as `resolveTargets`
+  // answered, so a worker warmed for the boot can use it before this finishes.
   await loadTables(target, run, onProgress);
   onProgress?.(1);
 }
@@ -463,30 +500,44 @@ async function loadInto(target: Target, fatal: boolean, onProgress?: (p: number)
  *    stage instead of a half-initialized table.
  */
 export async function loadGameData(onProgress: (p: number) => void): Promise<void> {
-  await init();
-  // The custom module rides the ruleset (below) and every later boot path reads
-  // it synchronously; load it out of the store first.
-  await hydrateCustomRules();
-  // Resolve the selected build's rules / data directories before anything
-  // reads them (an older server without `/builds/...` falls back to the
-  // bundled set there, consistently for both).
-  const target = await resolveTargets();
-  // Glue identity for the engine-bundle id (`docs/REPLAY.md` §9): every
-  // record this build seals names the bundle that can replay it. Comes from
-  // `tools/build-glue.mjs`; empty only if a glue was built without it.
-  if (typeof glue.set_glue_sha === "function" && engineId?.glueSha256) {
-    glue.set_glue_sha(engineId.glueSha256);
-  }
-  // Ruleset before the tables: the roster rides on the built set. Failure is
-  // degraded (empty roster + StubRules), not fatal -- `loadInto` toasts. The
-  // `finally` still clears the overlay when it is fatal (bad tables), or the
-  // error screen would sit under a busy scrim that never closes.
   try {
-    await loadInto(target, false, onProgress);
-  } finally {
-    // Invalidate the run: rejected siblings may still settle and report.
-    activeRun++;
-    setLoad({ busy: false, stage: "idle", done: 0, total: 0 });
+    await init();
+    // The custom module rides the ruleset (below) and every later boot path reads
+    // it synchronously; load it out of the store first.
+    await hydrateCustomRules();
+    // Resolve the selected build's rules / data directories before anything
+    // reads them (an older server without `/builds/...` falls back to the
+    // bundled set there, consistently for both).
+    const target = await resolveTargets();
+    // The public source identity is just the two directories (`indexText` is a
+    // fetch detail of this run). Set before the ruleset so a worker warmed for
+    // this boot can use them as soon as `sourcesReady` resolves.
+    sources = { rules: target.rules, data: target.data };
+    sourcesGate.resolve();
+    // Glue identity for the engine-bundle id (`docs/REPLAY.md` §9): every
+    // record this build seals names the bundle that can replay it. Comes from
+    // `tools/build-glue.mjs`; empty only if a glue was built without it.
+    if (typeof glue.set_glue_sha === "function" && engineId?.glueSha256) {
+      glue.set_glue_sha(engineId.glueSha256);
+    }
+    // Ruleset before the tables: the roster rides on the built set. Failure is
+    // degraded (empty roster + StubRules), not fatal -- `loadInto` toasts. The
+    // `finally` still clears the overlay when it is fatal (bad tables), or the
+    // error screen would sit under a busy scrim that never closes.
+    try {
+      await loadInto(target, false, onProgress);
+    } finally {
+      // Invalidate the run: rejected siblings may still settle and report.
+      activeRun++;
+      setLoad({ busy: false, stage: "idle", done: 0, total: 0 });
+    }
+    engineUp = true;
+    engineGate.resolve();
+  } catch (e) {
+    engineFailed = true;
+    engineGate.reject(e);
+    if (!dataUp) dataGate.reject(e);
+    throw e;
   }
 }
 
@@ -581,8 +632,18 @@ async function doSwitch(change: SourceChange): Promise<void> {
     // already persisted, and the page must not be left half-switched.
     await applyChange(change);
     setLoad({ busy: true, stage: "rules", done: 0, total: 0 });
+    // A switch during boot must not overtake the boot load on one glue -- nor
+    // warm a worker from a source the boot has not resolved yet. A failed boot
+    // is already an error screen; the switch still runs as its recovery.
+    await engineReady.catch(() => undefined);
     const target = await resolveTargets();
+    sources = { rules: target.rules, data: target.data };
     await loadInto(target, true);
+    engineUp = true;
+    if (engineFailed) {
+      engineFailed = false;
+      engineReady = Promise.resolve();
+    }
   } catch (e) {
     // The change itself may already have been toasted (e.g. a full storage);
     // only reload when something actually moved.
@@ -591,7 +652,9 @@ async function doSwitch(change: SourceChange): Promise<void> {
       await restoreSettings(before);
       try {
         const target = await resolveTargets();
+        sources = { rules: target.rules, data: target.data };
         await loadInto(target, true);
+        engineUp = true;
         toast(tr("boot.switchReverted", { detail: detail(e) }), "error");
       } catch (e2) {
         console.error("[rules] revert failed; reloading the page", e2);

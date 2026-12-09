@@ -9,9 +9,10 @@ import { useBackdrop } from "../../app/Stage";
 import { installFonts, loadManifest, res } from "../../core/assets";
 import { loadCardLocales } from "../../i18n";
 import { playSceneBgm, unlockAudio } from "../../core/audio";
-import { loadGameData } from "../../core/data";
+import { engineReady, loadGameData } from "../../core/data";
 import { preloadImage } from "../../core/preload";
 import { createProfile, hasProfile, loadProfile } from "../../core/store";
+import { warmSoloAfterSources } from "../../game/session";
 import { Btn } from "../../ui/Button";
 import { toast } from "../../ui/Toast";
 import s from "./Boot.module.css";
@@ -78,8 +79,10 @@ function BootArt() {
 let loading: Promise<void> | null = null;
 let progressNow = 0;
 let onProgress: (p: number) => void = () => {};
+/** Engine failure after Boot already handed the resumed route to the shell. */
+let onError: (msg: string) => void = () => {};
 
-function loadAll(progress: (p: number) => void): Promise<void> {
+function loadAll(progress: (p: number) => void, resume: boolean): Promise<void> {
   // The latest caller wins. StrictMode (and any remount) swaps the hook in
   // while the one-shot load is already in flight; without this the bar froze
   // at zero and nothing re-rendered once the manifest landed -- so the splash,
@@ -104,8 +107,26 @@ function loadAll(progress: (p: number) => void): Promise<void> {
     // alongside the wasm / ruleset instead of after the progress bar fills.
     void preloadImage(bootArtUrl());
     tick(0.15);
-    await loadGameData((p) => tick(0.15 + p * 0.75));
+    // The stored profile, as stored: it lets a resumed route render the shell
+    // before the engine is up. Repaired once the engine is (below).
     loadProfile();
+    // A reload straight onto the saved solo match: the helper re-checks the
+    // route and save when the boot source resolves, then warms that source.
+    if (resume) warmSoloAfterSources();
+    const engine = loadGameData((p) => tick(0.15 + p * 0.75));
+    void engine.then(() => {
+      loadProfile();
+      tick(1);
+    }, () => undefined);
+    // A resumed deep route does not wait for the engine: every rule-dependent
+    // screen gates itself (`EngineGate`), and the worker-driven board only
+    // needs the worker. First run, the menu, and no-profile boots still wait,
+    // so their error stage and create flow keep the old ordering.
+    if (resume && hasProfile()) {
+      void engine.catch((e: Error) => onError(String(e.message ?? e)));
+      return;
+    }
+    await engine;
     tick(1);
   })();
   return loading;
@@ -130,7 +151,12 @@ function useBootAssets(opts: {
   const { resume, onReady, setP, setStage, setError } = opts;
   useEffect(() => {
     let alive = true;
-    loadAll((v) => alive && setP(v))
+    onError = (msg) => {
+      if (!alive) return;
+      setError(msg);
+      setStage("error");
+    };
+    loadAll((v) => alive && setP(v), resume)
       .then(() => {
         if (!alive) return;
         playSceneBgm("boot");
@@ -163,9 +189,19 @@ export function Boot({ resume, onReady }: { resume: boolean; onReady: () => void
   const [name, setName] = useState("");
   useBootAssets({ resume, onReady, setP, setStage, setError });
 
-  const create = (e: FormEvent) => {
+  const create = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return toast(tr("boot.nameEmpty"));
+    // Profile maths lives in the engine. The create screen can show before the
+    // engine is up (first run still waits in `loadAll`, but a failure here is
+    // the one path that may still be pending).
+    try {
+      await engineReady;
+    } catch (err) {
+      setError(String((err as Error).message ?? err));
+      setStage("error");
+      return;
+    }
     createProfile(name);
     unlockAudio();
     if (!resume) navigate({ name: "menu" }, { replace: true });
