@@ -501,14 +501,10 @@ async function loadInto(target: Target, fatal: boolean, onProgress?: (p: number)
  */
 export async function loadGameData(onProgress: (p: number) => void): Promise<void> {
   try {
-    await init();
-    // The custom module rides the ruleset (below) and every later boot path reads
-    // it synchronously; load it out of the store first.
-    await hydrateCustomRules();
-    // Resolve the selected build's rules / data directories before anything
-    // reads them (an older server without `/builds/...` falls back to the
-    // bundled set there, consistently for both).
-    const target = await resolveTargets();
+    // These inputs are independent: wasm initialization, the custom module's
+    // IndexedDB hydration, and the selected build's probe. The worker still
+    // waits for all three before it inherits their source and custom module.
+    const [target] = await Promise.all([resolveTargets(), init(), hydrateCustomRules()]);
     // The public source identity is just the two directories (`indexText` is a
     // fetch detail of this run). Set before the ruleset so a worker warmed for
     // this boot can use them as soon as `sourcesReady` resolves.

@@ -100,24 +100,26 @@ function loadAll(progress: (p: number) => void, resume: boolean): Promise<void> 
       progressNow = p;
       onProgress(p);
     };
+    // The engine does not depend on the manifest: overlap both rather than
+    // leaving wasm / rules / tables behind the splash's first fetch.
+    const engine = loadGameData((p) => tick(0.15 + p * 0.75));
+    void engine.then(() => {
+      loadProfile();
+      tick(1);
+    }, () => undefined);
     await loadManifest();
     installFonts();
     void loadCardLocales();
     // The splash needs only the manifest. Start its download now so it runs
     // alongside the wasm / ruleset instead of after the progress bar fills.
     void preloadImage(bootArtUrl());
-    tick(0.15);
+    tick(Math.max(progressNow, 0.15));
     // The stored profile, as stored: it lets a resumed route render the shell
     // before the engine is up. Repaired once the engine is (below).
     loadProfile();
     // A reload straight onto the saved solo match: the helper re-checks the
     // route and save when the boot source resolves, then warms that source.
     if (resume) warmSoloAfterSources();
-    const engine = loadGameData((p) => tick(0.15 + p * 0.75));
-    void engine.then(() => {
-      loadProfile();
-      tick(1);
-    }, () => undefined);
     // A resumed deep route does not wait for the engine: every rule-dependent
     // screen gates itself (`EngineGate`), and the worker-driven board only
     // needs the worker. First run, the menu, and no-profile boots still wait,

@@ -20,7 +20,7 @@ const IMAGES: Partial<Record<Name, string[]>> = {
   lobby: ["pic_single", "pic_group", "star5"],
   room: ["pic_group"],
   deck: ["icon_star", "star5", "card_back"],
-  play: ["star5", "card_back"],
+  play: ["star5", "card_back", "dice_d20"],
   gallery: ["card_back"],
 };
 
