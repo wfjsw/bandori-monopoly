@@ -213,17 +213,17 @@ test("table requests overlap the ruleset and D waits for both", async (t) => {
   assert.equal(data.D, undefined);
   assert.equal(data.dataIsReady(), false);
 
+  board.resolve(json({ tiles: [] }));
+  assert.equal(data.D, undefined, "completed tables do not publish D before the ruleset");
   rulesIndex.resolve(json({ modules: [] }));
   await waitFor(() => harness.builds === 1);
-  assert.equal(data.D, undefined, "the built ruleset does not publish D before its tables arrive");
-  assert.equal(data.dataIsReady(), false);
 
-  board.resolve(json({ tiles: [] }));
   await pending;
   await data.dataReady;
   assert.equal(data.D.rulesText, "rules");
   assert.equal(data.dataIsReady(), true);
   assert.equal(progress.at(-1), 1);
+  assert.ok(progress.every((p, i) => i === 0 || p >= progress[i - 1]), `progress is monotonic: ${progress}`);
   assert.deepEqual(harness.loaded, [{ "board.json": '{"tiles":[]}', "match_rules.json": "{}" }]);
   assert.equal(data.loadState().busy, false);
 });
@@ -261,11 +261,13 @@ test("an early table rejection is handled while the ruleset is still pending", a
 test("a fatal switch observes a late table rejection and rolls back", async (t) => {
   const requests: string[] = [];
   const badBoard = Promise.withResolvers<Response>();
+  const lateMatchRules = Promise.withResolvers<Response>();
   const harness = installHarness(t, (url) => {
     requests.push(url);
     if (url === "/builds/bad/rules/index.json") return json({ modules: [{ file: "broken.wasm" }] });
     if (url === "/builds/bad/rules/broken.wasm") return new Response("missing", { status: 500 });
     if (url === "/builds/bad/data/board.json") return badBoard.promise;
+    if (url === "/builds/bad/data/match_rules.json") return lateMatchRules.promise;
     return successfulFetch(url);
   });
   const data = await freshData();
@@ -287,6 +289,7 @@ test("a fatal switch observes a late table rejection and rolls back", async (t) 
   assert.equal(data.loadState().busy, false);
 
   badBoard.reject(new Error("late table failure"));
+  lateMatchRules.resolve(json({}));
   await nextTurn();
   await nextTurn();
   assert.deepEqual(unhandled, []);

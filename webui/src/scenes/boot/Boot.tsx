@@ -97,8 +97,8 @@ function loadAll(progress: (p: number) => void, resume: boolean): Promise<void> 
   // gallery / home may read `D` as soon as this resolves -- never before.
   loading = (async () => {
     const tick = (p: number) => {
-      progressNow = p;
-      onProgress(p);
+      progressNow = Math.max(progressNow, p);
+      onProgress(progressNow);
     };
     // The engine does not depend on the manifest: overlap both rather than
     // leaving wasm / rules / tables behind the splash's first fetch.
