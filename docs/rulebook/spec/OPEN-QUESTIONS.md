@@ -146,8 +146,8 @@ CeilTo when another modifier stacks after it.
   **standing** count and reads `ctx::houses_of`; the rent and its half-charge
   are unchanged. 改变世界's `n` (「房屋层数」) still reads the counted value and
   is not ruled — align it only if the same noun is meant.
-* **Worked card examples:** BACKLOG C-Q36 (a–d: raised empty tile, partial
-  raise, caught-up tile, razed owned tile).
+* **Worked card examples:** `BACKLOG.md` at master `2f1fe0ad`, C-Q36 (a–d:
+  raised empty tile, partial raise, caught-up tile, razed owned tile).
 
 ---
 
@@ -169,7 +169,7 @@ CeilTo when another modifier stacks after it.
 |---|---|---|---|
 | **OPEN-CARDS-LIMIT-X** | `[限]X` play gate; AG:即使夕阳落山 prints X as a modifier | G-CARDS-06 | For 「即使夕阳落山」's `[限]` text, is the printed X halved (modifier) rather than used as a boolean play condition? |
 | **OPEN-CARDS-START-HAND** | baseline start hand 2; `startHand` / `deckBeforeGame` can lower it | G-CARDS-09 | Is the opening hand always 2 unless a skill or card effect says otherwise? |
-| **OPEN-晕眩-自得** | does 「无法收付款」 block a card's own 「获得」 to the player that same body just stunned? Engine: gain lands | G-STATUS-04 | After a card stuns a player in its own body, may that same body still 「获得」 money to that stunned player? |
+| ~~**OPEN-晕眩-自得**~~ | closed 2026-12-06 (C-Q29): 「无法收付款」 covers 获得, so a fresh 晕眩 auto-cancels the same body's follow-on gain | G-STATUS-04 | — |
 | **OPEN-除外-归位** | is a [除外] grant with no named return tile legal? | G-STATUS-08 | Must every [除外] grant name a return tile (illegal without one)? |
 | **OPEN-异常移动效果-封闭** | is the seven-item abnormal-move list closed (「包括」)? | G-STATUS-10 | Is the list of 异常移动效果 closed (only those seven kinds)? |
 | **OPEN-停留-中途** | mid-move [停留] does not stop the current move (glossary 51) | G-STATUS-02; G-FLOW-10 | Does a [停留] gained after the main move has started stop that move immediately? |
@@ -220,7 +220,7 @@ Grouped by band. Shared concepts (触发结算 / 分摊 / 场上 / 强制停下 
 
 | OPEN id | description | depends on | suggested question |
 |---|---|---|---|
-| **OPEN-起始地点** | 「起始地点」 of AG:(兰) 像往常一样 (2) | C-AG-as-usual-02 | Is 起始地点 CiRCLE, the opening seat tile, or the pre-move position? |
+| ~~**OPEN-起始地点**~~ | closed 2026-12-06 (C-Q68): 「起始地点」 is the position before the abnormal move (`turn.abnormal_origin`, ABI v125); the turn-start square is only a fallback | C-AG-as-usual-02 | — |
 | **OPEN-像往常一样-undo** | 「取消所有受到的效果」 scope | C-AG-as-usual-02 | Does undo also reverse money already paid / cards already discarded? |
 | **OPEN-少于四格** | sunset with fewer than four housed deeds | C-AG-sunset-02 | If fewer than four housed deeds exist, is the designation set all of them, or illegal? |
 | **OPEN-传送主要移动结算** | teleport-as-main settle | childhood / §6.1 | Does a teleport that *is* the main move open a normal landing settle? |

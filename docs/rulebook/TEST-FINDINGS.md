@@ -621,12 +621,11 @@ rulings above.
 * The band tab's alternate Pastel✽Palettes 技能卡/角色卡/團卡 design: is it
   adopted or just a draft? NOT FOUND (clearly a draft; the live band skill
   is `团技能` `D7`).
-* Sheet typos (still present on the sheet). `CardMeta` text is now the sheet
-  text verbatim -- `tools/rulebook/check-card-text.py` enforces it -- so the
-  quote marks (「PERFECT“ / 「FEVER!“) and 星月夜 「的的」 ship as written. The
-  游击演出 stray `\[特]` is the one exception: the `\` is a sheet escape, not
-  prose, and the face keeps `[特]：`. Fix the sheet and re-sync if any of
-  these are unwanted.
+* Sheet quote marks and 星月夜 「的的」 are fixed in `cards.json` and `CardMeta`.
+  Stale source comments still carry 「PERFECT“ (`great.rs:27`), 「FEVER!“
+  (`perfect.rs:30-32`) and 星月夜 「支付X次1000的的资金」 (`starry_night.rs:51`).
+  The 游击演出 stray `\[特]` is different: the `\` is a sheet escape, not prose,
+  and the face keeps `[特]：`. Clean the stale comments if desired.
 
 **Timing / order (CROSS-TESTS §G12 R-1..R-7 and the gap `RULING` tests):**
 

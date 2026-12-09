@@ -15,24 +15,28 @@ items fixed on `worktree-card-rulebook-review`, 65 B items under 15 ABI groups,
 2026-11-06, 2026-11-08 and 2026-11-13 close-out sweeps; the last one closed
 every class-A and class-B item (22 ids) and removed them from this list; this
 file was flattened and re-verified against master `77d56311` on 2026-11-13,
-and the A/B sweep landed as ABI v124. The 2026-12-06 sweep closed four C items
-(MONEY-02, MONEY-04, MONEY-08, SETTLE-07) against the current rulebook's
-「资金变动处理顺序」 and 「无法收付款」 text.
+and the A/B sweep landed as ABI v124. The 2026-11-20 rulings then closed
+C-Q6/MOVE-03, C-Q7/MOVE-05, C-Q36, C-Q38/EVENT-01 and C-Q48/W3-KAORU-03; the
+2026-12-05 sweep removed those and C-Q42 (group skill cards now file into a
+pile like any card) and re-verified the rest against master `2f1fe0ad`. The
+2026-12-06 sweep closed four C items (MONEY-02, MONEY-04, MONEY-08, SETTLE-07)
+against the current rulebook's 「资金变动处理顺序」 and 「无法收付款」 text. The
+2026-12-08 sweep re-verified the rest against master `bab44db2`.
 
-Sources (re-counted 2026-12-06):
-- **258** `TODO(规则书)` tags in `rules/` + `crates/`. Some are convention
+Sources (re-counted 2026-12-08):
+- **261** `TODO(规则书)` tags in `rules/` + `crates/`. Some are convention
   markers (a module doc naming the policy, not a gap); the convention-marker
   list is at the end.
-- **7** live `#[ignore = "RULING: …"]` rulebook tests in
-  `rules/tests/tests/*.rs` (C-Q13, C-Q38/EVENT-01, C-Q44,
-  C-Q23/MOVE-13, C-Q24/MOVE-14, C-Q18/MONEY-07, C-Q45), the one G04 plan-stage
-  ignore (`g03_rolls.rs`), and 2 meta `q4_unintended` tooling ignores. Zero live
+- **5** live `#[ignore = "RULING: …"]` rulebook tests in
+  `rules/tests/tests/*.rs` (C-Q13, C-Q44, C-Q24, C-Q18, C-Q45), the one G04
+  plan-stage ignore (`g03_rolls.rs`), and 2 meta `q4_unintended` tooling
+  ignores. Zero live
   `DISCREPANCY:` (doc-comment mentions of the convention do not count). No
   `row N` TODO(ABI) ignore is left. `crates/game-rules/tests/` is clean.
 - `docs/rulebook/TEST-FINDINGS.md` (§3 ABI / §4 per-card / §6 rulings), `COVERAGE.md`, `CROSS-TESTS.md`, `NEGATION-AUDIT.md`, `PIPELINE-AUDIT.md`, `SETTLE-STAGES.md`, `docs/GUARDS.md`, `docs/MARKERS.md`, `docs/STATUS-HOSTS.md`, `docs/rulebook/CARD-REVIEW-2026-10-27.md`, and the ambiguity backlog `docs/rulebook/spec/OPEN-QUESTIONS.md` (OPEN-* ids ↔ the C-Q list below)
 - the 2026-10-10 ABI audit of `crates/game-rules/src/{host,hostfns,native_shims,wasm_rules}.rs`, `crates/card-sdk/src/{ctx,sys,abi}.rs`, `crates/game-core` purchase/play
 
-**Current ABI: v124** (`crates/card-sdk/src/abi.rs` `ABI_VERSION`). The body
+**Current ABI: v125** (`crates/card-sdk/src/abi.rs` `ABI_VERSION`). The body
 still quotes older era names in places; where a kind has since been renamed
 (`HookKind`/`GateKind` → `ActionKind`/`FilterKind`; `MoveRoll` → `DiceRollResult`;
 the `Pay*` / `Roll*` families restructured; `ruleset-core` → `bandori-std`;
@@ -87,7 +91,7 @@ questions are in the appendix.
 - **suggested batch**: tiles
 - **locations**
   - `rules/tiles/src/edogawa.rs:9-11` (book names both in one sentence with different extra text)
-  - `rules/tiles/src/circle.rs:30-32,75-76,191-192` (stunned card-only reward is a ruling `C44`/`D13`, not book; exile bar is engine bookkeeping)
+  - `rules/tiles/src/circle.rs:34-37,83-84,167-174` (stunned card-only reward is a ruling `C44`/`D13`, not book; exile bar is engine bookkeeping)
 - **question**: C-Q16 (only if the two shops ever diverge).
 
 ## MONEY-06 — 「支付」 reach of a non-settlement loss
@@ -96,7 +100,8 @@ questions are in the appendix.
 - **severity**: medium
 - **suggested batch**: payment pipeline
 - **locations**
-  - `crates/game-core/src/engine/play.rs:3432-3449` (TODO; `scale_settle_payment` only scales settle payments, `PayKind::Gain` returns unscaled at `:3445`)
+  - `crates/game-core/src/engine/play.rs:3621-3625,3635-3640` (TODO and the unscaled kinds), `:5076-5085` (the scale call)
+  - `crates/game-rules/src/wasm_rules.rs:7657-7668` (generic card payments use `PayKind::Card`; `Card` and `Loss` are eligible for scaling)
 - **question**: C-Q17.
 
 ## MONEY-07 — Popipapapipopa crystal spend vs owner rent
@@ -105,7 +110,7 @@ questions are in the appendix.
 - **severity**: medium
 - **suggested batch**: crystal/marker accounting
 - **locations**
-  - `rules/tests/tests/gap_res.rs:126-128` `g26_popipa_crystals_and_kasumi_fire_on_one_settle` (`#[ignore = "RULING: …"]`)
+  - `rules/tests/tests/gap_res.rs:128-133` `g26_popipa_crystals_and_kasumi_fire_on_one_settle` (`#[ignore = "RULING: …"]`)
 - **rulebook**: 「消耗或支付」 — owner's own outlay vs a rent the owner receives.
 - **question**: C-Q18.
 
@@ -115,8 +120,8 @@ questions are in the appendix.
 - **severity**: medium
 - **suggested batch**: movement
 - **locations**
-  - `crates/game-core/src/engine/play.rs:2219-2223` (implemented as E14 writes it: 重叠 only)
-  - `rules/tests/tests/rulebook.rs:941,962-967` (green; pins 重叠 only)
+  - `crates/game-core/src/engine/play.rs:2351-2356` (implemented as E14 writes it: 重叠 only)
+  - `rules/tests/tests/rulebook.rs:943-973` (green; pins that 重叠 fires)
 - **rulebook**: `E14` names only [重叠] for the 0-step case; `B41`+`E13` read as both-fire for a teleport.
 - **question**: C-Q20.
 
@@ -126,8 +131,8 @@ questions are in the appendix.
 - **severity**: medium
 - **suggested batch**: movement
 - **locations**
-  - `rules/cards/card-mygo/src/no_road.rs:99,171`, `rules/status/src/exile.rs:171`, `rules/cards/card-ag/src/shop_friends.rs:71`
-  - `rules/tests/tests/general.rs:91` `tsugu_lt26_choose_move_settles` (pins the immediate offer)
+  - `rules/cards/card-mygo/src/no_road.rs:99,171`, `rules/status/src/exile.rs:174-180`, `rules/cards/card-ag/src/shop_friends.rs:71`
+  - `rules/tests/tests/general.rs:94-103` `tsugu_lt26_choose_move_settles` (pins the immediate offer)
   - TEST-FINDINGS §6 item 1
 - **question**: C-Q21.
 
@@ -146,7 +151,7 @@ questions are in the appendix.
 - **class**: C
 - **severity**: medium
 - **suggested batch**: settle stages
-- **locations**: `crates/game-core/src/engine/play.rs:843-844`
+- **locations**: `crates/game-core/src/engine/play.rs:885-887`
 - **current**: linger effects last exactly one turn (ruling 10).
 
 ## MOVE-13 — 星月夜's re-roll scope (whole dice set vs base die)
@@ -155,7 +160,7 @@ questions are in the appendix.
 - **severity**: medium
 - **suggested batch**: movement
 - **locations**
-  - `rules/tests/tests/gap_move.rs:115-117` `g08_starlit_reroll_of_a_whole_3d20_set` (`#[ignore = "RULING: …"]`; assert full set)
+  - `rules/tests/tests/gap_move.rs:115-121` `g08_starlit_reroll_of_a_whole_dice_set` (green since the whole-pool rethrow; the test comment still carries the RULING line)
 - **question**: C-Q23.
 
 ## SETTLE-05 — no_breakup R3 timing (settleAfter vs tileResolved)
@@ -175,20 +180,20 @@ questions are in the appendix.
 - **suggested batch**: payment pipeline
 - **locations**
   - TEST-FINDINGS §6 item 4 (engine pins ¼)
-  - `rules/tests/tests/mujica.rs:443,490-492` `saki_move_halves_a_forced_stop_and_pay` (green)
+  - `rules/tests/tests/mujica.rs:447-453` `saki_move_halves_a_forced_stop_and_pay` (green)
 - **question**: C-Q28.
 
 ## CH-08 — welcome_mujica (1) 「若指定了不存在状态2的玩家则无效果」
 - **status**: open as a **ruling** only. The implementation reading is in place:
   the switch is a **no-op unless the target's `skillState` is 1 or 2**
-  (`rules/cards/card-mujica/src/welcome_mujica.rs:71-73`) — a player who cannot
+  (`rules/cards/card-mujica/src/welcome_mujica.rs:68-70`) — a player who cannot
   reach 状态2 is not toggled.
 - **kind**: rulebook divergence
 - **class**: C
 - **severity**: medium
 - **suggested batch**: skills: Mujica
 - **locations**
-  - `rules/cards/card-mujica/src/welcome_mujica.rs:68-73` (`TODO(规则书)`), the gate at `:71-73`
+  - `rules/cards/card-mujica/src/welcome_mujica.rs:68-73` (`TODO(规则书)`), the gate at `:68-70`
 - **question**: C-Q30.
 
 ## CH-09 — dice_cast 「（此卡可以被反击）」
@@ -199,11 +204,11 @@ questions are in the appendix.
 - **locations**
   - `rules/cards/card-mujica/src/dice_cast.rs:29-33` (`TODO(规则书)[judgement]`)
 - **related**: the turn-key `PLACED` latch also backs `cant_play` (`x_in_play`,
-  `:59-64`), so a second copy in hand is refused in the same turn although the
+  `:50-53`), so a second copy in hand is refused in the same turn although the
   cell prints no once-per-turn cap; the `noCounteractTurn` latch is still the
-  other seats' hand-counter block (`:98`). Probe: a second copy fails
+  other seats' hand-counter block (`:86-90`). Probe: a second copy fails
   `Err("cards:card-mujica.x_in_play")`. The reverse-order counter play landed
-  with G06; `cross_chain.rs:752` `c15_dice_cast_itself_countered` is green.
+  with G06; `rules/tests/tests/cross_chain.rs:752` `c15_dice_cast_itself_countered` is green.
 - **question**: C-Q31 (must other [反击]s still answer this card's own play window?).
 
 ## SKILL-10 — misaki 「额外视为CiRCLE」
@@ -214,15 +219,6 @@ questions are in the appendix.
 - **locations**
   - `rules/skills/skill-personas/src/misaki.rs:111-120` (per-player tile-kind override; what 「额外视为CiRCLE」 pays is not stated; `tile_is` is static, only per-player colour exists)
 - **question**: C-Q37.
-
-## EVENT-01 — 前往哈比内尔王国旅游 teleport timing
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: medium
-- **suggested batch**: events
-- **locations**
-  - `rules/tests/tests/events.rs:401-402` `habinel_teleports_to_smile_ship` `#[ignore = "RULING: …"]`
-- **question**: C-Q38.
 
 ## LOY-STARRY-01 — 蝴蝶飞舞的星月夜 「你每次移动掷骰时可以放弃第一次的结果重骰一次」
 - **kind**: rulebook divergence
@@ -236,7 +232,7 @@ questions are in the appendix.
 - **class**: C
 - **severity**: medium
 - **suggested batch**: skills: Roselia / fire kernel
-- **locations**: `rules/bandori-std/src/fire.rs:460-464` (`temp` module),
+- **locations**: `rules/bandori-std/src/fire.rs:516-530` (`temp` module),
   `rules/skills/skill-personas/src/lisa.rs:125-130`
 - **rulebook**: （3）「你提供的临时火罐将会在两回合后失去，使用你提供的临时火罐
   需要支付你600资金」 — the spend path has to know a pot's *provenance* to charge
@@ -253,7 +249,7 @@ questions are in the appendix.
   格子普通[结算]的(4-X)/4倍价格的**收费**」.
 - **locations**: `rules/cards/card-ras/src/studio_storm.rs:134-136` charges a one-shot
   「收费」 (`ctx::charge_rent`); a mortgaged tile's 「普通[结算]」 is a forced-buy
-  offer and `crates/game-core/src/engine/play.rs:3210-3230` returns 0, so there is
+  offer and `crates/game-core/src/engine/play.rs:3399-3405,3419-3425` returns 0, so there is
   no recipient and it charges nothing (`TODO(规则书)[ruling]`). Needs a ruling.
 
 ## DRAW-OUT-01 — 「受到抽卡效果」 includes self-caused out-of-turn draws?
@@ -261,7 +257,7 @@ questions are in the appendix.
 - **class**: C
 - **severity**: medium
 - **suggested batch**: draw/discard pipeline
-- **locations**: `crates/game-rules/src/wasm_rules.rs:7171`
+- **locations**: `crates/game-rules/src/wasm_rules.rs:7425-7432`
 - **current**: today yes. `drawOut` / 「受到抽卡效果」 may mean only draws
   another effect forced.
 - **question**: C-Q70.
@@ -271,7 +267,7 @@ questions are in the appendix.
 - **class**: C
 - **severity**: medium
 - **suggested batch**: events / AG cards
-- **locations**: `rules/cards/card-ag/src/detour.rs:20-23,247-251`
+- **locations**: `rules/cards/card-ag/src/detour.rs:24-28,248-252`
 - **rulebook**: 「初始Afterglow角色」 is never named; the counter logs 「羽泽鸫式」
   while implementing 美竹兰 reverse.
 
@@ -290,7 +286,7 @@ questions are in the appendix.
 - **severity**: low
 - **suggested batch**: movement
 - **locations**
-  - `rules/tests/tests/gap_move.rs:343-345` `g13_ordinary_copies_a_reversed_move_distance` (`#[ignore = "RULING: …"]`; assert unsigned)
+  - `rules/tests/tests/gap_move.rs:466-472` `g13_ordinary_copies_a_reversed_move_distance` (`#[ignore = "RULING: …"]`; assert unsigned)
 - **question**: C-Q24.
 
 ## MOVE-15 — heat_head 「减少1d6」
@@ -317,7 +313,7 @@ questions are in the appendix.
 - **severity**: low
 - **suggested batch**: crystal/marker accounting / HHW cards
 - **locations**
-  - `rules/cards/card-hhw/src/hagumi_marks.rs:210` (circle-tile behaviour not in the rulebook text; held)
+  - `rules/cards/card-hhw/src/hagumi_marks.rs:211-215` (circle-tile behaviour not in the rulebook text; held)
 - **question**: C-Q34.
 
 ## CRYSTAL-06 — 薰 charge/decay 「（充能3，衰减1）」 has no 0-clause
@@ -341,34 +337,24 @@ questions are in the appendix.
   - `rules/events/src/lulu.rs:34,43` (under-500 teleport: payment prompt / force debt / fizzle; real-world shout)
   - `rules/events/src/surprise_duel.rs:42` (「下2回合」 window)
   - `rules/events/src/tears.rs:22` (「同色地契」)
-  - `rules/events/src/circle_rebuild.rs:124-129,154-160` (priority vs placement order — B if we add priority; the tile-swap half closed as ABI-13)
+  - `rules/events/src/circle_rebuild.rs:111-115` (priority vs placement order — B if we add priority; the tile-swap half closed as ABI-13)
 - **questions**: C-Q40 (batch; the 弦卷地产 tie-break, old 40g, is closed — bids must
-  clear the standing bid by ≥100, `crates/game-core/src/engine/mod.rs:2720`).
+  clear the standing bid by ≥100, `crates/game-core/src/engine/mod.rs:2881`).
 
 ## LOW-03 — `Mujica:#J11` has no rulebook entry
 - **kind**: rulebook gap
 - **class**: C
 - **severity**: low
-- **locations**: `rules/cards/card-mujica/src/j11.rs:120-121`
+- **locations**: `rules/cards/card-mujica/src/j11.rs:123-126`
 - **question**: C-Q41.
 
-## LOW-04 — umiri_card 「置入弃牌堆」 for a taken band-skill card
-- **kind**: ABI/model gap
-- **class**: C then B
-- **severity**: low
-- **locations**: `rules/cards/card-mujica/src/umiri_card.rs:151-162` — since G08
-  the card is really discarded (`unplace_at(..., Dest::Graveyard)`), but a skill
-  rule id is dropped by `file_row` (`crates/game-core/src/engine/ops.rs:2524-2558`),
-  so it never reaches a pile and a `skill:` id is not drawable.
-- **question**: C-Q42 (should a `skill:` id be drawable / filed?).
-
 ## LOW-05 — sheet text-drift / typo leftovers
-- TEST-FINDINGS §8 (`:615-623`): 丸山彩 / 上原绯玛丽 / 羽泽鸫 which column is
-  current; Pastel Palettes alternate band design is a draft; typos “PERFECT“
-  (cards.json:174, great.rs:25) / “FEVER!“ (cards.json:177, perfect.rs:28) /
-  星月夜 「支付X次1000的的资金」 (cards.json:54, starry_night.rs:41) /
-  「流星堂的的[结算]」 (rules/tiles/src/event.rs:4) / 游击演出 stray `\[特]`
-  (cards.json:152, guerrilla.rs:3).
+- TEST-FINDINGS (`:617-629`, "Still open, from the sheet text"): 丸山彩 / 上原绯玛丽 / 羽泽鸫 which column is
+  current; Pastel Palettes alternate band design is a draft. Sheet/metadata typos are
+  fixed; stale comments retain “PERFECT“ (great.rs:27) / “FEVER!“
+  (perfect.rs:30-32) / 星月夜 「支付X次1000的的资金」 (starry_night.rs:51). Also:
+  「流星堂的的[结算]」 (rules/tiles/src/event.rs:4) / 游击演出 escaped `\[特]`
+  (`docs/rulebook/spec/cards/ras.md:336`).
 - **kind**: rulebook divergence
 - **class**: C (sheet ownership)
 - **severity**: low
@@ -391,7 +377,7 @@ questions are in the appendix.
 - **class**: C
 - **severity**: low
 - **suggested batch**: skills: PP
-- **locations**: `rules/skills/skill-personas/src/aya.rs:125-128`
+- **locations**: `rules/skills/skill-personas/src/aya.rs:130-133`
 - **current**: the slice. Per-seat remaining-Y would let overflow crystals fire.
 
 ## NYAMU-01 — flip-to-back spend of 2 fire pots has no stated benefit
@@ -399,7 +385,7 @@ questions are in the appendix.
 - **class**: C
 - **severity**: low
 - **suggested batch**: skills: Mujica
-- **locations**: `rules/cards/card-mujica/src/nyamu_card.rs:75` (no in-source id tag survives)
+- **locations**: `rules/cards/card-mujica/src/nyamu_card.rs:45-67` (no in-source id tag survives)
 - **rulebook**: 「每当此卡将从正面翻至背面时可选择失去2个火罐」 — the clause
   does not say what losing the 2 fire pots buys (the text is silent).
 
@@ -407,7 +393,7 @@ questions are in the appendix.
 - **kind**: rulebook gap
 - **class**: C
 - **severity**: low
-- **locations**: `rules/cards/card-pp/src/aya_longing.rs:44-45`, `:130-140` (`TODO(规则书)` in the body)
+- **locations**: `rules/cards/card-pp/src/aya_longing.rs:46-48`, `:130-140` (`TODO(规则书)` in the body)
 - **rulebook**: 「（最低0）」 — a local `.max(0)` per clause vs a final floor after
   the whole add/sub stage is still unnamed by the book.
 - **pinned by**: `money.rs` `aya_longing_1500_shave_lands_after_sibling_pay_split_add`.
@@ -426,7 +412,7 @@ questions are in the appendix.
 - **class**: C
 - **severity**: low
 - **suggested batch**: payment pipeline
-- **locations**: `crates/game-core/src/engine/play.rs:3827`
+- **locations**: `crates/game-core/src/engine/play.rs:4066-4071`
 - **current**: whether it also bars a card-driven (`BuyKind::Card`) buy is undecided (ruling 6).
 
 ## GUARD-PERVISIT — book states no per-visit counteract bound
@@ -434,7 +420,7 @@ questions are in the appendix.
 - **class**: C
 - **severity**: low
 - **suggested batch**: counteraction windows
-- **locations**: `crates/game-rules/src/wasm_rules.rs:357` (`MAX_COUNTERACT_PER_VISIT = 16`)
+- **locations**: `crates/game-rules/src/wasm_rules.rs:378` (`MAX_COUNTERACT_PER_VISIT = 16`)
 
 ## GUARD-SETTLE-DEPTH — book states no settle-depth bound
 - **kind**: rulebook gap
@@ -449,7 +435,7 @@ questions are in the appendix.
 - **class**: C
 - **severity**: low
 - **suggested batch**: crystal/marker accounting
-- **locations**: `rules/cards/card-sumimi/src/two_donuts.rs:60-67`
+- **locations**: `rules/cards/card-sumimi/src/two_donuts.rs:70-78`
 - **rulebook**: 「获得[除外]直至你原本所在格子被其他玩家经过」 +
   glossary 「该效果生效时无法重复获得该效果」.
 - **current**: when the presser is already [除外], the no-stack guard bars the
@@ -463,29 +449,29 @@ questions are in the appendix.
 - **class**: C
 - **severity**: low
 - `AG:绯红之魂`（1）— sheet text 「因导致的[消耗]或[支付]」 is missing its
-  antecedent (`cards.json:12`, `cards-sheet.csv:12`). The implementation takes
-  the maximal reading (any owner consume/pay; `crimson_soul.rs:48-54`).
+  antecedent (`docs/rulebook/cards.json:12`, `docs/rulebook/cards-sheet.csv:12`). The implementation takes
+  the maximal reading (any owner consume/pay; `rules/cards/card-ag/src/crimson_soul.rs:48-54`).
 - `MyGO:[千早爱音]Anon Tokyo` — the linked-rent hook requires the payee be the
-  card's owner (`anon_tokyo.rs:26,179`); the printed clause keys on the tile
+  card's owner (`rules/cards/card-mygo/src/anon_tokyo.rs:26,179`); the printed clause keys on the tile
   being linked. The closed LOY-ANON-01 kept `place_mark_pair` place-or-refuse
   on both link ends; whether a tile may sit in two links at all is C-Q89.
 - `通用:该清CP了` — the "a copy is still in play" play gate is a 2026-10-07 user
-  ruling attached to a `[特]` the sheet no longer carries (`clear_cp.rs:91-96`).
+  ruling attached to a `[特]` the sheet no longer carries (`rules/cards/card-general/src/clear_cp.rs:78-83`).
 - `PP:练习生解密指南` build-off layers — `set_build_discount(1000*n, 1)` +
   peel-1 gives −3000 total at n=2; neither pure reading of the quoted status
-  「下次盖房的价格减少1000（可溢出），盖房后减少1层」 (`trainee_guide.rs:205-220`).
+  「下次盖房的价格减少1000（可溢出），盖房后减少1层」 (`rules/cards/card-pp/src/trainee_guide.rs:194-205`).
 
 ## LOY-SEEYOU-02 — `PP:[衍生]明天见`: is `[共鸣]` a mandatory cost of the bypass or merely an ignore?
 - **kind**: rulebook divergence
 - **class**: C
 - **severity**: low
-- Pool reading is what the code intends (`see_you_tomorrow.rs:69-73`).
+- Pool reading is what the code intends (`rules/cards/card-pp/src/see_you_tomorrow.rs:81-83`).
 
 ## LOY-MUSTBUY-01 — 「必须购买」 shortfall on `RAS:游击演出` + `Sumimi:Sweet Escape`
 - **kind**: rulebook divergence
 - **class**: C
 - **severity**: low
-- Soft-fail (log broke, skip; `guerrilla.rs:140-152`, `sweet_escape.rs:144-148`)
+- Soft-fail (log broke, skip; `rules/cards/card-ras/src/guerrilla.rs:140-152`, `rules/cards/card-sumimi/src/sweet_escape.rs:144-148`)
   vs glossary `[破产]`. Decide once.
 - **question**: C-Q74.
 
@@ -493,7 +479,7 @@ questions are in the appendix.
 - **kind**: rulebook divergence
 - **class**: C
 - **severity**: low
-- (2)'s `set_dest(Banished)` is an unprinted `[移除]` (`mutsumi_never.rs:95-99`);
+- (2)'s `set_dest(Banished)` is an unprinted `[移除]` (`rules/cards/card-crychic/src/mutsumi_never.rs:97-101`);
   only (3) prints 「此卡[移除]」.
 - **question**: C-Q69.
 
@@ -509,7 +495,7 @@ questions are in the appendix.
 - **kind**: rulebook divergence
 - **class**: C
 - **severity**: low
-- (2) offer suppressed on landing step and teleports (`random_star.rs:18-24`:
+- (2) offer suppressed on landing step and teleports (`rules/cards/card-ppp/src/random_star.rs:18-24`:
   `move.remaining > 0 && move.kind != Teleport`).
 
 ---
@@ -518,17 +504,6 @@ questions are in the appendix.
 
 Answer or amend these; an entry leaves the list (and moves to the resolved-ids
 stub section) once ruled. Questions whose sites changed are marked *updated*.
-
-**C-Q3 (MONEY-04, 强制购买 & auction vs the money pipeline) — ruled 2026-12-06.**
-Three related questions on 基础[结算] 6.2 / 其他 6 「不受任何资金变动效果影响」:
-(3a) Does that clause also bar a card that 「写明改动强制购买」?
-(3b) Is 强制购买 a 「购买」 for 「购买…时」 listeners (`bought` / `buyAfter`)?
-(3c) Is an auction win a 「购买格子」 for discounts, and does the auction [消耗] run the pay pipeline?
-
-Answers: (3a) no — the bar is on the ordinary pipeline, and a 写明 effect keeps its own text
-(`BuyAdd`/`BuyMul`/`BuySet` on `Force`); (3b) yes — it is a 「购买」 for `bought` / `buyAfter`,
-while the ordinary money events stay skipped; (3c) no — a 拍卖 is its own special path, not a
-「购买格子」, and its debit is event-free (it raises `bought` only).
 
 **C-Q4 (MONEY-05, 巴 「常规收购价一半」).**
 AG:（巴）商店街的救世主 「立刻支付常规收购价一半的价格从该玩家处收购该地契」:
@@ -559,12 +534,10 @@ Two residues only: soyo's 「其他颜色」 (does the extra half apply on a sam
 The book names 江户川乐器店 and CiRCLE in one sentence but gives them different extra text. Should the two shops diverge, which body wins?
 
 **C-Q17 (MONEY-06, 「支付」 reach).**
-Does 「支付」 (and the 支付阶段 shaping / counters) also reach a non-settlement loss a card forces outside a settle? (Engine now: settle payments only; `gain` is never scaled.)
+Does 「支付」 (and the 支付阶段 shaping / counters) also reach a non-settlement loss a card forces outside a settle? (Engine now: `Card` and `Loss` are eligible for scaling; `Buy`, `Build`, `ForceBuy` and `Gain` return unscaled.)
 
 **C-Q18 (MONEY-07, Popipapapipopa).**
 Does Popipapapipopa's crystal 「消耗或支付」 reduce a *rent the owner receives*? (Reads as the owner's own outlay.) Engine assertion in the ignored test: the rent is reduced; the fire gain is independent.
-
-**C-Q19 (MONEY-08, 分摊 remainder) — ruled 2026-12-06.** Each share rounds up to 10 individually; the sum may exceed the original total (「资金变动流程」: 「分摊后的各份金额独立取整，其合计可能高于原总金额」). No seat gets a leftover.
 
 **C-Q20 (MOVE-06, E14 0-step).**
 For a 0-step move / teleport: does [经过] (`passTile`) fire as well as [重叠] (`overlap`)? `E14` names only [重叠]; `B41`+`E13` read as both-fire for a teleport. Engine now: [重叠] only.
@@ -576,7 +549,7 @@ Should a teleport that *is* the main move settle like a main-move landing (annou
 CRYCHIC:想要抓住... (2) 「当第一位其他玩家经过你」: is that 经过 (mid-route pass of my tile, 行动阶段 12) or 重叠 (`passPlayer`, end-tile overlap)? Text says 「经过」; the engine currently uses `PassPlayer`.
 
 **C-Q23 (MOVE-13, 星月夜 re-roll).**
-Does 星月夜's re-roll cover the whole dice set or only the base die? (Ignored test asserts full set.)
+Does 星月夜's re-roll cover the whole dice set or only the base die? (The green test asserts the full set.)
 
 **C-Q24 (MOVE-14, 普通与理所当然).**
 Does 普通与理所当然 copy a signed or unsigned 移动格数? (Ignored test asserts unsigned.)
@@ -589,8 +562,6 @@ Does 「until your next turn start」 end at the first turn start after, includi
 
 **C-Q28 (SETTLE-06, two halvings).**
 （香澄）大家我都喜欢哦 halves 「地租」 and 祥，移动 halves 「支付价格」. Do they stack to ¼, or does the 支付阶段 「支付减半/翻倍」 window apply once? Engine now: ¼ (different nouns).
-
-**C-Q29 (SETTLE-07, 晕眩 vs own gain) — ruled 2026-12-06.** Yes: 「无法收付款」 covers 获得, so a gain the same body grants after stunning itself is an auto-cancelled entry and does not land.
 
 **C-Q30 (CH-08, welcome_mujica).**
 「若指定了不存在状态2的玩家则无效果」: does this gate the switch on the target already being in 状态2 (only 2→1), or rule out targets for whom 状态2 is unreachable? Engine now: the switch is a no-op unless the target's `skillState` is 1 or 2 — so a player who cannot reach 状态2 is not toggled.
@@ -607,71 +578,6 @@ A circle-tile case (remove every 育美标记 and gain 1,000 per mark 「经过�
 **C-Q35 (CRYSTAL-06, 薰 charge/decay).**
 「（充能3，衰减1）」 names the charge and the decay but never says what happens at 0 (every other crystal card says 「为0时置入弃牌堆」). Keep decay-out, or leave the spent card on the field?
 
-**C-Q36 (CRYSTAL-08, Ringing Bloom (3) X). — RULED 2026-11-20: the real (standing) house count.**
-「X为你收费格上的房屋数」: the count after (2) 「视为」 raises it, or the real house count? **The real count.** The rent leg keeps the counted read (the table at the `RENT_HOUSES` view, halved on a raised tile); (3) alone reads the standing houses, so a lifted empty tile pays 500·0 and a partial raise pays per its real layer. Code: `ctx::houses_of` at `ringing_bloom.rs:284`; t10/t10b flipped, `t10c` pins the partial case; spec C-R-Ringing Bloom-03 updated.
-
-Worked examples — P0 = 燐子, 10,000 funds, own main phase, hand holds the
-named cards; P1 is an opponent who reaches the charged tile by a normal move
-roll. Both named tiles are **P0's own** throughout (needed by (2)'s 「你的所有
-格子」 and (3)'s 「你的…格子」); no other effect is on the board. The rent is
-what (2) makes the charge read (the table at the counted houses, halved on a
-raised tile); (3) then pays 500·X. The readings diverge only on a raised tile
-and agree the moment the tile catches up with the max.
-
-**(a) raised empty tile.** P0 owns 购物中心 (0 layers, cap 3) and 天文馆
-(0 layers) and stands on 购物中心. P0 plays 羽丘的不可思议女孩 three times —
-「位于属于自己的格子上时，投掷1d20，若出目至少为10则在当前格子免费加盖一层
-房屋」, d20 ≥ 10 each — leaving 购物中心 at 3 — the max. P0 then plays
-Ringing Bloom: (1) places it, (2) now reads 天文馆's 0 as 3. P1 rolls and
-lands on 天文馆; the settle reads the table at 3 and halves it
-(5120/2 = 2560), then (3) fires. **At this point X is 3 as counted (+1500) or
-0 as standing (+0 — the code's `if x > 0` pays nothing).**
-
-*The problem this one shows:* the charge itself is read at 3 — that is why it
-is halved — so one charge would carry two different house counts at once
-(3 for the rent, 0 for X). And (2)'s whole point is to make an empty tile
-worth collecting on; under the standing read (3) pays nothing on exactly those
-tiles, so the clause is dead where the card is doing its work.
-
-**(b) partial raise.** P0 owns 购物中心 (2 layers) and 天文馆 (2 layers, both
-built earlier with 羽丘) and may be anywhere. P0 plays Ringing Bloom, then
-plays 即使夕阳落山 — 「删除所有被[指定]格子上的1栋房」 — designating only
-天文馆 and taking one layer off it (2 → 1); the view recomputes and 天文馆,
-still under the max, stays raised. (The card's own X payment from the other
-player lands too and is not the (3) X.) P1 lands on 天文馆: the table at 2,
-halved (2500/2 = 1250), (3) fires. **X is 2 as counted (+1000) or 1 as
-standing (+500).** Here the two numbers sit closer, and the standing read
-still pays on a tile whose rent is being read one level higher — the same
-split as (a), just smaller.
-
-**(c) caught-up tile.** P0 owns 购物中心 (2 layers) and 天文馆 (1 layer),
-Ringing Bloom is already on P0's field (天文馆 raised) and P0 stands on 天文馆
-holding 羽丘的不可思议女孩. P0 plays 羽丘 (d20 ≥ 10): 天文馆 reaches 2, ties
-the max, `houseAdded` recomputes and clears its half. P1 lands on 天文馆: full
-rent 2500, (3) fires. **X is 2 either way (+1000); only the
-full-versus-halved rent differs.** This is the bound where the two readings
-agree — X alone cannot decide the ruling's effect here, only the rent side
-can.
-
-**(d) razed owned tile.** P0 owns 天文馆 (2 layers, the max). Another player
-(P2) holds 购物中心 with 3 layers and goes bankrupt; P0 answers with 轨迹 —
-「[反击] [特] … 在场上有玩家破产时，展示此卡，你获得那名玩家的任意一张地契
-（自动免费赎回），并拆除那个对应格子的所有房屋」 — 购物中心 is now P0's and
-empty. On P0's next turn Ringing Bloom is placed: (2) reads 购物中心's 0 as
-天文馆's 2. P1 lands on 购物中心: halved (3220/2 = 1610), (3) fires. **X is
-2 as counted (+1000) or 0 as standing (+0).** Same split as (a) reached from
-the other side: the tile was never built by P0, it arrived empty, and the
-standing read still treats the card as paying on a 0-house tile.
-
-(a) and (d) are the split's extremes; (c) is where the readings agree. The
-ruling takes the standing column, so (3) pays nothing on a lifted empty tile —
-the rent it just collected still read the counted value and was halved for it.
-The code now reads `ctx::houses_of` (t10c pins the partial case); the rent side
-is unchanged. The same phrase 「房屋数量」 is read as the standing count by
-属于我的武士道！ (`eve_bushido.rs:139`) and as the counted value by 改变世界
-(`change_world.rs:120`) — the two spellings already live in the tree, so X
-joining the standing one is not a new convention.
-
 **C-Q37 (SKILL-10, misaki).**
 「下次经过"弦卷集团"前可将"弦卷集团"格子额外视为CiRCLE」: what does 「额外视为CiRCLE」 pay on top of the tile's own effect? And is the override per-player tile-kind (not colour)?
 
@@ -686,14 +592,11 @@ Batch of event ambiguities — please answer each:
 (40d) 露露: a player who chose [传送] but holds under 500 — payment prompt / force debt, or does the choice fizzle?
 (40e) 惊喜决斗: 「下2回合」 = the turn after next (engine now), or a two-turn window that expires at the first start?
 (40f) 泪: 「同色地契」 = one colour in common, or the same single deed colour pair?
-(40g) 弦卷地产: ~~「出价最大」 tie-break~~ — closed: a bid must clear the standing bid by ≥100 (`crates/game-core/src/engine/mod.rs:2720`).
+(40g) 弦卷地产: ~~「出价最大」 tie-break~~ — closed: a bid must clear the standing bid by ≥100 (`crates/game-core/src/engine/mod.rs:2881`).
 (40h) 圆 rebuild: 「该改变[触发结算]的效果优先于其他任何改变[触发结算]的效果」 — real priority, or placement order (engine now)?
 
 **C-Q41 (LOW-03, Mujica #J11).**
 `Mujica:#J11` has no rulebook entry at all (the body follows the implementation alone). Please supply the clause, or confirm the implemented behaviour is the intended rule.
-
-**C-Q42 (LOW-04, umiri 「置入弃牌堆」) — updated.**
-「置入弃牌堆」 for a *taken band-skill card*: since G08 the card is really discarded (`Dest::Graveyard`), but a `skill:` rule id is dropped by `file_row` and never reaches a pile. Should a `skill:` id sit in the discard and be drawable, or be dropped as now?
 
 **C-Q43 (TILE-05 follow-up, Parking Space × 要乐奈 (2) body-replace order).**
 When 「通用:[都筑诗船]Parking Space」 is on Space and 「skill:要乐奈:投币式停车场的猫」（2） also fires on a settle at Space (both are 「将该次结算改为…」 settle-body replaces, `SETTLE-STAGES.md` §9 R4):
@@ -702,10 +605,10 @@ When 「通用:[都筑诗船]Parking Space」 is on Space and 「skill:要乐奈
 Engine now: first-to-claim (`trigger::cancelled()`); field hooks run in seat order, so Parking Space (P0) would win over Rana (P1). The CROSS-TESTS T24 path is unowned Space and does not need this answer.
 
 **C-Q44 (TILE-01 follow-up, co-owned hill as 「[拥有者]拥有的格子」).**
-When a deed is co-owned (星之鼓动山丘 is 「所有Poppin' Party角色视为同时拥有」), does it count as 「[拥有者]拥有的格子」 for Tomorrow's Door (3)'s surcharge for **each** co-owner? Test `t22_hill_coownership` (`rules/tests/tests/cross_tiles.rs:1034`) is `#[ignore = "RULING: …"]`. Cross-ref `OPEN-door-hill` in `docs/rulebook/spec/OPEN-QUESTIONS.md`.
+When a deed is co-owned (星之鼓动山丘 is 「所有Poppin' Party角色视为同时拥有」), does it count as 「[拥有者]拥有的格子」 for Tomorrow's Door (3)'s surcharge for **each** co-owner? Test `t22_hill_coownership` (`rules/tests/tests/cross_tiles.rs:1124`) is `#[ignore = "RULING: …"]`. Cross-ref `OPEN-door-hill` in `docs/rulebook/spec/OPEN-QUESTIONS.md`.
 
 **C-Q45 (春日影 draw-to-6 replaceable draws).**
-春日影's 「抽卡直到手牌为6张」 iterates. Is **each intermediate draw** a replaceable draw (so a draw-replacement effect can fire per card), or only the final one? Test `g29_maya_look_at_top_inside_the_draw_curve` (`rules/tests/tests/gap_res.rs:248`) is `#[ignore = "RULING: …"]` and asserts yes. Cross-ref `OPEN-春日影抽6`. Note the sheet-sync 2026-10-17 added 「且手牌不多于5张」 to the [特] moment, which changes when the curve can start.
+春日影's 「抽卡直到手牌为6张」 iterates. Is **each intermediate draw** a replaceable draw (so a draw-replacement effect can fire per card), or only the final one? Test `g29_maya_look_at_top_inside_the_draw_curve` (`rules/tests/tests/gap_res.rs:253`) is `#[ignore = "RULING: …"]` and asserts yes. Cross-ref `OPEN-春日影抽6`. Note the sheet-sync 2026-10-17 added 「且手牌不多于5张」 to the [特] moment, which changes when the curve can start.
 
 **C-Q47 (1d2 polarity).**
 `HHW:（薰）怪盗hello happy`「投掷1d2（前后）」: for the direction die, is 前/后 **face 1 / face 2**, or **odd / even**? The port reads odd = reverse. The die-vs-d6-parity half closed as W3-KAORU-02 (ABI v124, `PlanValue.direction` + `direction_roll` roll a real 1d2), so only the polarity mapping is left.
@@ -734,7 +637,7 @@ Decision needed: Which passed tile counts as #1 (CiRCLE or its re-homed cafe), a
 **C-Q54 (tsugu-step-3-before-2).** *(filed 2026-10-28; rows 853, 854; `rules/cards/card-general/src/tsugu_ycm.rs`)*
 投掷3d10并根据结果依次进行以下操作：
 
-Current: The linger lands at r>=28 before the (2) block (`:79-81,85`), so the step-2 buy itself is already discounted (tsugu_ge28_buy_discount_1500 pins it).
+Current: The linger lands at r>=28 before the (2) block (`:75-82,84`), so the step-2 buy itself is already discounted (tsugu_ge28_buy_discount_1500 pins it).
 
 Decision needed: Does 「依次」 install (3)'s −1500 only after (2)'s optional buy, so the buy from (2) is charged at full price, or does the turn-long modifier cover it?
 
@@ -762,7 +665,7 @@ Decision needed: Does the granted [不可阻挡] status's extra halves (ignoring
 **C-Q58 (forced-settle-main-flag).** *(filed 2026-10-28; rows 1269, 565; `rules/cards/card-morfonica/src/noble_blue.rs`, `rules/cards/card-mygo/src/taki_serious.rs`)*
 立刻进行一次触发结算 / 进行一次[触发结算]
 
-Current: Both call `ctx::settle_tile_at(..., true)`: noble_blue.rs:47 and taki_serious.rs:73. main=true writes `st.landed` and `move.is_main_move`, so main-only settle hooks (e.g. 「不能通过主要移动的结算盖房」) fire for a settle where the player never moved.
+Current: Both call `ctx::settle_tile_at(..., true)`: noble_blue.rs:48 and taki_serious.rs:73. main=true writes `st.landed` and `move.is_main_move`, so main-only settle hooks (e.g. 「不能通过主要移动的结算盖房」) fire for a settle where the player never moved.
 
 Decision needed: Is a card-forced 「触发结算」 a main move settle (main=true, overwriting 落地 and firing main-only settle hooks), or a plain settle?
 
@@ -829,22 +732,17 @@ Current: `for d in -2..=2` charges two tiles on each side plus the target tile.
 
 Decision needed: Does 「那格及相邻2格」 mean the target tile plus its two neighbours (3 tiles) or two tiles on each side of it (5 tiles)?
 
-**C-Q68 (ran-start-tile-undefined) — ruled 2026-12-06.** *(filed 2026-10-28; rows 45, 1111; `rules/cards/card-ag/src/ran_as_usual.rs`)*
-回到起始地点
-
-「起始地点」 is the position before the abnormal move. The engine records it at the turn's first abnormal landing (`turn.abnormal_origin`, ABI v125, `crates/game-rules/src/wasm_rules.rs` `abnormal_gate`), and the card restores from it; the turn-start square remains only a fallback when no origin was recorded.
-
 **C-Q69 (mutsumi-removal-dest) — updated.** *(filed 2026-10-28; rows 101, 102, 1154; `rules/cards/card-crychic/src/mutsumi_never.rs`)*
 消耗乐队技能卡上的3个奇迹水晶（不足3个则改为全部消耗），立即执行乐队技能的（2）效果，然后弃一张卡。
 
-Current: `Dest::Banished` at `:99`, logged as an unprinted 「被 [移除]」; only (3) prints 「此卡[移除]」.
+Current: `Dest::Banished` at `:101`, logged as an unprinted 「被 [移除]」; only (3) prints 「此卡[移除]」.
 
 Decision needed: Does (2) banish the played card (an unprinted [移除]) or use the default graveyard dest that only (3) prints?
 
 **C-Q70 (out-of-turn-self-caused-draw).** *(filed 2026-10-28; rows 1000, 55; `rules/cards/card-crychic/src/elegant_shout.rs`, `crates/game-rules/src/wasm_rules.rs`)*
 当你在回合外受到抽卡效果时打出
 
-Current: `if n > 0 && player_id >= 0 && player_id != cx.state().turn` (`crates/game-rules/src/wasm_rules.rs:7171`) opens for every effect-caused out-of-turn draw, a self-caused one included, and the card answers it.
+Current: `if n > 0 && player_id >= 0 && player_id != cx.state().turn` (`crates/game-rules/src/wasm_rules.rs:7425-7432`) opens for every effect-caused out-of-turn draw, a self-caused one included, and the card answers it.
 
 Decision needed: Does 「受到抽卡效果」 cover a draw the player causes themself during another player's turn, or only an externally caused draw?
 
@@ -858,7 +756,7 @@ Decision needed: Should 「此卡不生效」 leave the card unoffered (a spent,
 **C-Q72 (aya-empty-discard-condition).** *(filed 2026-10-28; rows 1541; `rules/cards/card-pp/src/aya_longing.rs`)*
 [手]：将此卡放置在[使用者]的[场地]并将弃卡区中的一张卡加入手卡。
 
-Current: On::Play("", None, aya_longing); empty graveyard returns after placing (`:102-104`).
+Current: On::Play("", None, aya_longing); empty graveyard returns after placing (`:93-95`).
 
 Decision needed: Is a non-empty discard a legality condition that blocks the play, or does the play legally resolve with only its placement half?
 
@@ -879,14 +777,14 @@ Decision needed: On a 「必须购买」 purchase the player cannot cover, must 
 **C-Q75 (hey-kids-fee-scope).** *(filed 2026-10-28; rows 755, 1476, 760; `rules/cards/card-ras/src/hey_kids.rs`, `docs/rulebook/COVERAGE.md`)*
 随后，你失去“转移后各格房屋造价总和－获得房屋数量×500”的资金。
 
-Current: `cost_in` sums only the houses just moved (`rules/cards/card-ras/src/hey_kids.rs:131`), while 「各格」 can also read all owned tiles or the touched tiles including houses already standing there and the source remainder; `COVERAGE.md:728` bakes the narrow reading.
+Current: `cost_in` sums only the houses just moved (`rules/cards/card-ras/src/hey_kids.rs:133`), while 「各格」 can also read all owned tiles or the touched tiles including houses already standing there and the source remainder; `COVERAGE.md:729` bakes the narrow reading.
 
 Decision needed: Does 「转移后各格房屋造价总和」 sum every owned tile, the tiles touched by the transfer (including houses already there and the source remainder), or only the houses just moved?
 
 **C-Q76 (hey-kids-split-grammar).** *(filed 2026-10-28; rows 756, 1475; `rules/cards/card-ras/src/hey_kids.rs`)*
 转移的房屋与目标格子中，至少一方数量为1
 
-Current: `max = houses.min(targets.len()).max(1)` (`:75`), so 2 houses onto 2 targets offers k = 2.
+Current: `max = houses.min(targets.len()).max(1)` (`:77`), so 2 houses onto 2 targets offers k = 2.
 
 Decision needed: Does 「至少一方数量为1」 constrain the player's k so one of houses/targets must be exactly 1, or only describe the minimum (allowing k>=2 when both exceed 1)?
 
@@ -914,14 +812,14 @@ Decision needed: When an EXIST redirect changes the target, do 「目标玩家�
 **C-Q80 (repaint-min-roll-floor).** *(filed 2026-10-28; rows 1670; `rules/cards/card-ras/src/repaint.rs`)*
 使目标玩家的此次移动数-X
 
-Current: The engine re-applies `min_roll` after the diceRollResult window (`m.roll.max(mr)`, `crates/game-core/src/engine/play.rs:1373-1376`), so the cut is truncated.
+Current: The engine re-applies `min_roll` after the diceRollResult window (`m.roll.max(mr)`, `crates/game-core/src/engine/play.rs:1457-1461`), so the cut is truncated.
 
 Decision needed: Does the mover's 结果为10以上 floor re-apply after Repaint cuts the roll (truncating X), or does the cut stand?
 
 **C-Q81 (storm-clause-readings).** *(filed 2026-10-28; rows 716, 1684, 1685; `rules/cards/card-ras/src/studio_storm.rs`)*
 在距此卡所在格子X个格子处[结算]时 / 对那个玩家进行一次相当于此卡所在格子普通[结算]的(4-X)/4倍价格的收费
 
-Current: `ctx::dist` is the undirected ring minimum (`crates/game-rules/src/wasm_rules.rs:1961-1969`), `charge_rent` charges the house-level/dice figure, and a mortgaged tile returns 0 so the card discards and charges nothing.
+Current: `ctx::dist` is the undirected ring minimum (`crates/game-rules/src/wasm_rules.rs:3365-3373`), `charge_rent` charges the house-level/dice figure, and a mortgaged tile returns 0 so the card discards and charges nothing.
 
 Decision needed: For 「在距此卡所在格子X个格子处」 and 「相当于普通[结算]的(4-X)/4倍价格的收费」: clockwise or undirected distance, base or house-level rent, and who (if anyone) is charged when the tile is mortgaged?
 
@@ -956,14 +854,14 @@ Decision needed: Which stage is 「使用技能进行传送后」 — MoveAfter 
 **C-Q86 (nobreakup-predict-model).** *(filed 2026-10-28; rows 783, 1076; `rules/cards/card-sumimi/src/no_breakup.rs`)*
 进行一次可使你的资金变动为拥有相同数字的传送
 
-Current: `predict` (`:52-60`) subtracts only table rent; purchase, build, force-buy, agent half-charge, event settle and dice rent are unmodelled, so legal destinations are omitted once any rent-repeat exists.
+Current: `predict` (`:91-102`) subtracts only table rent; purchase, build, force-buy, agent half-charge, event settle and dice rent are unmodelled, so legal destinations are omitted once any rent-repeat exists.
 
 Decision needed: Which settle money changes must the prediction model cover (purchase, build, force-buy, agent half-charge, event settle, dice rent) for 「进行一次可使你的资金变动为…的传送」?
 
 **C-Q87 (donuts-grant-void).** *(filed 2026-10-28; rows 828, 830; `rules/cards/card-sumimi/src/two_donuts.rs`)*
 （1）获得[除外]直至你原本所在格子被其他玩家经过。
 
-Current: A second copy returns at the top (`:58`) before recording SLOT_ORIG/placing, while a grant refused by [不可阻挡] or a countered abnormal window is discarded and the body still records, places and later runs (2) and the pots.
+Current: A second copy returns at the top (`:76-78`) before recording SLOT_ORIG/placing, while a grant refused by [不可阻挡] or a countered abnormal window is discarded and the body still records, places and later runs (2) and the pots.
 
 Decision needed: When (1)'s [除外] grant is barred — a second copy already exiled, [不可阻挡], or a countered abnormal window — is the whole card void, or do the record, (2) and the pot payout still run?
 
@@ -994,6 +892,7 @@ noted where it is known; all of these are closed in the tree.
 - **MONEY-04** — closed (C-Q3 ruled 2026-12-06): 「不受任何资金变动效果影响」 bars only the ordinary money pipeline, not an effect that explicitly writes the force-buy figure; 强制购买 is a 「购买」 for `bought` / `buyAfter`; auction is a special money path and raises `bought` only. Cited: `crates/game-core/src/engine/play.rs` (`offer_force_buy`), `rules/tests/tests/ab_payment.rs`.
 - **MONEY-08** — closed (C-Q19 ruled): shares round up to 10 independently and may sum above the total. Cited: `rules/events/src/front_or_back.rs`, `rules/tests/tests/events.rs`.
 - **SETTLE-07** — closed (C-Q29 ruled): a fresh 晕眩 cancels the same body's follow-on gain. Cited: `rules/cards/card-mujica/src/heart_rain.rs`, `rules/tests/tests/mujica.rs`.
+- **C-Q68** — ruled (2026-12-06): 「起始地点」 is the position before the abnormal move, recorded as `turn.abnormal_origin` (ABI v125); the turn-start square is only a fallback. Cited: `rules/cards/card-ag/src/ran_as_usual.rs`, `rules/tests/tests/cross_move.rs`, `crates/card-sdk/src/abi.rs`.
 - **LOY-ANON-01** — closed: the capped re-link pays nothing (place-or-refuse stays atomic). Cited: `rules/tests/tests/ab_small.rs`, `crates/card-sdk/src/abi.rs`.
 - **LOY-THANKS-01** — closed: the offer reaches a pay-gated seat. Cited: `rules/tests/tests/ab_small.rs`, `crates/card-sdk/src/abi.rs`.
 - **CD-02** — closed: the folded `crystals_changed_of` guard still fires the j11 drain. Cited: `rules/tests/tests/ab_small.rs`, `crates/card-sdk/src/abi.rs`.
@@ -1015,6 +914,8 @@ noted where it is known; all of these are closed in the tree.
 - **W3-KAORU-02** — closed (ABI v124): `PlanValue.direction` + `direction_roll` give the real 1d2 with an explicit direction. Cited: `rules/tests/tests/ab_misc.rs`, `rules/cards/card-hhw/src/kaoru_thief.rs`, `crates/card-sdk/src/kani_host.rs`.
 - **W3-KAORU-03 / C-Q48** — ruled (2026-11-20): 「所有在薰所在格子的人」 excludes 薰 himself, so the unprinted `actor != owner` conjunct stays; a rival on the tile still gets the rewrite. Cited: `rules/cards/card-hhw/src/kaoru_thief.rs`, `rules/tests/tests/spec_card_hhw.rs`.
 - **EVENT-01 / C-Q38** — ruled (2026-11-20): 「结束后传送到微笑号」 fires when the [除外] ends (the turn start where the last layer peels), and the 「不触发场地效果」 rider keeps the return bare; OPEN-habinel-end closed. Cited: `rules/status/src/exile.rs`, `rules/events/src/habinel.rs`, `rules/tests/tests/events.rs`.
+- **C-Q36 / CRYSTAL-08** — ruled (2026-11-20): Ringing Bloom (3)'s X is the **standing** house count; a lifted empty tile pays 500·0 and a partial raise pays per its real layer, while the rent leg keeps the counted read. Code `ctx::houses_of`; `t10c` pins the partial case. Cited: `rules/cards/card-roselia/src/ringing_bloom.rs`, `rules/tests/tests/cross_tiles.rs`.
+- **LOW-04 / C-Q42** — closed by implementation: a group skill card (`skill:<group>:<skill>`) is a card, so it files into a hand / graveyard / deck like any other and is drawable; a character skill (`skill:<persona>:<skill>`) stays text on its card and is dropped with a report. Cited: `crates/game-core/src/engine/ops.rs` (`is_group_skill` / `keep_in_pile`), `rules/tests/tests/non_card_in_pile.rs`.
 - **C-Q6 / MOVE-03** — ruled (2026-11-20): when a press has several effects available it offers all of them and the player picks which activation fires; the unchosen halves do not run. The model is one `On::Play` entry whose body asks (MyGO band (2)/(3), NNM (1)/(2)/(3)); OPEN-多分支选择 / OPEN-multi-activation closed. Cited: `rules/skills/skill-groups/src/mygo.rs`, `rules/cards/card-morfonica/src/nanami_effort.rs`, `rules/tests/tests/mygo.rs`, `rules/tests/tests/spec_card_mor.rs`.
 - **G15** — closed: the Kani verification host (model-only, no wire change). Cited: `rules/kani/src/spec/r.rs`, `rules/kani/src/proofs/hostops_smoke.rs`, `rules/kani/src/proofs/r.rs`.
 - **DECLARE-TRAP-LOG** — closed: `entry_admitted` takes `on_trap`, landing with both trap arms. Cited: `rules/tests/tests/ab_tokens_trap.rs`, `crates/rules-native/src/lib.rs`, `crates/card-sdk/src/abi.rs`.
