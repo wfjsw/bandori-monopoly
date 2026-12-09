@@ -91,7 +91,7 @@ questions are in the appendix.
 - **suggested batch**: tiles
 - **locations**
   - `rules/tiles/src/edogawa.rs:9-11` (book names both in one sentence with different extra text)
-  - `rules/tiles/src/circle.rs:34-37,83-84,191-192` (stunned card-only reward is a ruling `C44`/`D13`, not book; exile bar is engine bookkeeping)
+  - `rules/tiles/src/circle.rs:34-37,83-84,167-174` (stunned card-only reward is a ruling `C44`/`D13`, not book; exile bar is engine bookkeeping)
 - **question**: C-Q16 (only if the two shops ever diverge).
 
 ## MONEY-06 — 「支付」 reach of a non-settlement loss
@@ -100,7 +100,8 @@ questions are in the appendix.
 - **severity**: medium
 - **suggested batch**: payment pipeline
 - **locations**
-  - `crates/game-core/src/engine/play.rs:3621-3625,3635-3640` (TODO; `scale_settle_payment` only scales settle payments, `PayKind::Gain` returns unscaled)
+  - `crates/game-core/src/engine/play.rs:3621-3625,3635-3640` (TODO and the unscaled kinds), `:5076-5085` (the scale call)
+  - `crates/game-rules/src/wasm_rules.rs:7657-7668` (generic card payments use `PayKind::Card`; `Card` and `Loss` are eligible for scaling)
 - **question**: C-Q17.
 
 ## MONEY-07 — Popipapapipopa crystal spend vs owner rent
@@ -120,7 +121,7 @@ questions are in the appendix.
 - **suggested batch**: movement
 - **locations**
   - `crates/game-core/src/engine/play.rs:2351-2356` (implemented as E14 writes it: 重叠 only)
-  - `rules/tests/tests/rulebook.rs:943-973` (green; pins 重叠 only)
+  - `rules/tests/tests/rulebook.rs:943-973` (green; pins that 重叠 fires)
 - **rulebook**: `E14` names only [重叠] for the 0-step case; `B41`+`E13` read as both-fire for a teleport.
 - **question**: C-Q20.
 
@@ -349,9 +350,9 @@ questions are in the appendix.
 
 ## LOW-05 — sheet text-drift / typo leftovers
 - TEST-FINDINGS (`:617-629`, "Still open, from the sheet text"): 丸山彩 / 上原绯玛丽 / 羽泽鸫 which column is
-  current; Pastel Palettes alternate band design is a draft; typos “PERFECT“
-  (cards.json:174, great.rs:27) / “FEVER!“ (cards.json:177, perfect.rs:22,30) /
-  星月夜 「支付X次1000的的资金」 (cards.json:54, starry_night.rs:51) /
+  current; Pastel Palettes alternate band design is a draft. Sheet/metadata typos are
+  fixed; stale comments retain “PERFECT“ (great.rs:27) / “FEVER!“
+  (perfect.rs:30-32) / 星月夜 「支付X次1000的的资金」 (starry_night.rs:51). Also:
   「流星堂的的[结算]」 (rules/tiles/src/event.rs:4) / 游击演出 escaped `\[特]`
   (`docs/rulebook/spec/cards/ras.md:336`).
 - **kind**: rulebook divergence
@@ -455,10 +456,10 @@ questions are in the appendix.
   being linked. The closed LOY-ANON-01 kept `place_mark_pair` place-or-refuse
   on both link ends; whether a tile may sit in two links at all is C-Q89.
 - `通用:该清CP了` — the "a copy is still in play" play gate is a 2026-10-07 user
-  ruling attached to a `[特]` the sheet no longer carries (`rules/cards/card-general/src/clear_cp.rs:91-96`).
+  ruling attached to a `[特]` the sheet no longer carries (`rules/cards/card-general/src/clear_cp.rs:78-83`).
 - `PP:练习生解密指南` build-off layers — `set_build_discount(1000*n, 1)` +
   peel-1 gives −3000 total at n=2; neither pure reading of the quoted status
-  「下次盖房的价格减少1000（可溢出），盖房后减少1层」 (`rules/cards/card-pp/src/trainee_guide.rs:205-220`).
+  「下次盖房的价格减少1000（可溢出），盖房后减少1层」 (`rules/cards/card-pp/src/trainee_guide.rs:194-205`).
 
 ## LOY-SEEYOU-02 — `PP:[衍生]明天见`: is `[共鸣]` a mandatory cost of the bypass or merely an ignore?
 - **kind**: rulebook divergence
@@ -533,7 +534,7 @@ Two residues only: soyo's 「其他颜色」 (does the extra half apply on a sam
 The book names 江户川乐器店 and CiRCLE in one sentence but gives them different extra text. Should the two shops diverge, which body wins?
 
 **C-Q17 (MONEY-06, 「支付」 reach).**
-Does 「支付」 (and the 支付阶段 shaping / counters) also reach a non-settlement loss a card forces outside a settle? (Engine now: settle payments only; `gain` is never scaled.)
+Does 「支付」 (and the 支付阶段 shaping / counters) also reach a non-settlement loss a card forces outside a settle? (Engine now: `Card` and `Loss` are eligible for scaling; `Buy`, `Build`, `ForceBuy` and `Gain` return unscaled.)
 
 **C-Q18 (MONEY-07, Popipapapipopa).**
 Does Popipapapipopa's crystal 「消耗或支付」 reduce a *rent the owner receives*? (Reads as the owner's own outlay.) Engine assertion in the ignored test: the rent is reduced; the fire gain is independent.
