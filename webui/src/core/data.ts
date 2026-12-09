@@ -205,7 +205,7 @@ function setLoad(next: LoadState): void {
   loadListeners.forEach((cb) => cb());
 }
 
-/** The load run whose progress the overlay may show. A failed `loadTables`
+/** The load run whose progress the overlay may show. A failed `fetchTables`
  *  rejects `Promise.all` while its sibling fetches keep going; without this,
  *  their late `report` calls re-open the overlay after the switch closed it. */
 let activeRun = 0;
@@ -312,17 +312,17 @@ function rulesFailed(e: unknown): void {
   toast(tr("boot.rulesError", { detail: detail(e) }), "error");
 }
 
+interface TableFiles {
+  engineNames: string[];
+  files: Record<string, string>;
+}
+
 /**
- * Fetch `target`'s tables after its ruleset has been built (the build names
- * the engine tables), hand the engine its own tables, and only then replace
- * `D`. A throw here leaves the old `D` in place; the engine may already carry
- * the new set, which the caller either reverts or surfaces.
+ * Fetch `target`'s tables without touching the live engine or `D`. The static
+ * `data_files()` list is available after wasm init; only the roster and final
+ * assembly need the new ruleset. A throw here leaves the old `D` in place.
  */
-async function loadTables(target: Target, run: number, onProgress?: (p: number) => void): Promise<void> {
-  // Game roster after the presentation split: identity plus the rulebook
-  // prose (`text`), which is game content and rides `ruleset_metadata`. Pure
-  // display columns are merged below from `generated/display.json`.
-  const roster = JSON.parse(glue.roster_json()) as Roster;
+async function fetchTables(target: Target, run: number, onProgress?: (p: number) => void): Promise<TableFiles> {
   // Engine tables only (post-split: board / match_rules).
   const engineNames: string[] = JSON.parse(glue.data_files());
   const allNames = [...new Set([...engineNames, ...UI_DATA_FILES])];
@@ -357,6 +357,19 @@ async function loadTables(target: Target, run: number, onProgress?: (p: number) 
   } catch {
     /* absent book is fine */
   }
+  return { engineNames, files };
+}
+
+/**
+ * Hand the engine its own tables and only then replace `D`. A throw here
+ * leaves the old `D` in place; the engine may already carry the new set,
+ * which the caller either reverts or surfaces.
+ */
+function applyTables({ engineNames, files }: TableFiles): void {
+  // Game roster after the presentation split: identity plus the rulebook
+  // prose (`text`), which is game content and rides `ruleset_metadata`. Pure
+  // display columns are merged below from `generated/display.json`.
+  const roster = JSON.parse(glue.roster_json()) as Roster;
   // Only the engine tables (+ the optional bot books) cross into wasm. The
   // UI-only tables above stay on this side -- they are presentation.
   const engineFiles: Record<string, string> = {};
@@ -440,16 +453,21 @@ async function loadTables(target: Target, run: number, onProgress?: (p: number) 
 }
 
 /**
- * Load one target: fetch its whole rules bundle first (no live mutation),
- * stage + build it, then fetch and apply its tables. `fatal` makes a rule
- * failure throw instead of degrading to `StubRules` -- the boot gate degrades
- * (online play runs the rules server-side), a source switch must not.
+ * Load one target: fetch its rules bundle and tables concurrently (no live
+ * mutation while fetching), stage + build the rules, then apply its tables.
+ * `fatal` makes a rule failure throw instead of degrading to `StubRules` --
+ * the boot gate degrades (online play runs the rules server-side), a source
+ * switch must not.
  */
 async function loadInto(target: Target, fatal: boolean, onProgress?: (p: number) => void): Promise<void> {
   const run = ++activeRun;
+  setLoad({ busy: true, stage: "rules", done: 0, total: 0 });
+  const tables = fetchTables(target, run, onProgress);
+  // A fatal rule error can return before the table fetches settle. Observe
+  // their rejection now so a later failed sibling is never unhandled.
+  tables.catch(() => undefined);
   let bundle: RulesetBundle | null = null;
   try {
-    setLoad({ busy: true, stage: "rules", done: 0, total: 0 });
     bundle = await preloadRules(
       target.rules,
       (done, total) => {
@@ -480,7 +498,7 @@ async function loadInto(target: Target, fatal: boolean, onProgress?: (p: number)
   }
   // The public source identity is set by the caller as soon as `resolveTargets`
   // answered, so a worker warmed for the boot can use it before this finishes.
-  await loadTables(target, run, onProgress);
+  applyTables(await tables);
   onProgress?.(1);
 }
 
@@ -490,14 +508,14 @@ async function loadInto(target: Target, fatal: boolean, onProgress?: (p: number)
  * 1. wasm init + glue identity;
  * 2. resolve the target directories (older servers fall back to the bundled
  *    set, consistently for rules and tables);
- * 3. **ruleset first** -- `roster_json()` is empty until `ruleset_build`, and
- *    deck builder / gallery / home read `D` as soon as this resolves;
+ * 3. fetch the tables and ruleset concurrently -- `data_files()` is static,
+ *    but `roster_json()` is empty until `ruleset_build`, and deck builder /
+ *    gallery / home read `D` as soon as this resolves;
  * 4. `roster_json()` for the identity rows (cards / personas / groups);
- * 5. the remaining `data_files()` tables + the UI-only tables + optional bot
- *    books, `load_data` (engine tables only);
- * 6. merge `generated/display.json` onto the roster and assign `D` here, only
- *    at the end, so a throw leaves `D` untouched and Boot shows the error
- *    stage instead of a half-initialized table.
+ * 5. merge `generated/display.json` onto the roster, pass only the engine
+ *    tables to `load_data`, and assign `D` here, only at the end, so a throw
+ *    leaves `D` untouched and Boot shows the error stage instead of a
+ *    half-initialized table.
  */
 export async function loadGameData(onProgress: (p: number) => void): Promise<void> {
   try {
