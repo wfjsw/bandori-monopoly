@@ -93,9 +93,19 @@ fn exchange_cached(
     }
     // What the process holds after this call: the state it returned, else
     // the one it was sent (a read-only op keeps it). An op with no state at
-    // all (`info`, the mount-time stamp) leaves the pair untouched.
+    // all (`info`, the mount-time stamp) leaves the pair untouched. Prefer the
+    // pair returned by a current worker; older workers need one local FNV pass.
     if let Some(s) = resp.get("state").and_then(Value::as_str) {
-        cached_after = Some((game_core::record::fnv1a64(s.as_bytes()), s.len()));
+        let len = s.len();
+        let hash = resp.get("stateHash").and_then(Value::as_u64);
+        let returned_len = resp
+            .get("stateLen")
+            .and_then(Value::as_u64)
+            .and_then(|n| usize::try_from(n).ok());
+        cached_after = match (hash, returned_len) {
+            (Some(hash), Some(returned_len)) if returned_len == len => Some((hash, len)),
+            _ => Some((game_core::record::fnv1a64(s.as_bytes()), len)),
+        };
     }
     Ok((resp, cached_after))
 }
@@ -684,6 +694,47 @@ mod cache_tests {
             Some(pair("{\"turn\":2}")),
             "the returned state replaces the pair"
         );
+    }
+
+    #[test]
+    fn a_valid_returned_pair_avoids_rehashing_the_response_state() {
+        let before = "{\"turn\":1}";
+        let after = "{\"turn\":2}";
+        let actual = pair(after);
+        let returned = (actual.0.wrapping_add(1), actual.1);
+        let (_, cached) = exchange_cached(None, json!({"op": "tick", "state": before}), |_| {
+            Ok(json!({
+                "ok": true,
+                "state": after,
+                "stateHash": returned.0,
+                "stateLen": returned.1,
+            }))
+        })
+        .unwrap();
+        assert_eq!(cached, Some(returned), "the returned hash is trusted");
+        assert_ne!(cached, Some(actual), "no second FNV scan replaced it");
+    }
+
+    #[test]
+    fn missing_or_malformed_returned_pairs_fall_back_to_fnv() {
+        let before = "{\"turn\":1}";
+        let after = "{\"turn\":2}";
+        let (h, l) = pair(after);
+        let responses = [
+            json!({"ok": true, "state": after}),
+            json!({"ok": true, "state": after, "stateHash": h}),
+            json!({"ok": true, "state": after, "stateHash": h, "stateLen": "bad"}),
+            json!({"ok": true, "state": after, "stateHash": "bad", "stateLen": l}),
+            json!({"ok": true, "state": after, "stateHash": h, "stateLen": l + 1}),
+        ];
+        for response in responses {
+            let (_, cached) =
+                exchange_cached(None, json!({"op": "tick", "state": before}), |_| {
+                    Ok(response.clone())
+                })
+                .unwrap();
+            assert_eq!(cached, Some((h, l)), "response: {response}");
+        }
     }
 
     #[test]

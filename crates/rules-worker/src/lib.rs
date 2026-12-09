@@ -41,7 +41,7 @@ pub struct Ctx {
 struct CachedState {
     hash: u64,
     len: usize,
-    state: String,
+    state: Arc<String>,
 }
 
 impl Ctx {
@@ -115,40 +115,46 @@ impl Ctx {
     /// optionally its `stateHash` / `stateLen` for the check) or, when the
     /// sender knows this process already holds that exact string, only the
     /// hash pair. A mismatched or unknown pair errors so the sender can retry
-    /// with the body -- it never guesses.
-    fn resolve_state(&self, req: &mut Value) -> Result<(), String> {
+    /// with the body -- it never guesses. The returned body is passed to `run`
+    /// separately, allowing a full body to move out of the request unchanged.
+    fn resolve_state(&self, req: &mut Value) -> Result<Option<Arc<String>>, String> {
         let Some(obj) = req.as_object_mut() else {
-            return Ok(());
+            return Ok(None);
         };
         let hash = obj.get("stateHash").and_then(Value::as_u64);
         let len = obj
             .get("stateLen")
             .and_then(Value::as_u64)
             .and_then(|n| usize::try_from(n).ok());
-        if let Some(s) = obj.get("state").and_then(Value::as_str) {
-            let state = s.to_string();
+        let body = match obj.remove("state") {
+            Some(Value::String(state)) => Some(state),
+            Some(other) => {
+                obj.insert("state".into(), other);
+                None
+            }
+            None => None,
+        };
+        if let Some(state) = body {
             let (h, l) = (game_core::record::fnv1a64(state.as_bytes()), state.len());
             if let (Some(want), Some(want_len)) = (hash, len) {
                 if want != h || want_len != l {
                     return Err("state hash mismatch".into());
                 }
             }
+            let state = Arc::new(state);
             *self.state.lock().unwrap() = Some(CachedState {
                 hash: h,
                 len: l,
-                state,
+                state: state.clone(),
             });
-            return Ok(());
+            return Ok(Some(state));
         }
         let (Some(want), Some(want_len)) = (hash, len) else {
-            return Ok(()); // the op names no state (`new`, `replay`, `info`)
+            return Ok(None); // the op names no state (`new`, `replay`, `info`)
         };
         let guard = self.state.lock().unwrap();
         match guard.as_ref() {
-            Some(c) if c.hash == want && c.len == want_len => {
-                obj.insert("state".into(), Value::String(c.state.clone()));
-                Ok(())
-            }
+            Some(c) if c.hash == want && c.len == want_len => Ok(Some(c.state.clone())),
             Some(_) => Err("state cache miss".into()),
             None => Err("state cache empty".into()),
         }
@@ -263,20 +269,30 @@ pub fn handle(ctx: &Ctx, req: Value) -> Value {
     game_rules::reset_resolving();
     let id = req.get("id").cloned().unwrap_or(Value::Null);
     let mut req = req;
-    if let Err(e) = ctx.resolve_state(&mut req) {
-        let mut v = json!({"ok": false, "error": e});
-        if !id.is_null() {
-            v["id"] = id;
+    let resolved_state = match ctx.resolve_state(&mut req) {
+        Ok(state) => state,
+        Err(e) => {
+            let mut v = json!({"ok": false, "error": e});
+            if !id.is_null() {
+                v["id"] = id;
+            }
+            return v;
         }
-        return v;
-    }
-    let reply = match run(ctx, &req) {
+    };
+    let state = resolved_state.as_ref().map(|s| s.as_str());
+    let reply = match run(ctx, &req, state) {
         Ok(v) => v,
         Err(e) => json!({"ok": false, "error": e}),
     };
     // Echo the caller's id so responses can be matched to requests out of order.
     let mut obj = reply.as_object().cloned().unwrap_or_default();
     obj.insert("id".into(), id);
+    if let Some(state) = obj.get("state").and_then(Value::as_str) {
+        let hash = game_core::record::fnv1a64(state.as_bytes());
+        let len = state.len();
+        obj.insert("stateHash".into(), json!(hash));
+        obj.insert("stateLen".into(), json!(len));
+    }
     Value::Object(obj)
 }
 
@@ -286,7 +302,7 @@ fn turn_key(m: &Match) -> (i32, i32) {
     (st.round, st.turn)
 }
 
-fn run(ctx: &Ctx, req: &Value) -> Result<Value, String> {
+fn run(ctx: &Ctx, req: &Value, state: Option<&str>) -> Result<Value, String> {
     let op = req.get("op").and_then(Value::as_str).unwrap_or("");
     match op {
         // Liveness / observability. No match state is involved.
@@ -364,7 +380,7 @@ fn run(ctx: &Ctx, req: &Value) -> Result<Value, String> {
         // moved, so the server can append it to the record log
         // (`docs/REPLAY.md` §4).
         "act" | "tick" | "quick_start" | "finish" | "anim_done" | "order_ready" => {
-            let mut m = restore(ctx, req)?;
+            let mut m = restore(ctx, state)?;
             let before = turn_key(&m);
             // The drive list is what the tick loop claims for the bot service;
             // it rides the tick reply so a beat costs one round-trip, not two.
@@ -380,7 +396,7 @@ fn run(ctx: &Ctx, req: &Value) -> Result<Value, String> {
                 "act" => {
                     let member = req.get("member").and_then(Value::as_i64).unwrap_or(0) as i32;
                     let cmd: NetMessage = parse(req, "cmd")?;
-                    act_before = req.get("state").and_then(Value::as_str).map(str::to_string);
+                    act_before = state.map(str::to_string);
                     // "" on success, else the `Msg` JSON the client renders.
                     match m.act(member, &cmd) {
                         Ok(()) => Value::Null,
@@ -445,7 +461,7 @@ fn run(ctx: &Ctx, req: &Value) -> Result<Value, String> {
 
         // Mutating: a member dropped or returned mid-match.
         "member_left" | "member_back" => {
-            let mut m = restore(ctx, req)?;
+            let mut m = restore(ctx, state)?;
             let before = turn_key(&m);
             let member = req.get("member").and_then(Value::as_i64).unwrap_or(0) as i32;
             if op == "member_left" {
@@ -472,7 +488,7 @@ fn run(ctx: &Ctx, req: &Value) -> Result<Value, String> {
         // engine, `docs/BOT.md` §1) -- skipping here is pure saved work. The
         // bot service asks for them.
         "view" => {
-            let m = restore(ctx, req)?;
+            let m = restore(ctx, state)?;
             let member = req.get("member").and_then(Value::as_i64).unwrap_or(0) as i32;
             let need_extras = req
                 .get("needExtras")
@@ -532,23 +548,23 @@ fn run(ctx: &Ctx, req: &Value) -> Result<Value, String> {
             Ok(json!({ "ok": true, "view": view }))
         }
         "changed" => {
-            let mut m = restore(ctx, req)?;
+            let mut m = restore(ctx, state)?;
             Ok(json!({"ok": true, "changed": m.take_changed()}))
         }
         "events" => {
-            let m = restore(ctx, req)?;
+            let m = restore(ctx, state)?;
             let since = req.get("since").and_then(Value::as_i64).unwrap_or(0) as i32;
             Ok(json!({"ok": true, "events": m.events_since(since)}))
         }
         "ended" => {
-            let m = restore(ctx, req)?;
+            let m = restore(ctx, state)?;
             Ok(json!({"ok": true, "ended": m.ended()}))
         }
         // `MatchState::drive`: who a host must move now. Taken without a
         // per-viewer frame -- the list is seat-independent, and the server
         // asks once per tick of every playing room.
         "drive" => {
-            let m = restore(ctx, req)?;
+            let m = restore(ctx, state)?;
             Ok(json!({"ok": true, "drive": m.drive()}))
         }
 
@@ -575,13 +591,10 @@ fn checkpoint(m: &Match, before: (i32, i32)) -> Option<Value> {
     }))
 }
 
-/// Rebuild the match named by `req.state`. This is the whole statelessness
-/// contract in one function: the blob is the match.
-fn restore(ctx: &Ctx, req: &Value) -> Result<Match, String> {
-    let s = req
-        .get("state")
-        .and_then(Value::as_str)
-        .ok_or("missing state")?;
+/// Rebuild the match from the resolved request body. This is the whole
+/// statelessness contract in one function: the blob is the match.
+fn restore(ctx: &Ctx, state: Option<&str>) -> Result<Match, String> {
+    let s = state.ok_or("missing state")?;
     Match::restore(ctx.data.clone(), ctx.rules.clone(), s).map_err(|e| format!("restore: {e}"))
 }
 

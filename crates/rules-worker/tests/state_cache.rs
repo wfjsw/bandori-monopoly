@@ -43,6 +43,13 @@ fn pair(state: &str) -> (u64, u64) {
     (fnv1a64(state.as_bytes()), state.len() as u64)
 }
 
+fn assert_response_pair(v: &Value) {
+    let state = v["state"].as_str().expect("state string");
+    let (h, l) = pair(state);
+    assert_eq!(v["stateHash"], json!(h));
+    assert_eq!(v["stateLen"], json!(l));
+}
+
 fn view(ctx: &Ctx, state: &str, by_hash_only: bool) -> Value {
     let (h, l) = pair(state);
     let mut req = json!({
@@ -56,6 +63,32 @@ fn view(ctx: &Ctx, state: &str, by_hash_only: bool) -> Value {
         req["state"] = json!(state);
     }
     handle(ctx, req)
+}
+
+#[test]
+fn state_responses_carry_a_pair_and_other_responses_do_not() {
+    let ctx = ctx();
+    let members = json!([
+        {"id": 1, "player": "P1", "bot": true},
+        {"id": 2, "player": "P2", "bot": true},
+        {"id": 3, "player": "P3", "bot": true},
+    ]);
+    let created = handle(
+        &ctx,
+        json!({"op": "new", "members": members, "mode": 0, "seed": 7}),
+    );
+    assert_eq!(created["ok"], json!(true), "new: {created}");
+    assert_response_pair(&created);
+
+    let state = created["state"].as_str().unwrap();
+    let viewed = view(&ctx, state, false);
+    assert_eq!(viewed["ok"], json!(true), "view: {viewed}");
+    assert!(viewed.get("stateHash").is_none());
+    assert!(viewed.get("stateLen").is_none());
+
+    let info = handle(&ctx, json!({"op": "info"}));
+    assert!(info.get("stateHash").is_none());
+    assert!(info.get("stateLen").is_none());
 }
 
 #[test]
