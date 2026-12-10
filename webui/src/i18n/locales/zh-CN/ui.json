@@ -539,6 +539,7 @@
   "player.stayN": "[停留] {{n}} 回合",
   "player.stunned": "[晕眩]",
   "player.zones": "抽卡区 {{draw}} 张　弃卡区 {{discard}} 张",
+  "prompt.amount": "金额",
   "prompt.bid": "出价",
   "prompt.bidTop": "最高出价：",
   "prompt.bidderOf": "（{{who}}）",

@@ -54,7 +54,19 @@ export function Live2DStand({ id, className, pulse, alt, onClick, params, zoom, 
   };
 
   return (
-    <div ref={stand.boxRef} className={cx(s.stand, className)} onClick={handleClick}>
+    <div
+      ref={stand.boxRef}
+      className={cx(s.stand, className)}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={onClick ? alt : undefined}
+      onClick={handleClick}
+      onKeyDown={onClick ? (ev) => {
+        if (ev.key !== "Enter" && ev.key !== " ") return;
+        ev.preventDefault();
+        handleClick();
+      } : undefined}
+    >
       <div ref={stand.animRef} className={cx(s.anim, !!pulse && s.bounce)}>
         {art ? (
           !stand.gone && <img className={cx(s.art, stand.shown && s.hide)} src={art} alt={alt ?? ""} draggable={false} />

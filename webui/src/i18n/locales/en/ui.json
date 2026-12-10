@@ -541,6 +541,7 @@
   "player.stayN": "[Stay] {{n}} turns",
   "player.stunned": "[Stunned]",
   "player.zones": "Draw pile {{draw}} cards　graveyard {{discard}} cards",
+  "prompt.amount": "Amount",
   "prompt.bid": "Bid",
   "prompt.bidTop": "Highest bid: ",
   "prompt.bidderOf": "({{who}})",

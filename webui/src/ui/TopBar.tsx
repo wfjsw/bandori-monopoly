@@ -38,7 +38,7 @@ export const TopBar = memo(function TopBar({ section, title, onBack, help, right
   return (
     <header className={cx(s.bar, compact && s.compact)}>
       {onBack && (
-        <button type="button" className={s.back} onClick={onBack} title={tr("common.back")}>
+        <button type="button" className={s.back} onClick={onBack} title={tr("common.back")} aria-label={tr("common.back")}>
           <Icon name="back" />
         </button>
       )}
@@ -47,13 +47,13 @@ export const TopBar = memo(function TopBar({ section, title, onBack, help, right
         <div className={s.title}>
           <span>{title}</span>
           {titleRight}
-          {onHelp && <button type="button" className={s.help} onClick={onHelp} title={tr("topbar.help")}>?</button>}
+          {onHelp && <button type="button" className={s.help} onClick={onHelp} title={tr("topbar.help")} aria-label={tr("topbar.help")}>?</button>}
         </div>
       </div>
       {right ?? (
         <>
           <StatusPill />
-          <button type="button" className={s.menu} onClick={showMenuPopup} title={tr("topbar.menu")}>
+          <button type="button" className={s.menu} onClick={showMenuPopup} title={tr("topbar.menu")} aria-label={tr("topbar.menu")}>
             <Icon name="hamburger" />
           </button>
         </>
@@ -79,7 +79,7 @@ export const AnimationSpeed = memo(function AnimationSpeed({ sess }: { sess: Gam
       type="button"
       className={cx(s.speed, speed > 1 && s.speedOn)}
       title={tr("board.animationSpeedAt", { n: speed })}
-      aria-label={tr("board.animationSpeed")}
+      aria-label={tr("board.animationSpeedAt", { n: speed })}
       onClick={() => sess.setAnimSpeed(NEXT_SPEED[speed] ?? 1)}
     >
       {speed}×
@@ -140,7 +140,7 @@ export const StatusPill = memo(function StatusPill() {
         <div className={s.row}>
           <img src={sceneImg("icon_star")} alt="" />
           <div className={s.val}>{n0(p.stars)}</div>
-          <button type="button" className={s.plus} onClick={() => info(tr("topbar.stars"), tr("topbar.starsInfo"))}>
+          <button type="button" className={s.plus} onClick={() => info(tr("topbar.stars"), tr("topbar.starsInfo"))} title={tr("topbar.stars")} aria-label={tr("topbar.stars")}>
             <Icon name="add" />
           </button>
         </div>
@@ -158,6 +158,8 @@ export const StatusPill = memo(function StatusPill() {
             type="button"
             className={s.plus}
             onClick={() => info(tr("topbar.fire"), tr("topbar.fireInfo", { n: p.chargePerGame, mult: p.chargePerGame + 1 }))}
+            title={tr("topbar.fire")}
+            aria-label={tr("topbar.fire")}
           >
             <Icon name="add" />
           </button>

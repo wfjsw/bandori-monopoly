@@ -232,6 +232,7 @@ function SoloSetup({ close }: { close: () => void }) {
           <button
             type="button"
             className={cx(s.mentality, !build && s.mentalityOn)}
+            aria-pressed={!build}
             title={tr("solo.buildLocalHint")}
             onClick={pickLocal}
           >
@@ -244,6 +245,7 @@ function SoloSetup({ close }: { close: () => void }) {
               key={b.id}
               type="button"
               className={cx(s.mentality, b.id === selectedBuild && s.mentalityOn)}
+              aria-pressed={b.id === selectedBuild}
               title={b.description || b.name}
               onClick={() => pickBuild(b)}
             >
@@ -272,6 +274,7 @@ function SoloSetup({ close }: { close: () => void }) {
             key={m}
             type="button"
             className={`${s.mentality} ${m === mentality ? s.mentalityOn : ""}`}
+            aria-pressed={m === mentality}
             onClick={() => setAll(m)}
             title={tr("solo.mentalityHint")}
           >

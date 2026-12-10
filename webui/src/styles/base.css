@@ -207,6 +207,18 @@ body {
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: none; background: none; padding: 0; }
 button:disabled { cursor: default; }
+/* Keep keyboard focus visible on every scene, including the custom div buttons.
+   Component modules may override the ring, but no control should depend on the
+   browser's often-subtle default outline. */
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
 input, textarea, [contenteditable] {
   user-select: text;
   -webkit-user-select: text;
@@ -225,3 +237,6 @@ img { -webkit-user-drag: none; }
 @keyframes scene-out { from { opacity: 1; } to { opacity: 0; } }
 ::view-transition-old(root) { animation: scene-out 0.22s both; z-index: 1; }
 ::view-transition-new(root) { animation: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root) { animation: none; }
+}

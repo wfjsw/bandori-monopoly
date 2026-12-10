@@ -206,10 +206,11 @@ export function useRaiseSheetOn(key: unknown): void {
 const ModalEntry = memo(function ModalEntry({ e }: { e: Entry }) {
   const prompt = e.chrome === "prompt";
   const closable = e.closable ?? true;
+  const overlay = !prompt && e.placement !== "inline";
   const winRef = useRef<HTMLDivElement>(null);
-  // The sheet takes focus when it opens and when it raises again (and hands
-  // focus back on retract / close).
-  useAutoFocus(prompt && !e.closing && !e.retracted, winRef);
+  // Every dialog owns focus while visible. Prompt sheets additionally hand it
+  // back while retracted so the board and hand remain keyboard-usable.
+  useAutoFocus(!e.minimized && !e.closing && (!prompt || !e.retracted), winRef);
   // Stable close: `useCloseWhen` (and anything else holding it) must not
   // re-run its effect every render just because the identity moved.
   const close = useCallback(() => requestClose(e.id), [e.id]);
@@ -223,9 +224,38 @@ const ModalEntry = memo(function ModalEntry({ e }: { e: Entry }) {
     >
       <div
         ref={winRef}
-        tabIndex={prompt ? -1 : undefined}
-        role={prompt ? "dialog" : undefined}
-        aria-label={prompt ? e.title : undefined}
+        tabIndex={-1}
+        role="dialog"
+        aria-label={e.title}
+        aria-modal={overlay || undefined}
+        onKeyDown={(ev) => {
+          if (ev.key === "Escape" && !prompt && closable) {
+            ev.stopPropagation();
+            close();
+            return;
+          }
+          if (ev.key !== "Tab" || !overlay) return;
+          const win = winRef.current;
+          if (!win) return;
+          const items = Array.from(win.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+          )).filter((el) => el.getClientRects().length > 0);
+          if (items.length === 0) {
+            ev.preventDefault();
+            win.focus();
+            return;
+          }
+          const first = items[0];
+          const last = items[items.length - 1];
+          const active = document.activeElement;
+          if (ev.shiftKey && (active === first || active === win)) {
+            ev.preventDefault();
+            last.focus();
+          } else if (!ev.shiftKey && active === last) {
+            ev.preventDefault();
+            first.focus();
+          }
+        }}
         className={cx(
           s.window,
           s[e.size ?? "normal"],
@@ -259,7 +289,7 @@ const ModalEntry = memo(function ModalEntry({ e }: { e: Entry }) {
                 <span className={s.minus} aria-hidden />
               </button>
               {closable && (
-                <button type="button" className={s.x} onClick={close} title={tr("common.close")}>
+                <button type="button" className={s.x} onClick={close} title={tr("common.close")} aria-label={tr("common.close")}>
                   <Icon name="close" />
                 </button>
               )}

@@ -430,3 +430,16 @@
 }
 @keyframes chainLetter { from { transform: translate(-90px, -50px) rotate(-25deg) scale(0.3); opacity: 0; } }
 @keyframes chainTitleOut { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep the status content itself; only remove decorative travel and sweeps. */
+  .banner,
+  .phaseFlash,
+  .phaseFlash::before,
+  .phaseFlash::after,
+  .chainIn,
+  .chainTitle,
+  .chainTitle span {
+    animation: none;
+  }
+}

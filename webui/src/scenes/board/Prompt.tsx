@@ -628,8 +628,8 @@ const Auction = memo(function Auction({ p, playerId, bidderName, answer, auto }:
       <div className={s.auctionTop}>{p.bidder >= 0 ? <>{tr("prompt.bidTop")}<b>{n0(p.bid)}</b>{tr("prompt.bidderOf", { who: bidderName })}</> : tr("prompt.noBids")}</div>
       {p.bidder === playerId ? <p className={s.sub}>{tr("prompt.topBidder")}</p> : (
         <div className={s.bidRow}>
-          <TextInput type="number" min={min} step={100} value={bid} disabled={auto} onChange={(e) => setBid(Number(e.target.value))} className={s.bidInput} />
-          <button type="button" className={cx(s.opt, s.optMain)} disabled={auto} onClick={() => void answer({ value: bid })}>{tr("prompt.bid")}</button>
+          <TextInput type="number" min={min} step={100} value={bid} disabled={auto} aria-label={tr("prompt.bid")} onChange={(e) => setBid(Number(e.target.value))} className={s.bidInput} />
+          <button type="button" className={cx(s.opt, s.optMain)} disabled={auto || !Number.isFinite(bid) || bid < min} onClick={() => void answer({ value: bid })}>{tr("prompt.bid")}</button>
           <button type="button" className={s.opt} disabled={auto} onClick={() => void answer({ value: -1 })}>{tr("prompt.pass")}</button>
         </div>
       )}
@@ -652,10 +652,11 @@ const MoneyOptions = memo(function MoneyOptions({ p, answer, auto }: { p: MatchP
         step={100}
         value={amount}
         disabled={auto}
+        aria-label={tr("prompt.amount")}
         onChange={(e) => setAmount(Number(e.target.value))}
         className={s.bidInput}
       />
-      <button type="button" className={cx(s.opt, s.optMain)} disabled={auto} onClick={send}>{tr("common.confirm")}</button>
+      <button type="button" className={cx(s.opt, s.optMain)} disabled={auto || !Number.isFinite(amount)} onClick={send}>{tr("common.confirm")}</button>
     </div>
   );
 });

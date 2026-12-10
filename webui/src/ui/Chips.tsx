@@ -11,7 +11,7 @@ function ChipsInner<T extends string>({ items, on, onPick, count, className }: {
       {items.map((it) => {
         const c = count?.(it);
         return (
-          <button key={it} type="button" className={cx(s.chip, it === on && s.on)} onClick={() => onPick(it)}>
+          <button key={it} type="button" className={cx(s.chip, it === on && s.on)} aria-pressed={it === on} onClick={() => onPick(it)}>
             {it}
             {c !== undefined && c !== null && <small> {c}</small>}
           </button>

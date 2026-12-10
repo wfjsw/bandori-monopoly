@@ -35,5 +35,5 @@ const subscribe = (cb: () => void) => {
 
 export const ToastHost = memo(function ToastHost() {
   const t = useSyncExternalStore(subscribe, () => current);
-  return <div className={s.host}>{t && <div key={t.id} className={cx(s.toast, t.error && s.error, t.out && s.out)}>{t.text}</div>}</div>;
+  return <div className={s.host} aria-live="polite" aria-atomic="true">{t && <div key={t.id} className={cx(s.toast, t.error && s.error, t.out && s.out)} role={t.error ? "alert" : undefined}>{t.text}</div>}</div>;
 });

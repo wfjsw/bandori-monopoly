@@ -55,7 +55,7 @@ export function Menu() {
             <span>{D.homeTag(c)}</span>
             <img src={sceneImg("deco_star_stripes")} alt="" />
           </div>
-          <div className={s.box}>{line}</div>
+          <div className={s.box} aria-live="polite" aria-atomic="true">{line}</div>
         </div>
       </div>
 
@@ -69,7 +69,7 @@ export function Menu() {
           <button type="button" className={cx(s.small, s.settings)} onClick={showSettings}><Icon name="chevrons" />{tr("menu.settings")}</button>
           <button type="button" className={cx(s.small, s.fire)} onClick={showFire}>
             <div className={s.ribbon}>{tr("menu.fireRibbon", { n: p.chargePerGame })}</div>
-            <img src={sceneImg("icon_fire")} alt="" />{tr("menu.settings")}
+            <img src={sceneImg("icon_fire")} alt="" />{tr("topbar.fire")}
           </button>
         </div>
         <div className={s.midRow}>
