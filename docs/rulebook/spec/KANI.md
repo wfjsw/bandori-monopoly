@@ -87,7 +87,7 @@ Production / wasm / `rules-native` builds are unchanged (`cfg(not(kani))`).
 * Pending pay trigger: `trig_player`, `pay_amount` (rewritten by `set_pay_amount`).
 * Prompt answers: symbolic index (`kani::any` + range assume) when
   `symbolic_answers` is set — **every pick branch is explored in one proof**.
-* **Effect log** (bounded, 24): `SetPayAmount` / `Teleport` / `GainFire` /
+* **Effect log** (bounded, 24): `set_pay_amount` / `Teleport` / `GainFire` /
   `GiveStay` / `PlaceCard` / `TakeFromPile` / `AddToHand`.
 * **Narration** is a separate counter (not part of the frame).
 

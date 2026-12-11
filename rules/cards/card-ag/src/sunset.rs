@@ -176,8 +176,8 @@ fn play(player_id: i32) -> card_sdk::Asked {
     }
     ctx::log(player_id, &Msg::new(key!("sunset_x")).n("x", x as i64));
     // The gate is the full targeting pipeline (out / exile / ImmuneAll /
-    // Untargetable / the `target` [反击] window; no redirect on `TargetAll`) and `got`
-    // keeps only the players actually hit.
+    // Untargetable / the `target` [反击] window; `target_all` does not redirect)
+    // and `got` keeps only the players actually hit.
     let got = ctx::target_all(&targets);
     let reason = Msg::new(key!("sunset_reason")).n("x", x as i64);
     for t in got {

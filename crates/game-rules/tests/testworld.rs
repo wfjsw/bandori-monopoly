@@ -129,9 +129,6 @@ impl CardWorld for TestWorld {
         }
         0
     }
-    fn state_min(&self, _: i32, _: &str) -> i32 {
-        0
-    }
     fn state_max(&self, _: i32, _: &str) -> i32 {
         0
     }
@@ -145,7 +142,7 @@ impl CardWorld for TestWorld {
         delta
     }
     fn state_set_flags(&mut self, _: i32, _: &str, _: u8) {}
-    fn state_set_bounds(&mut self, _: i32, _: &str, _: i32, _: i32) {}
+    fn state_set_max(&mut self, _: i32, _: &str, _: i32) {}
     fn state_set_expires(&mut self, _: i32, _: &str, _: Option<game_core::state::Tick>) {}
     fn tick_state(&mut self, _: i32, _: game_core::state::Tick) -> Vec<(String, i32)> {
         Vec::new()

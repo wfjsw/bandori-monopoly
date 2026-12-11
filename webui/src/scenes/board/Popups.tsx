@@ -386,7 +386,7 @@ export function showField(m: Model): void {
                 </div>
               ) : (
                 <div key={fc.uid} className={s.fieldSlot}>
-                  <InspectCard id={fc.card} note={note} />
+                  <InspectCard id={fc.effectiveCard ?? fc.card} note={note} />
                   <small>{note || (fc.faceDown ? tr("board.faceDown") : "")}</small>
                 </div>
               );

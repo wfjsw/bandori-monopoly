@@ -233,7 +233,7 @@ fn band_bend_iff_at(user: i32) {
     kani::cover!(pre_amount == 300, "300 → 450");
     kani::cover!(pre_amount % 2 == 1, "odd amount");
     kani::cover!(pre_amount == 25, "25 → fold 38 → final 40");
-    // Body returns the integer fold (no CeilTo). User ruling 2026-10-15:
+    // Body returns the integer fold (no ceil10). User ruling 2026-10-15:
     // `final = round10(fold of add/mul)` once at settle.
     if pre_amount > 0 {
         let fold = (pre_amount * 3 + 1) / 2;

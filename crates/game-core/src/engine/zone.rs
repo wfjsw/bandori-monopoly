@@ -6,26 +6,13 @@
 //! through [`World::apply_zone_row`], and the after hooks run. Callers never
 //! remove or push a row on behalf of a card move.
 
-use game_kinds::{Zone, ZoneChange, ZoneChangeCause};
+use game_kinds::{Dest, Zone, ZoneChange, ZoneChangeCause};
 
 use crate::engine::cx::Flow;
 use crate::engine::rules::Trigger;
 use crate::engine::world::{DeckPlacement, ZoneTransition};
 use crate::engine::PlayCtx;
 use crate::state::prop;
-
-/// The zone (and, for a draw pile, the slot) a guest `Dest` wire code lands in.
-fn dest_zone(dest: i32) -> (Zone, DeckPlacement) {
-    match dest {
-        1 => (Zone::Hand, DeckPlacement::default()),
-        2 => (Zone::Field, DeckPlacement::default()),
-        3 => (Zone::Banished, DeckPlacement::default()),
-        4 => (Zone::Deck, DeckPlacement::Top),
-        5 => (Zone::Deck, DeckPlacement::Bottom),
-        6 => (Zone::Deck, DeckPlacement::Random),
-        _ => (Zone::Graveyard, DeckPlacement::default()),
-    }
-}
 
 impl PlayCtx<'_> {
     /// Resolve a transition against the live rows: its real `from`, its
@@ -42,7 +29,7 @@ impl PlayCtx<'_> {
             .and_then(|f| f.props.get(prop::LEAVE_DEST))
             .copied()
             .unwrap_or(0);
-        dest_zone(dest)
+        Dest::from_i32(dest).to_zone()
     }
 
     /// Raise one zone-family hook on `instance`.
@@ -132,7 +119,7 @@ impl PlayCtx<'_> {
             // named -- a bounce to the hand (Here the world returning its held
             // card), a bankruptcy banish -- wins over the card's hard-coded
             // filing (design G08 I4 as a default, review finding 3).
-            if let Some((to, deck)) = rewritten.map(dest_zone) {
+            if let Some((to, deck)) = rewritten.map(|dest| Dest::from_i32(dest).to_zone()) {
                 if to != t.to && (t.to == Zone::Graveyard || to == Zone::Field) {
                     t.to = to;
                     t.deck = deck;
@@ -284,7 +271,7 @@ impl PlayCtx<'_> {
         let (to, deck) = if destination < 0 {
             self.leave_dest(uid)
         } else {
-            dest_zone(destination)
+            Dest::from_i32(destination).to_zone()
         };
         let mut t = ZoneTransition::new(uid, from, to);
         t.deck = deck;

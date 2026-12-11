@@ -19,8 +19,8 @@ impl World {
     // ------------------------------------------- move shaping
 
     // These shape the movement being planned (set from a card's DiceRollPlan
-    // routine). They read/write `TurnCtx::plan`, which is the live routine
-    // state; the broadcast summary is `MatchState::plan` (`MoveCtx::to_plan`).
+    // routine). They read/write `TurnCtx::plan`, the live `MoveCtx`; its
+    // `MoveCtx::path` records the tile-keyed route the walk visits.
 
     /// The walk's length; keeps the sign of the current roll.
     pub fn set_steps(&mut self, n: i32) {
@@ -300,20 +300,12 @@ impl World {
             self.plan_mut().rent_factor *= milli;
         }
     }
-    /// May build away from the landing (not just on it).
-    pub fn set_can_build(&mut self, on: bool) {
-        self.plan_mut().can_build = on;
-    }
-    /// `ctx::plan::set_no_build` (HOST-08): folded into `can_build = !on` --
-    /// one flag is enough (`world.rs`).
-    pub fn set_no_build(&mut self, on: bool) {
-        self.plan_mut().can_build = !on;
-    }
-    /// `ctx::plan::set_build_anywhere` (HOST-08): this move may build away
-    /// from the landing.
-    pub fn set_build_anywhere(&mut self, on: bool) {
-        self.plan_mut().build_anywhere = on;
-    }
+    /// Legacy move-plan write; retained for existing modules (no-op).
+    pub fn set_can_build(&mut self, _on: bool) {}
+    /// Legacy move-plan write; retained for existing modules (no-op).
+    pub fn set_no_build(&mut self, _on: bool) {}
+    /// Legacy move-plan write; retained for existing modules (no-op).
+    pub fn set_build_anywhere(&mut self, _on: bool) {}
     /// Settle on another player's behalf.
     pub fn set_settle_as_agent(&mut self, on: bool) {
         self.plan_mut().settle_as_agent = on;
@@ -364,7 +356,8 @@ impl World {
             super::move_ctx::MoveKind::Teleport => 1,
         }
     }
-    /// The planned length; [`crate::state::MovePlan::landing`] is where it ends.
+    /// The planned length; [`MoveCtx::path`](crate::engine::move_ctx::MoveCtx::path)
+    /// is the tile-keyed route it walks.
     pub fn move_steps(&self) -> i32 {
         self.plan().roll
     }
@@ -731,7 +724,7 @@ impl World {
 
     // ------------------------------------------------------ keyed state map
 
-    /// Per-player keyed state as `{value, min, max, expires}` items (status
+    /// Per-player keyed state as `{value, max, expires}` items (status
     /// counters, spendable resources, free-form slots). The engine holds these and
     /// enforces nothing -- see [`crate::state::StateVar`]. There is no
     /// `match key` here and there must never be: which keys mean what, and
@@ -788,10 +781,6 @@ impl World {
         }
     }
 
-    pub fn state_min(&self, player_id: i32, key: &str) -> i32 {
-        self.state_var(player_id, key).min
-    }
-
     /// The advertised cap (`0` when none has been mandated). Display-only:
     /// the engine stores it and does not police it.
     pub fn state_max(&self, player_id: i32, key: &str) -> i32 {
@@ -821,10 +810,10 @@ impl World {
         s.state_add(key, delta)
     }
 
-    /// Declare the bounds a consumer may enforce. Stored, not applied.
-    pub fn state_set_bounds(&mut self, player_id: i32, key: &str, min: i32, max: i32) {
+    /// Declare the cap a consumer may enforce. Stored, not applied.
+    pub fn state_set_max(&mut self, player_id: i32, key: &str, max: i32) {
         if let Some(s) = self.player_mut(player_id) {
-            s.state_set_bounds(key, min, max);
+            s.state_set_max(key, max);
         }
     }
 
@@ -2710,23 +2699,12 @@ impl World {
     /// The destination a leaving attachment takes: its own `prop::LEAVE_DEST`,
     /// else the Graveyard.
     fn dest_of_leave(&self, uid: i32) -> (game_kinds::Zone, crate::engine::DeckPlacement) {
-        use crate::engine::DeckPlacement;
         let dest = self
             .field_by_uid(uid)
             .and_then(|f| f.props.get(crate::state::prop::LEAVE_DEST))
             .copied()
             .unwrap_or(0);
-        // The guest `Dest` wire: 0 graveyard, 1 hand, 2 field, 3 banished,
-        // 4-6 the draw-pile fates.
-        match dest {
-            1 => (game_kinds::Zone::Hand, DeckPlacement::default()),
-            2 => (game_kinds::Zone::Field, DeckPlacement::default()),
-            3 => (game_kinds::Zone::Banished, DeckPlacement::default()),
-            4 => (game_kinds::Zone::Deck, DeckPlacement::Top),
-            5 => (game_kinds::Zone::Deck, DeckPlacement::Bottom),
-            6 => (game_kinds::Zone::Deck, DeckPlacement::Random),
-            _ => (game_kinds::Zone::Graveyard, DeckPlacement::default()),
-        }
+        game_kinds::Dest::from_i32(dest).to_zone()
     }
 
     /// Apply a resolved transition to the rows. Returns the landing holder

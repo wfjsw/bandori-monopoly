@@ -46,8 +46,6 @@ pub enum PlanField {
     Dice,
     MoreSteps,
     NoBuy,
-    CanBuild,
-    BuildAnywhere,
     SettleAsAgent,
     Tags,
     BySkill,
@@ -93,8 +91,6 @@ impl PlanField {
         PlanField::Dice,
         PlanField::MoreSteps,
         PlanField::NoBuy,
-        PlanField::CanBuild,
-        PlanField::BuildAnywhere,
         PlanField::SettleAsAgent,
         PlanField::Tags,
         PlanField::BySkill,
@@ -137,11 +133,9 @@ pub fn lifetime_of(f: PlanField) -> PlanLifetime {
             PlanLifetime::NextMainMove
         }
         Steps | Reverse | Parity | Kind | StopAt | SettleTile | SettleRedirect | Resolve
-        | ExtraSteps | NextSteps | MoreSteps | NoBuy | CanBuild | BuildAnywhere | SettleAsAgent
-        | Tags | Forced | MainOverride | VoidWalk | Rolled | Reason | Roller | Cancelled
-        | IsMainMove | From | To | Path | Total | Remaining | PassedPlayers | Stopped => {
-            PlanLifetime::Command
-        }
+        | ExtraSteps | NextSteps | MoreSteps | NoBuy | SettleAsAgent | Tags | Forced
+        | MainOverride | VoidWalk | Rolled | Reason | Roller | Cancelled | IsMainMove | From
+        | To | Path | Total | Remaining | PassedPlayers | Stopped => PlanLifetime::Command,
     }
 }
 

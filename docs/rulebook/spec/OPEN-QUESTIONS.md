@@ -104,7 +104,7 @@ that mean the same thing are folded in.
 
 **Ruling:** money rounding (up to a multiple of 10) is performed **once**,
 **after** all add/mul modifiers of an amount have been processed. Modifier
-cards transform the running amount exactly and must **not** CeilTo-10 inside
+cards transform the running amount exactly and must **not** ceil10 inside
 their own body. Printed 「向上取整10」 on a formula **is** that end-of-calc
 rounding. An amount no modifier touched is left as the base formula produced
 it.
@@ -117,7 +117,7 @@ it.
 | **OPEN-ROUND10** | r louder / fire-bird | **RESOLVED for fire-bird:** ×1.5 fold + one end `round10`. louder is not a pay-amount modifier. blue_rose 20% is a **gain formula** (kept; OPEN as a printed-formula rounding question if ever non-integer). |
 | **OPEN-half-rent** | ppp 香澄 everyone-c2 | **RESOLVED as factor path:** `set_rent_factor(500)` truncates the scale; the engine's one end `round10` applies when the scale rewrote the figure. Sole-modifier result matches `round10(exact half)`. |
 | **OPEN-取整顺序** | ag sunset-01/03 | **still OPEN** (X is a printed base formula, not a running-amount modifier) |
-| **OPEN-减半取整** vs **rainbow CeilTo-10** | mor `rainbow_01_half_iff` | **RESOLVED:** 「减半」 is an exact fold (no CeilTo in the card); `final = round10(fold)` (301 → 150.5 → 160). Kani pins updated. |
+| **OPEN-减半取整** vs **rainbow ceil10** | mor `rainbow_01_half_iff` | **RESOLVED:** 「减半」 is an exact fold (no ceil10 in the card); `final = round10(fold)` (301 → 150.5 → 160). Kani pins updated. |
 | **OPEN-抵押半价取整** | G-MONEY-05 / G-BANKRUPT-04 | **still OPEN** (mortgage credit is a valuation, not a running-amount modifier) |
 
 **Rainbow-card specific (CANDIDATE from mor HOSTOPS):** **RESOLVED** —
@@ -127,7 +127,7 @@ it.
 **Still OPEN in this family:** multi-fractional-stack precision (integer fold
 can diverge from the rational fold when several halves / 1.5× stack);
 OPEN-60%舍入; OPEN-取整顺序; OPEN-抵押半价取整; charity_show's printed
-CeilTo when another modifier stacks after it.
+ceil10 when another modifier stacks after it.
 
 ### OPEN-同色 / OPEN-Agent同色 — colour-group widening
 

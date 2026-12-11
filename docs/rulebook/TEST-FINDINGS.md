@@ -928,10 +928,9 @@ load while the module-instantiation and world-clone counts stay put.
 * **HOST-07** — `ctx::buy_quotes` is the hook-aware quote (`CardRules::buy_quote`
   via `Run::buy_quotes` / `purchase::quote_for`), quote == charge. Still a
   query. Test: `general::agent_quote_carries_the_tsugu_buy_add`.
-* **HOST-08** — `plan::set_no_build` folds into `can_build = !on`;
-  `plan::set_build_anywhere` writes `MovePlan.build_anywhere` and lifts the
-  landing-only build check. Both backends wired. Test:
-  `game-core::move_ctx::tests::no_build_folds_into_can_build`.
+* **HOST-08** — legacy `plan::set_no_build` / `set_build_anywhere` writes
+  used `MoveCtx` build flags; Poppin's effective veto is `NO_BUILD`. The host
+  imports remain no-ops for compatibility. Both backends wired.
 * **HOST-09..12** — dead `set_bonus` import deleted; five dead linker names
   dropped; `roll_source` doc aligned to `0 = none`; stale purchase comments
   cleaned.

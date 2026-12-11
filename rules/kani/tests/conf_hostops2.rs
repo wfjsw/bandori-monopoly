@@ -76,14 +76,16 @@ fn state_set_packs_field_and_value() {
         assert_eq!(got, 7, "VALUE column must be a4, not a3");
         let _ = (ptr, len);
 
-        // field 1 = MIN (SDK `state::MIN`)
+        // field 1 = legacy MIN (no storage; writes are accepted as no-ops).
+        rules_kani::host::dispatch(Op::state_set, [0, h.0, h.1, 2, 9, 0]);
         rules_kani::host::dispatch(Op::state_set, [0, h.0, h.1, 1, 3, 0]);
         let min = kworld::with_world(|w| w.key_min(0, key));
-        assert_eq!(min, 3, "field 1 writes MIN");
+        assert_eq!(min, 0, "field 1 leaves MIN absent");
+        let got_min = rules_kani::host::dispatch(Op::state_get, [0, h.0, h.1, 1, 0, 0]);
+        assert_eq!(got_min, 0, "legacy MIN reads as 0");
         // field 2 = MAX (SDK `state::MAX`)
-        rules_kani::host::dispatch(Op::state_set, [0, h.0, h.1, 2, 9, 0]);
         let max = kworld::with_world(|w| w.key_max(0, key));
-        assert_eq!(max, 9, "field 2 writes MAX");
+        assert_eq!(max, 9, "field 2 writes MAX and MIN is a no-op");
         // field 3 = EXPIRES
         rules_kani::host::dispatch(Op::state_set, [0, h.0, h.1, 3, 2, 0]);
         let exp = kworld::with_world(|w| w.key_expires(0, key));

@@ -19,6 +19,7 @@ use std::sync::Arc;
 use game_core::data::GameData;
 use game_core::engine::{Ask, CardRules, Dest, Flow, Halt, PlayCtx, Trigger as CoreTrigger};
 use game_core::msg::Msg;
+use game_kinds::{DeckPlacement, Zone};
 
 #[cfg(feature = "sandbox")]
 use crate::host::Ruleset;
@@ -1267,6 +1268,17 @@ impl Run {
     // `counter::CP` name check in the residual guard
     // (`rules/cards/card-general/src/clear_cp.rs`), not a CP-only trigger.
 
+    /// File a row removed by an immediate move. Graveyard keeps `to_discard`'s
+    /// behavior; hand and deck use the shared `Dest` conversion and placement.
+    fn file_moved_dest(&mut self, who: i32, card: &str, dest: Dest) {
+        let (zone, _) = dest.to_zone();
+        match zone {
+            Zone::Graveyard => self.to_discard(who, card),
+            Zone::Hand | Zone::Deck => self.add_to_dest(who, card, dest.as_i32(), false),
+            _ => {}
+        }
+    }
+
     /// Move the running instance to `dest` **now** -- unplace-and-send, applied
     /// mid-effect rather than at the run's commit, for a card that must be gone
     /// before the rest of the effect runs. `to` is whose pile it lands in;
@@ -1286,11 +1298,7 @@ impl Run {
         }
         let who = to.unwrap_or(left);
         let card = own.unwrap_or_else(|| self.current_card.clone());
-        if dest == DEST_GRAVEYARD {
-            self.to_discard(who, &card);
-        } else if dest == 1 {
-            self.add_to_dest(who, &card, dest, false);
-        }
+        self.file_moved_dest(who, &card, Dest::from_i32(dest));
         // Banished (「banish」) is just "gone" -- it left above and goes nowhere.
         Some(left)
     }
@@ -1429,11 +1437,7 @@ impl Run {
         }
         let who = to.unwrap_or(left);
         let card = own.unwrap_or_else(|| self.current_card.clone());
-        if dest == DEST_GRAVEYARD {
-            self.to_discard(who, &card);
-        } else if dest == 1 {
-            self.add_to_dest(who, &card, dest, false);
-        }
+        self.file_moved_dest(who, &card, Dest::from_i32(dest));
         Some(left)
     }
 }
@@ -2145,10 +2149,11 @@ impl CardWorld for Run {
         run_draw(self, player_id, n, true)
     }
     fn add_to_dest(&mut self, player_id: i32, card: &str, dest: i32, counted: bool) {
-        match dest {
+        let (zone, deck) = Dest::from_i32(dest).to_zone();
+        match zone {
             // 「加入弃卡区」 is a create-only push: unlike `to_discard` it must not
             // first consume a same-named hand copy (PERFECT step 2).
-            0 => {
+            Zone::Graveyard => {
                 let idx = player_id.max(0) as usize;
                 self.flush_header();
                 if let Some(h) = self.world.hidden.get_mut(idx) {
@@ -2159,7 +2164,7 @@ impl CardWorld for Run {
                     self.reshuffle_log.push(player_id);
                 }
             }
-            1 => {
+            Zone::Hand => {
                 if card.starts_with("tile:") {
                     eprintln!(
                         "ADD_TO_HAND pid={player_id} card={card} hands={:?}",
@@ -2184,22 +2189,22 @@ impl CardWorld for Run {
                     self.draw_log.push((player_id, card.to_string()));
                 }
             }
-            // Deck fates: 4 = top = draw.push (the end of the vec is the top),
-            // 5 = bottom = Insert(0), 6 = shuffle in.
-            4..=6 => {
+            Zone::Deck => {
                 let idx = player_id.max(0) as usize;
                 if self.world.hidden.get(idx).is_none() {
                     return;
                 }
-                match dest {
-                    5 => self.world.hidden[idx].deck.insert(0, card.to_string()),
-                    6 => {
+                match deck {
+                    DeckPlacement::Bottom => {
+                        self.world.hidden[idx].deck.insert(0, card.to_string())
+                    }
+                    DeckPlacement::Random => {
                         self.world.hidden[idx].deck.push(card.to_string());
                         let mut draw = std::mem::take(&mut self.world.hidden[idx].deck);
                         self.world.rng.shuffle(&mut draw);
                         self.world.hidden[idx].deck = draw;
                     }
-                    _ => self.world.hidden[idx].deck.push(card.to_string()),
+                    DeckPlacement::Top => self.world.hidden[idx].deck.push(card.to_string()),
                 }
             }
             // Field / Banished are not piles: `place_card` / "gone" is the
@@ -2647,7 +2652,6 @@ impl CardWorld for Run {
         self.world.set_counter_max_at(uid, name, max)
     }
     fn field_instances(&self, player_id: i32) -> Vec<(i32, String)> {
-        
         self.world.field_instances(player_id)
     }
     fn pool_at(&self, uid: i32, name: &str) -> i32 {
@@ -3055,9 +3059,6 @@ impl CardWorld for Run {
     fn state_set_flags(&mut self, player_id: i32, key: &str, flags: u8) {
         self.world.state_set_flags(player_id, key, flags);
     }
-    fn state_min(&self, player_id: i32, key: &str) -> i32 {
-        self.world.state_min(player_id, key)
-    }
     fn state_max(&self, player_id: i32, key: &str) -> i32 {
         self.world.state_max(player_id, key)
     }
@@ -3078,8 +3079,8 @@ impl CardWorld for Run {
         self.note_state_toggle(player_id, key, was, now);
         now
     }
-    fn state_set_bounds(&mut self, player_id: i32, key: &str, min: i32, max: i32) {
-        self.world.state_set_bounds(player_id, key, min, max);
+    fn state_set_max(&mut self, player_id: i32, key: &str, max: i32) {
+        self.world.state_set_max(player_id, key, max);
     }
     fn state_set_expires(
         &mut self,
@@ -4975,7 +4976,6 @@ impl<M: CardModules> RulesBridge<M> {
         uid: i32,
         trigger: &mut Trigger,
     ) -> Flow<i32> {
-        
         self.drive_inner(cx, call, card_id, uid, trigger, false)
     }
 
@@ -5015,7 +5015,7 @@ impl<M: CardModules> RulesBridge<M> {
         // push its frame now (the guest cannot -- it returns before the hooks
         // its money moves raised are walked) and let `raise_core` drop it.
         push_resolving_frame(card_id, uid, drive_seat(&call), trigger.uid);
-        
+
         self.drive_inner(cx, call, card_id, uid, trigger, true)
     }
 
@@ -6459,7 +6459,8 @@ impl<M: CardModules> RulesBridge<M> {
                 .last
                 .get(&slot)
                 .or_else(|| log.journal.iter().find(|e| e.slot == slot))
-                .filter(|e| std::mem::discriminant(&e.request) != std::mem::discriminant(&request)).cloned(),
+                .filter(|e| std::mem::discriminant(&e.request) != std::mem::discriminant(&request))
+                .cloned(),
             _ => None,
         };
         let condition = Box::new(
@@ -6917,12 +6918,8 @@ impl<M: CardModules> RulesBridge<M> {
                 let v = cx.card_event_defer(event, player_id, tile, ordinal, uid, seat, card_id);
                 Ok(v)
             }
-            HostRequest::WorldSnapshot => {
-                Ok(cx.card_world_snapshot(uid))
-            }
-            HostRequest::WorldRestore { key } => {
-                Ok(cx.card_world_restore(key, uid) as i32)
-            }
+            HostRequest::WorldSnapshot => Ok(cx.card_world_snapshot(uid)),
+            HostRequest::WorldRestore { key } => Ok(cx.card_world_restore(key, uid) as i32),
             HostRequest::WorldSnapshotDrop { key } => {
                 cx.card_world_snapshot_drop(key, uid);
                 Ok(1)
@@ -7010,7 +7007,6 @@ impl<M: CardModules> RulesBridge<M> {
                         cx.run_preview_roll(p, &view, src)?
                     }
                 } else {
-                    
                     cx.run_effect_roll(p, count, sides, src)?
                 };
                 Ok(face)
@@ -7820,9 +7816,10 @@ impl<M: CardModules> RulesBridge<M> {
                     }
                 }
                 "draw" | "discard" | "mulligan" | "inspection" | "reveal"
-                    if e.player_id != owner && e.player_id >= 0 => {
-                        return true;
-                    }
+                    if e.player_id != owner && e.player_id >= 0 =>
+                {
+                    return true;
+                }
                 _ => {}
             }
             // Outcome lines that name a plan rewrite or a board write.
@@ -11101,7 +11098,7 @@ impl<M: CardModules> RulesBridge<M> {
         let spent = matches!(dest_from(dest), Dest::Graveyard);
         let mut refilled = false;
         match dest_from(dest) {
-            Dest::Graveyard => {
+            Dest::Graveyard | Dest::DeckTop | Dest::DeckBottom | Dest::DeckRandom => {
                 w.hidden[seat].graveyard.push(id.to_string());
                 refilled = w.refill_after_pile_write(seat);
             }
@@ -13167,7 +13164,6 @@ impl crate::condition::SnapSrc for LiveSnap<'_> {
     }
     #[inline]
     fn state_get(&self, player_id: i32, key: &str) -> i32 {
-        
         self.world.state_get(player_id, key)
     }
     fn state_entries(&self, player_id: i32) -> Vec<(String, i32)> {
@@ -13817,9 +13813,7 @@ impl rules_cond::view::CondView for LiveSnap<'_> {
 
     // -- turn plan / counters ----------------------------------------------
     fn plan_fixed_roll(&self) -> i64 {
-        
-        self
-            .world
+        self.world
             .turn
             .fixed_roll
             .map(|f| f.value as i64)
@@ -15777,19 +15771,138 @@ fn is_game_start_kind(kind: TriggerKind) -> bool {
     )
 }
 
+/// Decode a hand-play destination through the shared conversion. The existing
+/// hand-play tail files deck fates as ordinary discards; immediate row moves
+/// use `Dest::from_i32` directly so they keep the deck placement.
 fn dest_from(v: i32) -> Dest {
-    match v {
-        1 => Dest::Hand,
-        DEST_FIELD => Dest::Field,
-        3 => Dest::Banished,
-        _ => Dest::Graveyard,
+    match Dest::from_i32(v) {
+        Dest::DeckTop | Dest::DeckBottom | Dest::DeckRandom => Dest::Graveyard,
+        dest => dest,
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{chain_starter, trigger_kind, CoreTrigger, Priority};
+    use super::{
+        chain_starter, dest_from, trigger_kind, CoreTrigger, Dest, Priority, Run, DEST_UNSET,
+    };
     use crate::TriggerKind;
+    use game_core::data::GameData;
+    use game_core::engine::{SharedWorld, World};
+    use game_core::rng::Rng;
+    use game_core::state::{FieldCard, MatchPlayer, MatchState};
+    use std::sync::Arc;
+
+    fn run_with_field_card(card: &str, running: bool) -> Run {
+        const UID: i32 = 1;
+        let mut st = MatchState::default();
+        st.players.push(MatchPlayer::default());
+        st.players[0].field.push(FieldCard {
+            uid: UID,
+            card: card.to_string(),
+            owner: 0,
+            user: 0,
+            ..Default::default()
+        });
+        let world = World::new(st, 1, Rng::new(7));
+        Run {
+            world: SharedWorld::from(world),
+            pass_base: Default::default(),
+            overlay_floor: 0,
+            drive_id: 0,
+            pile_checkpoints: Default::default(),
+            data: Arc::new(GameData::default()),
+            props: Default::default(),
+            trigger: Default::default(),
+            fig: None,
+            ledger_exec: 0,
+            activation_player: 0,
+            current_card: card.to_string(),
+            current_uid: if running { UID } else { -1 },
+            carried_owner: None,
+            dest: DEST_UNSET,
+            dest_to: None,
+            dest_cause: None,
+            reinserted: vec![],
+            paid_log: vec![],
+            discard_log: vec![],
+            draw_log: vec![],
+            draw_after_log: vec![],
+            frames_at_drive_start: vec![],
+            adopted: vec![],
+            hand_log: vec![],
+            reshuffle_log: vec![],
+            marker_spent_log: vec![],
+            marker_changed_log: vec![],
+            house_log: vec![],
+            counter_log: vec![],
+            named_raise_log: vec![],
+            state_log: vec![],
+            doubled: -1,
+            linger_props: Default::default(),
+            wrap_effect: false,
+            live: None,
+            posted: vec![],
+            log_index: 0,
+            place_log: vec![],
+            place_index: 0,
+            logged: 0,
+            silent_body: false,
+            quiet_when_empty: false,
+            pending_header: None,
+            own_activation: -1,
+            header_ids: vec![],
+            prompted: false,
+            parent: -1,
+            flash_policy: card_sdk::abi::Flash::Auto,
+            flash_cued: false,
+            flash_ordinal: 0,
+        }
+    }
+
+    fn deck_after_immediate_move(running: bool, dest: Dest) -> Vec<String> {
+        let mut run = run_with_field_card("card", running);
+        run.world.hidden[0].deck = vec!["under".into(), "top".into()];
+        if running {
+            assert_eq!(run.move_now(None, dest.as_i32(), 0), Some(0));
+        } else {
+            assert_eq!(run.move_row_out(1, None, dest.as_i32()), Some(0));
+        }
+        assert!(run.world.st.players[0].field.is_empty());
+        assert!(run.world.hidden[0].hand.is_empty());
+        assert!(run.world.hidden[0].graveyard.is_empty());
+        run.world.hidden[0].deck.clone()
+    }
+
+    #[test]
+    fn hand_play_deck_fates_keep_graveyard_filing() {
+        for code in 4..=6 {
+            assert_eq!(dest_from(code), Dest::Graveyard);
+        }
+    }
+
+    #[test]
+    fn immediate_moves_file_top_and_bottom_deck_fates() {
+        for running in [true, false] {
+            assert_eq!(
+                deck_after_immediate_move(running, Dest::DeckTop),
+                vec!["under", "top", "card"]
+            );
+            assert_eq!(
+                deck_after_immediate_move(running, Dest::DeckBottom),
+                vec!["card", "under", "top"]
+            );
+        }
+    }
+
+    #[test]
+    fn immediate_moves_shuffle_random_deck_fates() {
+        for running in [true, false] {
+            let mut deck = deck_after_immediate_move(running, Dest::DeckRandom);
+            deck.sort();
+            assert_eq!(deck, vec!["card", "top", "under"]);
+        }
+    }
 
     #[test]
     fn a_round_belongs_to_the_player_who_activated_the_effect() {

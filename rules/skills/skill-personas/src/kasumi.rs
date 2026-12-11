@@ -112,7 +112,7 @@ fn use_skill(player_id: i32) -> card_sdk::Asked {
 
     // 「本回合的[主要移动]改为[传送]」 -- the walk is replaced, not added to.
     // 「且可选择盖房」 needs no flag: building where the move lands is the
-    // normal rule (`can_build` defaults to true, and `false` is the exception).
+    // normal rule.
     plan::set_kind(MoveKind::Teleport);
     plan::set_teleport_to(to);
     ctx::run_planned_move(player_id);

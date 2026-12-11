@@ -46,7 +46,7 @@ pub fn snapshot(w: &World) -> Snap {
         for (k, v) in &p.state {
             m.insert(
                 format!("state:P{i}:{k}"),
-                format!("{}|{}|{}|{:?}", v.value, v.min, v.max, v.expires),
+                format!("{}|{}|{:?}", v.value, v.max, v.expires),
             );
         }
         for (t, c) in p.tokens.iter().enumerate() {
@@ -280,7 +280,7 @@ pub fn is_bookkeeping(path: &str) -> bool {
 }
 
 /// A status item losing one layer to the engine's own turn-boundary tick.
-/// Snapshots store `value|min|max|expires`, so the tick is visible as the
+/// Snapshots store `value|max|expires`, so the tick is visible as the
 /// value dropping and `expires` flipping to `Some(TurnEnd)` / `Some(TurnStart)`.
 pub fn is_engine_tick(path: &str, before: &str, after: &str) -> bool {
     if !path.starts_with("state:P") {

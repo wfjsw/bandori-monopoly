@@ -73,7 +73,6 @@ function state(over: Partial<MatchState> = {}): MatchState {
     thinkTime: 0,
     canRollHere: false,
     canEndHere: true,
-    plan: { playerId: 0, from: 0, steps: 0, started: false, reach: [], canBuild: false },
     timeLeft: 30,
     baseTime: 0,
     bonusTime: 0,

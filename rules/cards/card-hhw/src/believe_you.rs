@@ -17,15 +17,31 @@ use card_sdk::{key, para, sec, steps, CardDef, Msg, On};
 
 const ID: &str = "HHW:因为我一直相信着你";
 
-pub const BELIEVE_YOU: CardDef =
-    CardDef::new("HHW:因为我一直相信着你", &[On::Play("", Some(cant_play), play)])
-        .props(&[(card_sdk::abi::prop::EST_COST, 800)]).meta(&card_sdk::meta::CardMeta::new()
+pub const BELIEVE_YOU: CardDef = CardDef::new(
+    "HHW:因为我一直相信着你",
+    &[On::Play("", Some(cant_play), play)],
+)
+.props(&[(card_sdk::abi::prop::EST_COST, 800)])
+.meta(
+    &card_sdk::meta::CardMeta::new()
         .name(r#"因为我一直相信着你"#)
         .raw_name(r#"因为我一直相信着你"#)
         .tags(&[])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"至少还有1张其他手牌时：可[消耗]800资金，依次进行以下操作："#), steps(&[r#"公开你的卡组与手牌。"#, r#"选择1名玩家，由那名玩家从你的手牌中选择1张卡，放入弃卡区。"#, r#"由那名玩家从你的卡组中选择2张卡，加入你的手牌。"#, r#"重洗你的抽卡区。"#])])]))
+        .text(CardText::of(&[sec(
+            r#""#,
+            &[
+                para(r#"至少还有1张其他手牌时：可[消耗]800资金，依次进行以下操作："#),
+                steps(&[
+                    r#"公开你的卡组与手牌。"#,
+                    r#"选择1名玩家，由那名玩家从你的手牌中选择1张卡，放入弃卡区。"#,
+                    r#"由那名玩家从你的卡组中选择2张卡，加入你的手牌。"#,
+                    r#"重洗你的抽卡区。"#,
+                ]),
+            ],
+        )]))
         // sheet cell F2
-        .fields(&[("group", r#"Hello, Happy World!"#), ("owner", "")]));
+        .fields(&[("group", r#"Hello, Happy World!"#), ("owner", "")]),
+);
 
 fn cant_play(player_id: i32) -> Option<Msg> {
     // NEGATION-AUDIT V2 (settled): the **money** half is gone -- the 「消耗800资金」 is
@@ -119,8 +135,7 @@ fn keep_two(player_id: i32) -> card_sdk::Asked {
             &ids,
         )?;
         let id = ids[pick.min(ids.len() - 1)];
-        if ctx::take_card(player_id, id, CardPile::Inspection) {
-            ctx::add_to_dest(player_id, id, ctx::Dest::Hand, false);
+        if ctx::move_to_pile(player_id, id, CardPile::Inspection, ctx::Dest::Hand) {
             ctx::log(
                 player_id,
                 &Msg::new(key!("believe_you_kept")).card("card", id),

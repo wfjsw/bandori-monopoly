@@ -732,8 +732,9 @@ follow-ups:
 * **View.** `MatchState.tileAt[p]` is filled with `tile_at(p)` in `state_inner`
   / `public_state`; a board slot draws the tile that answers there, and a field
   card renders at `position_of_tile(f.tile)` (so a card sits on the face its
-  tile swapped with). `MovePlan.reach` is tile-keyed; the client maps through
-  `tileAt`. Pawns, the landed highlight and the discard pile stay positional.
+  tile swapped with). `MoveCtx.path` is tile-keyed; any view that exposes it
+  maps through `tileAt`. Pawns, the landed highlight and the discard pile stay
+  positional.
   Without this, a swap would run the right rule under the wrong picture.
 
 **Must keeps**, asserted by tests: `ctx::is_start(t)`, `tile_is(t, kind)` and
@@ -1000,8 +1001,8 @@ The `Discarded` entry remains as an idempotent clear of the counted view.
 * `MoveCtx.path` (`move_ctx.rs:168`, already saved) is re-keyed from positions
   to tiles: the walk pushes the step's resolved tile (5.2), the teleport sets
   `[tile_at(to)]`, and `card_settle_move` sets `vec![tile]` instead of inheriting
-  the outer plan's path. `to_plan`'s `reach` therefore broadcasts tiles
-  (`state.rs:23`'s doc already says "tile"); `MovePlan.from` stays a position.
+  the outer plan's path. The live path therefore carries tiles; `MoveCtx.from`
+  stays a position.
 * `fold_plan_delta` (`play.rs:173-175`) copies tags **unconditionally**
   (`m.tags = plan.tags.clone()`, dropping the `if plan.tags != before.tags`
   guard), fixing the pre-armed-tag gap.
@@ -1286,9 +1287,9 @@ remaining gap and keeps a `TODO(规则书)`.
   changes; a save taken mid-move before v117 and restored after it carries
   positions in that one path, which the next move overwrites -- only a `paid`
   window during the restored move can see it. `house_log` is per-run scratch.
-  `SettleEntry` and `SettleFrame` are transient, as is `MovePlan.reach`. A save
-  taken with a swap armed restores the prop and therefore the swap; a save
-  mid-move restores the tag. A body paused at a `TileWrite` is covered by the
+  `SettleEntry` and `SettleFrame` are transient. A save taken with a swap armed
+  restores the prop and therefore the swap; a save mid-move restores the tag. A
+  body paused at a `TileWrite` is covered by the
   existing `Saved.pending` routine: the request is re-derived when the body
   re-runs, so the pause adds no saved field. `HostRequest` is host-internal (not
   serialized; `#[derive(Debug, Clone, PartialEq)]` only), so variants and

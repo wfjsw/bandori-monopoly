@@ -82,7 +82,8 @@ export const FaceDownStack = memo(function FaceDownStack({ m, pulse }: { m: Mode
         const note = markerNote(fc.note ? fmtMsg(fc.note, names) : "", markers);
         const tiles = designatedTiles(S.marks, fieldCardTiles(fc.uid));
         const key = `c${fc.uid}`;
-        const name = D.card(fc.card)?.name;
+        const card = fc.effectiveCard ?? fc.card;
+        const name = D.card(card)?.name;
         // A spectator's seatless view is the only one that reaches the back
         // branch, and the engine flashes those in the centre instead.
         const lit = own && pulse?.uid === fc.uid;
@@ -100,8 +101,8 @@ export const FaceDownStack = memo(function FaceDownStack({ m, pulse }: { m: Mode
                 <span className={cx(fd.tag, s.downTagRight)}>{tr("board.faceDownTag")}</span>
                 <FieldFace
                   slotKey={key}
-                  card={fc.card}
-                  title={`${name ?? fc.card} · ${tr("board.faceDown")}`}
+                  card={card}
+                  title={`${name ?? card} · ${tr("board.faceDown")}`}
                   note={note}
                   markers={markers}
                   owner={owner}

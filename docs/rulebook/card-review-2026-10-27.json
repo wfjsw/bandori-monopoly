@@ -11116,7 +11116,7 @@
   "reason": "Verified against the sheet cell (cards.json line 47): the body's only stated play condition is the 20-tile window, and the effect modifies 「此次移动」. The sheet never says 「此次移动」 is the main move; docs/rulebook/spec/cards/mor.md C-MOR-light-02 (lines 50-52) and spec/OPEN-QUESTIONS.md OPEN-移动起点 (line 266) confirm this is an open reading. No TODO in the file and no TEST-FINDINGS/BACKLOG entry records it. Sibling card tsukushi_garden gets the same gate from an explicit 「视为主要移动」 clause; this sheet has no such text.",
   "recorded": false,
   "confidence": "medium",
-  "suggest": "Add `TODO(规则书)[judgement]: 「此次移动」 is unspecified -- read as the turn's main move (MoveWhyNot gate)` at line 44, or cite the clause making it the main move.",
+  "suggest": "Add `TODO(规则书)[judgement]: 「此次移动」 is unspecified -- read as the turn's main move (cant_move gate)` at line 44, or cite the clause making it the main move.",
   "verdict": "adjusted",
   "verify_note": "added by verifier",
   "verified": true,
@@ -14323,7 +14323,7 @@
   "line": 81,
   "sheet_clause": "若出目至少为10则在当前格子免费加盖一层房屋",
   "observed": "        if ctx::tile_owner(pos) == player_id && !ctx::mortgaged_of(pos) {",
-  "reason": "The build gate is hand-rolled to own + not-mortgaged and bypasses the engine build gate (`ctx::can_build_on` == WhyNotBuildOn, which also refuses a NO_BUILD lock, a RiNG deed and a full tile). Probed: with `noBuild` set on the owner's field (「本回合无法加盖房屋」, e.g. R:学生会的检查) haneoka at face 10 still raised the house (houses=1, haneoka_house logged). On a RiNG deed and on a 3-house tile the count does not move yet `haneoka_house` is still logged (n=0 / n=3) -- unlike card-hhw/smile_patrol, which compares before/after. The comment at 78-80 claiming WhyNotBuildOn and the rent cap \"have no query\" is stale: `ctx::can_build_on` exists and is used by smile_patrol and hey_kids. No TODO at the site.",
+  "reason": "The build gate is hand-rolled to own + not-mortgaged and bypasses the engine build gate (`ctx::can_build_on` == cant_build_on, which also refuses a NO_BUILD lock, a RiNG deed and a full tile). Probed: with `noBuild` set on the owner's field (「本回合无法加盖房屋」, e.g. R:学生会的检查) haneoka at face 10 still raised the house (houses=1, haneoka_house logged). On a RiNG deed and on a 3-house tile the count does not move yet `haneoka_house` is still logged (n=0 / n=3) -- unlike card-hhw/smile_patrol, which compares before/after. The comment at 78-80 claiming cant_build_on and the rent cap \"have no query\" is stale: `ctx::can_build_on` exists and is used by smile_patrol and hey_kids. No TODO at the site.",
   "recorded": false,
   "confidence": "high",
   "suggest": "Gate the house with `ctx::can_build_on(player_id, pos)` and log the house only when `houses_of` actually rose (smile_patrol's shape).",
@@ -14405,7 +14405,7 @@
   "line": 79,
   "sheet_clause": "若出目至少为10则在当前格子免费加盖一层房屋",
   "observed": "",
-  "reason": "`ctx::can_build_on` is the exported query for exactly `WhyNotBuildOn` (wasm_rules.rs:1128 -> world.cant_build_on, which includes the BUILD_MAX/rent-cap and NO_BUILD tests at ops.rs:1137-1150), and hand cards could call it (parking_space, star_beat, hey_kids do). So the claim that the gate and cap \"have no query\" — and therefore only the own/mortgaged arm is checkable — is false and is what leaves the r>=10 branch under-gated.",
+  "reason": "`ctx::can_build_on` is the exported query for exactly `cant_build_on` (wasm_rules.rs:1128 -> world.cant_build_on, which includes the BUILD_MAX/rent-cap and NO_BUILD tests at ops.rs:1137-1150), and hand cards could call it (parking_space, star_beat, hey_kids do). So the claim that the gate and cap \"have no query\" — and therefore only the own/mortgaged arm is checkable — is false and is what leaves the r>=10 branch under-gated.",
   "recorded": false,
   "confidence": "high",
   "suggest": "Replace the \"have no query\" sentence with the ctx::can_build_on call and drop the own+not-mortgaged approximation.",
@@ -24689,7 +24689,7 @@
   "verified": true,
   "id": "R:蓝玫瑰的骄傲",
   "group": "Roselia",
-  "known_refs": "docs/rulebook/spec/cards/r.md §R:蓝玫瑰的骄傲: C-R-蓝玫瑰的骄傲-01/-02/-03; -01 states 'Condition: the user owns at least one Livehouse tile' and leaves rounding to OPEN-ROUND10, -03 lists OPEN-触发结算 for 「不触发结算」. docs/rulebook/spec/ROUNDING.md rules the 20% gain as CeilTo-10 (end-of-calc) and is implemented as such. docs/rulebook/COVERAGE.md marks both #1 and #2 **ok**. docs/rulebook/TEST-FINDINGS.md and BACKLOG.md have no entry for this card. Header quote in blue_rose.rs lines 4-7 is verbatim against the sheet cell, including 「」, （1）/（2）, the trailing space before 。 and “RiNG 4”."
+  "known_refs": "docs/rulebook/spec/cards/r.md §R:蓝玫瑰的骄傲: C-R-蓝玫瑰的骄傲-01/-02/-03; -01 states 'Condition: the user owns at least one Livehouse tile' and leaves rounding to OPEN-ROUND10, -03 lists OPEN-触发结算 for 「不触发结算」. docs/rulebook/spec/ROUNDING.md rules the 20% gain as ceil10 (end-of-calc) and is implemented as such. docs/rulebook/COVERAGE.md marks both #1 and #2 **ok**. docs/rulebook/TEST-FINDINGS.md and BACKLOG.md have no entry for this card. Header quote in blue_rose.rs lines 4-7 is verbatim against the sheet cell, including 「」, （1）/（2）, the trailing space before 。 and “RiNG 4”."
  },
  {
   "cls": "missing_todo",

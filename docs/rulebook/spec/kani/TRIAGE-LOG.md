@@ -1215,11 +1215,11 @@ specs. Production `cfg(not(kani))` untouched.
 | `crychic::soyoreturn_01_user1_branch2_iff` | TIMEOUT 1800 s | same | **E** | same | pending |
 | `mor::rui_demon_01_iff` | FAILED 369 s | `C-MOR-rui-demon-01: post money must match the face-value legs` | **B** | spec's other-seat legs swapped. Book 「向全场玩家支付100…之后全场玩家向你支付300」: others **+100 then −300** (spec had −100 then +300) | **SUCCESSFUL 629 s** |
 | `mor::rui_demon_01_user1_iff` | FAILED 297 s | same | **B** | same | **SUCCESSFUL 612 s** |
-| `mor::rainbow_01_half_iff` | FAILED 203 s | `C-MOR-rainbow-01: effect log must be exactly SetPayAmount(amount/2)` | **D** GENUINE | keep FAILING. | FAILED 238 s (D kept) |
+| `mor::rainbow_01_half_iff` | FAILED 203 s | `C-MOR-rainbow-01: effect log must be exactly set_pay_amount(amount/2)` | **D** GENUINE | keep FAILING. | FAILED 238 s (D kept) |
 | `mor::rainbow_01_half_user1_iff` | FAILED 180 s | same | **D** | keep | pending |
-| `mor::rainbow_02_boost_iff` | FAILED 203 s | `C-MOR-rainbow-02: …SetPayAmount(1.5×amount)` | **D** GENUINE | keep. Book 「变成1.5倍」; body CeilTo-10 | pending |
+| `mor::rainbow_02_boost_iff` | FAILED 203 s | `C-MOR-rainbow-02: …set_pay_amount(1.5×amount)` | **D** GENUINE | keep. Book 「变成1.5倍」; body ceil10 | pending |
 | `mor::rainbow_02_boost_user1_iff` | FAILED 262 s | same | **D** | keep | pending |
-| `mor::rainbow_01_mutant_is_detected` | FAILED 157 s | `mutant: card must not match off-by-one half` | **D** | same root: CeilTo-10 body collides with `amount/2+1` on e.g. amount∈{18,38,…} | FAILED 209 s (D kept) |
+| `mor::rainbow_01_mutant_is_detected` | FAILED 157 s | `mutant: card must not match off-by-one half` | **D** | same root: ceil10 body collides with `amount/2+1` on e.g. amount∈{18,38,…} | FAILED 209 s (D kept) |
 | `mor::rainbow_02_mutant_is_detected` | FAILED 150 s | `mutant: card must not match off-by-one boost` | **D** | same | pending |
 | `mor::courage_01_pay_iff_blocked_host` | UNWINDING 217 s | `unwinding assertion loop 0` at `courage_world_owned` | **A** | 60-trip loop → 8×8 walk; then `exactly one PayTo` (pay vs agent arm not partitioned) | FAILED 730 s (arm split) → partitioned, queued |
 | `mor::courage_01_pay_user1_iff_blocked_host` | UNWINDING 169 s | same loop at `courage_world_owned` | **A** | same fix (shared helper) | FAILED 504 s (arm split) → partitioned, queued |
@@ -1276,7 +1276,7 @@ specs. Production `cfg(not(kani))` untouched.
 
 Book pins 减半 / 1.5倍 (integer half / 1.5×; the doc example 140 → 210). Example: amount 25 → body 20,
 book 12 (or 13). The iff spec pins the book; it must keep failing. The mutant rows fail for the same
-root (CeilTo-10 collides with `amount/2+1` on amounts like 18, 38, 58).
+root (ceil10 collides with `amount/2+1` on amounts like 18, 38, 58).
 
 **ifonly-02 is NOT class D.** The earlier suspicion ("book wants UnplaceCard, body set_dest
 Graveyard") does not hold: `ctx::set_dest` is the SDK's documented field-dest API ("Where this card
@@ -1433,7 +1433,7 @@ Per-proof detail lives in `docs/rulebook/spec/kani/mor.md`.
 
 None from this batch. The coordinator's suspected D rows (nnm-05 last-crystal press,
 nnm-03 x·2000) are both **class B** after reading the current body + sheet + BACKLOG
-CRYSTAL-04. Genuine D in `mor` remains rainbow-01/02 (CeilTo-10; keep FAILING).
+CRYSTAL-04. Genuine D in `mor` remains rainbow-01/02 (ceil10; keep FAILING).
 
 ### Book quotes checked
 

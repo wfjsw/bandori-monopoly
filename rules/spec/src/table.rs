@@ -215,7 +215,6 @@ impl Table {
     /// seat is held for an external driver and its prompts time out to the
     /// fallback.
     pub fn make_bot(&mut self, who: usize, mentality: game_core::state::BotMentality) {
-        
         let p = &mut self.m.world_mut().st.players[who];
         p.bot = true;
         p.mentality = mentality;
@@ -757,22 +756,19 @@ impl Table {
         let w = self.m.world_mut();
         use game_core::state::{state_flag, Tick};
         let (flags, tick): (u8, Option<Tick>) = match key {
-            k if k == bandori_std::state_key::STAY || k == bandori_std::state_key::STUN => (
-                state_flag::NEVER_NEGATIVE | state_flag::ENGINE_OWNED,
-                Some(Tick::TurnEnd),
-            ),
-            k if k == bandori_std::state_key::STUN_START => (
-                state_flag::NEVER_NEGATIVE | state_flag::ENGINE_OWNED,
-                Some(Tick::TurnStart),
-            ),
-            k if k == bandori_std::state_key::EXILE => (
-                state_flag::NEVER_NEGATIVE | state_flag::ENGINE_OWNED,
-                Some(Tick::TurnStart),
-            ),
+            k if k == bandori_std::state_key::STAY || k == bandori_std::state_key::STUN => {
+                (state_flag::NEVER_NEGATIVE, Some(Tick::TurnEnd))
+            }
+            k if k == bandori_std::state_key::STUN_START => {
+                (state_flag::NEVER_NEGATIVE, Some(Tick::TurnStart))
+            }
+            k if k == bandori_std::state_key::EXILE => {
+                (state_flag::NEVER_NEGATIVE, Some(Tick::TurnStart))
+            }
             k if k == bandori_std::state_key::NO_HAND
                 || k == bandori_std::state_key::UNSTOPPABLE =>
             {
-                (state_flag::NEVER_NEGATIVE | state_flag::ENGINE_OWNED, None)
+                (state_flag::NEVER_NEGATIVE, None)
             }
             _ => (0, None),
         };

@@ -6,7 +6,7 @@
 //! no other seat's hand / deck order / `aiAnswer`.
 
 use game_core::engine::Match;
-use game_core::state::{stage, MatchPlayer, MatchPrompt, MatchState, MovePlan};
+use game_core::state::{stage, MatchPlayer, MatchPrompt, MatchState};
 
 /// The engine's own heuristic answer for **this** seat's live prompt
 /// (`Match::view_extras`'s `aiAnswer`). Never another seat's entry.
@@ -60,7 +60,6 @@ pub struct SeatView {
     /// never legality. `0` = unknown / assume free.
     pub estimated_cost: Vec<i32>,
 }
-
 
 impl SeatView {
     /// Per hand card: `cant_play` allows it **and** a bot would offer it. A
@@ -276,7 +275,6 @@ pub fn predict_upcoming_view(view: &SeatView) -> Option<SeatView> {
         // decision key.
         s.played_count = 0;
         s.prompt = MatchPrompt::default();
-        s.plan = MovePlan::default();
         // Roll is owed, so `end` is gated off (`cant_act`). No settle
         // offer exists at a position that has not been reached.
         s.can_roll_here = true;

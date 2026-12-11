@@ -86,7 +86,7 @@ export function normalizeMatchView(raw: unknown): MatchView {
     ...p,
     state: def(p?.state, {}),
     tokens: def(p?.tokens, []).map((t: any) => ({ name: "", value: 0, instance: -1, ...t })),
-    field: def(p?.field, []).map((f: any) => ({ crystals: 0, cp: 0, counters: {}, faceDown: false, ...f })),
+    field: def(p?.field, []).map((f: any) => ({ counters: {}, faceDown: false, ...f })),
     discard: def(p?.discard, [])
   }));
   st.events = def(st.events, []);
@@ -100,7 +100,6 @@ export function normalizeMatchView(raw: unknown): MatchView {
   st.eventActive = def(st.eventActive, []).map((e: any) => ({ turnsLeft: 0, ...e }));
   st.eventTop = def(st.eventTop, []);
   st.eventDiscard = def(st.eventDiscard, []);
-  st.plan = def(st.plan, { playerId: -1, from: -1, steps: 0, started: false, reach: [], canBuild: false });
   st.prompt = st.prompt
     ? { price: -1, prices: [], items: [], options: [], players: [], answers: [], ...st.prompt }
     : st.prompt;

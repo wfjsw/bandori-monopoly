@@ -936,8 +936,7 @@ declared `to` before any response).
   force `to = None`. After step 8,
   if `partner` is alive and `loss > 0`, run
   `self.money(Pay { from: partner, to: None, amount: loss / 2, kind: Card, shape: Fixed, must: true, by_card, reason, .. })`
-  (`to: None` -- the half is another 失去 to the bank, mirroring the engine
-  `H.LoseR(to, amount / 2, must: true)`; the payer gets nothing back).
+  (`to: None` -- the half is another 失去 to the bank; the payer gets nothing back).
   The half leg is a fresh pipeline at `money_depth + 1`, so it logs, fires
   `paid` and counts in `paid_in_settle_by`. No half when the main leg was
   cancelled, short or the payer is out.

@@ -1,8 +1,7 @@
 //! The live state of one movement routine.
 //!
-//! Runtime-only: it holds the roll tables the wire never carries. The broadcast
-//! summary the UI reads is [`MovePlan`] ([`MoveCtx::to_plan`]), which is what
-//! `MatchState::plan` holds.
+//! Runtime-only: it holds the roll tables and the tile-keyed [`MoveCtx::path`]
+//! route that the broadcast wire never carries.
 
 use serde::{Deserialize, Serialize};
 
@@ -10,7 +9,6 @@ use game_kinds::move_plan::{is_staging, PlanField};
 use game_kinds::{Dice, Seat, Tile};
 
 use crate::msg::Msg;
-use crate::state::MovePlan;
 
 // `MoveKind` lives in `game-kinds` -- one definition shared with the guest
 // (`card-sdk`) and the host. Re-exported here so engine call sites keep their
@@ -82,9 +80,8 @@ impl Roll {
 /// `MoveCtx` -- the live state of one movement, from plan to landing.
 ///
 /// This is the routine's working state: it holds what the walk loop and the
-/// settle step actually read, plus what a card needs to shape the move. The
-/// broadcast summary the UI reads is [`MovePlan`] ([`MoveCtx::to_plan`]),
-/// which is what `MatchState::plan` holds.
+/// settle step actually read, plus what a card needs to shape the move.
+/// [`MoveCtx::path`] is the tile-keyed route the walk visits.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MoveCtx {
     // -- who ---------------------------------------------------------------
@@ -214,15 +211,6 @@ pub struct MoveCtx {
     /// An abnormal landed somewhere in this walk's span.
     #[serde(default)]
     pub abnormal: bool,
-    /// Whether this move can build on the tile it lands on. `false` is the
-    /// "no build" case (`ctx::plan::set_no_build` folds into this, HOST-08) --
-    /// one flag, not two.
-    pub can_build: bool,
-    /// Whether this move may build away from the landing
-    /// (`ctx::plan::set_build_anywhere`, HOST-08). Was: lifts the END-step
-    /// build's "only where the move settled" check. The END-step build is
-    /// gone (settle-only buy/build); kept for plan/record shape.
-    pub build_anywhere: bool,
     /// A queued second walk, in steps (the follow-up walk once the first
     /// settles).
     pub more_steps: i32,
@@ -284,8 +272,8 @@ pub struct PlanCommand {
 
 impl Default for MoveCtx {
     /// `Option` / `bool` defaults are correct for every sentinel field. The
-    /// remaining non-default bits: `settles = true`, `base = 1d20`,
-    /// `pay_factor` / `rent_factor = 1.0`, `can_build = true`.
+    /// remaining non-default bits: `settles = true`, `base = 1d20`, and
+    /// `pay_factor` / `rent_factor = 1.0`.
     fn default() -> Self {
         Self {
             player_id: 0,
@@ -333,8 +321,6 @@ impl Default for MoveCtx {
             settle_as_agent: false,
             settle_redirect: false,
             abnormal: false,
-            can_build: true,
-            build_anywhere: false,
             more_steps: 0,
             no_buy: false,
             cancelled: false,
@@ -385,8 +371,6 @@ plan_field_ops! {
     Dice.dice,
     MoreSteps.more_steps,
     NoBuy.no_buy,
-    CanBuild.can_build,
-    BuildAnywhere.build_anywhere,
     SettleAsAgent.settle_as_agent,
     Tags.tags,
     BySkill.by_skill,
@@ -488,22 +472,6 @@ impl MoveCtx {
             .iter()
             .find(|(k, _)| k == key)
             .map_or(0, |(_, v)| *v)
-    }
-
-    /// The broadcast summary of this walk (`MatchState::plan`).
-    ///
-    /// `reach` is the path the walk visits; `steps` is how far along it the
-    /// player has got, and `landing()` is where it ends.
-    pub fn to_plan(&self) -> MovePlan {
-        MovePlan {
-            player_id: self.player_id as i32,
-            from: self.from,
-            steps: (self.total - self.remaining).max(0),
-            started: self.start.is_some(),
-            reach: self.path.clone(),
-            can_build: self.can_build,
-            build_anywhere: self.build_anywhere,
-        }
     }
 }
 
@@ -615,31 +583,6 @@ mod tests {
         assert!(w.turn.plan_scope.commands.is_empty());
     }
 
-    /// HOST-08: `set_no_build` folds into `can_build = !on`; `build_anywhere`
-    /// is its own plan flag (landing-only when false).
-    #[test]
-    fn no_build_folds_into_can_build() {
-        let mut w = crate::engine::world::World::new(
-            crate::state::MatchState::default(),
-            2,
-            crate::rng::Rng::new(1),
-        );
-        w.set_no_build(true);
-        assert!(
-            !w.turn.plan.can_build,
-            "set_no_build(true) => can_build=false"
-        );
-        w.set_no_build(false);
-        assert!(
-            w.turn.plan.can_build,
-            "set_no_build(false) => can_build=true"
-        );
-        w.set_build_anywhere(true);
-        assert!(w.turn.plan.build_anywhere);
-        w.set_build_anywhere(false);
-        assert!(!w.turn.plan.build_anywhere);
-    }
-
     #[test]
     fn set_steps_keeps_the_sign_of_a_reverse_walk() {
         let mut m = MoveCtx {
@@ -661,24 +604,5 @@ mod tests {
         };
         assert_eq!(m.dir(), 1);
         assert_eq!(m.walk_dir(), -1, "a negative roll walks backwards");
-    }
-
-    #[test]
-    fn plan_projects_the_walk() {
-        let m = MoveCtx {
-            player_id: 2,
-            from: 7,
-            start: Some(Tile(7)),
-            total: 5,
-            remaining: 2,
-            path: vec![8, 9, 10, 11, 12],
-            ..Default::default()
-        };
-        let p = m.to_plan();
-        assert_eq!(p.player_id, 2);
-        assert_eq!(p.from, 7);
-        assert_eq!(p.steps, 3);
-        assert!(p.started);
-        assert_eq!(p.landing(), 10, "reach[steps-1]");
     }
 }

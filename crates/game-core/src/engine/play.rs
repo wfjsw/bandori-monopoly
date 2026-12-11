@@ -54,7 +54,7 @@ pub const MAX_SETTLE_DEPTH: u32 = 64;
 /// (`scale_settle_payment` and kin); `m` is the in-flight move the engine has
 /// already stamped with its run fields (roll / path / `player_id` / …). The
 /// plan is never reset between moves, so a blanket copy would leak one move's
-/// `no_buy` / `can_build` / `pay_factor` into every later one. Compare against
+/// `no_buy` / `pay_factor` into every later one. Compare against
 /// the plan as it stood before the window and apply only the delta -- and
 /// **never** copy `m` over the plan (that wipes the earlier writes).
 /// Money rounding (user ruling 2026-10-15, OPEN-取整 family): round **up** to a
@@ -62,7 +62,7 @@ pub const MAX_SETTLE_DEPTH: u32 = 64;
 /// been processed (`money_inner`), and to a pre-split total that some
 /// `payCombined*` hook rewrote (`pay_total`). Non-positive figures are returned
 /// unchanged -- a negative is reversed into a child payment and must not be
-/// CeilTo'd toward +inf first.
+/// rounded up toward +inf first.
 ///
 /// Distinct from [`purchase::half_ceil10`] (half-rent 「向上取整10」) and from
 /// the kani `round10` twins: those take a half already taken; this one is the
@@ -220,9 +220,6 @@ fn fold_plan_delta(m: &mut Move, before: &Move, plan: &Move) {
     }
     if plan.settle_as_agent != before.settle_as_agent {
         m.settle_as_agent = plan.settle_as_agent;
-    }
-    if plan.can_build != before.can_build {
-        m.can_build = plan.can_build;
     }
     if plan.more_steps != before.more_steps {
         m.more_steps = plan.more_steps;
@@ -1421,9 +1418,8 @@ impl PlayCtx<'_> {
     ///
     /// Note this carries **more** than `PlayCtx::adopt_turn_policy`, which only
     /// ferries the purchase/settle policy knobs (`pay_factor`, `rent_factor`,
-    /// `can_build`, `no_buy`) across a host-routine pause; the rest of the
-    /// shape (`settles`, `steps`, `kind`, `teleport_to`, …) is not carried and
-    /// must be seeded here.
+    /// `no_buy`) across a host-routine pause; the rest of the shape (`settles`,
+    /// `steps`, `kind`, `teleport_to`, …) is not carried and must be seeded here.
     pub(crate) fn seed_turn_plan(&mut self, plan: &Move) {
         // `settle_redirect` is engine-set on `card_settle_move` only; never let
         // a plan seed carry a sticky `true`.
@@ -1542,13 +1538,12 @@ impl PlayCtx<'_> {
         }
     }
 
-    /// Shared completion: followers for a main move, the summary, `lastWalk`
-    /// and the end-stage bookkeeping.
+    /// Shared completion: followers for a main move, `lastWalk` and the
+    /// end-stage bookkeeping.
     fn finish_move_body(&mut self, i: usize, m: Move, is_main_move: bool, _ran: bool) -> Flow<()> {
         if is_main_move && !m.cancelled && self.playing() {
             self.replay_followers(i, &m)?;
         }
-        self.w.st.plan = m.to_plan();
         if is_main_move {
             self.w.turn.main_steps = if m.kind == MoveKind::Teleport {
                 0
@@ -2396,7 +2391,7 @@ impl PlayCtx<'_> {
             let cur = self.w.st.players[i].pos;
             let next = move_plan::next_parity_tile(cur, m.dir(), m.parity, n);
             // [`MoveCtx::total`] / `remaining` / `path` -- the walk's length, how
-            // much of it is left, and the tiles it visits (`to_plan`'s `reach`).
+            // much of it is left, and the tile-keyed route it visits.
             // `total` is the planned length (it tracks `extra_steps` mid-walk);
             // `remaining` counts the steps after the tile being entered, so a
             // 「pass且未触发结算」 filter (`remaining > 0`) sees the landing as 0.
@@ -2973,7 +2968,6 @@ impl PlayCtx<'_> {
     /// that asked for it) finish before this settle's next stage, exactly
     /// where `settle_at` returned to the hook body.
     pub fn step_settle(&mut self, frame: &mut crate::engine::work::SettleFrame) -> Flow<()> {
-        
         // Rulebook runaway guard (not stack safety): two cards can settle each
         // other forever. Count only while a settle is actually in flight.
         // Rulebook runaway guard: cap settles per pump chain.
@@ -3058,7 +3052,6 @@ impl PlayCtx<'_> {
     }
 
     fn step_settle_run(&mut self, frame: &mut crate::engine::work::SettleFrame) -> Flow<()> {
-        
         use crate::engine::work::SettleStage;
         loop {
             let more = match frame.stage {
@@ -3850,10 +3843,13 @@ impl PlayCtx<'_> {
         .with_ai(|_| if wants { 0 } else { 1 })
         .with_tile(self.w.position_of_tile(t as i32) as usize);
         ask.view.price = price;
-        if self.ask(ask)?.of(i) == 0 && self.w.st.owners[t] < 0 && !self.out(i)
-            && self.deed_buy(i, t, purchase::BuyKind::Land, 0)? {
-                self.note_settle_operation(super::cx::SettleOperation::Bought(t));
-            }
+        if self.ask(ask)?.of(i) == 0
+            && self.w.st.owners[t] < 0
+            && !self.out(i)
+            && self.deed_buy(i, t, purchase::BuyKind::Land, 0)?
+        {
+            self.note_settle_operation(super::cx::SettleOperation::Bought(t));
+        }
         Ok(())
     }
 
@@ -4699,7 +4695,7 @@ impl PlayCtx<'_> {
         let mut fixed = p.shape == PayShape::Fixed;
         // User ruling 2026-10-15 (OPEN-取整 family): money rounds up to a
         // multiple of 10 **once**, after every add/mul modifier has rewritten
-        // the running figure. Modifiers transform exactly and must not CeilTo
+        // the running figure. Modifiers transform exactly and must not ceil10
         // inside their own body; this flag is what schedules the single
         // end-of-calc round. An amount no modifier touched remains exactly as the
         // base formula produced it (rent table, split share, printed X, ...).
@@ -5133,7 +5129,7 @@ impl PlayCtx<'_> {
         // rounded up to a multiple of 10 -- once, here. Untouched bases (rent
         // table, `ceil10(ceil(total/n))` split shares, printed X formulas) are
         // left as-is. A negative figure is not rounded: the reversal below
-        // would otherwise see a CeilTo toward +inf (e.g. -7 → 0) and drop the
+        // would otherwise see a ceil10 toward +inf (e.g. -7 → 0) and drop the
         // child payment.
         if !fixed && modified && amount > 0 {
             amount = ceil10_money(amount);
@@ -5600,7 +5596,7 @@ impl PlayCtx<'_> {
         // User ruling 2026-10-15: if a pre-split add/mul hook rewrote the total,
         // round it up to a multiple of 10 **here**, once, before 「[分摊]」
         // divides. An untouched total is the base figure and remains as-is (the
-        // per-share formula still CeilTo-10s each share -- that share rounding
+        // per-share formula still ceil10s each share -- that share rounding
         // is the book's printed 「向上取整10」, not this rule).
         let shaped = shaped
             .map(|s| if s != total { ceil10_money(s) } else { s })
@@ -6718,17 +6714,19 @@ impl PlayCtx<'_> {
         // whether or not its body ran (a negation negates the body, not the
         // placement). Every other card lands on the `Dest` its body named.
         let dest = if placed { Dest::Field } else { dest };
+        // The hand-play tail historically files deck fates as ordinary discards
+        // (`game-rules::dest_from` does the same for its raw return value).
+        // Immediate row moves, in contrast, honor the deck placement.
+        let dest = match dest {
+            Dest::DeckTop | Dest::DeckBottom | Dest::DeckRandom => Dest::Graveyard,
+            dest => dest,
+        };
         // The played hand card has no instance, so its own arrival is filed by
         // name here; the zone-family hooks still fire with the play's
         // `ZoneChange` (`from` = the hand it left).
         let arrival = game_kinds::ZoneChange {
             from: game_kinds::Zone::Hand,
-            to: match dest {
-                Dest::Hand => game_kinds::Zone::Hand,
-                Dest::Banished => game_kinds::Zone::Banished,
-                Dest::Field => game_kinds::Zone::Field,
-                _ => game_kinds::Zone::Graveyard,
-            },
+            to: dest.to_zone().0,
             cause: game_kinds::ZoneChangeCause::Play,
             holder: i as i32,
             wasted: self.w.turn.play_ineffective,
@@ -6736,7 +6734,7 @@ impl PlayCtx<'_> {
         };
         let outcome = game_kinds::PlayOutcome::from_i32(cancelled as i32);
         match dest {
-            Dest::Graveyard => {
+            Dest::Graveyard | Dest::DeckTop | Dest::DeckBottom | Dest::DeckRandom => {
                 // A play that bankrupted still files its card (C-Q5(a): the card
                 // is spent even when its effect did not take). The pile and its
                 // maintenance stay the ordinary ones.

@@ -189,7 +189,7 @@ pub fn xiaobai_01_effects_ok_mutant(effects: &[Effect], payee: i32, amount: i32)
 // 「（2）当学姐或同级生向你支付的时候，打出此卡，使此次支付资金变成1.5倍。」
 // Ruling 2026-10-06: grades come from a static normalised table.
 // Rounding (user ruling 2026-10-15, OPEN-取整 family): the card is an add/mul
-// modifier -- it writes the **fold** (exact integer transform, no CeilTo) and
+// modifier -- it writes the **fold** (exact integer transform, no ceil10) and
 // the engine applies `final = round10(fold of add/mul)` once at settle.
 // A sole 减半 of 25 is fold 12.5 → final 20; a sole 1.5× of 25 is 37.5 → 40.
 // ===========================================================================
@@ -238,7 +238,7 @@ pub fn rainbow_02_amount(amount: i32) -> i32 {
     round10_ratio(amount as i64 * 3, 2)
 }
 
-/// Exactly one effect: `SetPayAmount { to: expected }`.
+/// Exactly one effect: `set_pay_amount { to: expected }`.
 pub fn rainbow_log_ok(effects: &[Effect], expected: i32) -> bool {
     effects.len() == 1 && matches!(effects[0], Effect::SetPayAmount { to } if to == expected)
 }
@@ -426,10 +426,9 @@ pub fn toko_swap_effects_ok(
                     return false;
                 }
             }
-            Effect::SetMortgaged { tile, on }
-                if *tile == get_tile && !*on => {
-                    saw_unmort = true;
-                }
+            Effect::SetMortgaged { tile, on } if *tile == get_tile && !*on => {
+                saw_unmort = true;
+            }
             _ => return false,
         }
     }
@@ -779,7 +778,7 @@ pub fn noble_02_effects_ok(effects: &[Effect], tile: i32) -> bool {
 
 /// ABI v75 pure Filter (PayAt): 「取消此次资金变动」 -- the body RETURNS 0 and
 /// the host folds that into the running amount. SPEC CHANGE (Action→Filter +
-/// PayAfter split): the old combined Action wrote `SetPayAmount{0}` itself;
+/// PayAfter split): the old combined Action wrote `set_pay_amount{0}` itself;
 /// the pure Filter's no-less/no-more is the return value plus an empty effect
 /// log. The discard half (`dest = Graveyard`) is `pay_after` on PayAfter.
 pub fn again_02_effects_ok(effects: &[Effect]) -> bool {

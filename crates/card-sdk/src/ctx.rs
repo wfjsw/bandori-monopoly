@@ -17,6 +17,7 @@ pub use crate::abi::{
 use crate::abi::{MoveKind, PromptKind, TriggerKind};
 use crate::msg::Msg;
 use crate::Prompt;
+pub use game_kinds::Dest;
 
 /// Interned name ids returned by the identity-list seams ([`cards_in`],
 /// [`held_names`], …). Re-exported here so a body that names the item type can
@@ -1071,6 +1072,17 @@ pub fn add_to_dest(player_id: i32, card: &str, dest: Dest, counted: bool) {
 pub fn take_card(player_id: i32, card: &str, src: CardPile) -> bool {
     let (p, l) = s(card);
     unsafe { sys::take_card(player_id, p, l, src as i32) != 0 }
+}
+
+/// Take one copy of `card` out of `src` and file it at `dest`. Returns whether
+/// the source held it; a failed take files nothing.
+#[cfg_attr(kani, inline(always))]
+pub fn move_to_pile(player_id: i32, card: &str, src: CardPile, dest: Dest) -> bool {
+    if !take_card(player_id, card, src) {
+        return false;
+    }
+    add_to_dest(player_id, card, dest, false);
+    true
 }
 
 /// Turn up to `count` cards of `owner`'s draw pile over into a new inspection
@@ -2349,7 +2361,7 @@ pub fn add_held_id(
 
 // ---------------------------------------------------------- keyed state
 
-/// The keyed state surface: `{value, min, max, expires}` items the engine holds
+/// The keyed state surface: `{value, max, expires}` items the engine holds
 /// and enforces **nothing**.
 ///
 /// Which keys mean what, and what their caps are, belongs to whoever uses them:
@@ -2362,7 +2374,6 @@ pub mod state {
 
     /// Which column of a state item.
     pub const VALUE: i32 = 0;
-    pub const MIN: i32 = 1;
     /// The cap a consumer may enforce. 0 when none has been mandated.
     pub const MAX: i32 = 2;
     /// When it wears off: [`NEVER`] / [`TURN_START`] / [`TURN_END`].
@@ -2392,10 +2403,6 @@ pub mod state {
         get_field(player_id, key, VALUE)
     }
 
-    pub fn min(player_id: i32, key: &str) -> i32 {
-        get_field(player_id, key, MIN)
-    }
-
     /// The mandated cap -- `0` when no skill has declared one.
     pub fn max(player_id: i32, key: &str) -> i32 {
         get_field(player_id, key, MAX)
@@ -2406,7 +2413,7 @@ pub mod state {
         get_field(player_id, key, EXPIRES)
     }
 
-    /// Write the value raw. Not clamped to `min`/`max`.
+    /// Write the value raw. Not clamped to `max`.
     pub fn set(player_id: i32, key: &str, value: i32) -> i32 {
         crate::pure::refuse_if_filter("state::set");
         set_field(player_id, key, VALUE, value)
@@ -2416,13 +2423,6 @@ pub mod state {
     pub fn add(player_id: i32, key: &str, delta: i32) -> i32 {
         let (p, l) = s(key);
         unsafe { sys::state_add(player_id, p, l, delta) }
-    }
-
-    /// Declare the bounds a consumer may enforce. Stored, not applied.
-    pub fn set_bounds(player_id: i32, key: &str, min: i32, max: i32) {
-        crate::pure::refuse_if_filter("plan::set_bounds");
-        set_field(player_id, key, MIN, min);
-        set_field(player_id, key, MAX, max);
     }
 
     /// Raise (or lower) the cap. Does not touch the value -- the caller is the
@@ -2688,52 +2688,6 @@ pub fn dice_immune() -> bool {
 #[doc(hidden)]
 pub fn set_dice_immune(on: bool) -> bool {
     unsafe { sys::set_dice_immune(on as i32) != 0 }
-}
-
-/// Where a card goes when its effect finishes. Wire values 0..=3 are the
-/// Graveyard / Hand / Field / Banished order; 4..=6 are the draw-pile fates.
-///
-/// One dest, two movers. A **play** names where its hand card ends and the
-/// engine applies it (`play_from_hand`); a **field effect** names where the
-/// instance it is running for ends and the host applies it when the run
-/// commits. 「将此卡放入[使用者]弃卡区」 is `Dest::Graveyard` either way -- no
-/// separate unplace-plus-discard dance. A run that names nothing leaves a
-/// placed card where it is.
-///
-/// Planned: the draw-pile fates, one per insert position -- `DeckTop` = 4,
-/// `DeckBottom` = 5, `DeckRandom` = 6 (the default is **shuffle**, not top).
-/// When they land they need arms in `game-rules`'s `dest_from` and
-/// `game-core`'s play-from-hand dest handling.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Dest {
-    /// The discard pile (弃卡区) -- the default.
-    Graveyard = 0,
-    /// Back to the hand (手牌).
-    Hand = 1,
-    /// Remains in play (场上) -- a persistent effect.
-    Field = 2,
-    /// 「[移除]」 -- out of the game entirely.
-    Banished = 3,
-    /// Onto the top of the draw pile.
-    DeckTop = 4,
-    /// Under the draw pile.
-    DeckBottom = 5,
-    /// Shuffled into the draw pile (the default insert position).
-    DeckRandom = 6,
-}
-
-impl Dest {
-    pub fn from_i32(v: i32) -> Self {
-        match v {
-            1 => Self::Hand,
-            2 => Self::Field,
-            3 => Self::Banished,
-            4 => Self::DeckTop,
-            5 => Self::DeckBottom,
-            6 => Self::DeckRandom,
-            _ => Self::Graveyard,
-        }
-    }
 }
 
 // ------------------------------------------------------------- prompts
@@ -3599,12 +3553,12 @@ pub mod plan {
         unsafe { sys::set_no_buy(on as i32) }
     }
 
-    /// The walk cannot build where it lands.
+    /// Legacy move-plan write; retained for existing modules (no-op).
     pub fn set_no_build(on: bool) {
         unsafe { sys::set_no_build(on as i32) }
     }
 
-    /// The walk may build anywhere it lands.
+    /// Legacy move-plan write; retained for existing modules (no-op).
     pub fn set_build_anywhere(on: bool) {
         unsafe { sys::set_build_anywhere(on as i32) }
     }
@@ -3826,7 +3780,7 @@ pub mod plan {
     pub fn clear_dice() {
         unsafe { sys::clear_dice() }
     }
-    /// May this move build where it lands?
+    /// Legacy move-plan write; retained for existing modules (no-op).
     pub fn set_can_build(on: bool) {
         unsafe { sys::set_can_build(on as i32) }
     }
@@ -4712,7 +4666,6 @@ pub mod trigger {
 pub mod join {
     use alloc::vec::Vec;
 
-    
     use crate::Prompt;
 
     /// The opener when this counter answers inside a join window, `None`

@@ -310,7 +310,7 @@ pub fn xiaobai_01_mutant_is_detected() {
 // C-MOR-rainbow-01 / -02  `Mor:秘密与青春的虹彩`
 // 「（1）…此次支付金额减半。」 「（2）…使此次支付资金变成1.5倍。」
 // User ruling 2026-10-15: the body writes the fold (exact integer transform,
-// no CeilTo); the engine's one end-of-calc round makes
+// no ceil10); the engine's one end-of-calc round makes
 // `final = round10(fold of add/mul)` (25 → 12.5 → 20 / 37.5 → 40).
 // NOT seat-symmetric in the trigger relationship: the two paths are
 // `from == user` (half, user is the payer) and `from != user` (boost, user is
@@ -367,7 +367,7 @@ fn rainbow_01_half_iff_at(user: i32) {
 
     crate::kassert!(
         spec::rainbow_log_ok(&effects, fold),
-        "C-MOR-rainbow-01: effect log must be exactly SetPayAmount(fold), no CeilTo"
+        "C-MOR-rainbow-01: effect log must be exactly set_pay_amount(fold), no ceil10"
     );
     crate::kassert!(
         post.pay_amount == fold,
@@ -414,7 +414,7 @@ fn rainbow_02_boost_iff_at(user: i32) {
 
     crate::kassert!(
         spec::rainbow_log_ok(&effects, fold),
-        "C-MOR-rainbow-02: effect log must be exactly SetPayAmount(fold), no CeilTo"
+        "C-MOR-rainbow-02: effect log must be exactly set_pay_amount(fold), no ceil10"
     );
     crate::kassert!(
         post.pay_amount == fold,

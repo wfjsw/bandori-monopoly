@@ -49,7 +49,11 @@ pub const CRYCHIC: CardDef = CardDef::new(
         // 「无法主动进行会直接[消耗]或[支付]资金的动作」 -- the 支付 arm is
         // `lock_pay` above; the 消耗 arm is the raw-spend window (`SpendBefore`
         // runs before the debit, so zeroing the figure blocks it).
-        On::Action(Action::SpendBefore("actor == owner", Some(in_lock), block_spend)),
+        On::Action(Action::SpendBefore(
+            "actor == owner",
+            Some(in_lock),
+            block_spend,
+        )),
         On::Action(Actions::PassRewardAffected("", Some(in_lock), force_card)),
         // （1）「任何时刻拥有手牌数大于等于6时…无法从手中打出任何牌」 -- a
         // standing **play-only** lock. `PlayGate` (not `ActGate`: that one also
@@ -264,7 +268,7 @@ fn at_turn_end(player_id: i32) -> card_sdk::Asked {
 // （1）「无法从手中打出任何牌且领取CiRCLE奖励时必须选择抽一张卡」 -- the play
 // block and the forced draw are two more sides of the same standing claim.
 // TODO(规则书)（1）: 「无法从手中打出任何牌」 -- a play gate keyed on *this*
-//   player's hand size, which is a global rule rather than one card's `WhyNot`.
+//   player's hand size, which is a global rule rather than one card's `cant_play`.
 //   The engine's play path consults the played card's own gate, not every placed
 //   card's.
 // （1）「领取CiRCLE奖励时必须选择抽一张卡」 -- `passRewardAffected` fires between the

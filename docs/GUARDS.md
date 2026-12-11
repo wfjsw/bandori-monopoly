@@ -166,7 +166,7 @@ entry declares `AnswerEffect::NEGATES`. All four are stamped before the offer
 
 Not in the schema (residual, stays in the wasm guard): `price_tag` (rent-table
 lookup), `grade_of` (a 48-row character→grade table local to the card),
-`buildable_targets` (the engine's `WhyNotBuildOn`), `skill_blocked` semantics
+`buildable_targets` (the engine's `cant_build_on`), `skill_blocked` semantics
 beyond a `cand_has` int mirror, and `cant_move` (a 3-valued engine status
 whose refusal message must stay specific). Geometry (`dist`, `next_dist`,
 `on_path`, `between`, `near`/`owned_within`, `within5`/`others_within`,
@@ -581,7 +581,7 @@ to B2 (inline answers), which removes the halt/replay amplification.
 lifting it to the host would duplicate it), `now_sumimi` price_tag (a rent-table
 lookup + `ring_multiplier`, engine logic), `dream_return` targets (a tile loop
 over `rent_of`, the rent table), `hey_kids` buildable_targets (the engine's
-`WhyNotBuildOn` -- colour-group completeness, house caps, build-block props),
+`cant_build_on` -- colour-group completeness, house caps, build-block props),
 `tsukushi` all-player token scan, and the mark-count residuals
 (`hagumi_marks`, `hagumi`, `uika_sumimi`, `black_suits`, `tae`) --
 **deferred** to the `mark-counter-api` branch, which is replacing the whole
@@ -982,7 +982,7 @@ required set (buy 2899 / forcebuy 392 / auctions 255 / rent 19567 / bankrupt 96)
 ### 10.5 Files (G3/G4; legacy scaffolding removed 2026-10-14)
 
 * `crates/card-sdk/src/{lib.rs,abi.rs,rt.rs}` — `On::*` guard `Option<fn>`,
-  `On::has_guard`/`no_guard`/`guard`, `ManifestOn::has_guard`. The G3 audit
+  `On::has_guard`, `ManifestOn::has_guard`. The G3 audit
   pieces (`CardDef::legacy`, `ManifestOn::has_legacy`, `export::OP_LEGACY_GUARD`)
   shipped with G3 and were deleted at removal time (ABI **61**).
 * `crates/game-rules/src/condition.rs` — `move.roll` sentinel filter in

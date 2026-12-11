@@ -92,7 +92,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
 /// `unit × 1d20`), so the module stays one factor of the product.
 ///
 /// User ruling 2026-10-15 (OPEN-取整 family): a ×1.5 modifier transforms the
-/// running amount exactly and must NOT CeilTo in its own body; the engine
+/// running amount exactly and must NOT round up to a multiple of 10 in its own body; the engine
 /// rounds up to a multiple of 10 once after all add/mul modifiers. Integer
 /// fold rounds the .5 up (`(amount * 3 + 1) / 2`) so a sole modifier still
 /// settles at `round10(exact)` (25 → 37.5 → 40).

@@ -519,7 +519,7 @@ fn ako_dark_offhand_iff_at(user: i32) {
     kani::cover!(log_n == 3, "stun + cancel + draw");
     crate::kassert!(
         spec::ako_dark_offhand_log_ok(effects, user),
-        "C-R-黑暗大魔姬亚子-02/03: GiveStun{1} + SetPayAmount{0} + Draw{1}"
+        "C-R-黑暗大魔姬亚子-02/03: GiveStun{1} + set_pay_amount{0} + Draw{1}"
     );
     crate::kassert!(
         spec::ako_dark_stun_ok(pre_stun, post_stun),

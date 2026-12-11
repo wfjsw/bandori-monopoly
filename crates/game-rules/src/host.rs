@@ -33,8 +33,7 @@ mod be;
 
 #[cfg(feature = "sandbox")]
 use be::{
-    err, error_text, has_func, instantiate, need_input, needs_input, read_guest, read_mem,
-    set_fuel,
+    err, error_text, has_func, instantiate, need_input, needs_input, read_guest, read_mem, set_fuel,
 };
 #[cfg(feature = "sandbox")]
 use be::{Caller, Engine, Error, Linker, Module, Store};
@@ -186,19 +185,16 @@ impl CardInfo {
 
     /// The card's first declared Play entry, or `None` when it has none.
     ///
-    /// A card may declare several `On::Play` entries as alternative
-    /// activations (each with its own gate -- 「可以…传送到…」 vs 「将此卡放置到场上」).
-    /// Which mode actually runs is a *runtime* question -- the first gated
-    /// entry whose gate admits, failing that the first ungated -- and is
-    /// answered by the play-gate walk (`play_entry_for`), not by this lookup.
-    /// This answers the static question "which entry does `entry::PRESS`
-    /// name", i.e. the first declared one.
-    pub fn play_entry_preferring_gated(&self) -> Option<i32> {
+    /// The first entry is authoritative for play dispatch, gate checks, and
+    /// `entry::PRESS`; later entries are not fallback candidates selected by
+    /// probing gates. A multi-effect activation collects its choice in that
+    /// entry's body.
+    pub fn first_play_entry(&self) -> Option<i32> {
         self.entry(OnKind::Play, None)
     }
 
     pub fn has_play(&self) -> bool {
-        self.entry(OnKind::Play, None).is_some()
+        self.first_play_entry().is_some()
     }
 
     /// Declares a counteraction at this trigger kind.
@@ -1683,7 +1679,9 @@ impl RulesetBuilder {
             // (docs/ACTIVATION.md §3). Unique per card.
             let mut seen_ids = std::collections::BTreeSet::new();
             for (ei, o) in c.on.iter().enumerate() {
-                if !c.id.contains("arisa_wait") { c.id.contains("等等等一下"); }
+                if !c.id.contains("arisa_wait") {
+                    c.id.contains("等等等一下");
+                }
                 let ok = OnKind::from_i32(o.kind);
                 // ABI v73: kind/variant agreement -- a Filter may only list
                 // filter kinds and an Action only non-filter kinds. ABI v111
@@ -1822,7 +1820,8 @@ impl RulesetBuilder {
                     by_id
                         .get(card)
                         .and_then(|&ci| self.cards.get(ci as usize))
-                        .and_then(|c| c.on.get(*ei as usize)).is_none_or(|o| o.condition.is_none())
+                        .and_then(|c| c.on.get(*ei as usize))
+                        .is_none_or(|o| o.condition.is_none())
                 })
                 .map(|(card, ei)| format!("{card}/{ei}"))
                 .collect();
@@ -2736,7 +2735,15 @@ impl Ruleset {
         on_trap: Option<&mut dyn FnMut(&mut W, i32, &str)>,
     ) -> Result<Option<HookRun<W>>, RuleError> {
         let mut scope = None;
-        self.run_hook_with_scope(world, call, log, already_admitted, &mut scope, on_body, on_trap)
+        self.run_hook_with_scope(
+            world,
+            call,
+            log,
+            already_admitted,
+            &mut scope,
+            on_body,
+            on_trap,
+        )
     }
 
     /// [`Self::run_hook`] with its condition window supplied by the caller.
@@ -3080,79 +3087,7 @@ impl Ruleset {
     /// not run here.
     ///
     /// Goes through [`crate::condition::admits_gate`] (docs/GUARDS.md §4.4 item
-    /// 3): a rejecting condition **is** a block (`err.play_pre`).
-    ///
-    /// Play-mode selection (a card may declare several `On::Play` entries as
-    /// alternative activations, each with its own gate): the first **gated**
-    /// entry whose gate admits; failing that, the first ungated entry. `None`
-    /// when the card has no Play entry. [`Self::run`] (Play) picks through
-    /// here. Ruled (C-Q6, 2026-11-20): a press with several *simultaneously*
-    /// available effects offers all of them and the player picks; cards with
-    /// such a shape merge the choices into one entry's body (MyGO band, NNM),
-    /// so this walk is the fallback for gated alternatives, not the chooser.
-    /// [`Self::cant_play`] does **not** walk -- it evaluates only the first
-    /// declared Play entry, so a card whose first Play gate is closed and whose
-    /// second would admit still needs the merge.
-    fn play_entry_for<W: CardWorld>(
-        &self,
-        world: &W,
-        card: i32,
-        player_id: i32,
-    ) -> Result<Option<i32>, RuleError> {
-        let info = &self.inner.cards[card as usize];
-        let mut first_play = None;
-        let mut first_ungated = None;
-        for entry in info.entry_iter(OnKind::Play, None) {
-            first_play.get_or_insert(entry);
-            if self.guard_is_none(card, entry) && self.pre_at(card, entry).is_none() {
-                // Ungated entry: the fallback mode.
-                first_ungated.get_or_insert(entry);
-                continue;
-            }
-            // Gated entry: ask the gate.
-            let condition = self.pre_at(card, entry);
-            let scope;
-            let scope: Option<&crate::condition::WindowScope> = if condition.is_some() {
-                scope = crate::condition::window_scope_owned(
-                    crate::condition::fill_window_ambient(world, player_id),
-                );
-                Some(&scope)
-            } else {
-                None
-            };
-            let cand = crate::condition::fill_candidate(world, player_id, &info.id, false);
-            let admits = if self.guard_is_none(card, entry) {
-                crate::condition::condition_allows(condition, scope, &cand)
-            } else {
-                // A `Play` gate answers `Option<Msg>`: `None` (= packed 0) is
-                // "playable", `Some(reason)` is the block. `call_card_msg` decodes
-                // that shape -- `call_card`'s 0/non-zero bool convention is the
-                // Hook-guard one and would invert the verdict.
-                let mut store = self.store(world.clone(), &[], 0)?;
-                let gate_ok = match crate::inline::with_no_inline(|| {
-                    call_card_msg(
-                        &self.inner,
-                        &mut store,
-                        card,
-                        entry,
-                        export::OP_GUARD,
-                        player_id,
-                    )
-                }) {
-                    Ok(None) => true,
-                    Ok(Some(_)) => false,
-                    Err(e) if needs_input(&e) => return Err(RuleError::GuardPrompted),
-                    Err(_) => false,
-                };
-                gate_ok && crate::condition::condition_allows(condition, scope, &cand)
-            };
-            if admits {
-                return Ok(Some(entry));
-            }
-        }
-        Ok(first_ungated.or(first_play))
-    }
-
+    /// 3): a rejecting condition **is** a block (`err.play_pre`) and the gate
     /// is skipped. The play-gate window has no `Trigger` (`kind` absent).
     pub fn cant_play<W: CardWorld>(
         &self,
@@ -3531,7 +3466,8 @@ pub trait CardModules: Clone + Send + Sync + 'static {
         info.on
             .iter()
             .enumerate()
-            .filter(|(_, o)| OnKind::from_i32(o.kind) == Some(OnKind::Counteract)).find(|(_, o)| kind_admitted(o, kind))
+            .filter(|(_, o)| OnKind::from_i32(o.kind) == Some(OnKind::Counteract))
+            .find(|(_, o)| kind_admitted(o, kind))
             .map(|(i, o)| AdmittedEntry {
                 entry: i as i32,
                 copies_previous: o.copies_previous,
@@ -7790,9 +7726,6 @@ impl CardWorld for NullWorld {
     }
     fn state_set_flags(&mut self, _player_id: i32, _key: &str, _flags: u8) {}
     fn raise_after(&mut self, _player_id: i32, _name: &str, _value: i32) {}
-    fn state_min(&self, _player_id: i32, _key: &str) -> i32 {
-        0
-    }
     fn state_max(&self, _player_id: i32, _key: &str) -> i32 {
         0
     }
@@ -7805,7 +7738,7 @@ impl CardWorld for NullWorld {
     fn state_add(&mut self, _player_id: i32, _key: &str, delta: i32) -> i32 {
         delta
     }
-    fn state_set_bounds(&mut self, _player_id: i32, _key: &str, _min: i32, _max: i32) {}
+    fn state_set_max(&mut self, _player_id: i32, _key: &str, _max: i32) {}
     fn state_set_expires(
         &mut self,
         _player_id: i32,

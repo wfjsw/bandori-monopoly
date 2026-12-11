@@ -1738,9 +1738,6 @@ impl World {
     pub fn key_set_max(&mut self, player: i32, key: NameId, v: i32) {
         self.col_set(player, key, 0x8000, v);
     }
-    pub fn key_set_min(&mut self, player: i32, key: NameId, v: i32) {
-        self.col_set(player, key, 0x4000, v);
-    }
     pub fn key_set_expires(&mut self, player: i32, key: NameId, v: i32) {
         self.col_set(player, key, 0x2000, v);
     }
@@ -2226,11 +2223,13 @@ impl World {
         let mut best_tile = -1;
         let mut t = 0usize;
         while t < 60 {
-            if self.tiles[t].owner == player_id && self.owned_seq[t] >= 0
-                && self.owned_seq[t] < best_seq {
-                    best_seq = self.owned_seq[t];
-                    best_tile = t as i32;
-                }
+            if self.tiles[t].owner == player_id
+                && self.owned_seq[t] >= 0
+                && self.owned_seq[t] < best_seq
+            {
+                best_seq = self.owned_seq[t];
+                best_tile = t as i32;
+            }
             t += 1;
         }
         best_tile

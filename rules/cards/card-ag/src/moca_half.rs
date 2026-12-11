@@ -133,7 +133,7 @@ fn roll_half(player_id: i32, v: RollValue) -> RollValue {
 /// `PaySplitAdd`, before `PaySplitChoose`) rewrites the amount via the Filter fold.
 ///
 /// User ruling 2026-10-15 (OPEN-取整 family): a 减半 modifier transforms the
-/// running amount exactly and must NOT CeilTo in its own body; the engine
+/// running amount exactly and must NOT round up to a multiple of 10 in its own body; the engine
 /// rounds up to a multiple of 10 once after all add/mul modifiers. Integer
 /// fold rounds the .5 up (`value.div_ceil(2)`) so a sole modifier still settles
 /// at `round10(exact)` (25 → 12.5 → 20).

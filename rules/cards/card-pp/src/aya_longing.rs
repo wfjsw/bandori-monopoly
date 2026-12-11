@@ -101,8 +101,12 @@ fn aya_longing(player_id: i32) -> card_sdk::Asked {
         &refs,
     )?;
     let id = ids.swap_remove(pick.min(ids.len() - 1));
-    if ctx::take_card(player_id, id.as_str(), ctx::CardPile::Graveyard) {
-        ctx::add_to_dest(player_id, id.as_str(), ctx::Dest::Hand, false);
+    if ctx::move_to_pile(
+        player_id,
+        id.as_str(),
+        ctx::CardPile::Graveyard,
+        ctx::Dest::Hand,
+    ) {
         ctx::log(
             player_id,
             &Msg::new(key!("aya_longing_back"))

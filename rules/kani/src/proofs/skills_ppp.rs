@@ -992,7 +992,7 @@ pub fn saaya_skill_02_shave_iff() {
     if took {
         crate::kassert!(
             spec::saaya_02_log_ok(effects_of(&logbuf, log_n), expected),
-            "C-PPP-saaya-skill-02: log exactly SetPayAmount(max(pre-5000,0))"
+            "C-PPP-saaya-skill-02: log exactly set_pay_amount(max(pre-5000,0))"
         );
         crate::kassert!(
             post.charge[me as usize] == spec::saaya_02_fire_after(pre_fire),

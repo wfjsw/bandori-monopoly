@@ -2105,11 +2105,7 @@ pub struct FieldDelta {
     pub changed: Vec<(i32, FieldWrite, FieldWrite)>,
 }
 
-fn base_of(
-    base: &PassBase,
-    owner: Option<usize>,
-    uid: i32,
-) -> Option<&crate::state::FieldCard> {
+fn base_of(base: &PassBase, owner: Option<usize>, uid: i32) -> Option<&crate::state::FieldCard> {
     match owner {
         Some(i) => base.field.get(i)?.iter().find(|f| f.uid == uid),
         None => base.board_field.iter().find(|f| f.uid == uid),
@@ -2657,11 +2653,10 @@ impl<'a> PlayCtx<'a> {
         t.play_ineffective = f.play_ineffective;
         t.no_money_loss = f.no_money_loss.clone();
         // The movement plan a card shaped just before pausing for a host
-        // routine (`plan::set_pay_factor` / `set_rent_factor` / `set_can_build`
-        // ) lives on the card's world copy; the routine
-        // runs against the live world, so the knobs have to cross too --
-        // otherwise 练习室里的风暴's (4-X)/4 and Repaint's 「支付减半」 are
-        // dropped at the `SettleAt` / `Move` boundary.
+        // routine (`plan::set_pay_factor` / `set_rent_factor`) lives on the
+        // card's world copy; the routine runs against the live world, so the
+        // knobs have to cross too -- otherwise 练习室里的风暴's (4-X)/4 and
+        // Repaint's 「支付减半」 are dropped at the `SettleAt` / `Move` boundary.
         // `resolve` is re-read by `teleport_as_depth` after the pass window and
         // gates the settle stages. A 「不[触发结算]」 body clears it *before*
         // the `teleport_to` request (纯真振翅), so it must be on the live plan
@@ -2687,7 +2682,6 @@ impl<'a> PlayCtx<'a> {
         // pause boundary.
         t.next_settle_pay_factor = f.next_settle_pay_factor;
         t.next_move_pay_factor = f.next_move_pay_factor;
-        t.plan.can_build = f.plan.can_build;
         t.plan.no_buy = f.plan.no_buy;
         // The 「必须购买」 one-shot latch (LOY-MUSTBUY-02) lives beside the
         // plan: a card body's write is on its own copy's `turn`, and only the

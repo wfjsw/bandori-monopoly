@@ -28,7 +28,7 @@ pub const PAREO: CardDef = CardDef::new(
             Some(has_house_product),
             on_built,
         )),
-        // On::Play's gate is `Option<Msg>` (WhyNot), not a bool residual.
+        // On::Play's `cant_play` gate returns `Option<Msg>`, not a bool residual.
         On::Play("tok('PAREO标记') >= 1", Some(offer_gate), offer),
     ],
 )
@@ -79,7 +79,7 @@ fn has_house_product(player_id: i32) -> bool {
     best_house_product(player_id) > 0
 }
 
-/// `On::Play` gate (WhyNot shape): same predicate, generic `err.play_pre`
+/// `On::Play` `cant_play` gate: same predicate, generic `err.play_pre`
 /// (the old body-top was a silent return -- docs/GUARDS.md §4.4).
 fn offer_gate(player_id: i32) -> Option<Msg> {
     if has_house_product(player_id) {

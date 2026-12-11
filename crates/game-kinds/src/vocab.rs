@@ -145,6 +145,95 @@ impl Zone {
     }
 }
 
+/// Where in a draw pile a `Deck` landing goes (the `Dest` codes 4/5/6).
+#[repr(i32)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum DeckPlacement {
+    /// On top (`Dest::DeckTop`; the end of the vector is the top).
+    Top = 0,
+    /// Underneath (`Dest::DeckBottom`).
+    Bottom = 1,
+    /// Anywhere (`Dest::DeckRandom`, the default).
+    #[default]
+    Random = 2,
+}
+
+impl DeckPlacement {
+    /// The numeric encoding.
+    pub const fn as_i32(self) -> i32 {
+        self as i32
+    }
+
+    /// Decode the numeric encoding; an unknown value reads `Random`.
+    pub const fn from_i32(v: i32) -> Self {
+        match v {
+            0 => Self::Top,
+            1 => Self::Bottom,
+            _ => Self::Random,
+        }
+    }
+}
+
+/// Where a card goes when its effect finishes. Wire values 0..=3 are the
+/// Graveyard / Hand / Field / Banished order; 4..=6 are the draw-pile fates.
+///
+/// One dest, two movers. A **play** names where its hand card ends and the
+/// engine applies it; a **field effect** names where the instance it is running
+/// for ends and the host applies it when the run commits. An unknown wire value
+/// reads `Graveyard`.
+#[repr(i32)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Dest {
+    /// The discard pile (弃卡区) -- the default.
+    #[default]
+    Graveyard = 0,
+    /// Back to the hand (手牌).
+    Hand = 1,
+    /// Remains in play (场上) -- a persistent effect.
+    Field = 2,
+    /// 「[移除]」 -- out of the game entirely.
+    Banished = 3,
+    /// Onto the top of the draw pile.
+    DeckTop = 4,
+    /// Under the draw pile.
+    DeckBottom = 5,
+    /// Shuffled into the draw pile (the default insert position).
+    DeckRandom = 6,
+}
+
+impl Dest {
+    /// The guest / wire encoding.
+    pub const fn as_i32(self) -> i32 {
+        self as i32
+    }
+
+    /// Decode the guest / wire encoding; an unknown value reads `Graveyard`.
+    pub const fn from_i32(v: i32) -> Self {
+        match v {
+            1 => Self::Hand,
+            2 => Self::Field,
+            3 => Self::Banished,
+            4 => Self::DeckTop,
+            5 => Self::DeckBottom,
+            6 => Self::DeckRandom,
+            _ => Self::Graveyard,
+        }
+    }
+
+    /// The zone and, for a draw pile, the insert position this dest lands in.
+    pub const fn to_zone(self) -> (Zone, DeckPlacement) {
+        match self {
+            Self::Graveyard => (Zone::Graveyard, DeckPlacement::Random),
+            Self::Hand => (Zone::Hand, DeckPlacement::Random),
+            Self::Field => (Zone::Field, DeckPlacement::Random),
+            Self::Banished => (Zone::Banished, DeckPlacement::Random),
+            Self::DeckTop => (Zone::Deck, DeckPlacement::Top),
+            Self::DeckBottom => (Zone::Deck, DeckPlacement::Bottom),
+            Self::DeckRandom => (Zone::Deck, DeckPlacement::Random),
+        }
+    }
+}
+
 /// Why a card transition happened. Wire `i32`; an unknown value reads `Other`.
 #[derive(
     Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
@@ -420,6 +509,39 @@ mod tests {
         assert!(Zone::Field.is_played() && Zone::Attached.is_played());
         assert!(!Zone::Hand.is_played() && Zone::Hand.is_pile());
         assert!(!Zone::Attached.is_pile());
+    }
+
+    #[test]
+    fn dest_round_trips_and_maps_zones() {
+        for (code, dest, zone, placement) in [
+            (0, Dest::Graveyard, Zone::Graveyard, DeckPlacement::Random),
+            (1, Dest::Hand, Zone::Hand, DeckPlacement::Random),
+            (2, Dest::Field, Zone::Field, DeckPlacement::Random),
+            (3, Dest::Banished, Zone::Banished, DeckPlacement::Random),
+            (4, Dest::DeckTop, Zone::Deck, DeckPlacement::Top),
+            (5, Dest::DeckBottom, Zone::Deck, DeckPlacement::Bottom),
+            (6, Dest::DeckRandom, Zone::Deck, DeckPlacement::Random),
+        ] {
+            assert_eq!(dest.as_i32(), code);
+            assert_eq!(Dest::from_i32(code), dest);
+            assert_eq!(dest.to_zone(), (zone, placement));
+        }
+        assert_eq!(Dest::from_i32(-1), Dest::Graveyard);
+        assert_eq!(Dest::from_i32(7), Dest::Graveyard);
+        assert_eq!(Dest::default(), Dest::Graveyard);
+    }
+
+    #[test]
+    fn deck_placement_round_trips_and_defaults_to_random() {
+        for placement in [
+            DeckPlacement::Top,
+            DeckPlacement::Bottom,
+            DeckPlacement::Random,
+        ] {
+            assert_eq!(DeckPlacement::from_i32(placement.as_i32()), placement);
+        }
+        assert_eq!(DeckPlacement::from_i32(3), DeckPlacement::Random);
+        assert_eq!(DeckPlacement::default(), DeckPlacement::Random);
     }
 
     #[test]

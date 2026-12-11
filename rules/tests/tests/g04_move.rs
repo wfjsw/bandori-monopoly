@@ -4,9 +4,24 @@
 //! body resuming after the settle, and a window write on a `moveBefore`
 //! counter.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -45,7 +60,7 @@ fn g04_play_staged_teleport_then_side_move() {
         19,
         "the main move walked 4 from 15, not a teleport"
     );
-    assert_eq!(t.m.world().st.plan.steps, 4);
+    assert_eq!(t.m.world().turn.main_steps, 4);
 }
 
 // 规则书（美咲）: the teleport 「并触发结算」 resolves before the card's

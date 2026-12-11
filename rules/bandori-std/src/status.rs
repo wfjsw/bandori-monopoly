@@ -21,9 +21,8 @@
 //! 1. `ctx::gate(p, AbKind)` -- the abnormal [反击] window. `false` = cancelled;
 //!    write nothing.
 //! 2. `state::add` / `state::set` -- the opaque layer write.
-//! 3. `state::set_flags(p, key, NEVER_NEGATIVE | ENGINE_OWNED)` -- the writer
-//!    declares flooring and ownership (the engine's `default_flags` no longer
-//!    names these keys).
+//! 3. `state::set_flags(p, key, NEVER_NEGATIVE)` -- the writer declares
+//!    flooring (the engine no longer names these keys).
 //! 4. `state::set_expires(p, key, Tick)` -- wear-off is item-carried.
 //! 5. `ctx::raise_after(p, RAISE_STAY|RAISE_STUN|RAISE_EXILE, 1)` -- post-commit raise with
 //!    the frozen event name as data.
@@ -37,9 +36,6 @@ use card_sdk::Msg;
 use crate::kind::abnormal;
 use crate::state_flag;
 use crate::state_key;
-
-/// `state::set_flags` bits every layer counter declares on write.
-const LAYER_FLAGS: u32 = state_flag::NEVER_NEGATIVE | state_flag::ENGINE_OWNED;
 
 /// Post-commit raise name for a [停留] grant (frozen event wire).
 pub const RAISE_STAY: &str = "stay";
@@ -107,7 +103,7 @@ pub mod stay {
         // Declare the floor + wear-off **before** the write: a first write
         // to a key with `flags == 0` would otherwise skip `NEVER_NEGATIVE`
         // and a negative `n` could land at -1 (the fuzz's `stay=-1`).
-        state::set_flags(player_id, state_key::STAY, LAYER_FLAGS);
+        state::set_flags(player_id, state_key::STAY, state_flag::NEVER_NEGATIVE);
         state::set_expires(player_id, state_key::STAY, state::TURN_END);
         state::add(player_id, state_key::STAY, n);
         if n > 0 {
@@ -185,17 +181,16 @@ pub mod stun {
         if n > 0 && crate::status::unstoppable_refuses(player_id) {
             return;
         }
-        if n > 0
-            && !ctx::gate(player_id, abnormal::Stun) {
-                return;
-            }
+        if n > 0 && !ctx::gate(player_id, abnormal::Stun) {
+            return;
+        }
         if n == 0 {
             return;
         }
         // Declare the floor + wear-off **before** the write: a first write
         // to a key with `flags == 0` would otherwise skip `NEVER_NEGATIVE`
         // and a negative `n` could land at -1 (the fuzz's `stay=-1`).
-        state::set_flags(player_id, state_key::STUN, LAYER_FLAGS);
+        state::set_flags(player_id, state_key::STUN, state_flag::NEVER_NEGATIVE);
         state::set_expires(player_id, state_key::STUN, state::TURN_END);
         state::add(player_id, state_key::STUN, n);
         if n > 0 {
@@ -217,7 +212,7 @@ pub mod stun {
         // Declare the floor + wear-off **before** the write: a first write
         // to a key with `flags == 0` would otherwise skip `NEVER_NEGATIVE`
         // and a negative `n` could land at -1 (the fuzz's `stay=-1`).
-        state::set_flags(player_id, state_key::STUN_START, LAYER_FLAGS);
+        state::set_flags(player_id, state_key::STUN_START, state_flag::NEVER_NEGATIVE);
         state::set_expires(player_id, state_key::STUN_START, state::TURN_START);
         state::add(player_id, state_key::STUN_START, n);
     }
@@ -290,20 +285,19 @@ pub mod exile {
         // Declare the floor + wear-off **before** the write: a first write
         // to a key with `flags == 0` would otherwise skip `NEVER_NEGATIVE`
         // and a negative `n` could land at -1 (the fuzz's `stay=-1`).
-        state::set_flags(player_id, state_key::EXILE, LAYER_FLAGS);
+        state::set_flags(player_id, state_key::EXILE, state_flag::NEVER_NEGATIVE);
         state::set_expires(player_id, state_key::EXILE, state::TURN_START);
         state::add(player_id, state_key::EXILE, n_layers);
         if get(player_id) <= before {
             return false; // cancelled / no-op write
         }
-        state::set_flags(player_id, state_key::EXILE_TO, state_flag::ENGINE_OWNED);
         state::set(player_id, state_key::EXILE_TO, to);
-        state::set_flags(player_id, state_key::EXILE_HOLD, LAYER_FLAGS);
+        state::set_flags(player_id, state_key::EXILE_HOLD, state_flag::NEVER_NEGATIVE);
         state::set(player_id, state_key::EXILE_HOLD, if hold { 1 } else { 0 });
         // 「不触发场地效果」 rider, judged when the return teleport fires
         // (the granting effect decides; the status owns only the storage).
         // Absent key = settle, so hand-seeded state keeps the ordinary shape.
-        state::set_flags(player_id, state_key::EXILE_BARE, LAYER_FLAGS);
+        state::set_flags(player_id, state_key::EXILE_BARE, state_flag::NEVER_NEGATIVE);
         state::set(player_id, state_key::EXILE_BARE, if settle { 0 } else { 1 });
         ctx::raise_after(player_id, RAISE_EXILE, 1);
         log_grant(source_of(player_id), player_id, RAISE_EXILE);
@@ -332,7 +326,7 @@ pub mod exile {
         }
         if n < 0 {
             let left = (get(player_id) + n).max(0);
-            state::set_flags(player_id, state_key::EXILE, LAYER_FLAGS);
+            state::set_flags(player_id, state_key::EXILE, state_flag::NEVER_NEGATIVE);
             state::set(player_id, state_key::EXILE, left);
             if left == 0 {
                 clear_markers(player_id);
@@ -368,13 +362,12 @@ pub mod exile {
     fn clear_markers(player_id: i32) {
         // Declarations first (see the `stay::add` note): never write a key
         // before its floor is on.
-        state::set_flags(player_id, state_key::EXILE_TO, state_flag::ENGINE_OWNED);
         state::set(player_id, state_key::EXILE_TO, -1);
-        state::set_flags(player_id, state_key::EXILE_MAIN, LAYER_FLAGS);
+        state::set_flags(player_id, state_key::EXILE_MAIN, state_flag::NEVER_NEGATIVE);
         state::set(player_id, state_key::EXILE_MAIN, 0);
-        state::set_flags(player_id, state_key::EXILE_HOLD, LAYER_FLAGS);
+        state::set_flags(player_id, state_key::EXILE_HOLD, state_flag::NEVER_NEGATIVE);
         state::set(player_id, state_key::EXILE_HOLD, 0);
-        state::set_flags(player_id, state_key::EXILE_BARE, LAYER_FLAGS);
+        state::set_flags(player_id, state_key::EXILE_BARE, state_flag::NEVER_NEGATIVE);
         state::set(player_id, state_key::EXILE_BARE, 0);
     }
 
@@ -411,8 +404,8 @@ pub(crate) fn unstoppable_refuses(player_id: i32) -> bool {
     state::get(player_id, state_key::UNSTOPPABLE) > 0
 }
 
-/// Declare flooring + engine-ownership on a companion counter write
+/// Declare flooring on a companion counter write
 /// (`unstoppable` / `noHand` / `exileMain` / `exileHold`).
 pub fn declare_companion(player_id: i32, key: &str) {
-    state::set_flags(player_id, key, LAYER_FLAGS);
+    state::set_flags(player_id, key, state_flag::NEVER_NEGATIVE);
 }

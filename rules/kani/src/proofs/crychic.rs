@@ -256,7 +256,7 @@ fn vocalist_01_iff_at(user: i32) {
 
     crate::kassert!(
         spec::vocalist_01_log_ok(effects),
-        "C-CRYCHIC-vocalist-01: exactly SetPayAmount{to: 0}"
+        "C-CRYCHIC-vocalist-01: exactly set_pay_amount{to: 0}"
     );
     crate::kassert!(
         post.pay_amount == 0,
@@ -285,7 +285,7 @@ pub fn vocalist_01_user1_waive_iff() {
     vocalist_01_iff_at(1);
 }
 
-/// MUTANT companion: SetPayAmount{1} is not what the body does.
+/// MUTANT companion: set_pay_amount{1} is not what the body does.
 #[kani::proof]
 #[kani::use_stub_set(crate::kani_stubs::LIB_COST_NOFMT)]
 #[kani::unwind(32)]
@@ -303,7 +303,7 @@ pub fn vocalist_01_mutant_is_detected() {
     let effects = &ebuf[..log_n];
     crate::kassert!(spec::vocalist_01_log_ok(effects), "card matches book");
     let wrong = spec::vocalist_01_log_ok_mutant(effects);
-    kani::cover!(!wrong, "mutant SetPayAmount{1} disagrees");
+    kani::cover!(!wrong, "mutant set_pay_amount{1} disagrees");
     crate::kassert!(!wrong, "mutant must NOT match");
 }
 

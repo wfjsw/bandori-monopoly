@@ -513,12 +513,11 @@ pub fn check_money(
             "auction" => {
                 return Err("money: excluded window (auction escrow)".into());
             }
-            "text"
-                if key.starts_with("log.build_refund") => {
-                    bank_flow += int_arg(&e.msg, "cost").unwrap_or(0);
-                }
-                // log.money_locked / log.blocked_pay / log.blocked_gain move
-                // nothing. Other `text` events are not money.
+            "text" if key.starts_with("log.build_refund") => {
+                bank_flow += int_arg(&e.msg, "cost").unwrap_or(0);
+            }
+            // log.money_locked / log.blocked_pay / log.blocked_gain move
+            // nothing. Other `text` events are not money.
             // buy/build set `value = 0` (the money leg is the `lose` above);
             // everything else is non-money.
             _ => {}
@@ -549,8 +548,8 @@ pub fn check_nonneg(t: &Table) -> Result<(), String> {
             let is_status = k == "stay" || k == "stun" || k == "exile";
             if is_status && v.value < 0 {
                 return Err(format!(
-                    "negative state {k}={} on P{i} flags={:#x} expires={:?} min={} max={} raw={:?}",
-                    v.value, v.flags, v.expires, v.min, v.max, v
+                    "negative state {k}={} on P{i} flags={:#x} expires={:?} max={} raw={:?}",
+                    v.value, v.flags, v.expires, v.max, v
                 ));
             }
         }

@@ -175,7 +175,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     // 规则书[反击]（2）: 「使此次支付资金变成1.5倍」.
     //
     // User ruling 2026-10-15 (OPEN-取整 family): this is an add/mul modifier --
-    // it must transform the running amount **exactly** and must NOT CeilTo
+    // it must transform the running amount **exactly** and must NOT round up to a multiple of 10
     // inside its own body. The engine rounds up to a multiple of 10 once,
     // after every add/mul modifier of the payment has been processed
     // (`money_inner`). Integer fold: half and 1.5× round the .5 up

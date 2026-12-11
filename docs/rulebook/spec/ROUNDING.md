@@ -2,18 +2,18 @@
 
 **RESOLVES** the OPEN-取整 family in `docs/rulebook/spec/OPEN-QUESTIONS.md`
 (OPEN-取整 / OPEN-半价取整 / OPEN-减半取整 / OPEN-ROUND10 / OPEN-half-rent /
-OPEN-减半取整 vs rainbow CeilTo-10 / OPEN-取整顺序 for running-amount modifiers).
+OPEN-减半取整 vs rainbow ceil10 / OPEN-取整顺序 for running-amount modifiers).
 
 ## Ruling
 
 Money rounding (**up** to a multiple of 10) is performed **once**, **after** all
 add/mul modifiers of an amount have been processed. Modifier cards (减半 /
 1.5倍 / +x / ×y …) must transform the running amount **exactly**; they must
-**not** CeilTo-10 inside their own body.
+**not** ceil10 inside their own body.
 
 Where the book prints 「向上取整10」 on a formula, that printed rounding **is**
 the end-of-calc rounding (it is not an extra early round). Examples that keep
-their CeilTo: `[地产商]` half-rent, the `[分摊]` share formula
+their ceil10: `[地产商]` half-rent, the `[分摊]` share formula
 `ceil10(ceil(total/n))`, `HHW:爱心义演` 「减半（向上取整10）」.
 
 An amount that **no** modifier touched is **not** rounded: it stays exactly as
@@ -38,9 +38,9 @@ the base formula produced it (rent table, printed X, mortgage/redeem rate, …).
 
 ## Card inventory (running-amount modifiers)
 
-| Card / skill | File | Transform | CeilTo in body? | Change |
+| Card / skill | File | Transform | ceil10 in body? | Change |
 |---|---|---|---|---|
-| `Mor:秘密与青春的虹彩` (rainbow) | `rules/cards/card-morfonica/src/secret_rainbow.rs` | (1) ×0.5 (2) ×1.5 | **was yes** | **DONE** — writes fold `(x+1)/2` / `(x*3+1)/2`, no CeilTo; engine rounds once |
+| `Mor:秘密与青春的虹彩` (rainbow) | `rules/cards/card-morfonica/src/secret_rainbow.rs` | (1) ×0.5 (2) ×1.5 | **was yes** | **DONE** — writes fold `(x+1)/2` / `(x*3+1)/2`, no ceil10; engine rounds once |
 | `AG:（摩卡）0.5倍速` (half-speed / moca_half) | `rules/cards/card-ag/src/moca_half.rs` | ×0.5 | **was yes** | **DONE** — same |
 | `R:Fire bird` | `rules/cards/card-roselia/src/fire_bird.rs` | ×1.5 | **was yes** | **DONE** — same |
 | `HHW:爱心义演` (charity_show) | `rules/cards/card-hhw/src/charity_show.rs` | ×0.5 | yes (printed 「向上取整10」) | **KEEP** — printed end-of-calc; idempotent with engine round when sole modifier. Stack caveat: another modifier after it still sees the early round. |
@@ -58,8 +58,8 @@ the base formula produced it (rent table, printed X, mortgage/redeem rate, …).
 | G-MONEY agent half-charge | `half_ceil10` | printed |
 | sunset-01 X | `ceil10(sum,n)` then optional `ceil10(x,2)` | printed X formula (OPEN-取整顺序 stays for the pre-100 half of X itself) |
 | budokan X | `ceil10(2000/alive_others)` | printed |
-| `R:登上武道馆之巅` (to_the_peak) 1.5× build | `ceil_to(build_cost*3/2, 10)` then `ctx::pay` | computed charge from scratch (no running amount); CeilTo is its end-of-calc |
-| `R:湛蓝蔷薇` (blue_rose) 20% gain | `CeilTo(sum*0.2, 10)` | gain formula, not a pay modifier |
+| `R:登上武道馆之巅` (to_the_peak) 1.5× build | `ceil_to(build_cost*3/2, 10)` then `ctx::pay` | computed charge from scratch (no running amount); ceil10 is its end-of-calc |
+| `R:湛蓝蔷薇` (blue_rose) 20% gain | `ceil10(sum*0.2)` | gain formula, not a pay modifier |
 | mortgage 50% / redeem 60% | floor / ties-even | valuation (OPEN-抵押半价取整 / OPEN-60%舍入 stay for odd prices) |
 | glory half, mashiro half, one_of_us half, … | floor half as a **derived transfer amount** | each is a fresh `Pay` base, not a mid-chain rewrite |
 

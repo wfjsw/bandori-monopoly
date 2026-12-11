@@ -104,16 +104,7 @@ fn one() -> f64 {
 }
 
 /// Where in a draw pile a `Deck` landing goes (the `Dest` codes 4/5/6).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum DeckPlacement {
-    /// On top (`Dest::DeckTop`; the end of the vector is the top).
-    Top,
-    /// Underneath (`Dest::DeckBottom`).
-    Bottom,
-    /// Anywhere (`Dest::DeckRandom`, the default).
-    #[default]
-    Random,
-}
+pub use game_kinds::DeckPlacement;
 
 /// One card move, fully described before any row changes (design G08 §7.1).
 ///
@@ -308,11 +299,11 @@ impl SettleAnswer {
 /// 100), so a fresh turn would build for free; the manual impl keeps full price.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TurnCtx {
-    /// The movement being planned / walked. The wire still carries only the
-    /// broadcast summary (`MatchState::plan`); this full context is what
-    /// `Match::save` must round-trip -- a shaped `base` / `dice` table or a
-    /// `steps` fix written by a card lives here and dropping it made
-    /// save/restore diverge on the next roll (`fuzz_found::save_restore_break`).
+    /// The movement being planned / walked. The full context is not broadcast;
+    /// `MoveCtx.path` is the tile-keyed route. `Match::save` must round-trip it:
+    /// a shaped `base` / `dice` table or a `steps` fix written by a card lives
+    /// here and dropping it made save/restore diverge on the next roll
+    /// (`fuzz_found::save_restore_break`).
     #[serde(default)]
     pub plan: crate::engine::move_ctx::MoveCtx,
     /// The live plan frames, innermost last. `plan` above is the staging buffer

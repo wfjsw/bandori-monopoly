@@ -10,42 +10,6 @@ use std::sync::Arc;
 
 use crate::msg::Msg;
 
-/// The movement the current turn is taking: the precomputed `reach[]` of tiles
-/// and how far along it the player has walked. `player_id == -1` when there is
-/// no plan (teleports and settle walks may skip it).
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct MovePlan {
-    pub player_id: i32,
-    pub from: i32,
-    pub steps: i32,
-    pub started: bool,
-    /// `reach[k]` is the tile after k+1 steps of the plan.
-    pub reach: Vec<i32>,
-    /// Whether this move can build where it lands (see `MoveCtx::can_build`).
-    /// Carried here so the build gate at step 3 can still read it -- the live
-    /// `MoveCtx` is gone by then.
-    pub can_build: bool,
-    /// Whether this move may build away from the landing
-    /// (`MoveCtx::build_anywhere`, HOST-08). Was: lifts `guard_build`'s
-    /// landing-only check. Skipped when `false` so saves (and ckpt_equiv
-    /// turn hashes) remain byte-identical to the pre-HOST-08 shape.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub build_anywhere: bool,
-}
-
-impl MovePlan {
-    /// Where the walk ends at the current `steps`.
-    pub fn landing(&self) -> i32 {
-        let n = self.reach.len();
-        if self.steps <= 0 || self.steps as usize > n {
-            self.from
-        } else {
-            self.reach[self.steps as usize - 1]
-        }
-    }
-}
-
 /// Turn stages -- the rulebook's four, in order (`docs/rulebook/rulebook.txt:2957`):
 /// 开始阶段, 运营阶段, 移动阶段, 结束阶段. [`MatchState::step`] holds one of
 /// these, or [`stage::NONE`] before a turn starts. They are numbered to match
@@ -182,8 +146,6 @@ pub struct MatchState {
     /// Solo -- the page is the host there.
     #[serde(default)]
     pub drive: Vec<i32>,
-    /// The movement this turn is taking.
-    pub plan: MovePlan,
     pub time_left: f32,
     pub base_time: f32,
     pub bonus_time: f32,
@@ -310,7 +272,6 @@ impl Default for MatchState {
             can_end_here: false,
             played_count: 0,
             drive: vec![],
-            plan: MovePlan::default(),
             time_left: 0.0,
             base_time: 0.0,
             bonus_time: 0.0,
@@ -405,27 +366,22 @@ pub enum Tick {
 pub mod state_flag {
     /// Status-like counter: writes floor at 0 (「清除」).
     pub const NEVER_NEGATIVE: u8 = 1;
-    /// Engine-owned key (turn rules / status gates), not a card's scratch.
-    pub const ENGINE_OWNED: u8 = 2;
 }
 
-/// One keyed state item: `value`, the advertised bounds, and when it wears off.
+/// One keyed state item: `value`, the advertised cap, and when it wears off.
 ///
 /// The engine holds these and enforces **only** the writer-declared
 /// [`state_flag::NEVER_NEGATIVE`] floor (「清除」 never goes negative). The
-/// advertised `min`/`max` are **for display** -- a ruleset skill that prints
+/// advertised `max` is **for display** -- a ruleset skill that prints
 /// 「（初始N，上限M）」 writes `max` so the UI can show 「3/5」, and whoever
 /// moves `value` polices that cap itself (enforcement belongs to the card
-/// implementation, not to the holder). `min`/`max` default to 0: a declared
-/// cap of 0 means "none yet" / uncapped. [`Self::flags`] carries the generic
+/// implementation, not to the holder). `max` defaults to 0: a declared cap of
+/// 0 means "none yet" / uncapped. [`Self::flags`] carries the generic
 /// declarations ([`state_flag`]) so special-casing never needs the key name.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct StateVar {
     pub value: i32,
-    /// Advertised lower bound (informational). The engine floors
-    /// [`state_flag::NEVER_NEGATIVE`] counters at 0 regardless.
-    pub min: i32,
     /// Advertised upper bound -- the mandated cap, for display. `max > 0` is
     /// a real ceiling the card implementation polices; `max == 0` is uncapped.
     /// The engine stores it and does **not** clamp to it.
@@ -639,27 +595,6 @@ pub mod prop {
 /// that attaches a rule to a tile places it here (`place_card_on(BOARD_OWNER, tile, …)`).
 pub const BOARD_OWNER: i32 = -1;
 
-/// Default [`state_flag`] bits for a new key. Only generic engine-mechanism
-/// names appear here (turn latches, the hand-size knobs) -- game vocabulary
-/// never does. Ruleset-invented keys start unflagged; the writer declares
-/// flooring and ownership via [`MatchPlayer::state_set_flags`].
-fn default_flags(key: &str) -> u8 {
-    use state_flag::ENGINE_OWNED;
-    match key {
-        key::HAND_LIMIT
-        | key::START_HAND
-        | key::SKILL_STATE
-        | key::BUILT
-        | key::BOUGHT
-        | key::REDEEMED
-        | key::MORTGAGED
-        | key::ABNORMAL_HIT
-        | key::MOVE_EXEMPT
-        | key::NO_COUNTERACT_TURN => ENGINE_OWNED,
-        _ => 0,
-    }
-}
-
 /// Does this state item floor at 0 (「清除」)? Reads the item's
 /// [`state_flag::NEVER_NEGATIVE`], which the writer declares.
 fn floors_at_zero(v: &StateVar) -> bool {
@@ -871,7 +806,7 @@ impl MatchPlayer {
 
     // ---------------------------------------------------------- keyed state
     // Dumb storage plus the writer-declared floor. The engine holds
-    // `{value, min, max}` items and honours only `NEVER_NEGATIVE`; the
+    // `{value, max, expires}` items and honours only `NEVER_NEGATIVE`; the
     // advertised `max` is display-only (see [`StateVar`]). Everything below
     // that looks like a rule is a *reader*: the engine's own game flow asking
     // for a value it named.
@@ -883,10 +818,6 @@ impl MatchPlayer {
 
     pub fn state_get(&self, key: &str) -> i32 {
         self.state_var(key).value
-    }
-
-    pub fn state_min(&self, key: &str) -> i32 {
-        self.state_var(key).min
     }
 
     pub fn state_max(&self, key: &str) -> i32 {
@@ -906,9 +837,6 @@ impl MatchPlayer {
     /// ruleset's grant verb). A raw write with no expiry means "no wear-off".
     pub fn state_set(&mut self, key: &str, value: i32) -> i32 {
         let e = self.state.entry(key.to_string()).or_default();
-        if e.flags == 0 {
-            e.flags = default_flags(key);
-        }
         let mut v = value;
         // Counters that declared NEVER_NEGATIVE cannot go negative.
         if floors_at_zero(e) {
@@ -924,17 +852,14 @@ impl MatchPlayer {
         self.state_set(key, v)
     }
 
-    /// Declare the advertised bounds (for display). `max` is stored and
-    /// exposed; the engine does not clamp to it. `max == 0` means uncapped.
-    pub fn state_set_bounds(&mut self, key: &str, min: i32, max: i32) {
-        let e = self.state.entry(key.to_string()).or_default();
-        e.min = min;
-        e.max = max;
+    /// Declare the advertised cap (for display). `max` is stored and exposed;
+    /// the engine does not clamp to it. `max == 0` means uncapped.
+    pub fn state_set_max(&mut self, key: &str, max: i32) {
+        self.state.entry(key.to_string()).or_default().max = max;
     }
 
-    /// Declare the generic [`state_flag`] bits for this key (floors at 0,
-    /// engine-owned, …). The writer owns the declaration; the engine never
-    /// infers it from the key name.
+    /// Declare the generic [`state_flag`] bits for this key. The writer owns
+    /// the declaration; the engine never infers it from the key name.
     pub fn state_set_flags(&mut self, key: &str, flags: u8) {
         let e = self.state.entry(key.to_string()).or_default();
         e.flags = flags;
@@ -1540,7 +1465,6 @@ pub struct Counter {
     pub max: i32,
 }
 
-
 /// A filter over [`TileMark`] rows (the generic tile-mark API). Empty
 /// `kind` / `category` and `None` `owner` / `src` / `instance` mean "any".
 /// `instance` is the owning counter's card instance; `src` is provenance.
@@ -1647,5 +1571,17 @@ mod tests {
         p.state_set("k1", 1);
         p.state_set("k1", -5);
         assert_eq!(p.state_get("k1"), 0);
+    }
+
+    /// Old saves carry the removed informational `min` column.
+    #[test]
+    fn legacy_state_json_min_is_ignored() {
+        let v: StateVar =
+            serde_json::from_str(r#"{"value":3,"min":-1,"max":5,"expires":"turnEnd","flags":1}"#)
+                .unwrap();
+        assert_eq!(v.value, 3);
+        assert_eq!(v.max, 5);
+        assert_eq!(v.expires, Some(Tick::TurnEnd));
+        assert_eq!(v.flags, state_flag::NEVER_NEGATIVE);
     }
 }

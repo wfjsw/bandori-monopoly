@@ -5,9 +5,24 @@
 //! Spec: `docs/ENGINE.md` + `docs/rulebook/TEST-FINDINGS.md` §1.2. Naming:
 //! `<slug>_<what>`. Each assertion block carries the clause it checks.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -726,7 +741,7 @@ fn ceil10(x: i32) -> i32 {
 /// Sole-modifier table for the ruling's worked examples. A 减半 / 1.5×
 /// modifier writes the integer fold (`.5` up); the engine then applies
 /// `final = round10(fold)` once. 25 → 12.5 → 20 (NOT the old body-local
-/// CeilTo which equalled 20 only by accident of being the sole step).
+/// ceil10 which equalled 20 only by accident of being the sole step).
 #[test]
 fn round10_after_fold_matches_the_ruling_table() {
     // (base, half-fold, half-final, boost-fold, boost-final)
@@ -747,8 +762,8 @@ fn round10_after_fold_matches_the_ruling_table() {
 /// Rainbow (1) 「此次支付金额减半」 + `TEST:payAddAny`'s `paySplitAdd` +100.
 /// Stage order: `effect` (rainbow half) → `paySplitAdd` (+100) → … → the one
 /// `ceil10`. Rent 140 → fold 70 → 170 → final 170 (already a multiple of 10).
-/// If the +100 ran first and then a body-local CeilTo half, the figure would
-/// be CeilTo(120)=120 -- order-dependent.
+/// If the +100 ran first and then a body-local ceil10 half, the figure would
+/// be ceil10(120)=120 -- order-dependent.
 ///
 /// 规则书（秘密与青春的虹彩（1））: 「此次支付金额减半」.
 #[test]
@@ -789,7 +804,7 @@ fn untouched_amount_is_not_rounded() {
 
 /// Order-dependence: the `effect` rewrite (rainbow) is folded **before**
 /// `paySplitAdd`. 25 would be 12.5 → +100 = 112.5 → 120 if the base were 25; with
-/// rent 140 the same shape is 70 + 100 = 170. The old body-local CeilTo on the
+/// rent 140 the same shape is 70 + 100 = 170. The old body-local ceil10 on the
 /// half would have written 20 (for base 25) before the +100 landed.
 ///
 /// This pins the *shape* of the fold: later adds see the exact (integer) half,

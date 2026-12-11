@@ -450,7 +450,7 @@ World
 
 ### `Effect` log (the frame)
 
-`SetPayAmount` · `Teleport` · `GainFire` · `GiveStay` · `GiveStun` ·
+`set_pay_amount` · `Teleport` · `GainFire` · `GiveStay` · `GiveStun` ·
 `GiveExile` · `PlaceCard` · `TakeFromPile` · `AddToHand` · `DiscardFromHand` ·
 `Draw` · `GainMoney` · `PayMoney` · `PayTo` · `AddToken` · `SetToken` ·
 `AddCounter` · `SetState` · `SetOwner` · `SetHouses` · `SetMortgaged` ·

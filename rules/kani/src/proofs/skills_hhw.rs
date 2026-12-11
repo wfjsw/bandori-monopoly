@@ -536,7 +536,7 @@ pub fn band_01_accepted_doubles_iff() {
     kani::cover!(true, "accepted path");
     // The crystal key is `crystals` (counter name).
     let key = crate::intern::intern("crystals").0;
-    // Log shape: SetPayAmount(2×) + AddCounter(+1). The body may also write
+    // Log shape: set_pay_amount(2×) + AddCounter(+1). The body may also write
     // the 「记录」 state (SetState) — the book's observable is the crystal.
     let mut ok_amount = false;
     let mut ok_crystal = false;

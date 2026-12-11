@@ -12,8 +12,8 @@
 use card_sdk::abi::{self, export, OnKind, PromptKind, ZoneChangeCause};
 
 use crate::host::{
-    engine_msg, CallOut, HostCtx, HostError, HostRequest, HostState, Prompt,
-    PromptOption, RulesHandle, MAX_NESTING,
+    engine_msg, CallOut, HostCtx, HostError, HostRequest, HostState, Prompt, PromptOption,
+    RulesHandle, MAX_NESTING,
 };
 use crate::world::CardWorld;
 use crate::{AbKind, Msg};
@@ -1398,13 +1398,7 @@ pub fn draw_event_as<C: HostCtx>(c: &mut C, player_id: i32, tile: i32) -> Result
 pub fn event_defer<C: HostCtx>(c: &mut C) -> Result<i32, HostError> {
     let (kind, event, player_id, tile, ordinal) = {
         let t = c.st().wr().trigger();
-        (
-            t.kind,
-            t.card.clone(),
-            t.player_id,
-            t.tile,
-            t.ordinal,
-        )
+        (t.kind, t.card.clone(), t.player_id, t.tile, t.ordinal)
     };
     if kind != card_sdk::abi::TriggerKind::Event {
         return Ok(0);
@@ -1948,7 +1942,8 @@ pub fn state_get<C: HostCtx>(
 ) -> Result<i32, HostError> {
     let key = guest_str(c, p, n)?;
     let out = match field {
-        1 => c.st().wr().state_min(player_id, &key),
+        // Legacy MIN column: no longer stored, but old guests still read it.
+        1 => 0,
         2 => c.st().wr().state_max(player_id, &key),
         3 => match c.st().wr().state_expires(player_id, &key) {
             None => 0,
@@ -1971,14 +1966,10 @@ pub fn state_set<C: HostCtx>(
 ) -> Result<i32, HostError> {
     let key = guest_str(c, p, n)?;
     Ok(match field {
-        1 => {
-            let max = c.st().wr().state_max(player_id, &key);
-            c.st_mut().w().state_set_bounds(player_id, &key, v, max);
-            v
-        }
+        // Legacy MIN writes are accepted but no longer have storage.
+        1 => v,
         2 => {
-            let min = c.st().wr().state_min(player_id, &key);
-            c.st_mut().w().state_set_bounds(player_id, &key, min, v);
+            c.st_mut().w().state_set_max(player_id, &key, v);
             v
         }
         3 => {
@@ -2200,7 +2191,7 @@ fn invoke_inner<C: HostCtx>(
     // unknown or unnamed entry is a declared no-op (`DEST_UNSET`), never a
     // trap -- a card may simply not offer the clause.
     let entry = if entry_id == abi::entry::PRESS {
-        info.play_entry_preferring_gated()
+        info.first_play_entry()
     } else {
         info.entry_by_id(entry_id)
     };
@@ -3513,7 +3504,7 @@ pub fn ask<C: HostCtx>(
     // `ctx::ask_*` can hand the card `Err(Prompt)` instead of unwinding.
     // In simulation mode the provider answers inline (or declines and
     // this pauses, tree-relevant prompts only).
-    
+
     crate::inline::prompt_or_pause(
         c,
         Prompt {
@@ -4087,12 +4078,12 @@ pub fn query_guard<C: HostCtx>(
         return Ok(0);
     }
     // Named-entry lookup (docs/ACTIVATION.md §3). `entry::PRESS` is reserved:
-    // it always resolves the press entry the engine itself would pick, so a
-    // card with several press modes answers "is *any* press open" the way
-    // `play_entry_preferring_gated` does. Any other id must be a declared
-    // slug; unnamed / unknown is not externally addressable and fails closed.
+    // it resolves the first declared Play entry (`first_play_entry`), which is
+    // authoritative for the engine's play and press paths. Any other id must be
+    // a declared slug; unnamed / unknown is not externally addressable and fails
+    // closed.
     let entry = if entry_id == card_sdk::abi::entry::PRESS {
-        match info.play_entry_preferring_gated() {
+        match info.first_play_entry() {
             Some(e) => e,
             None => return Ok(0),
         }
@@ -4523,13 +4514,13 @@ pub fn set_can_build<C: HostCtx>(c: &mut C, v: i32) -> Result<(), HostError> {
     Ok(())
 }
 
-/// HOST-08: `set_no_build(on)` ≡ `set_can_build(!on)` -- one plan flag.
+/// Legacy move-plan writes; no-ops with the MovePlan flags removed.
 pub fn set_no_build<C: HostCtx>(c: &mut C, v: i32) -> Result<(), HostError> {
     c.st_mut().w().set_no_build(v != 0);
     Ok(())
 }
 
-/// HOST-08: this move may build away from the landing.
+/// Legacy move-plan write; no-op with the MovePlan flags removed.
 pub fn set_build_anywhere<C: HostCtx>(c: &mut C, v: i32) -> Result<(), HostError> {
     c.st_mut().w().set_build_anywhere(v != 0);
     Ok(())
