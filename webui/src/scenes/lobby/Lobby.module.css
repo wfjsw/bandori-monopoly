@@ -41,3 +41,61 @@
 .stepper { display: flex; align-items: center; gap: 14px; }
 .stepper b { min-width: 60px; text-align: center; font-size: 20px; }
 .stepper small { color: var(--sub); }
+
+/* Compact landscape: the room list owns the remaining height, while the join
+   form and both large actions form a flexible bottom row. */
+:global(:root[data-compact]) .body {
+  left: max(20px, var(--safe-left, 0px));
+  right: max(20px, var(--safe-right, 0px));
+  top: calc(var(--topbar-h) + max(8px, var(--safe-top, 0px)));
+  bottom: max(12px, var(--safe-bottom, 0px));
+  gap: 12px;
+}
+:global(:root[data-compact]) .filters { flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+:global(:root[data-compact]) .listLabel { height: 32px; padding: 0 14px 0 10px; font-size: 14px; }
+:global(:root[data-compact]) .listLabel i { width: 18px; height: 18px; }
+:global(:root[data-compact]) .chips button { height: 32px; padding: 0 12px; font-size: 13px; }
+:global(:root[data-compact]) .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+:global(:root[data-compact]) .card { min-width: 0; padding: 10px 12px; gap: 6px; border-left-width: 6px; }
+:global(:root[data-compact]) .cardHead { gap: 6px; font-size: 16px; }
+:global(:root[data-compact]) .mode { height: 24px; line-height: 24px; padding: 0 8px; font-size: 11px; }
+:global(:root[data-compact]) .build { font-size: 12px; }
+:global(:root[data-compact]) .members { min-height: 36px; gap: 4px; }
+:global(:root[data-compact]) .cardFoot { flex-wrap: wrap; gap: 4px 6px; font-size: 11px; }
+:global(:root[data-compact]) .cardFoot b { font-size: 14px; }
+:global(:root[data-compact]) .empty { width: 100%; max-width: 734px; height: auto; min-height: 160px; }
+:global(:root[data-compact]) .empty img { width: 110px; }
+:global(:root[data-compact]) .empty b { font-size: 22px; }
+:global(:root[data-compact]) .empty span { font-size: 14px; }
+:global(:root[data-compact]) .foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  flex: 0 0 76px;
+  gap: 10px;
+  margin: 0;
+}
+:global(:root[data-compact]) .joinPill {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: auto;
+  min-width: 0;
+  height: 64px;
+  padding: 0 12px 0 16px;
+  gap: 8px;
+  font-size: 15px;
+}
+:global(:root[data-compact]) .joinInput { min-width: 0; height: 40px; }
+:global(:root[data-compact]) .joinBtn { width: 92px; min-width: 0; height: 42px; }
+:global(:root[data-compact]) .bigTile {
+  position: relative;
+  left: auto;
+  top: auto;
+  height: 64px;
+  min-width: 0;
+  gap: 6px;
+  font-size: 20px;
+}
+:global(:root[data-compact]) .bigTile img { height: 52px; max-width: 60%; object-fit: contain; }
+:global(:root[data-compact]) .blue { width: 160px; }
+:global(:root[data-compact]) .pink { width: 200px; }

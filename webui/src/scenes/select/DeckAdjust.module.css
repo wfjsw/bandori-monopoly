@@ -112,3 +112,98 @@
 
 /* Watcher during the deck window: no seat, no card list to show. */
 .spectating { position: absolute; inset: 110px 0 0; display: flex; align-items: center; justify-content: center; color: var(--sub); font-size: 22px; font-weight: 700; }
+
+/* Compact landscape: three flexible columns, a scrolling card pool, and a
+   confirm button in the standing-card rail instead of a 750px fixed body. */
+:global(:root[data-compact]) .body {
+  left: max(20px, var(--safe-left, 0px));
+  right: max(20px, var(--safe-right, 0px));
+  top: calc(var(--topbar-h) + max(8px, var(--safe-top, 0px)));
+  bottom: max(12px, var(--safe-bottom, 0px));
+  height: auto;
+  gap: 10px;
+}
+:global(:root[data-compact]) .left {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 180px;
+  min-height: 0;
+  gap: 10px;
+  transform: none;
+}
+:global(:root[data-compact]) .right { min-height: 0; gap: 8px; }
+:global(:root[data-compact]) .standCol { flex: 0 0 190px; }
+:global(:root[data-compact]) .steps {
+  right: max(14px, var(--safe-right, 0px));
+  top: max(8px, var(--safe-top, 0px));
+  min-width: 0;
+  height: 42px;
+  gap: 4px;
+  padding: 0 6px;
+  border-radius: 21px;
+}
+:global(:root[data-compact]) .steps > i { font-size: 10px; }
+:global(:root[data-compact]) .mode { margin-right: 2px; padding: 0 10px; font-size: 13px; }
+:global(:root[data-compact]) .step { padding: 0 9px; font-size: 13px; }
+:global(:root[data-compact]) .clock { height: 32px; margin-left: 2px; padding: 0 10px; gap: 4px; font-size: 11px; }
+:global(:root[data-compact]) .clock i { width: 16px; height: 16px; }
+:global(:root[data-compact]) .clock b { font-size: 16px; }
+:global(:root[data-compact]) .char {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: 190px;
+  flex: 0 0 190px;
+}
+:global(:root[data-compact]) .band { left: 8px; top: 8px; }
+:global(:root[data-compact]) .band img { max-width: 100px; max-height: 48px; }
+:global(:root[data-compact]) .plate { left: 8px; right: 8px; bottom: 8px; }
+:global(:root[data-compact]) .plate > * { max-width: 100%; }
+:global(:root[data-compact]) .picks {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px;
+  gap: 6px;
+}
+:global(:root[data-compact]) .picksHead { font-size: 11px; }
+:global(:root[data-compact]) .pickList { gap: 4px; }
+:global(:root[data-compact]) .seat { height: 42px; gap: 6px; padding: 0 6px 0 4px; }
+:global(:root[data-compact]) .who b { font-size: 12px; }
+:global(:root[data-compact]) .who small { font-size: 10px; }
+:global(:root[data-compact]) .seeds { flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 2px; }
+:global(:root[data-compact]) .seed { flex: none; height: 32px; padding: 0 10px; font-size: 11px; }
+:global(:root[data-compact]) .seed b { font-size: 11px; }
+:global(:root[data-compact]) .seed small { font-size: 10px; }
+:global(:root[data-compact]) .strip { padding: 8px 10px; }
+:global(:root[data-compact]) .stripHead { height: 32px; gap: 8px; }
+:global(:root[data-compact]) .stripHead > b { font-size: 16px; }
+:global(:root[data-compact]) .count { font-size: 18px; }
+:global(:root[data-compact]) .row { gap: 4px; }
+:global(:root[data-compact]) .stripHead .row > * { min-height: 32px; padding: 0 8px; font-size: 11px; }
+:global(:root[data-compact]) .stripCards { gap: 4px; margin-top: 4px; }
+:global(:root[data-compact]) .stripCards > .stripCard { padding: 3px; }
+:global(:root[data-compact]) .pool {
+  min-height: 0;
+  padding: 8px;
+  gap: 6px;
+}
+:global(:root[data-compact]) .poolHead { flex: none; }
+:global(:root[data-compact]) .poolHead button { min-width: 0; }
+:global(:root[data-compact]) .grid {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  min-height: 0;
+  gap: 8px;
+}
+:global(:root[data-compact]) .grid > * { --card-w: 112px; width: 100%; min-width: 0; }
+:global(:root[data-compact]) .standFrame { padding: 8px; }
+:global(:root[data-compact]) .standEmpty { padding: 12px; font-size: 12px; }
+:global(:root[data-compact]) .foot { min-height: 64px; margin-top: 8px; }
+:global(:root[data-compact]) .go { height: 64px; font-size: 24px; }
+:global(:root[data-compact]) .done { font-size: 16px; }
+:global(:root[data-compact]) .spectating { inset: calc(var(--topbar-h) + 20px) 0 0; font-size: 18px; }

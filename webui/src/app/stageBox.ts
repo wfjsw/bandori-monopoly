@@ -86,7 +86,7 @@ export interface StageBox {
 }
 
 export function stageBox(input: StageBoxInput): StageBox {
-  const { vw: winW, vh: winH, inset, rotated, tall, coarse, compactForced } = input;
+  const { vw: winW, vh: winH, inset, rotated, coarse, compactForced } = input;
   // No touch-zone floor on top of the inset: a 20px floor for the iOS
   // landscape top edge pushed the TopBar's left group ~30 design px below
   // its right-hand pill and into the character card under it. At their
@@ -100,7 +100,7 @@ export function stageBox(input: StageBoxInput): StageBox {
   // phone land on the same canvas -- that is the whole point.
   const spanW = rotated ? winH : winW;
   const spanH = rotated ? winW : winH;
-  const compact = tall && isCompactWindow(spanW, spanH, coarse, compactForced);
+  const compact = isCompactWindow(spanW, spanH, coarse, compactForced);
   const fit = compact
     ? Math.min(spanW / COMPACT_MIN_W, spanH / COMPACT_H)
     : Math.min(spanW / STAGE_W, spanH / STAGE_H);

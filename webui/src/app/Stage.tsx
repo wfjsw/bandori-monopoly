@@ -236,7 +236,8 @@ export function setStageFill(on: boolean): void {
 }
 
 /** Opt the current scene into the full-height stage. Only the match screen
- *  (the board) does: every other scene keeps the 900-tall letterboxed stage. */
+ *  (the board) does: other scenes keep 900 on desktop and use the compact
+ *  returned height on phones. */
 export function useStageFill(on = true): void {
   useEffect(() => {
     setStageFill(on);
@@ -309,6 +310,7 @@ function Backdrop({ src, snap }: { src: string; snap: boolean }) {
 export function Stage({ children, transitioning }: { children: ReactNode; transitioning: boolean }) {
   const tall = useStageFillValue();
   const { scale, w, h, safe, compact, rotated } = useStage(tall);
+  const stageHeight = tall || compact ? h : STAGE_H;
   setStageRotated(rotated);
   setStageScale(scale);
   useEffect(() => {
@@ -337,7 +339,7 @@ export function Stage({ children, transitioning }: { children: ReactNode; transi
         className={s.placer}
         style={{
           width: w * scale,
-          height: (tall ? h : STAGE_H) * scale,
+          height: stageHeight * scale,
           transform: `translate(-50%, -50%)${rotated ? " rotate(90deg)" : ""}`,
         }}
       >
@@ -346,7 +348,7 @@ export function Stage({ children, transitioning }: { children: ReactNode; transi
           data-stage
           style={{
             width: w,
-            height: tall ? h : STAGE_H,
+            height: stageHeight,
             zoom: scale,
             ["--safe-top" as string]: `${safe.top}px`,
             // Unitless twin, for scale factors (CSS cannot divide lengths).

@@ -75,9 +75,10 @@ export function dismissInstallHint(): void {
 }
 
 /** The live install-cover decision (re-renders on override / install). */
-export function useInstallHint(): boolean {
+export function useInstallHint(profileCreated: boolean): boolean {
   useSyncExternalStore(subscribeInstallHint, installHintVersion);
   return showInstallHint({
+    profileCreated,
     phone: isPhoneDevice(),
     standalone: isStandalone(),
     dismissed: isInstallHintDismissed(),

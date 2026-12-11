@@ -71,7 +71,7 @@
   /* A bottom-docked replay transport covers the window's bottom edge; the log
      rides up by its height (`--replay-bar-bottom`) with the rest of the
      bottom-anchored chrome. */
-  padding: 22px 0 calc(22px + var(--replay-bar-bottom, 0px));
+  padding: 22px 0 calc(22px + var(--safe-bottom, 0px) + var(--replay-bar-bottom, 0px));
 }
 /* The right sidebar splits in half: the standing card panel over the log. */
 .standSlot {
@@ -93,7 +93,7 @@
 /* The phone canvas' right column is one two-tab panel instead of two halves. */
 :global(:root[data-compact]) .right {
   gap: 0;
-  padding: 6px 0 calc(6px + var(--replay-bar-bottom, 0px));
+  padding: 6px 0 calc(6px + var(--safe-bottom, 0px) + var(--replay-bar-bottom, 0px));
 }
 
 /* Match-screen FX layer over the centre column: the stage banner, the action

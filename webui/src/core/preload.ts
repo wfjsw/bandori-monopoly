@@ -9,6 +9,7 @@ import { cardArt, charArt, sceneImg } from "./assets";
 import { D, rules } from "./data";
 import { getProfile } from "./store";
 import { loadLive2D, loadLive2DAnim } from "../live2d/load";
+import { type NetworkConnection, shouldWarmAll } from "./connection.ts";
 
 type Name = Route["name"];
 
@@ -119,6 +120,8 @@ const ORDER: Name[] = ["menu", "lobby", "deck", "play", "gallery", "replay"];
 
 /** After boot, warm every screen in the background, one per idle slice. */
 export function warmAllWhenIdle(): void {
+  const connection = (navigator as Navigator & { connection?: NetworkConnection }).connection;
+  if (!shouldWarmAll(connection)) return;
   const idle = (cb: () => void) => {
     if ("requestIdleCallback" in window) window.requestIdleCallback(cb, { timeout: 3000 });
     else setTimeout(cb, 300);

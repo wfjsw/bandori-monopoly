@@ -247,3 +247,33 @@
 /* Past the index head: dimmed (the seek has to simulate up to it) but still a
    live target. */
 .markOff { opacity: 0.25; }
+
+/* Compact landscape: the picker is a stage-bounded list, and each replay uses
+   a two-row grid so its metadata and actions remain reachable. */
+:global(:root[data-compact]) .page {
+  top: calc(var(--topbar-h) + max(8px, var(--safe-top, 0px)));
+  left: max(20px, var(--safe-left, 0px));
+  right: max(20px, var(--safe-right, 0px));
+  bottom: max(12px, var(--safe-bottom, 0px));
+  gap: 8px;
+}
+:global(:root[data-compact]) .head { flex-wrap: wrap; gap: 8px; }
+:global(:root[data-compact]) .head b { font-size: 16px; }
+:global(:root[data-compact]) .headHint { min-width: 0; font-size: 11px; }
+:global(:root[data-compact]) .list { gap: 8px; }
+:global(:root[data-compact]) .row {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) auto;
+  grid-template-areas: "when who badge" "when who acts";
+  gap: 6px 8px;
+  padding: 10px 12px;
+}
+:global(:root[data-compact]) .when { grid-area: when; width: auto; }
+:global(:root[data-compact]) .when b { font-size: 14px; }
+:global(:root[data-compact]) .when small, :global(:root[data-compact]) .who small { font-size: 10px; }
+:global(:root[data-compact]) .who { grid-area: who; gap: 4px 8px; }
+:global(:root[data-compact]) .who span { font-size: 12px; }
+:global(:root[data-compact]) .badge { grid-area: badge; align-self: start; padding: 3px 8px; font-size: 11px; }
+:global(:root[data-compact]) .acts { grid-area: acts; gap: 4px; }
+:global(:root[data-compact]) .acts > * { min-height: 40px; padding: 0 10px; font-size: 11px; }
+:global(:root[data-compact]) .empty { gap: 8px; font-size: 16px; }

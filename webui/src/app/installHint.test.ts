@@ -10,14 +10,23 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { showInstallHint, showRotateHint } from "./installGate.ts";
 
-const phoneTab = { phone: true, standalone: false, dismissed: false };
+const phoneTab = { profileCreated: true, phone: true, standalone: false, dismissed: false };
+
+test("install waits for the profile; rotation may precede it", () => {
+  const installCover = showInstallHint({ ...phoneTab, profileCreated: false });
+  assert.equal(installCover, false);
+  assert.equal(
+    showRotateHint({ portrait: true, forced: false, installCover }),
+    true,
+  );
+});
 
 test("install cover: phone browser tab, either orientation", () => {
   // The table has no orientation field on purpose -- a handset already
   // turned sideways is still a tab worth installing -- so no portrait-only
   // filter can creep back in through the env shape.
   assert.equal(showInstallHint(phoneTab), true);
-  assert.deepEqual(Object.keys(phoneTab).sort(), ["dismissed", "phone", "standalone"]);
+  assert.deepEqual(Object.keys(phoneTab).sort(), ["dismissed", "phone", "profileCreated", "standalone"]);
 });
 
 test("install cover: never on a desktop or tablet", () => {

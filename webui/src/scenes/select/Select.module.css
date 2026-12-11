@@ -62,3 +62,146 @@
 .go { position: absolute; right: 1px; top: 635px; width: 215px; height: 78px; font-size: 32px; }
 .tabs > div { flex-wrap: nowrap; gap: 7px; }
 .tabs button { padding: 0 0.81em; height: 2.375em; font-size: 16px; }
+
+/* Compact landscape: reflow the two columns into the 540px stage. The right
+   column is a grid so its character pool scrolls while order and confirm stay
+   in the bottom row. */
+:global(:root[data-compact]) .body {
+  left: max(20px, var(--safe-left, 0px));
+  right: max(20px, var(--safe-right, 0px));
+  top: calc(var(--topbar-h) + max(8px, var(--safe-top, 0px)));
+  bottom: max(12px, var(--safe-bottom, 0px));
+  height: auto;
+  gap: 14px;
+}
+:global(:root[data-compact]) .left {
+  flex: 0 0 244px;
+  min-height: 0;
+  transform: none;
+}
+:global(:root[data-compact]) .right {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  grid-template-rows: auto minmax(0, 1fr) 88px;
+  gap: 8px;
+  min-height: 0;
+}
+:global(:root[data-compact]) .steps {
+  right: max(14px, var(--safe-right, 0px));
+  top: max(8px, var(--safe-top, 0px));
+  min-width: 0;
+  height: 42px;
+  gap: 4px;
+  padding: 0 6px;
+  border-radius: 21px;
+}
+:global(:root[data-compact]) .steps > i { font-size: 10px; }
+:global(:root[data-compact]) .mode { margin-right: 2px; padding: 0 10px; font-size: 13px; }
+:global(:root[data-compact]) .step { padding: 0 9px; font-size: 13px; }
+:global(:root[data-compact]) .quick {
+  left: calc(max(14px, var(--safe-left, 0px)) + 238px);
+  top: max(12px, var(--safe-top, 0px));
+}
+:global(:root[data-compact]) .group {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  z-index: 3;
+  max-width: 70%;
+}
+:global(:root[data-compact]) .group img { max-width: 100%; max-height: 48px; }
+:global(:root[data-compact]) .stand {
+  left: 50%;
+  top: 0;
+  height: calc(100% - 150px);
+  transform: translateX(-50%);
+}
+:global(:root[data-compact]) .plate {
+  left: 0;
+  top: calc(100% - 154px);
+  width: 100%;
+}
+:global(:root[data-compact]) .plate > * { max-width: 100%; }
+:global(:root[data-compact]) .skill {
+  left: 0;
+  top: auto;
+  bottom: 0;
+  width: 100%;
+  height: 136px;
+  padding: 8px 10px 8px 16px;
+  font-size: 12px;
+}
+:global(:root[data-compact]) .skill::before { left: 6px; top: 10px; bottom: 10px; width: 4px; }
+:global(:root[data-compact]) .skillHead { gap: 4px; }
+:global(:root[data-compact]) .skillHead b { margin-left: 0; font-size: 1.25em; }
+:global(:root[data-compact]) .skillHead span { max-width: 64px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:global(:root[data-compact]) .skillTab { padding: 0 6px; font-size: 11px; }
+:global(:root[data-compact]) .skillText { margin-top: 6px; max-height: 76px; line-height: 1.5; }
+:global(:root[data-compact]) .tabs {
+  position: relative;
+  grid-column: 1 / -1;
+  left: auto;
+  right: auto;
+  top: auto;
+  overflow: hidden;
+}
+:global(:root[data-compact]) .tabs > div { flex-wrap: nowrap; gap: 6px; overflow-x: auto; }
+:global(:root[data-compact]) .tabs button { height: 34px; padding: 0 9px; font-size: 13px; }
+:global(:root[data-compact]) .gridPanel {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  left: auto;
+  right: auto;
+  top: auto;
+  height: auto;
+  min-height: 0;
+  padding: 8px;
+}
+:global(:root[data-compact]) .grid {
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  min-height: 0;
+  padding: 2px;
+}
+:global(:root[data-compact]) .grid > * { width: 100%; min-width: 0; }
+:global(:root[data-compact]) .grid > * > :first-child { height: auto; aspect-ratio: 124 / 128; }
+:global(:root[data-compact]) .order {
+  position: relative;
+  grid-column: 1;
+  grid-row: 3;
+  left: auto;
+  right: auto;
+  top: auto;
+  width: auto;
+  height: 88px;
+  min-width: 0;
+}
+:global(:root[data-compact]) .orderTab { left: 8px; top: -16px; height: 22px; font-size: 12px; }
+:global(:root[data-compact]) .strip { height: 100%; gap: 8px; padding: 12px 8px 0; }
+:global(:root[data-compact]) .seat { width: 64px; gap: 2px; }
+:global(:root[data-compact]) .name { max-width: 72px; font-size: 11px; }
+:global(:root[data-compact]) .ban { font-size: 10px; }
+:global(:root[data-compact]) .hint {
+  position: relative;
+  grid-column: 2;
+  grid-row: 3;
+  left: auto;
+  right: auto;
+  top: auto;
+  width: auto;
+  height: 20px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+:global(:root[data-compact]) .go {
+  position: relative;
+  grid-column: 2;
+  grid-row: 3;
+  right: auto;
+  top: auto;
+  width: 100%;
+  height: 64px;
+  align-self: end;
+  font-size: 24px;
+}

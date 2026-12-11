@@ -5,6 +5,7 @@
 
 import { memo, type ReactNode } from "react";
 import { navigate } from "../app/router";
+import { useCompactValue } from "../app/Stage";
 import { sceneImg } from "../core/assets";
 import { cx } from "../core/cx";
 import { D, rules } from "../core/data";
@@ -29,14 +30,15 @@ export interface TopBarProps {
   right?: ReactNode;
   /** Extra control docked at the right of the title pill (e.g. the speed toggle). */
   titleRight?: ReactNode;
-  /** Narrow variant used on the board. */
+  /** Narrow variant; defaults to the current compact stage. */
   compact?: boolean;
 }
 
 export const TopBar = memo(function TopBar({ section, title, onBack, help, right, titleRight, compact }: TopBarProps) {
+  const autoCompact = useCompactValue();
   const onHelp = help === undefined ? showRules : help;
   return (
-    <header className={cx(s.bar, compact && s.compact)}>
+    <header className={cx(s.bar, (compact ?? autoCompact) && s.compact)}>
       {onBack && (
         <button type="button" className={s.back} onClick={onBack} title={tr("common.back")} aria-label={tr("common.back")}>
           <Icon name="back" />

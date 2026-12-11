@@ -16,6 +16,7 @@ import { t as tr } from "../../i18n/t";
 import { fmtMsg, type Msg } from "../../i18n/msg";
 import { namesOf } from "../../core/names";
 import { localRect } from "../../app/rotation";
+import { holdPeek } from "../../hooks/hold";
 
 /** The TTS board (mod 3506424344, object 53c41e / Lua `pathXY`): 60 tiles on a
  *  12 x 10 grid of cells, `boardIndex 0` = CiRCLE at the bottom right,
@@ -307,8 +308,8 @@ const TileFace = memo(function TileFace({
   );
 });
 
-/** One marker pill on a tile. The tip is mouseenter/mouseleave driven, but
- *  React never fires mouseleave on unmount -- a mark that leaves the tile
+/** One marker pill on a tile. The tip is mouseenter/mouseleave or touch-hold
+ *  driven, but React never fires mouseleave on unmount -- a mark that leaves the tile
  *  mid-hover (spent, moved, or just pushed out of the slice shown) would leave
  *  the tip stuck on screen with nothing left to hover -- so the pill drops its
  *  own tip on the way out. */
@@ -319,17 +320,22 @@ const MarkPill = memo(function MarkPill({ tipKey, className, style, label, title
   label: string;
   title: string;
   lines: string[];
-  showTip: (e: React.MouseEvent, key: string, title: string, lines: string[]) => void;
+  showTip: (el: HTMLElement, key: string, title: string, lines: string[]) => void;
   hideTip: () => void;
   dropTip: (key: string) => void;
 }) {
+  const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => () => dropTip(tipKey), [tipKey, dropTip]);
+  const show = () => {
+    if (ref.current) showTip(ref.current, tipKey, title, lines);
+  };
   return (
     <span
+      ref={ref}
       className={className}
       style={style}
-      onMouseEnter={(e) => showTip(e, tipKey, title, lines)}
-      onMouseLeave={hideTip}
+      title={title}
+      {...holdPeek(show, hideTip)}
     >{label}</span>
   );
 });
@@ -346,7 +352,7 @@ const Tile = memo(function Tile({ i, m, cellW, cellH, picked, trail, dest, onHov
   trail: boolean;
   dest: boolean;
   onHover: (i: number | null) => void;
-  showTip: (e: React.MouseEvent, key: string, title: string, lines: string[]) => void;
+  showTip: (el: HTMLElement, key: string, title: string, lines: string[]) => void;
   hideTip: () => void;
   dropTip: (key: string) => void;
   onTile: (i: number) => void;
@@ -510,10 +516,10 @@ export const Ring = memo(function Ring({ m, animPos, animRoute, hop, pickable, w
   // bounding box carries only the stage scale, and converting the marker's
   // screen box against it lands in the wrap's own pixel space (the window) at
   // any zoom.
-  const showTip = useCallback((e: React.MouseEvent, key: string, title: string, lines: string[]) => {
+  const showTip = useCallback((el: HTMLElement, key: string, title: string, lines: string[]) => {
     const wrap = wrapRef.current;
     if (!wrap) return;
-    const b = localRect(wrap, e.currentTarget as HTMLElement);
+    const b = localRect(wrap, el);
     setTip({ key, x: b.left + b.width / 2, y: b.top, title, lines: lines.filter(Boolean) });
   }, [wrapRef]);
   const hideTip = useCallback(() => setTip(null), []);
