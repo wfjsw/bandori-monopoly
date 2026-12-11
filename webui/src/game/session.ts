@@ -1004,6 +1004,7 @@ export class OnlineSession extends GameSession {
    */
   private extras: OnlineExtras;
   private stopClock: () => void;
+  private streamOpened = false;
 
   constructor(room: RoomInfo, you: number, view: MatchView | null = null) {
     super();
@@ -1038,9 +1039,13 @@ export class OnlineSession extends GameSession {
       status: (c) => {
         this.connected = c;
         this.emitOther();
-        // Re-sync on reconnect: hidden-tab timers throttle, and a dropped
-        // stream may have missed background refreshes.
-        if (c) this.resyncClock();
+        // The constructor's burst covers the first onopen. Subsequent opens
+        // are reconnects: hidden-tab timers throttle, and a dropped stream
+        // may have missed background refreshes.
+        if (c) {
+          if (this.streamOpened) this.resyncClock();
+          this.streamOpened = true;
+        }
       },
     });
     // NTP-style offset onto the server's monotonic clock (turn deadlines).
