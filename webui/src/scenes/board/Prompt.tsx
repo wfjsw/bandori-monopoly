@@ -264,12 +264,13 @@ function uniqCards(ids: string[]): string[] {
  * One option pill -- a text-only option (「不选」, 「返回」, a buy, a direction).
  * Card-bearing options are not pills: they are card tiles in the row above.
  */
-const OptionPill = memo(function OptionPill({ o, names, disabled, onAnswer }: {
-  o: Msg; names: Names; disabled: boolean; onAnswer: () => void;
+const OptionPill = memo(function OptionPill({ o, names, disabled, onAnswer, main = false }: {
+  o: Msg; names: Names; disabled: boolean; onAnswer: () => void; main?: boolean;
 }) {
   return (
-    <button type="button" className={s.opt} disabled={disabled} onClick={onAnswer}>
+    <button type="button" className={cx(s.opt, main && s.optMain)} disabled={disabled} aria-keyshortcuts={main ? "Enter" : undefined} onClick={onAnswer}>
       {fmtMsg(o, names)}
+      {main && <kbd className={s.key} aria-hidden="true">↵</kbd>}
     </button>
   );
 });
@@ -296,12 +297,20 @@ const Options = memo(function Options({ p, answer, auto, names }: { p: MatchProm
   }), [p.options]);
   const plain = useMemo(() => p.options.flatMap((o, i) => (msgCards(o).length ? [] : [{ o, i }])), [p.options]);
   const pick = carded.length > 0 && !isLabeledChoice(p) && carded.every(({ o }) => isCardPickOption(o));
+  const first = !pick && carded.length === 0 ? plain[0] : undefined;
+  // The dialog starts on its container: Enter accepts the first simple answer,
+  // while a focused button or card keeps its own activation semantics.
+  useHotkeys([{ key: "Enter", once: true, onControl: false, run: (e) => {
+    if (auto || !first) return;
+    e.preventDefault();
+    void answer({ value: first.i });
+  } }]);
   if (pick) return <CardPick p={p} carded={carded} answer={answer} auto={auto} />;
   return (
     <>
       {carded.length > 0 && (
         <>
-          <p className={s.sub}>{tr("prompt.pickOne")}</p>
+          <p className={s.sub}>{tr("prompt.pickOneLabeled")}</p>
           <div className={s.cardRow}>
             {carded.map(({ o, i, id }) => {
               const label = fmtMsg(o, names);
@@ -331,7 +340,7 @@ const Options = memo(function Options({ p, answer, auto, names }: { p: MatchProm
         </>
       )}
       {plain.map(({ o, i }) => (
-        <OptionPill key={i} o={o} names={names} disabled={auto} onAnswer={() => void answer({ value: i })} />
+        <OptionPill key={i} o={o} names={names} disabled={auto} main={carded.length === 0 && i === 0} onAnswer={() => void answer({ value: i })} />
       ))}
     </>
   );
@@ -590,11 +599,12 @@ const CardGrid = memo(function CardGrid({ ids, picked, onPick, onConfirm, multip
             size="tile"
             className={s.choiceCard}
             on={picked.includes(k)}
+            pressed={picked.includes(k)}
             preview={false}
             onClick={() => onPick(k)}
             onHover={(h) => setHover(h === null ? null : k)}
           >
-            {multiple && <input type="checkbox" className={s.choiceCheck} aria-label={cardTitle(cid)} checked={picked.includes(k)} disabled={disabled} onChange={() => onPick(k)} onClick={(e) => e.stopPropagation()} onFocus={() => setHover(k)} onBlur={() => setHover(null)} />}
+            {multiple && <input type="checkbox" className={s.choiceCheck} aria-label={cardTitle(cid)} aria-hidden="true" tabIndex={-1} checked={picked.includes(k)} disabled={disabled} onChange={() => onPick(k)} onClick={(e) => e.stopPropagation()} onFocus={() => setHover(k)} onBlur={() => setHover(null)} />}
           </InspectCard>
         ))}
       </div>
@@ -627,11 +637,14 @@ const Auction = memo(function Auction({ p, playerId, bidderName, answer, auto }:
     <div className={s.auction}>
       <div className={s.auctionTop}>{p.bidder >= 0 ? <>{tr("prompt.bidTop")}<b>{n0(p.bid)}</b>{tr("prompt.bidderOf", { who: bidderName })}</> : tr("prompt.noBids")}</div>
       {p.bidder === playerId ? <p className={s.sub}>{tr("prompt.topBidder")}</p> : (
-        <div className={s.bidRow}>
+        <form className={s.bidRow} onSubmit={(e) => {
+          e.preventDefault();
+          if (!auto && Number.isFinite(bid) && bid >= min) void answer({ value: bid });
+        }}>
           <TextInput type="number" min={min} step={100} value={bid} disabled={auto} aria-label={tr("prompt.bid")} onChange={(e) => setBid(Number(e.target.value))} className={s.bidInput} />
-          <button type="button" className={cx(s.opt, s.optMain)} disabled={auto || !Number.isFinite(bid) || bid < min} onClick={() => void answer({ value: bid })}>{tr("prompt.bid")}</button>
+          <button type="submit" className={cx(s.opt, s.optMain)} disabled={auto || !Number.isFinite(bid) || bid < min}>{tr("prompt.bid")}</button>
           <button type="button" className={s.opt} disabled={auto} onClick={() => void answer({ value: -1 })}>{tr("prompt.pass")}</button>
-        </div>
+        </form>
       )}
     </div>
   );
@@ -644,7 +657,10 @@ const MoneyOptions = memo(function MoneyOptions({ p, answer, auto }: { p: MatchP
   const [amount, setAmount] = useState(Math.min(Math.max(0, p.fallback), max));
   const send = () => void answer({ value: Math.min(Math.max(0, Math.round(amount)), max) });
   return (
-    <div className={s.bidRow}>
+    <form className={s.bidRow} onSubmit={(e) => {
+      e.preventDefault();
+      if (!auto && Number.isFinite(amount)) send();
+    }}>
       <TextInput
         type="number"
         min={0}
@@ -656,8 +672,8 @@ const MoneyOptions = memo(function MoneyOptions({ p, answer, auto }: { p: MatchP
         onChange={(e) => setAmount(Number(e.target.value))}
         className={s.bidInput}
       />
-      <button type="button" className={cx(s.opt, s.optMain)} disabled={auto || !Number.isFinite(amount)} onClick={send}>{tr("common.confirm")}</button>
-    </div>
+      <button type="submit" className={cx(s.opt, s.optMain)} disabled={auto || !Number.isFinite(amount)}>{tr("common.confirm")}</button>
+    </form>
   );
 });
 

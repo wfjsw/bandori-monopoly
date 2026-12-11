@@ -52,6 +52,8 @@ export interface CardFaceProps {
    */
   width?: number;
   on?: boolean;
+  /** Toggle-button state for selectable cards in a pick grid. */
+  pressed?: boolean;
   /** Blue glowing border: the card can be played right now. Unplayable faces
    *  stay ordinary -- nothing dims. */
   playable?: boolean;
@@ -72,7 +74,7 @@ export interface CardFaceProps {
   style?: CSSProperties;
 }
 
-export const CardFace = memo(function CardFace({ id, size = "mini", width, on, playable, field, onClick, onMouseEnter, onMouseLeave, onFocus, onBlur, children, className, title, style }: CardFaceProps) {
+export const CardFace = memo(function CardFace({ id, size = "mini", width, on, pressed, playable, field, onClick, onMouseEnter, onMouseLeave, onFocus, onBlur, children, className, title, style }: CardFaceProps) {
   const c = D.card(id);
   const faceStyle = width != null ? { ...style, ["--card-w" as string]: `${width}px` } : style;
   const clickable = !!onClick;
@@ -90,6 +92,7 @@ export const CardFace = memo(function CardFace({ id, size = "mini", width, on, p
       style={faceStyle}
       role={clickable ? "button" : undefined}
       tabIndex={clickable ? 0 : undefined}
+      aria-pressed={clickable && pressed !== undefined ? pressed : undefined}
       onClick={onClick}
       onKeyDown={clickable ? onKeyDown : undefined}
       onMouseEnter={(e) => onMouseEnter?.(e.currentTarget)}

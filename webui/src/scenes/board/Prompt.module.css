@@ -104,6 +104,8 @@
   border-color: var(--pink); background: var(--pink); color: #fff; font-weight: 700;
 }
 .optMain:hover:not(:disabled) { background: var(--pink-light); border-color: var(--pink-light); color: #fff; }
+.key { padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font: 11px/1.4 inherit; opacity: 0.75; }
+@media (pointer: coarse) { .key { display: none; } }
 .checks { width: 100%; display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow: auto; }
 .check { display: flex; align-items: center; gap: 10px; background: var(--light-pill); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--pink); }
@@ -126,7 +128,9 @@
 .dText { font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow: auto; flex: 1; min-height: 0; }
 .dMore { flex: none; align-self: flex-end; border: none; background: none; color: var(--pink); font-size: 13px; cursor: pointer; padding: 2px 4px; }
 .dEmpty { margin: auto; font-size: 14px; color: var(--sub); text-align: center; }
-.cardConfirm { width: 100%; min-height: 50px; }
+.cardConfirm { width: 100%; min-height: 50px; position: sticky; bottom: 0; z-index: 2; background: var(--surface); }
+:global(:root[data-compact]) .cardChoice { height: 340px; }
+:global(:root[data-compact]) .detail { width: 200px; }
 .confirmLabel { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .auction { width: 100%; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .auctionTop { font-size: 18px; }

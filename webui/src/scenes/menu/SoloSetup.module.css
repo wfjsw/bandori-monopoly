@@ -2,6 +2,10 @@
 .top { display: flex; gap: 20px; align-items: flex-start; }
 .desc { flex: 1; font-size: 13px; color: var(--sub); line-height: 1.6; }
 .score { min-width: 184px; }
+.advanced { border-radius: var(--r-md); background: var(--light-pill); padding: 10px 14px; }
+.advanced summary { cursor: pointer; color: var(--text); font-size: 16px; font-weight: 700; }
+.advanced summary::marker { color: var(--pink); }
+.advancedBody { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; }
 .rows { display: flex; flex-direction: column; gap: 9px; width: 520px; min-height: 260px; max-height: 330px; overflow: auto; }
 .row { display: flex; align-items: center; gap: 12px; height: 60px; flex: none; border-radius: var(--r-md); background: var(--light-pill); padding: 0 10px; font-size: 19px; }
 .you { background: var(--pink-pale); }
@@ -14,7 +18,7 @@
 .charName { font-size: 13px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .charRandom { opacity: 0.75; font-style: italic; }
 .tag { width: 76px; text-align: center; font-size: 13px; color: var(--sub); }
-.mentalityRow { display: flex; align-items: center; gap: 10px; }
+.mentalityRow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .mentalityLabel { font-size: 15px; color: var(--sub); margin-right: 4px; }
 .mentality { height: 34px; padding: 0 18px; border-radius: 17px; background: var(--surface); color: var(--text); font-size: 15px; font-weight: 700; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06); }
 .mentalityOn { background: var(--pink); color: #fff; }
@@ -31,7 +35,7 @@
 .x, .xSpace { width: 34px; height: 34px; flex: none; }
 .x { border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; }
 .foot { display: flex; align-items: center; gap: 36px; padding: 10px 20px 4px; }
-.add { width: 284px; }
+.stepper { display: flex; align-items: center; gap: 12px; }
 .count { width: 180px; font-size: 24px; }
 .count small { font-size: 16px; color: var(--sub); }
 .go { width: 248px; }

@@ -43,6 +43,10 @@ export interface CharCardProps {
   onPick?: (c: PersonaData) => void;
   /** Faded: picked by someone else or banned. */
   dim?: boolean;
+  /** Disable unavailable picks without removing them from the roster. */
+  disabled?: boolean;
+  /** Selected state for a toggle-style character picker. */
+  pressed?: boolean;
   /** Pink ring: highlighted / your own. */
   chosen?: boolean;
   /** Text band across the art (tr("select.stepBan"), a player name). */
@@ -53,9 +57,9 @@ export interface CharCardProps {
 }
 
 /** Stand-art card with the band-colored underline and the name. */
-export const CharCard = memo(function CharCard({ c, onClick, onPick, dim, chosen, stamp, stampKind = "pink", check, home }: CharCardProps) {
+export const CharCard = memo(function CharCard({ c, onClick, onPick, dim, disabled, pressed, chosen, stamp, stampKind = "pink", check, home }: CharCardProps) {
   return (
-    <button type="button" className={cx(s.card, dim && s.dim, chosen && s.chosen)} onClick={onPick ? () => onPick(c) : onClick}>
+    <button type="button" className={cx(s.card, dim && s.dim, chosen && s.chosen)} disabled={disabled} aria-pressed={pressed} onClick={onPick ? () => onPick(c) : onClick}>
       <div className={s.art}>
         <img src={charArt(D.artId(c), "thumb")} alt="" loading="lazy" draggable={false} />
       </div>

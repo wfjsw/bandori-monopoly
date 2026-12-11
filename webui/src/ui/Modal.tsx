@@ -296,7 +296,7 @@ const ModalEntry = memo(function ModalEntry({ e }: { e: Entry }) {
             </>
           )}
         </div>
-        <div className={s.body}>{typeof e.body === "function" ? e.body(close) : cloneElement(e.body as ReactElement)}</div>
+        <div className={s.body} inert={prompt && e.retracted} aria-hidden={prompt && e.retracted ? true : undefined}>{typeof e.body === "function" ? e.body(close) : cloneElement(e.body as ReactElement)}</div>
       </div>
     </div>
   );

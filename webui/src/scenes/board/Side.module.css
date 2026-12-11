@@ -262,6 +262,7 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+.handHintReady { color: var(--pink-deep); font-weight: 700; }
 /* Your draw pile: the same card-back-and-count chip as each player's graveyard.
    Long-press peeks and never selects: the count is a bare number, and iOS would
    happily mark it up (Copy / Lookup) under a held finger if the ban from `body`

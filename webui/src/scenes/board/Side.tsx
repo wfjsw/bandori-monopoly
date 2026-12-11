@@ -390,7 +390,7 @@ export const Hand = memo(function Hand({ m, sess, busy, pulse }: { m: Model; ses
     if (picked !== key) return void setPicked(key);
     setPicked(null);
     setHover(null);
-    if (sess.readOnly || sheet.open || auto) return;
+    if (sess.readOnly || sheet.open || auto) return void showCard(id, [], fmtMsg(m.v.handNotes[k], namesOf(S)));
     // Play first: a 「可超过上限」 hand is `overAny` but not `overHand`, so the
     // cards stay playable and the second click must play them, not offer only
     // the discard. A blocking overflow falls through to the popup (play is
@@ -400,7 +400,17 @@ export const Hand = memo(function Hand({ m, sess, busy, pulse }: { m: Model; ses
       const note = fmtMsg(m.v.handNotes[k], namesOf(m.S));
       return void showCard(id, [{ label: tr("board.discardThis"), enabled: true, kind: "white", run: () => act(sess, { act: "discard", card: id }) }], note);
     }
+    return void showCard(id, [], fmtMsg(m.v.handNotes[k], namesOf(S)));
   };
+  const pickedK = picked ? Number(picked.split(":").pop()) : -1;
+  const pickedId = pickedK >= 0 ? m.v.hand[pickedK] : undefined;
+  const handHint = pickedId
+    ? cardPlayable(pickedK)
+      ? tr("board.handPlay", { card: cardTitle(pickedId) })
+      : !sess.readOnly && !sheet.open && !auto && m.overAny
+        ? tr("board.handDiscard", { card: cardTitle(pickedId) })
+        : tr("board.handInspect", { card: cardTitle(pickedId) })
+    : tr("board.handHint");
   const hc = hover ? D.card(hover.id) : undefined;
   const deck = byTitle(m.v.draw ?? []);
   const deckKeys = cardKeys(deck);
@@ -516,6 +526,7 @@ export const Hand = memo(function Hand({ m, sess, busy, pulse }: { m: Model; ses
         </div>
         <div className={s.bar}>
           <PanelTab>{tr("board.hand", { n: m.v.hand.length, max: limit ?? "∞" })}</PanelTab>
+          <span className={cx(s.handHint, pickedId && s.handHintReady)} aria-live="polite">{handHint}</span>
           {/* Your draw pile, at the head of the hand it feeds (it used to sit in
               the board centre). Hover (or touch-hold) lists what is left; only a
               short tap opens the cards -- releasing a hold is not a tap.

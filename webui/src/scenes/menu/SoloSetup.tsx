@@ -11,7 +11,7 @@ import { SoloSession, botSoloCapMs, discardSolo, invalidateSoloEngine, resumeSol
 import { api, type BuildView } from "../../net/api";
 import { uploadGameData } from "../../net/profile";
 import { isRemote, useServer } from "../../net/server";
-import { Btn } from "../../ui/Button";
+import { Btn, RoundBtn } from "../../ui/Button";
 import { Avatar, CharCard, inTab, tabLabels } from "../../ui/Character";
 import { Chips } from "../../ui/Chips";
 import { Icon } from "../../ui/Icon";
@@ -141,6 +141,7 @@ function SoloSetup({ close }: { close: () => void }) {
   /** 进阶 per-decision search cap, seconds (`docs/BOT.md` §3.6 user ruling). */
   const [capSec, setCapSec] = useState(() => Math.round(botSoloCapMs() / 1000));
   const [overrides, setOverrides] = useState<Record<string, BotMentality>>({});
+  const [optionsOpen, setOptionsOpen] = useState(() => mentality === "advanced");
   /**
    * One character per seat, seat 0 first: a name, or `""` for 随机. Bots start
    * on 随机; your own seat remembers the last pick (`CHAR_KEY`), falling back
@@ -219,88 +220,91 @@ function SoloSetup({ close }: { close: () => void }) {
   };
 
   return (
-    <div className={s.setup}>
+    <form className={s.setup} onSubmit={(e) => { e.preventDefault(); start(); }}>
       <div className={s.top}>
-        <p className={s.desc}>
-          {tr("solo.desc")}
-        </p>
+        <p className={s.desc}>{tr("solo.shortDesc")}</p>
         <Btn icon="leaderboard" className={s.score} onClick={() => showScoreWeights(weights, true, setWeights)}>{tr("solo.scoreRules")}</Btn>
       </div>
-      <div className={s.mentalityRow}>
-        <span className={s.mentalityLabel}>{tr("solo.buildVersion")}</span>
-        {!remote && (
-          <button
-            type="button"
-            className={cx(s.mentality, !build && s.mentalityOn)}
-            aria-pressed={!build}
-            title={tr("solo.buildLocalHint")}
-            onClick={pickLocal}
-          >
-            {tr("solo.buildLocal")}
-          </button>
-        )}
-        {builds && builds.length > 0 ? (
-          builds.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              className={cx(s.mentality, b.id === selectedBuild && s.mentalityOn)}
-              aria-pressed={b.id === selectedBuild}
-              title={b.description || b.name}
-              onClick={() => pickBuild(b)}
-            >
-              {b.name}{b.default ? <small className={s.buildTag}>{tr("solo.buildDefault")}</small> : null}
-            </button>
-          ))
-        ) : remote ? (
-          <span className={cx(s.mentality, s.mentalityOn)}>{tr("server.defaultBuild")}</span>
-        ) : null}
-      </div>
-      <div className={s.mentalityRow}>
-        <span className={s.mentalityLabel}>{tr("solo.buildCustom")}</span>
-        <label className={s.filePick}>
-          <input type="file" accept=".wasm,application/wasm" onChange={(e) => void pickCustom(e)} disabled={busy} />
-          <span>{tr("solo.buildFile")}</span>
-        </label>
-        {custom && <span className={s.customName}>{custom.name || tr("solo.buildCustom")}</span>}
-        {custom && <Btn size="small" onClick={clearCustom} disabled={busy}>{tr("solo.buildClear")}</Btn>}
-        {busy && <span className={s.hint}>{tr("solo.buildUploading")}</span>}
-      </div>
-      <p className={s.hint}>{tr("solo.buildHint")}</p>
-      <div className={s.mentalityRow}>
-        <span className={s.mentalityLabel}>{tr("solo.mentality")}</span>
-        {MENTALITIES.map((m) => (
-          <button
-            key={m}
-            type="button"
-            className={`${s.mentality} ${m === mentality ? s.mentalityOn : ""}`}
-            aria-pressed={m === mentality}
-            onClick={() => setAll(m)}
-            title={tr("solo.mentalityHint")}
-          >
-            {label(m)}
-          </button>
-        ))}
-      </div>
-      {mentality === "advanced" || Object.values(overrides).includes("advanced") ? (
-        <div className={s.mentalityRow}>
-          <span className={s.mentalityLabel}>{tr("solo.botCap")}</span>
-          <input
-            type="range"
-            min={1}
-            max={8}
-            step={1}
-            value={capSec}
-            onChange={(e) => {
-              const sec = Math.min(8, Math.max(1, Number(e.target.value) || 3));
-              setCapSec(sec);
-              setBotSoloCapMs(sec * 1000);
-            }}
-            title={tr("solo.botCapHint")}
-          />
-          <span className={s.mentalityLabel}>{tr("solo.botCapSeconds", { n: capSec })}</span>
+      <details className={s.advanced} open={optionsOpen} onToggle={(e) => setOptionsOpen(e.currentTarget.open)}>
+        <summary>{tr("solo.options")}</summary>
+        <div className={s.advancedBody}>
+          <div className={s.mentalityRow}>
+            <span className={s.mentalityLabel}>{tr("solo.buildVersion")}</span>
+            {!remote && (
+              <button
+                type="button"
+                className={cx(s.mentality, !build && s.mentalityOn)}
+                aria-pressed={!build}
+                title={tr("solo.buildLocalHint")}
+                onClick={pickLocal}
+              >
+                {tr("solo.buildLocal")}
+              </button>
+            )}
+            {builds && builds.length > 0 ? (
+              builds.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  className={cx(s.mentality, b.id === selectedBuild && s.mentalityOn)}
+                  aria-pressed={b.id === selectedBuild}
+                  title={b.description || b.name}
+                  onClick={() => pickBuild(b)}
+                >
+                  {b.name}{b.default ? <small className={s.buildTag}>{tr("solo.buildDefault")}</small> : null}
+                </button>
+              ))
+            ) : remote ? (
+              <span className={cx(s.mentality, s.mentalityOn)}>{tr("server.defaultBuild")}</span>
+            ) : null}
+          </div>
+          <div className={s.mentalityRow}>
+            <span className={s.mentalityLabel}>{tr("solo.buildCustom")}</span>
+            <label className={s.filePick}>
+              <input type="file" accept=".wasm,application/wasm" onChange={(e) => void pickCustom(e)} disabled={busy} />
+              <span>{tr("solo.buildFile")}</span>
+            </label>
+            {custom && <span className={s.customName}>{custom.name || tr("solo.buildCustom")}</span>}
+            {custom && <Btn size="small" onClick={clearCustom} disabled={busy}>{tr("solo.buildClear")}</Btn>}
+            {busy && <span className={s.hint}>{tr("solo.buildUploading")}</span>}
+          </div>
+          <p className={s.hint}>{tr("solo.buildHint")}</p>
+          <div className={s.mentalityRow}>
+            <span className={s.mentalityLabel}>{tr("solo.mentality")}</span>
+            {MENTALITIES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`${s.mentality} ${m === mentality ? s.mentalityOn : ""}`}
+                aria-pressed={m === mentality}
+                onClick={() => setAll(m)}
+                title={tr("solo.mentalityHint")}
+              >
+                {label(m)}
+              </button>
+            ))}
+          </div>
+          {mentality === "advanced" || Object.values(overrides).includes("advanced") ? (
+            <div className={s.mentalityRow}>
+              <span className={s.mentalityLabel}>{tr("solo.botCap")}</span>
+              <input
+                type="range"
+                min={1}
+                max={8}
+                step={1}
+                value={capSec}
+                onChange={(e) => {
+                  const sec = Math.min(8, Math.max(1, Number(e.target.value) || 3));
+                  setCapSec(sec);
+                  setBotSoloCapMs(sec * 1000);
+                }}
+                title={tr("solo.botCapHint")}
+              />
+              <span className={s.mentalityLabel}>{tr("solo.botCapSeconds", { n: capSec })}</span>
+            </div>
+          ) : null}
         </div>
-      ) : null}
+      </details>
       <div className={s.rows}>
         <SeatRow
           name={player}
@@ -323,11 +327,14 @@ function SoloSetup({ close }: { close: () => void }) {
         ))}
       </div>
       <div className={s.foot}>
-        <Btn icon="add" className={s.add} disabled={bots >= 9} onClick={() => set(bots + 1)}>{tr("solo.addBot")}</Btn>
-        <div className={s.count}><b>{tr("common.playersN", { n: bots + 1 })}</b><small>{tr("solo.playersHint")}</small></div>
-        <Btn kind="pink" size="big" className={s.go} onClick={start}>{tr("solo.start")}</Btn>
+        <div className={s.stepper}>
+          <RoundBtn icon="remove" disabled={bots <= 2} title={tr("solo.removeBot")} aria-label={tr("solo.removeBot")} onClick={() => set(bots - 1)} />
+          <div className={s.count}><b>{tr("common.playersN", { n: bots + 1 })}</b><small>{tr("solo.playersHint")}</small></div>
+          <RoundBtn icon="add" disabled={bots >= 9} title={tr("solo.addBot")} aria-label={tr("solo.addBot")} onClick={() => set(bots + 1)} />
+        </div>
+        <Btn kind="pink" size="big" className={s.go} type="submit">{tr("solo.start")}</Btn>
       </div>
-    </div>
+    </form>
   );
 }
 
@@ -405,6 +412,7 @@ function CharPicker({
         <button
           type="button"
           className={cx(s.randomCard, !current && s.randomOn)}
+          aria-pressed={!current}
           onClick={() => { close(); onPick(null); }}
         >
           <span className={s.randomFace}><Icon name="cyclone" size={44} /></span>
@@ -417,7 +425,9 @@ function CharPicker({
               key={c.name}
               c={c}
               dim={!!who}
+              disabled={!!who}
               chosen={c.name === current}
+              pressed={c.name === current}
               stamp={who}
               stampKind="gray"
               check={c.name === current}
