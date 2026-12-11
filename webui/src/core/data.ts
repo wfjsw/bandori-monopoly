@@ -130,20 +130,27 @@ function timeoutSignal(): AbortSignal | undefined {
  * the page ships them anyway, and an older server's single ruleset is that
  * same set.
  */
-async function resolveTargets(): Promise<Target> {
+async function resolveTargets(announce = true): Promise<Target> {
   const target = { rules: rulesBase(), data: dataBase() };
   if (target.rules === "/assets/rules/") return target;
+  let missing = false;
   try {
     const r = await fetch(target.rules + "index.json", { cache: "no-cache", signal: timeoutSignal() });
     if (r.ok) {
       const text = await r.text();
       if (!text.trimStart().startsWith("<")) return { ...target, indexText: text };
+      missing = true;
+    } else if (r.status === 404) {
+      missing = true;
     }
   } catch {
-    /* fall through to the bundled set */
+    /* A transient failure must not discard the user's build selection. */
   }
+  // An unavailable explicit build otherwise gets retried on every boot. Use
+  // the server's default next time; an older server may still fall back again.
+  if (missing && buildId()) setBuild(null);
   console.warn("[rules] the selected server does not serve rule builds; using the bundled ruleset");
-  toast(tr("boot.rulesFallback"));
+  if (announce) toast(tr("boot.rulesFallback"));
   return { rules: "/assets/rules/", data: "/data/" };
 }
 
@@ -522,7 +529,9 @@ export async function loadGameData(onProgress: (p: number) => void): Promise<voi
     // These inputs are independent: wasm initialization, the custom module's
     // IndexedDB hydration, and the selected build's probe. The worker still
     // waits for all three before it inherits their source and custom module.
-    const [target] = await Promise.all([resolveTargets(), init(), hydrateCustomRules()]);
+    // An older remote server's default can fall back on every boot; announce
+    // startup only for an explicit build. Live switches always announce.
+    const [target] = await Promise.all([resolveTargets(buildId() !== ""), init(), hydrateCustomRules()]);
     // The public source identity is just the two directories (`indexText` is a
     // fetch detail of this run). Set before the ruleset so a worker warmed for
     // this boot can use them as soon as `sourcesReady` resolves.

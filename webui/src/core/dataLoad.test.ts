@@ -49,12 +49,12 @@ registerHooks({
         export const buildId = () => state().build;
         export const buildNameOf = () => state().buildName;
         export const isRemote = () => state().base !== "";
-        export const rulesBase = () => state().build
-          ? state().base + "/builds/" + encodeURIComponent(state().build) + "/rules/"
-          : "/assets/rules/";
-        export const dataBase = () => state().build
-          ? state().base + "/builds/" + encodeURIComponent(state().build) + "/data/"
-          : "/data/";
+        export const rulesBase = () => !state().base && !state().build
+          ? "/assets/rules/"
+          : state().base + "/builds/" + encodeURIComponent(state().build || "default") + "/rules/";
+        export const dataBase = () => !state().base && !state().build
+          ? "/data/"
+          : state().base + "/builds/" + encodeURIComponent(state().build || "default") + "/data/";
         export const setServer = (base) => { state().base = base ?? ""; state().build = ""; };
         export const setBuild = (build, name = "") => {
           state().build = build ?? "";
@@ -256,6 +256,66 @@ test("an early table rejection is handled while the ruleset is still pending", a
   assert.equal(data.D, undefined);
   assert.equal(harness.loaded.length, 0);
   assert.deepEqual(unhandled, []);
+});
+
+test("an unavailable stored build falls back once and resets to the default", async (t) => {
+  const requests: string[] = [];
+  const harness = installHarness(t, (url) => {
+    requests.push(url);
+    if (url === "/builds/retired/rules/index.json") return new Response(null, { status: 404 });
+    return successfulFetch(url);
+  });
+  harness.server.build = "retired";
+  harness.server.buildName = "Retired";
+
+  const firstBoot = await freshData();
+  await firstBoot.loadGameData(() => {});
+  assert.deepEqual(harness.toasts, ["boot.rulesFallback"]);
+  assert.equal(harness.server.build, "");
+  assert.equal(harness.server.buildName, "");
+  assert.deepEqual(firstBoot.currentSources(), { rules: "/assets/rules/", data: "/data/" });
+
+  const secondBoot = await freshData();
+  await secondBoot.loadGameData(() => {});
+  assert.deepEqual(harness.toasts, ["boot.rulesFallback"], "the second boot uses the bundled path directly");
+  assert.equal(requests.filter((url) => url === "/builds/retired/rules/index.json").length, 1);
+});
+
+test("a transient rules-index failure preserves the selected build", async (t) => {
+  const harness = installHarness(t, (url) => {
+    if (url === "/builds/draft/rules/index.json") throw new Error("offline");
+    return successfulFetch(url);
+  });
+  harness.server.build = "draft";
+  harness.server.buildName = "Draft";
+
+  const data = await freshData();
+  await data.loadGameData(() => {});
+  assert.deepEqual(harness.toasts, ["boot.rulesFallback"]);
+  assert.equal(harness.server.build, "draft");
+  assert.equal(harness.server.buildName, "Draft");
+  assert.deepEqual(data.currentSources(), { rules: "/assets/rules/", data: "/data/" });
+});
+
+test("an older remote server's default falls back without a repeated startup toast", async (t) => {
+  const requests: string[] = [];
+  const harness = installHarness(t, (url) => {
+    requests.push(url);
+    if (url === "https://game.example/builds/default/rules/index.json") {
+      return new Response(null, { status: 404 });
+    }
+    return successfulFetch(url);
+  });
+  harness.server.base = "https://game.example";
+
+  const firstBoot = await freshData();
+  await firstBoot.loadGameData(() => {});
+  const secondBoot = await freshData();
+  await secondBoot.loadGameData(() => {});
+
+  assert.deepEqual(harness.toasts, []);
+  assert.equal(requests.filter((url) => url === "https://game.example/builds/default/rules/index.json").length, 2);
+  assert.deepEqual(secondBoot.currentSources(), { rules: "/assets/rules/", data: "/data/" });
 });
 
 test("a fatal switch observes a late table rejection and rolls back", async (t) => {
