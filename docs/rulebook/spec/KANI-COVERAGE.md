@@ -245,7 +245,7 @@ Columns: `unit | id | ops used | all ops modeled? | blocked-by`.
 | `sumimi` | `Sumimi:(初华（Sumimi）)儿时玩伴的鼓励` | `at_turn_end,cant_move,gain_fire,log,place_card,plan::set_start,set_dest,tile_named` | yes | — |
 | `sumimi` | `Sumimi:Here the world` | `add_crystals,add_to_hand,draw,log,place_card,player_out,set_crystals,set_dest,set_slot,slot,take_from_hand` | yes | — |
 | `sumimi` | `Sumimi:Sumimi不会解散哦` | `ask_tile,cant_move,run_planned_move,log,money_of,mortgaged_of,plan::set_kind,plan::set_settles,plan::set_teleport_to,player_out,player_pos,rent_of,state::get,tile_count,tile_owner` | yes | — |
-| `sumimi` | `Sumimi:Sumimi是二人一体的` | `character_is,find_card,log,place_card,state::set,state::set_bounds,unplace_at` | yes | — |
+| `sumimi` | `Sumimi:Sumimi是二人一体的` | `character_is,find_card,log,place_card,state::set,state::set_max,unplace_at` | yes | — |
 | `sumimi` | `Sumimi:Sweet Escape` | `ask_tile,buy_price,cant_move,card_buy,run_planned_move,houses_of,is_buyable,log,money_of,mortgaged_of,plan::set_kind,plan::set_settles,plan::set_teleport_to,player_pos,rent_of,ring_multiplier,tile_count,tile_group,tile_named,tile_owner,tile_price` | yes | — |
 | `sumimi` | `Sumimi:一人两个甜甜圈` | `ask_tile,ask_yes,run_planned_move,gain,gain_fire,give_exile,log,place_card,plan::set_kind,plan::set_settles,plan::set_teleport_to,player_out,player_pos,set_dest,set_slot,slot,teleport_to,tile_count` | yes | — |
 | `sumimi` | `Sumimi:兼顾偶像与乐队` | `gain,log,money_of,state::get` | yes | — |

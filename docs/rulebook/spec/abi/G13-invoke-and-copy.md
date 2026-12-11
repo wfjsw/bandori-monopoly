@@ -877,7 +877,7 @@ not a hypothetical.
 Every "run that card" route resolves the first `On::Play`:
 
 * `ctx::play_card` and `ctx::invoke_skill` both pass `entry::PRESS`;
-  `PRESS` resolves `play_entry_preferring_gated()` (`host.rs:188-190`);
+  `PRESS` resolves `first_play_entry()` (`host.rs`);
 * **the poem has no `On::Play` at all.** Its entries are all `Action`
   (`tomori.rs:42-65`). `play_card` or `invoke_skill` on it finds no Play,
   returns `DEST_UNSET` (`hostfns.rs:1632-1634`) and runs **nothing**. There is

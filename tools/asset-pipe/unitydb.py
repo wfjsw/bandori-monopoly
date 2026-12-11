@@ -2,7 +2,7 @@
 
 Player builds strip MonoBehaviour type trees, so UnityPy cannot read the custom
 fields. The layout below follows the field declarations in the decompiled
-`BandoriMonopoly/BandoriDatabase.cs` (declaration order == serialization order).
+`BandoriMonopoly` declarations (declaration order == serialization order).
 `read_database` asserts that parsing ends exactly at the end of the object, so a
 layout mismatch fails loudly instead of producing garbage.
 """

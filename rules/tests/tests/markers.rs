@@ -11,9 +11,24 @@
 //!
 //! Naming: `<slug>_<what>`. Each assertion block carries the clause it checks.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -56,7 +71,7 @@ fn fire_numbers_are_on_the_skill_def() {
                 }
             }
             // Raw CHARGE writes are kernel-only (MARKERS.md §6 / §9).
-            if line.contains("state::set_bounds") && line.contains("CHARGE") {
+            if line.contains("state::set_max") && line.contains("CHARGE") {
                 offenders.push(format!("{}:{}: {}", path.display(), i + 1, line.trim()));
             }
             if line.contains("state::set(") && line.contains("state_key::CHARGE") {

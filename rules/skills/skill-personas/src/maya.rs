@@ -71,7 +71,6 @@ fn press_gate(player_id: i32) -> bool {
 }
 
 fn on_draw(player_id: i32) -> card_sdk::Asked {
-
     // The (2) automatic, still usable under 初次演出事故 -- its own clause tag
     // plus the global seal / tile mark `ctx::skill_blocked` folds in.
     if ctx::skill_blocked(player_id, "skill:大和麻弥:朝阳照耀的片刻:2") {
@@ -115,8 +114,12 @@ fn on_draw(player_id: i32) -> card_sdk::Asked {
         ctx::inspection_end(player_id, true);
         return Ok(());
     };
-    if ctx::take_card(player_id, keep.as_str(), CardPile::Inspection) {
-        ctx::add_to_dest(player_id, keep.as_str(), ctx::Dest::Hand, false);
+    if ctx::move_to_pile(
+        player_id,
+        keep.as_str(),
+        CardPile::Inspection,
+        ctx::Dest::Hand,
+    ) {
         trigger::set_cancelled();
     }
     // 「剩余观看的牌洗回卡组」 -- the leftover stays in the frame, so `shuffle`

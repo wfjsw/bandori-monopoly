@@ -74,7 +74,7 @@ function markersOf(x: MatchPlayer | undefined): { label: string; n?: number | "�
     out.push({ label, n: key === "handLimit" && n === NO_HAND_LIMIT ? "∞" : n });
   }
   for (const fc of x.field ?? []) {
-    const card = cardTitle(fc.card);
+    const card = cardTitle(fc.effectiveCard ?? fc.card);
     // The same marker table the face prints, so the list never invents a kind
     // of its own (and a redundant countdown stays dropped).
     for (const mk of fieldMarkers(fc)) out.push({ label: `${card} · ${mk.label}`, n: mk.n });

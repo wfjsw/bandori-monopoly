@@ -877,7 +877,7 @@ fn popipapapipopa_c2_pay_reduce_iff_at(user: i32) {
             k,
             expected_to
         ),
-        "popipapapipopa-c2: log is exactly crystals-k + SetPayAmount"
+        "popipapapipopa-c2: log is exactly crystals-k + set_pay_amount"
     );
     crate::kassert!(k >= 0 && k <= pre_crystals, "popipapapipopa-c2: k in range");
 }

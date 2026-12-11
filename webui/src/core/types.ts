@@ -112,8 +112,8 @@ export interface MatchPlayer {
 /** One seat's public reveal: the ids published, and the clause that did it. */
 export interface RevealView { reason: Msg; hand: string[]; deck: string[]; discard: string[] }
 /**
- * `Counter.cs` -- named units a player carries. Under the bound-counter model
- * these are units of some card instance's named counter, bound to a holder.
+ * Named units a player carries. Under the bound-counter model these are units
+ * of some card instance's named counter, bound to a holder.
  */
 export interface Counter {
   name: string; value: number;
@@ -125,18 +125,18 @@ export interface Counter {
   max?: number;
 }
 /**
- * One keyed state item: `value` plus the bounds a consumer may enforce, and
+ * One keyed state item: `value` plus the cap a consumer may enforce, and
  * when it wears off. The engine holds these and enforces nothing -- a skill
  * that mandates a fire-pot cap writes `max`, and whoever moves the value is
  * free to honour it.
  */
 export interface StateVar {
-  value: number; min: number; max: number;
+  value: number; max: number;
   expires?: "turnStart" | "turnEnd" | null;
   flags?: number;
 }
 export interface FieldCard {
-  uid: number; card: string; owner: number; user: number; tile: number;
+  uid: number; card: string; effectiveCard?: string; owner: number; user: number; tile: number;
   /** Named on-card counters of this instance (ruleset-defined keys). */
   counters: Record<string, number>;
   faceDown: boolean;
@@ -233,13 +233,6 @@ export interface MatchEvent {
   // and `parent` links it under the activation that posted it. Those play
   // through the same cardFlash path and are once-per-flash by event id.
 }
-/** `reach[k]` is the
- * tile after k+1 steps; `steps` is how far along it the seat has got. */
-export interface MovePlan {
-  playerId: number; from: number; steps: number; started: boolean; reach: number[];
-  /** Whether this move can build where it lands. */
-  canBuild: boolean;
-}
 export interface MatchState {
   phase: string; matchId: number; seq: number; mode: number; turn: number; round: number; step: number;
   debugOpen: boolean;
@@ -253,8 +246,6 @@ export interface MatchState {
   canRollHere: boolean;
   /** Would `act {act:"end"}` be accepted now (`cant_act`'s end branch). */
   canEndHere: boolean;
-  /** The movement this turn is taking. */
-  plan: MovePlan;
   timeLeft: number; baseTime: number; bonusTime: number;
   /** True while the acting seat's clock is held for an anim ack. */
   clockPaused?: boolean;

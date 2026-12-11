@@ -116,8 +116,6 @@ pub mod state_key {
 pub mod state_flag {
     /// Status-like counter: `state::add` floors at 0 (「清除」).
     pub const NEVER_NEGATIVE: u32 = 1;
-    /// Engine-owned key (turn rules / status gates), not a card's scratch.
-    pub const ENGINE_OWNED: u32 = 2;
 }
 
 /// Card static-prop keys this ruleset owns (frozen engine queries as data).

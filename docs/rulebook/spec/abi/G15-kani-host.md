@@ -46,7 +46,7 @@ reference helpers in `rules/kani/src/spec/r.rs:372-415`:
 ```rust
 pub fn blue_rose_rich(n_live: i32, n_other: i32) -> bool { n_live >= n_other }
 pub fn blue_rose_payout(prices: &[i32]) -> i32 { /* 20%, -1 if non-integral */ }
-pub fn blue_rose_payout_ceil10(prices: &[i32]) -> i32 { /* the body's CeilTo */ }
+pub fn blue_rose_payout_ceil10(prices: &[i32]) -> i32 { /* the body's ceil10 */ }
 pub fn blue_rose_payout_log_ok(effects: &[Effect], player: i32, amount: i32) -> bool { … }
 pub fn blue_rose_payout_mutant(prices: &[i32]) -> i32 { /* 25% */ }
 ```
@@ -182,7 +182,7 @@ list cannot pass.
 ### IN-4 — rounding pin
 
 For every Livehouse tile's printed price `p`, the book's integral 20% and the
-body's `CeilTo(sum*0.2, 10)` agree: `blue_rose_payout([p]) ==
+body's `ceil10(sum*0.2)` agree: `blue_rose_payout([p]) ==
 blue_rose_payout_ceil10([p])`. All printed prices are multiples of 100, so 20%
 is a multiple of 20; the pin is total on the board, not a lucky sample.
 

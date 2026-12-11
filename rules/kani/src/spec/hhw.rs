@@ -544,7 +544,7 @@ pub fn band_01_declined_log_ok(effects: &[Effect]) -> bool {
     effects.is_empty()
 }
 
-/// Accepted: SetPayAmount(2×) + AddCounter(+1 crystal).
+/// Accepted: set_pay_amount(2×) + AddCounter(+1 crystal).
 pub fn band_01_accepted_log_ok(effects: &[Effect], player: i32, pre_amount: i32, key: u16) -> bool {
     if effects.len() != 2 {
         return false;

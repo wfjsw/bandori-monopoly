@@ -12,7 +12,7 @@
 //! 「星星贴纸」 is a player counter; 「为此卡添加1个[奇迹水晶]」 is a band-card
 //! crystal. （3） is the hill's ownership shared across the band.
 
-use bandori_std::ctx::{self, plan, state};
+use bandori_std::ctx::{self, state};
 use card_sdk::{key, Action, CardDef, Filter, GateValue, Msg, On};
 
 #[allow(dead_code)]
@@ -207,11 +207,8 @@ fn before_settle(player_id: i32) -> card_sdk::Asked {
         if ctx::is_start(ctx::trigger::tile()) {
             ctx::set_prop(card_sdk::abi::prop::NO_REWARD, 1);
         }
-        // （4） -- no building off a main-move settle. Neutralised by Returns'
-        // [持续]（1）.
-        if ctx::trigger::move_is_main() && !returns_neutralises_skill4(player_id) {
-            plan::set_can_build(false);
-        }
+        // （4） -- the `NO_BUILD` placement on this instance is the effective
+        // main-move settle veto. Neutralised by Returns' [持续]（1） at turn start.
         return Ok(());
     }
     // （3）「非Poppin' Party角色对"星之鼓动山丘"的[结算]改为分摊支付给所有

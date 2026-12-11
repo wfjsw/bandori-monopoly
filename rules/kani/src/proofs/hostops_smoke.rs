@@ -678,7 +678,7 @@ pub fn owned_deed_scan_yields_the_livehouse() {
     kani::cover!(found == 50, "the filter is non-empty");
 }
 
-/// M6 / IN-4: the book's integral 20% and the body's `CeilTo(sum*0.2, 10)`
+/// M6 / IN-4: the book's integral 20% and the body's `ceil10(sum * 0.2)`
 /// agree on every Livehouse printed price, and the symbolic lemma
 /// `x > 0 ∧ x % 20 == 0 ⇒ ceil10(x) == x / 5`.
 #[kani::proof]

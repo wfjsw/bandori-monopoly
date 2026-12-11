@@ -445,12 +445,12 @@ use crate::intern::NameId;
 /// `markerSpent` / `cardUsed` / `houseAdded`.) v71: **money rounds once after
 /// add/mul** (user ruling 2026-10-15, OPEN-取整 family). Modifier cards (`减半` /
 /// `1.5倍` / `+x` / `×y` / `paySplitAdd` / `paySplitMul` / `payCombined*` /
-/// `set_pay_factor`) transform the running amount exactly and must not CeilTo-10
+/// `set_pay_factor`) transform the running amount exactly and must not ceil10
 /// inside their own body; `money_inner` / `pay_total` round a positive figure
 /// **up to a multiple of 10 once** after every add/mul modifier has been
 /// processed. An amount no modifier touched is left as the base formula produced
 /// it. Printed 「向上取整10」 sites (agent half-rent, `[分摊]` share formula, `HHW:爱心义演`)
-/// are that end-of-calc round and keep their CeilTo. No new import; host
+/// are that end-of-calc round and keep their ceil10. No new import; host
 /// semantics of `set_pay_amount` composition change. SAVE_VERSION unchanged (no
 /// save field). v72: **persona write** -- new host import `set_persona(player_id,
 /// name)` writes `MatchPlayer::persona` (the name `persona_is` matches). Used by
@@ -689,7 +689,7 @@ use crate::intern::NameId;
 ///    payee, `value` = the PaySplitMul input, the pay flag, `tile`,
 ///    `by_card`. The ask's `set_pay_amount` / `set_pay_target` fold into the
 ///    running figure; a value change sets `modified` so the end-of-calc
-///    CeilTo-10 still fires. This is the writable stage between
+///    ceil10 still fires. This is the writable stage between
 ///    `PaySplitAdd` and `PaySplitMul` (规则书 支付阶段 3 「支付计算后」).
 ///    Source-only for the wire: `ManifestOn` is unchanged. SAVE_VERSION /
 ///    RECORD_VERSION unchanged.
@@ -721,7 +721,7 @@ use crate::intern::NameId;
 ///    the **target** declares (`On::id("decay")`, an ASCII slug: identity,
 ///    never display text). `ctx::query_guard(player_id, card_id, entry_id)`.
 ///    `entry::PRESS` is the reserved id of a card's press entry
-///    (`On::Play`), resolved via `play_entry_preferring_gated`; declaring
+///    (`On::Play`), resolved via `first_play_entry`; declaring
 ///    that word is rejected at ruleset build. `can_fire` / `can_fire_any` /
 ///    `card_replayable` are gone -- the press question is
 ///    `query_guard(…, entry::PRESS)`. `ManifestOn::id` (always serialized)
@@ -1492,10 +1492,9 @@ pub const IMPORT_MODULE: &str = "ruleset";
 /// guest and the host see the same spelling.
 pub mod entry {
     /// The card's **press** entry (`On::Play`): "may I use this?", which is
-    /// what a skill button asks. Not a declared id -- it always resolves the
-    /// entry the engine itself would pick (`play_entry_preferring_gated`), so
-    /// a card with several press modes answers "is *any* press open" the way
-    /// the engine picks a mode.
+    /// what a skill button asks. Not a declared id -- it resolves the first
+    /// declared `On::Play` (`first_play_entry`), which is authoritative for the
+    /// engine's play and press paths. Later entries are not fallback candidates.
     ///
     /// A card may not declare this id (`On::id`; `build-ruleset` rejects it),
     /// so the word cannot be squatted.

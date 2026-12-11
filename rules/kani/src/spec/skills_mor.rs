@@ -330,7 +330,7 @@ pub const TSUKUSHI_01_DRAW_RECORD: i32 = 2200;
 
 /// Exact effect-log when the user accepts the redirect of a money gain of
 /// `amount` to `who`:
-/// 1. the original gain is zeroed (`SetPayAmount{0}`);
+/// 1. the original gain is zeroed (`set_pay_amount{0}`);
 /// 2. `who` receives one X mark (`AddToken`);
 /// 3. the amount is recorded on the skill owner (`SetState`);
 /// 4. `who` gains `amount` (`GainMoney`).

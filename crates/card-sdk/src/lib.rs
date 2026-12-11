@@ -31,7 +31,6 @@
 #![allow(non_camel_case_types, non_upper_case_globals)]
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 #![allow(clippy::too_many_arguments)]
-
 // Guest wasm modules (one card crate per `.wasm`) are `no_std`. The bot
 // monolith (`bot-glue` + `native-rules`) is a **std** cdylib that links the
 // card crates as rlibs -- it keeps std (and the host's allocator / panic
@@ -550,10 +549,7 @@ impl CardDef {
         let mut i = 0;
         while i < self.on.len() {
             if i as i32 == index {
-                return matches!(
-                    self.on[i].header_of(),
-                    crate::abi::Presentation::Silent
-                );
+                return matches!(self.on[i].header_of(), crate::abi::Presentation::Silent);
             }
             i += 1;
         }
@@ -870,8 +866,8 @@ pub mod condition {
 /// [`On`] entry variant. Adding an eleventh variant means two more arms here
 /// instead of a dozen more copy-pasted pairs. Only fields that are uniform
 /// across every entry go through this; `counter_reason` / `declare` /
-/// `no_guard` / `guard` / `has_guard` / `kind` / `triggers` / `message_names`
-/// are not, so they stay hand-written.
+/// `has_guard` / `kind` / `triggers` / `message_names` are not, so they stay
+/// hand-written.
 macro_rules! on_entry_field {
     ($(#[$sdoc:meta])* $setter:ident, $field:ident, $ty:ty, $(#[$gdoc:meta])* $getter:ident) => {
         $(#[$sdoc])*
@@ -1527,7 +1523,7 @@ impl On {
     /// so it rides along when entries are reordered -- no index to drift.
     ///
     /// Use for declarations and resets the player never sees as a clause
-    /// firing -- `declare_cap` / `set_bounds` / initial values / latch clears
+    /// firing -- `declare_cap` / `set_max` / initial values / latch clears
     /// (docs/CARDS.md 「Silent bookkeeping entries」). An effect the rulebook
     /// describes as happening (gain, pay, place, move, draw, status, mark)
     /// must **not** be silent.
@@ -1619,73 +1615,6 @@ impl On {
                 On::Action(e)
             }
             other => other,
-        }
-    }
-
-    /// Delete the residual guard (G4): the condition alone decides. The host
-    /// then skips the `OP_GUARD` instantiation entirely (`admits_condition`).
-    pub const fn no_guard(self) -> Self {
-        match self {
-            On::CounteractBody(mut e) => {
-                e.guard = None;
-                On::CounteractBody(e)
-            }
-            On::Action(mut e) => {
-                e.guard = None;
-                On::Action(e)
-            }
-            On::Filter(mut e) => {
-                e.guard = None;
-                On::Filter(e)
-            }
-            On::SettleBody(mut e) => {
-                e.guard = None;
-                On::SettleBody(e)
-            }
-            On::MortgageBody(mut e) => {
-                e.guard = None;
-                On::MortgageBody(e)
-            }
-            On::RedeemBody(mut e) => {
-                e.guard = None;
-                On::RedeemBody(e)
-            }
-            On::BuyBody(mut e) => {
-                e.guard = None;
-                On::BuyBody(e)
-            }
-            On::BuildBody(mut e) => {
-                e.guard = None;
-                On::BuildBody(e)
-            }
-            On::MessageBody(mut e) => {
-                e.guard = None;
-                On::MessageBody(e)
-            }
-            On::ScheduleBody(mut e) => {
-                e.guard = None;
-                On::ScheduleBody(e)
-            }
-            other => other,
-        }
-    }
-
-    /// The residual guard, if any. `None` = G4-deleted (condition-only entry).
-    /// For `On::Play` this is the gate (`WhyNot`), which has a different
-    /// signature -- use [`Self::has_guard`] for the host's skip-the-wasm test.
-    pub const fn guard(&self) -> Option<fn(i32) -> bool> {
-        match self {
-            On::CounteractBody(e) => e.guard,
-            On::SettleBody(e) => e.guard,
-            On::MortgageBody(e) => e.guard,
-            On::RedeemBody(e) => e.guard,
-            On::BuyBody(e) => e.guard,
-            On::BuildBody(e) => e.guard,
-            On::MessageBody(e) => e.guard,
-            On::Action(e) => e.guard,
-            On::Filter(e) => e.guard,
-            On::ScheduleBody(e) => e.guard,
-            _ => None,
         }
     }
 

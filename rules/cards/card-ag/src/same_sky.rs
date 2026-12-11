@@ -16,7 +16,10 @@ use card_sdk::{key, para, sec, Action, CardDef, Msg, On};
 pub const SAME_SKY: CardDef = CardDef::new(
     "AG:朝同一片天空迈进",
     &[
-        On::Action(Action::Drawn("trigger_card == card.id", None, counteract).counter_reason(key!("same_sky_when"))),
+        On::Action(
+            Action::Drawn("trigger_card == card.id", None, counteract)
+                .counter_reason(key!("same_sky_when")),
+        ),
         // 规则书: 「（开局时抽到此卡洗回）」 -- the deal itself, while the copy is in
         // the opening hand.
         On::Action(Action::OpeningHandDealt("", None, return_at_opening)),
@@ -24,13 +27,24 @@ pub const SAME_SKY: CardDef = CardDef::new(
         // redraw is an uncounted `handChanged` with cause `Mulligan`.
         On::Action(Action::HandChanged("", None, after_mulligan)),
     ],
-).meta(&card_sdk::meta::CardMeta::new()
+)
+.meta(
+    &card_sdk::meta::CardMeta::new()
         .name(r#"朝同一片天空迈进"#)
         .raw_name(r#"朝同一片天空迈进"#)
         .tags(&[r#"反击"#])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"开局时抽到此卡，将此卡洗回。"#), para(r#"[反击]抽出此卡时，立刻打出，并根据你的手牌数进行对应操作："#), para(r#"- 手牌数至少为3：获得手牌数×600的资金。"#), para(r#"- 手牌数小于3：抽1张卡。"#)])]))
+        .text(CardText::of(&[sec(
+            r#""#,
+            &[
+                para(r#"开局时抽到此卡，将此卡洗回。"#),
+                para(r#"[反击]抽出此卡时，立刻打出，并根据你的手牌数进行对应操作："#),
+                para(r#"- 手牌数至少为3：获得手牌数×600的资金。"#),
+                para(r#"- 手牌数小于3：抽1张卡。"#),
+            ],
+        )]))
         // sheet cell C11
-        .fields(&[("group", r#"Afterglow"#), ("owner", "")]));
+        .fields(&[("group", r#"Afterglow"#), ("owner", "")]),
+);
 
 const ID: &str = "AG:朝同一片天空迈进";
 
@@ -39,8 +53,7 @@ const ID: &str = "AG:朝同一片天空迈进";
 fn return_at_opening(player_id: i32) -> card_sdk::Asked {
     // Pull every copy out of the opening hand and shuffle it back into the deck.
     let mut returned = 0;
-    while ctx::take_card(player_id, ID, ctx::CardPile::Hand) {
-        ctx::add_to_dest(player_id, ID, ctx::Dest::DeckRandom, false);
+    while ctx::move_to_pile(player_id, ID, ctx::CardPile::Hand, ctx::Dest::DeckRandom) {
         returned += 1;
     }
     if returned > 0 {

@@ -49,7 +49,7 @@ Harnesses written: **22** (13 card + 9 skill). Run to verdict: **1** so far
 |---|---|---|---|---|---|---|
 | C-CRYCHIC-destiny-01 | 「每当场上任意格子发生一次收款时…移动…（不触发结算）」 | OPEN / PROTOCOL-LEVEL | — | — | window is cross-turn; 「收款」 undefined | OPEN-收款, OPEN-行动序列后一名 |
 | C-CRYCHIC-destiny-02 | 「若…（1）效果未产生作用，将此卡返回手牌」 | PROTOCOL-LEVEL | — | — | same window; band-(3) exemption | — |
-| C-CRYCHIC-vocalist-01 | 「一次性向其他玩家支付5000以上资金时，免除此次支付」 | PROVEN (leaf) / PROTOCOL-LEVEL (window) | `vocalist_01_waive_iff`, `vocalist_01_mutant_is_detected` | see log | body: `SetPayAmount{0}` exact | OPEN-分摊 (「一次性」 excludes it) |
+| C-CRYCHIC-vocalist-01 | 「一次性向其他玩家支付5000以上资金时，免除此次支付」 | PROVEN (leaf) / PROTOCOL-LEVEL (window) | `vocalist_01_waive_iff`, `vocalist_01_mutant_is_detected` | see log | body: `set_pay_amount{0}` exact | OPEN-分摊 (「一次性」 excludes it) |
 | C-CRYCHIC-elegant-01 | 「回合外受到抽卡效果时打出…下回合结束时抽一张卡」 | PROTOCOL-LEVEL | — | — | deferred draw is multi-turn scheduling | — |
 | C-CRYCHIC-debut-01 | 「本回合内你的资金不会下降…」 | PROTOCOL-LEVEL | `debut_01_play_logs_nothing` (leaf) | see log | play body only arms `set_no_money_loss` stub | auction / immune-payment exemptions out of scope |
 | C-CRYCHIC-debut-02 | 「回合结束后获得一层眩晕并向乐队技能卡上添加一个奇迹水晶」 | PROVEN (needs re-time) | `debut_02_turn_end_iff`, `debut_02_mutant_is_detected` | see log | `GiveStun{1}` + `add_group_pool(+1)`. triage3 batch 15: host `arm_add_band_crystals` was reading the name handle as the delta (class C) | — |
@@ -85,7 +85,7 @@ Harnesses written: **22** (13 card + 9 skill). Run to verdict: **1** so far
 | C-CRYCHIC-tomoriskill-01 | 「每次[经过]CiRCLE时获得一个[火罐]（初始1，上限1）」 | PROTOCOL-LEVEL (walk) / BLOCKED-HOST (`fire_pot`/`set_bounds`) | — | — | cap (1,1); walk-past is multi-event | — |
 | C-CRYCHIC-tomoriskill-02 | 「消耗1火罐清除自身一层[停留]」 | PROVEN | `tomoriskill_02_spend_iff`, `tomoriskill_02_mutant_is_detected` | see log | `spend_fire(1)` + `state::add(STAY,-1)`; both unlogged; dual-store documented | — |
 | C-CRYCHIC-tomoriskill-03 | 「移动掷骰小于等于6时…获得一层[停留]并在回合结束时触发结算」 | BLOCKED-HOST | — | — | `trig_move_roll`; deferred settle is PROTOCOL-LEVEL | — |
-| C-CRYCHIC-soyoskill-01 | 「取消那次支付…下回合的主要移动变为传送至…那格」 | PROVEN (waive leaf) / BLOCKED-HOST (latch values) / PROTOCOL-LEVEL (deferred teleport) | `soyoskill_01_cancel_iff`, `soyoskill_01_decline_noop`, `soyoskill_01_mutant_is_detected` | see log | `SetPayAmount{0}` exact; two `SetState` latches host-value-dropped | — |
+| C-CRYCHIC-soyoskill-01 | 「取消那次支付…下回合的主要移动变为传送至…那格」 | PROVEN (waive leaf) / BLOCKED-HOST (latch values) / PROTOCOL-LEVEL (deferred teleport) | `soyoskill_01_cancel_iff`, `soyoskill_01_decline_noop`, `soyoskill_01_mutant_is_detected` | see log | `set_pay_amount{0}` exact; two `SetState` latches host-value-dropped | — |
 | C-CRYCHIC-rikiskill-01 | 「移动掷骰结果严格小于…上一次…不大于20…下回合可…重骰一次」 | BLOCKED-HOST | — | — | `trig_move_roll`; cross-turn latch is PROTOCOL-LEVEL | — |
 | C-CRYCHIC-sakiskill-01 | 「每次[经过]CiRCLE时获得一个[火罐]（初始1，上限2）」 | PROTOCOL-LEVEL / BLOCKED-HOST | — | — | cap (1,2); `fire_pot` | — |
 | C-CRYCHIC-sakiskill-02 | 「其他人的主要移动结束时…支付300资金并…靠近1格」 | PROTOCOL-LEVEL | — | — | within-5 step; plan stubs | — |

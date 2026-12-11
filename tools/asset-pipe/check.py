@@ -8,7 +8,7 @@ Verifies that the extracted assets cover everything the original game loads:
     game requests resolves through manifest["resources"]
   * every Live2D model compiles to model.json + its textures (tools/live2d/build.sh)
 
-Keys are copied from the original game's data (file:line in comments). Exit status 1 on
+Keys are copied from the original game's data (upstream source in comments). Exit status 1 on
 any hard failure; warnings are printed but do not fail.
 
   python tools/asset-pipe/check.py
@@ -28,15 +28,15 @@ WEB = Path(__file__).resolve().parents[2]
 ASSETS = WEB / "webui" / "public" / "assets"
 DATA = WEB / "data"
 
-# BgmPlayer.cs:10-17 (SceneTracks)
+# Upstream BGM player scene-track table (SceneTracks)
 BGM_TRACKS = {"Boot": "21_Enjoy", "MainMenu": "21_Enjoy", "Lobby": "20_LiveLobby",
               "CharacterSelect": "23_BeforeLive", "Board": "12_Odekake", "CharacterGallery": "04_Nobiri"}
-# BootController.cs:33-44 (BandKeys) -> Resources "BandoriBoot/<key>"
+# Upstream boot controller band keys -> Resources "BandoriBoot/<key>"
 BOOT_KEYS = {"001", "002", "003", "004", "005", "018", "021", "045"}
-# every Sfx.Play("<name>") in BandoriMonopoly.UI, plus TapFeedback.cs:85 "BandoriSE/tap"
+# every Sfx.Play("<name>") in BandoriMonopoly.UI, plus the upstream tap feedback's "BandoriSE/tap"
 SFX = {"place", "prompt", "coin_pay", "card_play", "buy", "teleport", "step", "mortgage",
        "event_card", "draw", "dice_roll", "dice_result", "card_cutin", "build", "tap"}
-# AnimatedBackground.cs:64-71 -> BandoriAnimBg/<band>/{bg,small,big}; "common" has no bg
+# Upstream animated backgrounds -> BandoriAnimBg/<band>/{bg,small,big}; "common" has no bg
 ANIM_LAYERS = ("bg", "small", "big")
 
 
@@ -72,7 +72,7 @@ def main() -> int:
 
     chars = load_characters()
     for c in chars:
-        art_id = c.get("art") or c["cnId"]  # CharacterData.cs:34-38 (art ?? cnId)
+        art_id = c.get("art") or c["cnId"]  # upstream character data fallback: art ?? cnId
         art = m["personas"].get(art_id)
         if not art:
             errors.append(f"character without any art: {c['name']} ({art_id})")
@@ -113,7 +113,7 @@ def main() -> int:
     songs_idx = res.get("bandorisongs/index")
     n_songs = 0
     if not songs_idx:
-        errors.append("missing Resources/BandoriSongs/index (CardSongs.cs:38)")
+        errors.append("missing Resources/BandoriSongs/index (upstream card-song index)")
     else:
         idx = load(ASSETS / songs_idx)
         entries = idx if isinstance(idx, list) else next((v for v in idx.values() if isinstance(v, list)), [])

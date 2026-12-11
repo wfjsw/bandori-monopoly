@@ -104,7 +104,6 @@ impl NativeRulesHandle {
                 let on: Vec<ManifestOn> = card
                     .on
                     .iter()
-                    
                     .map(|o| ManifestOn {
                         kind: o.kind() as i32,
                         triggers: o.triggers(),
@@ -596,7 +595,7 @@ fn finish(
 fn entry_of(info: &CardInfo, call: &Call, trigger_kind: TriggerKind) -> Option<i32> {
     match call {
         Call::Play { .. } => info.entry(OnKind::Play, None),
-        // (Play mode selection happens in `NativeModules::play_entry_for`.)
+        // The first declared Play entry is authoritative.
         Call::Counteract { entry, .. } => {
             entry.or_else(|| info.entry(OnKind::Counteract, Some(trigger_kind)))
         }
@@ -632,46 +631,6 @@ impl NativeModules {
 
     pub fn handle(&self) -> &NativeRulesHandle {
         &self.index
-    }
-
-    /// Play-mode selection (mirrors `game_rules::host::Ruleset::play_entry_for`):
-    /// the first **gated** entry whose gate admits; failing that, the first
-    /// ungated entry. A `Play` gate answers `Option<Msg>`: `None` = playable.
-    fn play_entry_for(&self, world: &Run, card: i32, player_id: i32) -> Option<i32> {
-        let info = self.index.card(card)?;
-        let entries = info.entries(OnKind::Play, None);
-        if entries.is_empty() {
-            return None;
-        }
-        let mut first_ungated = None;
-        for &entry in &entries {
-            if self.entry_guard_is_none(card, entry) && self.condition(card, entry).is_none() {
-                first_ungated.get_or_insert(entry);
-                continue;
-            }
-            let state = HostState::new(self.index.clone(), world.clone(), Default::default(), 0);
-            let (res, _st, _fuel) = game_rules::inline::with_no_inline(|| {
-                run_on(
-                    state,
-                    card,
-                    entry,
-                    export::OP_GUARD,
-                    player_id,
-                    &[],
-                    true,
-                    DEFAULT_FUEL,
-                )
-            });
-            let gate_ok = match res {
-                Ok(CallOut::Msg(_)) => false,
-                Ok(_) => true,
-                Err(_) => false,
-            };
-            if gate_ok {
-                return Some(entry);
-            }
-        }
-        first_ungated.or(entries.first().copied())
     }
 
     /// Category → condition → guard for one entry (v49, mirrors
@@ -903,7 +862,15 @@ impl CardModules for NativeModules {
         on_trap: Option<&mut dyn FnMut(&mut Run, i32, &str)>,
     ) -> Result<Option<HookRun<Run>>, RuleError> {
         let mut scope = None;
-        self.run_hook_with_scope(world, call, log, already_admitted, &mut scope, on_body, on_trap)
+        self.run_hook_with_scope(
+            world,
+            call,
+            log,
+            already_admitted,
+            &mut scope,
+            on_body,
+            on_trap,
+        )
     }
 
     fn run_hook_with_scope(

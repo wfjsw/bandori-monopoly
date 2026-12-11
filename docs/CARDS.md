@@ -441,7 +441,7 @@ pub const TOMOE_RAMEN: CardDef = CardDef::new(
 place, move, draw, status, mark, stun, exile, deal, build, destroy) flashes.
 A mechanical declaration or reset does not. Mark silent:
 
-* `declare_cap` / `fire_pot` / `state::set_bounds` / initial values /
+* `declare_cap` / `fire_pot` / `state::set_max` / initial values /
   `DeckAtGameStart` / `DeckBeforeGame` declarations that only install caps or
   starting counts;
 * `TurnStartBefore` re-arms that only reset counters or flags;

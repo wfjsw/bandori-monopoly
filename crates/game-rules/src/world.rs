@@ -907,7 +907,7 @@ pub trait CardWorld: Clone + 'static {
     fn shuffle_into_deck(&mut self, player_id: i32, hand: bool, discard: bool) -> i32;
 
     // -------------------------------------------------------- field cards
-    /// `WhyNotBuildOn` -- may this player build here? `true` = yes.
+    /// `cant_build_on` -- may this player build here? `true` = yes.
     fn can_build_on(&self, _player_id: i32, _tile: i32) -> bool {
         true
     }
@@ -1420,7 +1420,7 @@ pub trait CardWorld: Clone + 'static {
     }
 
     // ---------------------------------------------------------- keyed state
-    /// Dumb keyed storage: `{value, min, max, expires}` items. The engine holds
+    /// Dumb keyed storage: `{value, max, expires}` items. The engine holds
     /// them and enforces nothing (see [`game_core::state::StateVar`]) -- which
     /// keys mean what, and what their caps are, belongs to whoever uses them.
     /// The named accessors below (status layers, named counters, `slot`, ...) are sugar over
@@ -1435,16 +1435,15 @@ pub trait CardWorld: Clone + 'static {
     /// Declare the generic state-flag bits for a key (see
     /// [`game_core::state::state_flag`]).
     fn state_set_flags(&mut self, player_id: i32, key: &str, flags: u8);
-    /// The bound a consumer may enforce. 0 when none has been mandated.
-    fn state_min(&self, player_id: i32, key: &str) -> i32;
+    /// The cap a consumer may enforce. 0 when none has been mandated.
     fn state_max(&self, player_id: i32, key: &str) -> i32;
     fn state_expires(&self, player_id: i32, key: &str) -> Option<game_core::state::Tick>;
-    /// Write `value` raw. Deliberately not clamped to `min`/`max`.
+    /// Write `value` raw. Deliberately not clamped to `max`.
     fn state_set(&mut self, player_id: i32, key: &str, value: i32) -> i32;
     /// Add `delta` raw. No clamping, no logging.
     fn state_add(&mut self, player_id: i32, key: &str, delta: i32) -> i32;
-    /// Declare the bounds a consumer may enforce. Stored, not applied.
-    fn state_set_bounds(&mut self, player_id: i32, key: &str, min: i32, max: i32);
+    /// Declare the cap a consumer may enforce. Stored, not applied.
+    fn state_set_max(&mut self, player_id: i32, key: &str, max: i32);
     /// Declare when this counter wears off.
     fn state_set_expires(
         &mut self,
@@ -1458,7 +1457,6 @@ pub trait CardWorld: Clone + 'static {
     // -------------------------------------------------- per-player slots (V)
     /// A free-form counter. Sugar over the keyed state.
     fn slot(&self, player_id: i32, key: &str) -> i32 {
-        
         self.state_get(player_id, key)
     }
     fn set_slot(&mut self, player_id: i32, key: &str, value: i32) {
@@ -1885,7 +1883,7 @@ pub trait CardWorld: Clone + 'static {
     //     payment step, which also runs outside a move.
     //   - `settle_tile` -- the settle target is where the walk stops, so
     //     `stop_at` already names it.
-    //   - `no_build` -- folded into `can_build = false`; one flag is enough.
+    //   - `no_build` -- legacy compatibility write; the placement gate is authoritative.
     /// The planned length; keeps the sign of a reverse walk.
     fn set_steps(&mut self, _v: i32) {}
     /// A card has claimed the move at the pre-dice pass; later offers at the
@@ -1996,15 +1994,13 @@ pub trait CardWorld: Clone + 'static {
     fn multiply_pay_factor(&mut self, _milli: i32, _scope: i32) {}
     /// Scale rent paid for this walk, same units.
     fn set_rent_factor(&mut self, _v: i32) {}
-    /// May this move build where it lands. `set_no_build` is the inverse
-    /// fold (HOST-08).
+    /// Legacy move-plan write; retained for existing modules (no-op).
     fn set_can_build(&mut self, _v: bool) {}
-    /// The landing cannot be built on. Folded into `set_can_build(!on)` --
-    /// one flag is enough. HOST-08.
+    /// Legacy move-plan write; retained for existing modules (no-op).
     fn set_no_build(&mut self, v: bool) {
         self.set_can_build(!v);
     }
-    /// May build away from the landing (`plan.build_anywhere`). HOST-08.
+    /// Legacy move-plan write; retained for existing modules (no-op).
     fn set_build_anywhere(&mut self, _v: bool) {}
     /// Settle this walk as if landing on the 「the agent tile」.
     fn set_settle_as_agent(&mut self, _v: bool) {}

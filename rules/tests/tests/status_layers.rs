@@ -7,9 +7,24 @@
 //! / `state_set_flags`), so the helpers here stamp them the way
 //! `bandori_std::status` grant verbs do.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -19,17 +34,13 @@ use common::*;
 use game_core::engine::Gate;
 use game_core::state::{state_flag, Tick};
 
-/// Layer write the way `bandori_std::status` grants it: NEVER_NEGATIVE +
-/// ENGINE_OWNED, and the tick that peels one layer.
+/// Layer write the way `bandori_std::status` grants it: NEVER_NEGATIVE and the
+/// tick that peels one layer.
 fn grant_layer(t: &mut Table, who: usize, key: &str, n: i32, tick: Tick) {
     let p = who as i32;
     let w = t.m.world_mut();
     w.apply_layer(p, key, n);
-    w.state_set_flags(
-        p,
-        key,
-        state_flag::NEVER_NEGATIVE | state_flag::ENGINE_OWNED,
-    );
+    w.state_set_flags(p, key, state_flag::NEVER_NEGATIVE);
     w.state_set_expires(p, key, Some(tick));
 }
 
@@ -387,7 +398,10 @@ fn pass_until_turn(t: &mut Table, who: usize) {
 fn no_hand_folds_at_turn_start() {
     let mut t = Table::vanilla(3);
     draw_event_quiet(&mut t, 1, "飞鸟山之战", &[7]);
-    assert!(t.event_in_play("飞鸟山之战"), "the veto keeps the event in play");
+    assert!(
+        t.event_in_play("飞鸟山之战"),
+        "the veto keeps the event in play"
+    );
     pass_until_turn(&mut t, 2);
     assert_eq!(
         t.state(2, state_key::NO_HAND),
@@ -463,7 +477,11 @@ fn no_hand_spends_on_an_exile_skipped_turn() {
             break;
         }
     }
-    assert!(skipped, "the turn was exile-skipped: {:?}", t.recent_keys(80));
+    assert!(
+        skipped,
+        "the turn was exile-skipped: {:?}",
+        t.recent_keys(80)
+    );
     assert_eq!(
         t.state(2, state_key::NO_HAND),
         0,

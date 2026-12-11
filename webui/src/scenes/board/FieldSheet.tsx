@@ -288,13 +288,14 @@ export const FieldSheet = memo(function FieldSheet({ m, pulse, sess }: { m: Mode
           // Hold-to-highlight only when this instance actually designates tiles.
           const tiles = designatedTiles(S.marks, fieldCardTiles(fc.uid));
           const key = `c${fc.uid}`;
-          const name = D.card(fc.card)?.name;
+          const card = fc.effectiveCard ?? fc.card;
+          const name = D.card(card)?.name;
           const attached = attachedBy.get(fc.uid) ?? [];
           return (
             <div key={key} {...{ [PICK_ATTR]: key }} className={cx(s.slot, picked === key && s.picked, pulse?.uid === fc.uid && s.pulse, hoverSeat >= 0 && s[owner === hoverSeat ? "hot" : "dim"])} {...tileHold(tiles)} style={{ ["--own" as string]: m.colorOf(owner), ...(pulse?.uid === fc.uid ? { ["--pulse-ms" as string]: `${pulse.ms}ms` } : {}) }}>
               <FieldFace
                 slotKey={key}
-                card={fc.card}
+                card={card}
                 title={name}
                 note={live}
                 markers={markers}

@@ -181,7 +181,7 @@ pub fn ako_dark_offhand_draw_n() -> i32 {
 }
 
 /// Activation effects when the card is treated as off-hand (the only origin the
-/// Kani host can report). Exactly: GiveStun{1}, SetPayAmount{0}, Draw{1}.
+/// Kani host can report). Exactly: GiveStun{1}, set_pay_amount{0}, Draw{1}.
 /// `stun::add` writes the `stun` state key, and the host's status-key decode
 /// mirrors it into the pilot column with the `GiveStun` effect.
 pub fn ako_dark_offhand_log_ok(effects: &[Effect], player: i32) -> bool {
@@ -400,7 +400,7 @@ pub fn blue_rose_payout(prices: &[i32]) -> i32 {
     }
 }
 
-/// The body's own rounding (`CeilTo(sum * 0.2, 10)`) is engine-side and is
+/// The body's own rounding (`ceil10(sum * 0.2)`) is engine-side and is
 /// NOT the spec when the book's 20% is non-integral. Kept for the mutant only.
 pub fn blue_rose_payout_ceil10(prices: &[i32]) -> i32 {
     let mut sum: i64 = 0;

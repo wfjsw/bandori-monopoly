@@ -215,7 +215,7 @@ pub fn band_rent_bonus_amount(pre_amount: i32, crystals: i32) -> i32 {
 }
 
 /// ABI v75 pure Filter: the PayMul body RETURNS the raised amount and emits
-/// **no** Effect (narration is separate; the host writes `SetPayAmount` when
+/// **no** Effect (narration is separate; the host writes `set_pay_amount` when
 /// it folds the return). SPEC CHANGE (Action→Filter stage move): the old
 /// Action body wrote `set_pay_amount` itself and this pinned exactly that
 /// effect; the pure body's no-less/no-more is the return value plus an empty

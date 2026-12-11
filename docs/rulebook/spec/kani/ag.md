@@ -74,7 +74,7 @@ TIMEOUT/OOM.
 | C-AG-half-speed-01 | 「将此卡放置在场上并获得3个奇迹水晶」 | **PROVEN** | `half_speed_01_place_iff` SUCCESSFUL ~270 s; `half_speed_01_mutant_is_detected` pending | SUCCESSFUL | crystals are post-state (`set_counter_self` silent) | — |
 | C-AG-half-speed-02 | 「回合结束时移除一个奇迹水晶，…为0时放入弃牌堆」 | PROVEN* (harness written) | `half_speed_02_decay_iff`, `half_speed_02_mutant_is_detected` | pending | empty-at-zero is `set_dest(Graveyard)` (silent) | — |
 | C-AG-half-speed-03 | 「移动掷骰的最终结算/2（向上取整）」 | BLOCKED-HOST | — | — | needs `trig_move_roll` get+set | — |
-| C-AG-half-speed-04 | 「所有资金支付与消耗减半」 | PROVEN* (harness written) | `half_speed_04_pay_mul_iff`, `half_speed_04_mutant_is_detected` | pending | body is `CeilTo(amount/2, 10)`; even 10-multiples match plain /2 | OPEN-减半取整 |
+| C-AG-half-speed-04 | 「所有资金支付与消耗减半」 | PROVEN* (harness written) | `half_speed_04_pay_mul_iff`, `half_speed_04_mutant_is_detected` | pending | body is `ceil10(amount/2)`; even 10-multiples match plain /2 | OPEN-减半取整 |
 | C-AG-not-ok-01 | 「掷骰小于6时…使结果+1」 | BLOCKED-HOST | — | — | needs `trig_move_roll` get+set | — |
 | C-AG-tiny-can-01 | 「选择其中一个效果发动」 | PROTOCOL-LEVEL | — | — | the (1)/(2) branches are themselves counteract / OPEN | — |
 | C-AG-tiny-can-02 | 「使任意结果只有数字区间的效果以理论最大值或最小值结算」 | OPEN | — | — | — | OPEN-@Tsugu |

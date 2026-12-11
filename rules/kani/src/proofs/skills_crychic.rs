@@ -263,7 +263,7 @@ mod soyo_cancel {
         // log: waive + TILE write + ARMED latch.
         crate::kassert!(
             spec::soyoskill_01_log_ok(effects, tile_key, armed_key, tile),
-            "C-CRYCHIC-soyoskill-01: SetPayAmount{0} + SetState(TILE, t) + SetState(ARMED, 1)"
+            "C-CRYCHIC-soyoskill-01: set_pay_amount{0} + SetState(TILE, t) + SetState(ARMED, 1)"
         );
         crate::kassert!(
             post.pay_amount == 0,
@@ -310,7 +310,7 @@ mod soyo_cancel {
         );
     }
 
-    /// MUTANT companion: SetPayAmount{1} is not the waive.
+    /// MUTANT companion: set_pay_amount{1} is not the waive.
     #[kani::proof]
     #[kani::use_stub_set(crate::kani_stubs::LIB_COST_NOFMT)]
     #[kani::unwind(32)]
@@ -331,7 +331,7 @@ mod soyo_cancel {
         let wrong = effects
             .iter()
             .any(|e| matches!(e, Effect::SetPayAmount { to: 1 }));
-        kani::cover!(!wrong, "SetPayAmount{1} mutant disagrees");
+        kani::cover!(!wrong, "set_pay_amount{1} mutant disagrees");
         crate::kassert!(!wrong, "mutant waive-to-1 must NOT match");
     }
 }

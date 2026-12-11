@@ -77,7 +77,7 @@ pub fn half_speed_02_empty_dest_is_graveyard(dest: i32) -> bool {
 // C-AG-half-speed-04
 // 「且你的所有资金支付与消耗减半」
 // User ruling 2026-10-15 (OPEN-取整 family): the card is an add/mul modifier
-// -- it writes the fold (exact integer half, no CeilTo) and the engine applies
+// -- it writes the fold (exact integer half, no ceil10) and the engine applies
 // `final = round10(fold of add/mul)` once at settle.
 // ===========================================================================
 
@@ -111,7 +111,7 @@ pub fn half_speed_04_amount_even(pre_amount: i32) -> i32 {
 }
 
 /// ABI v75 pure Filter: the PayMul body RETURNS the fold and emits **no**
-/// Effect (narration is separate; the host writes `SetPayAmount` when it folds
+/// Effect (narration is separate; the host writes `set_pay_amount` when it folds
 /// the return). SPEC CHANGE (Action→Filter stage move): the old Action body
 /// wrote `set_pay_amount` itself and this pinned exactly that effect; the pure
 /// body's no-less/no-more is the return value plus an empty effect log.

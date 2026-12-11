@@ -1,4 +1,4 @@
-//! A room: members, readiness, bots, and its match (`RoomHost.cs`).
+//! A room: members, readiness, bots, and its match.
 //!
 //! The match itself lives in a `rules-worker` process, not here: `game` is the
 //! `Match::save` blob and every operation is a round-trip through the pool. The
@@ -456,12 +456,7 @@ impl MatchHandle {
     /// One member's view frame. `need_extras` = the caller wants the
     /// per-viewer `view_extras` fields (the bot service does; a human client
     /// computes them itself from the seat view).
-    pub fn view(
-        &self,
-        member: i32,
-        need_extras: bool,
-        need_quotes: bool,
-    ) -> Result<Value, String> {
+    pub fn view(&self, member: i32, need_extras: bool, need_quotes: bool) -> Result<Value, String> {
         self.peek(|s, e| e.view(s, member, need_extras, need_quotes))
     }
 

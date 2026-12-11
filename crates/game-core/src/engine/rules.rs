@@ -9,25 +9,8 @@
 use super::cx::{Flow, PlayCtx};
 use crate::msg::Msg;
 
-/// Where a played card goes afterwards.
-///
-/// The fates: Graveyard (discard pile, 弃卡区), Hand, Field (remains in play,
-/// 场上), Banished (「banish」, out of the game).
-/// Planned: the draw-pile fates `DeckTop` / `DeckBottom` / `DeckRandom` (put
-/// the card on top of / on the bottom of / shuffle it into the draw pile; the
-/// default is **shuffle**).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Dest {
-    /// The discard pile (弃卡区) -- the default.
-    #[default]
-    Graveyard,
-    /// Back to the hand (手牌).
-    Hand,
-    /// Remains in play (场上) -- a persistent effect.
-    Field,
-    /// 「banish」 -- out of the game entirely.
-    Banished,
-}
+/// Where a played card goes afterwards. Shared with the guest ABI.
+pub use game_kinds::Dest;
 
 // `MoveFlags` is gone: a move is exactly one [`super::move_ctx::MoveKind`] and
 // what it resolves is `super::move_ctx::Settle` -- two categories, not one flag

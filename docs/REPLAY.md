@@ -633,8 +633,8 @@ the worker plumbing `docs/BOT.md` §3.6 wants, reused there later).
 the current UI. The rule: *`MatchState` changes are additive* -- new fields get
 defaults and old frames keep playing. Anything else needs a TS-side migration
 keyed by bundle id. `normalizeMatchView` in `replayEngine.ts` fills the fields
-that have grown since (prompt prices, per-player keyed state, tile marks,
-movement plan, ...) so a v1 frame reaches the Board whole.
+that have grown since (prompt prices, per-player keyed state, tile marks, ...)
+so a v1 frame reaches the Board whole.
 
 ### 9.4 Loader policy (replaces "warn, then diverge")
 

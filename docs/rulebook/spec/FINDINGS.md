@@ -173,7 +173,7 @@ counted under the first tag; the dual is named in the row.)
 |---|---|---|
 | C-HHW-athletic-02 | hhw | 「每回合结束时失去一个，为0时置入弃牌堆」 — body may only `set_dest(Graveyard)` without unplace → expected LESS. Kani class P / F?. |
 | C-HHW-misaki-skill-01 | hhw | 「经过弦卷集团…获得2火罐（上限2）」 — host `gain_fire` may lack a cap clamp → expected MORE. |
-| C-MOR-rainbow-01 | mor | HOSTOPS-ROUND2 re-run `rainbow_01_half_iff` FAILED: spec wants `amount/2` but card is `CeilTo(amount/2, 10)`. Rounding question (see OPEN-QUESTIONS). Not folded into mor.md Summary. |
+| C-MOR-rainbow-01 | mor | HOSTOPS-ROUND2 re-run `rainbow_01_half_iff` FAILED: spec wants `amount/2` but card is `ceil10(amount/2)`. Rounding question (see OPEN-QUESTIONS). Not folded into mor.md Summary. |
 | C-MUJICA-海铃-05 | mujica | Taken band skills are detached, not 「置入弃牌堆」. Recorded shortfall; `umiri_takes_holders_band_skill` notes the TODO. |
 | G-SETTLE-06 / G-SETTLE-07 (Kani) | tiles | Expected FAILS(LESS) once `trig_move_main` / `offer_buy` / `offer_build` are unblocked. Same LESS as the regression rows above. |
 | events `pico_swap_01` / `pico_swap_02` | events | Central FAILED while the unit table listed them as covered — unit-vs-central disagreement, not a book finding. |

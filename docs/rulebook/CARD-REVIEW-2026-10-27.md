@@ -1401,7 +1401,7 @@ with the money unchanged. BACKLOG MOVE-07 / C-Q21 (BACKLOG.md:3377) records the 
 
 ### `MyGO:羽丘的不可思议女孩`
 
-- **extra_effect** `rules/cards/card-mygo/src/haneoka.rs:81` — 「若出目至少为10则在当前格子免费加盖一层房屋」 → `        if ctx::tile_owner(pos) == player_id && !ctx::mortgaged_of(pos) {`; The build gate is hand-rolled to own + not-mortgaged and bypasses the engine build gate (`ctx::can_build_on` == WhyNotBuildOn, which also refuses a NO_BUILD lock, a RiNG deed and a full tile). Probed: with `noBuild` set on the owner's field (「本回合无法加盖房屋」, e.g. R:学生会的检查) haneoka at face 10 still raise…
+- **extra_effect** `rules/cards/card-mygo/src/haneoka.rs:81` — 「若出目至少为10则在当前格子免费加盖一层房屋」 → `        if ctx::tile_owner(pos) == player_id && !ctx::mortgaged_of(pos) {`; The build gate is hand-rolled to own + not-mortgaged and bypasses the engine build gate (`ctx::can_build_on` == cant_build_on, which also refuses a NO_BUILD lock, a RiNG deed and a full tile). Probed: with `noBuild` set on the owner's field (「本回合无法加盖房屋」, e.g. R:学生会的检查) haneoka at face 10 still raise…
 - **missing_clause** [recorded] `rules/cards/card-mygo/src/haneoka.rs:66` — 「若小于10，此卡放入弃牌堆且视为此卡未生效」
   → `// TODO(规则书)[judgement]: 「视为此卡未生效」 -- the clause names a state without // saying what observes
   it. The r<10 branch only logs haneoka_no_effect and returns Ok(()); the card reaches the graveyard

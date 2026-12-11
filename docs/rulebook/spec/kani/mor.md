@@ -47,7 +47,7 @@ verdict is CBMC's `VERIFICATION:- …` line.
 | C-MOR-light-01 | 「当你在"月之森女子学院"格子前后20格之内，可以从手牌中打出此卡」 | PROTOCOL-LEVEL | — | — | move-plan gate; `tile_named("月之森")` = -1 under Kani | OPEN-移动起点 |
 | C-MOR-light-02 | 「此次移动以"月之森女子学院"为起点（不触发起点地块效果）」 | PROTOCOL-LEVEL | — | — | `plan::set_start` scheduling | OPEN-移动起点 |
 | C-MOR-again-01 | 「[反击]当…前一名玩家[消耗]或[支付]大于0资金后…并[消耗]等量资金」 | PROTOCOL-LEVEL | — | — | [反击] window (KANI.md §6) | — |
-| C-MOR-again-02 | 「[持续]：[消耗]或[支付]时取消此次资金变动并将此卡放置到弃卡区」 | PROVEN | `again_02_cancel_iff`, `again_02_mutant_is_detected` | (pending) | SetPayAmount(0) + dest=Graveyard | OPEN-取消范围 |
+| C-MOR-again-02 | 「[持续]：[消耗]或[支付]时取消此次资金变动并将此卡放置到弃卡区」 | PROVEN | `again_02_cancel_iff`, `again_02_mutant_is_detected` | (pending) | set_pay_amount(0) + dest=Graveyard | OPEN-取消范围 |
 | C-MOR-courage-01 | 「…所有者向你支付…购买价格+…房子的建造价格总额的一半」 | PROVEN | `courage_01_pay_iff`, `courage_01_pay_user1_iff`, `courage_01_mutant_is_detected` | **SUCCESSFUL 497/511/589 s at 1800 s timeout** (pay/user1/mutant) | the amount is pinned (harness sets `World::forced_roll`; `courage_01_amount` asserts the exact figure); `tile_price`/`buy_price` are 0-based and house-aware. All three run past the 420 s runner default — give them a per-harness timeout of at least 900 s | — |
 | C-MOR-courage-02 | 「若为地产商地块，获得1000资金」 | PROVEN | `courage_02_agent_iff`, `courage_02_agent_user1_iff`, `courage_02_property_iff` | **SUCCESSFUL 387/341/321 s at 1800 s timeout** (agent/user1/property) | `forced_roll` pins the agent face and the neighbouring property face; agent ⇒ exactly GainMoney 1000, property ⇒ empty log, no money | — |
 | C-MOR-courage-03 | unowned tile ⇒ nobody pays | PROVEN | `courage_03_unowned_iff`, `courage_03_empty_when_no_agent_misfire` | (pending) | empty-effect limb + money frame | — |
@@ -56,7 +56,7 @@ verdict is CBMC's `VERIFICATION:- …` line.
 | C-MOR-centrifuge-01 | 「[反击]…第二次成为…目标时」 | PROTOCOL-LEVEL | — | — | [反击] window; the count is a modelled host reader (`targeted_count`, between-turns predicate in `arm_target`), the second-or-later reading OPEN | OPEN-目标计数 |
 | C-MOR-centrifuge-02 | 「直到下个你的回合开始时，无效化你受到的所有效果」 | PROTOCOL-LEVEL | — | — | multi-turn negate shield | OPEN-无效化 |
 | C-MOR-rainbow-01 | 「当你向学妹或同级生支付时…此次支付金额减半」 | **FAILS (D GENUINE)** | `rainbow_01_half_iff`, `rainbow_01_mutant_is_detected` | keep FAILING | Mutant collides on amounts like 18/38 | grade table ruling 2026-10-06 |
-| C-MOR-rainbow-02 | 「当学姐或同级生向你支付…变成1.5倍」 | **FAILS (D GENUINE)** | `rainbow_02_boost_iff`, `rainbow_02_mutant_is_detected` | keep FAILING | book 1.5倍; body CeilTo-10 | grade table ruling 2026-10-06 |
+| C-MOR-rainbow-02 | 「当学姐或同级生向你支付…变成1.5倍」 | **FAILS (D GENUINE)** | `rainbow_02_boost_iff`, `rainbow_02_mutant_is_detected` | keep FAILING | book 1.5倍; body ceil10 | grade table ruling 2026-10-06 |
 | C-MOR-wing-01 | 「传送到移动方向20格后（不触发结算）」 | BLOCKED-HOST | `wing_01_teleport_iff_blocked_host`, `wing_01_dir_stub_gap` | (pending) | `Op::move_dir` stub = 0 | OPEN-移动方向 |
 | C-MOR-wing-02 | 「立刻进行移动掷骰」 | PROTOCOL-LEVEL | — | — | `run_planned_move` scheduling stub | — |
 | C-MOR-starry-01 | 「支付X次1000…放置X个[奇迹水晶]」 | PROVEN | `starry_01_place_iff`, `starry_01_mutant_is_detected` | (pending) | X symbolic 1..=5 | OPEN-X, OPEN-场地中央 |
@@ -222,7 +222,7 @@ None in this unit's batch-12 rows. Previously listed LESS (nnm-05) and WRONG
    `nnm_03_amount_body(x) = x*2000` was a stale pre-CRYSTAL-04 model. Now a
    mutant of that hard-coding is detected.
 
-Genuine D in this unit remains the rainbow-01/02 CeilTo-10 rows (keep FAILING).
+Genuine D in this unit remains the rainbow-01/02 ceil10 rows (keep FAILING).
 
 ## BLOCKED-HOST ops / fields needed
 

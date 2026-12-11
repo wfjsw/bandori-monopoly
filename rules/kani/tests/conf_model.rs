@@ -17,9 +17,17 @@
 //! `tests/conf_model.rs` is the entry point. The generated `SymOps` bridge
 //! (HostOps -> dispatch) comes from `build.rs` via OUT_DIR.
 
-#![allow(clippy::duplicated_attributes, unused_parens, clippy::manual_clamp, unreachable_patterns)]
-
-#![allow(dead_code, clippy::field_reassign_with_default, clippy::needless_range_loop)]
+#![allow(
+    clippy::duplicated_attributes,
+    unused_parens,
+    clippy::manual_clamp,
+    unreachable_patterns
+)]
+#![allow(
+    dead_code,
+    clippy::field_reassign_with_default,
+    clippy::needless_range_loop
+)]
 
 use std::collections::BTreeMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -826,9 +834,6 @@ impl CardWorld for ConfWorld {
         }
         *self.state.get(&(player_id, key.to_string())).unwrap_or(&0)
     }
-    fn state_min(&self, _: i32, _: &str) -> i32 {
-        0
-    }
     fn state_max(&self, _: i32, _: &str) -> i32 {
         0
     }
@@ -908,7 +913,7 @@ impl CardWorld for ConfWorld {
         }
         out
     }
-    fn state_set_bounds(&mut self, _: i32, _: &str, _: i32, _: i32) {}
+    fn state_set_max(&mut self, _: i32, _: &str, _: i32) {}
     fn state_set_expires(&mut self, _: i32, _: &str, _: Option<game_core::state::Tick>) {}
     fn state_set_flags(&mut self, player_id: i32, key: &str, flags: u8) {
         self.state_flags.insert((player_id, key.to_string()), flags);
@@ -1274,11 +1279,13 @@ impl CardWorld for ConfWorld {
         let mut best_seq = i32::MAX;
         let mut best_tile = -1;
         for t in 0..60 {
-            if self.tiles_owner[t] == player_id && self.owned_seq[t] >= 0
-                && self.owned_seq[t] < best_seq {
-                    best_seq = self.owned_seq[t];
-                    best_tile = t as i32;
-                }
+            if self.tiles_owner[t] == player_id
+                && self.owned_seq[t] >= 0
+                && self.owned_seq[t] < best_seq
+            {
+                best_seq = self.owned_seq[t];
+                best_tile = t as i32;
+            }
         }
         best_tile
     }

@@ -24,7 +24,17 @@ pub const BACKSTAGE_TOUR: CardDef = CardDef::new(
         .name(r#"出发！后台之旅！"#)
         .raw_name(r#"出发！后台之旅！"#)
         .tags(&[])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"依次进行以下操作："#), steps(&[r#"观看牌堆顶部2张卡。"#, r#"选择其中0至2张卡，以任意顺序放回；将剩余的卡翻入弃卡区。"#, r#"每翻入1张卡，获得1000资金。"#])])]))
+        .text(CardText::of(&[sec(
+            r#""#,
+            &[
+                para(r#"依次进行以下操作："#),
+                steps(&[
+                    r#"观看牌堆顶部2张卡。"#,
+                    r#"选择其中0至2张卡，以任意顺序放回；将剩余的卡翻入弃卡区。"#,
+                    r#"每翻入1张卡，获得1000资金。"#,
+                ]),
+            ],
+        )]))
         // sheet cell F4
         .fields(&[("group", r#"Hello, Happy World!"#), ("owner", "")]),
 );
@@ -42,8 +52,12 @@ fn play(player_id: i32) -> card_sdk::Asked {
     if ctx::deck_count(player_id) < 2 && ctx::discard_size(player_id) > 0 {
         let discard = ctx::cards_in(player_id, CardPile::Graveyard);
         for id in discard.iter().rev() {
-            ctx::take_card(player_id, id.as_str(), CardPile::Graveyard);
-            ctx::add_to_dest(player_id, id.as_str(), ctx::Dest::DeckBottom, false);
+            ctx::move_to_pile(
+                player_id,
+                id.as_str(),
+                CardPile::Graveyard,
+                ctx::Dest::DeckBottom,
+            );
         }
         ctx::log(
             player_id,
@@ -81,8 +95,12 @@ fn play(player_id: i32) -> card_sdk::Asked {
         }
         // 剩余的翻入弃牌堆 -- out of the frame first, so the flip lands in the
         // discard for good (a look holds the deck's refill, G11 I2).
-        ctx::take_card(player_id, id.as_str(), CardPile::Inspection);
-        ctx::add_to_dest(player_id, id.as_str(), ctx::Dest::Graveyard, false);
+        ctx::move_to_pile(
+            player_id,
+            id.as_str(),
+            CardPile::Inspection,
+            ctx::Dest::Graveyard,
+        );
         ctx::gain(
             player_id,
             1000,

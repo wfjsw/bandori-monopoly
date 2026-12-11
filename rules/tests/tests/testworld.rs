@@ -6,9 +6,24 @@
 //! The world is a minimal [`CardWorld`]: an RNG, per-seat money, marks and an
 //! event log, plus the one [`Trigger`] the guard-condition tests inspect.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 #[allow(unused_imports)] // each test binary uses a different subset
@@ -181,9 +196,6 @@ impl CardWorld for TestWorld {
         }
         0
     }
-    fn state_min(&self, _: i32, _: &str) -> i32 {
-        0
-    }
     fn state_max(&self, _: i32, _: &str) -> i32 {
         0
     }
@@ -196,7 +208,7 @@ impl CardWorld for TestWorld {
     fn state_add(&mut self, _: i32, _: &str, delta: i32) -> i32 {
         delta
     }
-    fn state_set_bounds(&mut self, _: i32, _: &str, _: i32, _: i32) {}
+    fn state_set_max(&mut self, _: i32, _: &str, _: i32) {}
     fn state_set_expires(&mut self, _: i32, _: &str, _: Option<game_core::state::Tick>) {}
     fn state_set_flags(&mut self, _: i32, _: &str, _: u8) {}
     fn tick_state(&mut self, _: i32, _: game_core::state::Tick) -> Vec<(String, i32)> {

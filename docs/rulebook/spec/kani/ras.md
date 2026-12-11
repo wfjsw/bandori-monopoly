@@ -39,7 +39,7 @@ table lists the **primary** classification. OPEN ids are in the last column.
 | `tile_named` resolves only 「江户川乐器店」 | `Op::tile_named` | every clause that names 白雪学园 / 艺术学院高中 / 瑟罗希亚国际学校 / 银河拉面馆 / 旭汤澡堂 / CHUCHU的公寓 / Live House / RiNG* / 武道馆 / Space / Live House Galaxy / Bandori车站 / 东京外 / CiRCLE cannot look the tile up → teleport/place-on-tile branches never run |
 | `gain_fire` does not clamp to `fire_max` | `Op::gain_fire` | fire-pot caps 「上限1」「上限2」 unprovable (real engine: `game-core::engine::ops::gain_fire` clamps) |
 | `add_held` / `add_held_by_name` ignore the `max` argument | `Op::add_held` | PAREO cap 3 unprovable (real: `(was+n).clamp(0,max)-was`) |
-| `state_set` / `state_get` ignore MIN/MAX/EXPIRES field columns | `Op::state_set` | `fire_pot` / `state::set_bounds` cannot declare a cap under Kani |
+| `state_set` / `state_get` ignore MIN/MAX/EXPIRES field columns | `Op::state_set` | `fire_pot` / `state::set_max` cannot declare a cap under Kani |
 | `target` always returns 0 | `Op::target` | `ctx::target(who)` becomes `Some(0)`, so multi-player placement cannot pick the chosen seat |
 | `run_planned_move` + all `plan::*` / `set_build_cost_pct` / `set_fixed_roll` are protocol stubs (return 0) | see `host.rs` move-plan arm | teleport-as-main-move, +Xd20/+Xd10 dice, half/free build cost are PROTOCOL-LEVEL |
 | `cards_in(Hand)` has no per-player pile (only `hand_resonance` + a global bitset) | `Op::cards_in` | riot cycle proved over the `hand_resonance` view |

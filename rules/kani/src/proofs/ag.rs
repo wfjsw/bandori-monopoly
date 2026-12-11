@@ -367,7 +367,7 @@ fn half_speed_04_pay_mul_iff_at(user: i32) {
     kani::cover!(pre_amount == 25, "25 → fold 13 → final 20");
     crate::kassert!(
         folded == fold,
-        "C-AG-half-speed-04: body returns the exact fold (no CeilTo)"
+        "C-AG-half-speed-04: body returns the exact fold (no ceil10)"
     );
     crate::kassert!(
         spec::ag::round10(folded) == final_amt,

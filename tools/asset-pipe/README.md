@@ -45,7 +45,7 @@ Flags: `--only img,audio,fonts,text,live2d,data`, `--force`, `--jobs N`, `--prob
 }
 ```
 
-* Character art is keyed by `art` if present, else `cnId` (`CharacterData.cs:34-38`).
+* Character art is keyed by `art` if present, else `cnId` (the upstream character data's fallback).
 * Newer characters have no `sdHappy` / `namePlate`, and 4 bands have no logo, in the
   original data too. The UI needs the same fallbacks as the Unity UI.
 
@@ -54,6 +54,6 @@ Flags: `--only img,audio,fonts,text,live2d,data`, `--force`, `--jobs N`, `--prob
 * `Resources/` paths come from the `ResourceManager` in `globalgamemanagers`
   (619 entries). TextMeshPro atlases, shaders and style sheets are skipped.
 * `BandoriDatabase` is a MonoBehaviour whose type tree is stripped in player builds.
-  `unitydb.py` parses its raw bytes using the field order from the decompiled
-  `BandoriDatabase.cs`, and asserts the parse ends exactly at the end of the object.
+  `unitydb.py` parses its raw bytes using the decompiled declaration order, and asserts
+  the parse ends exactly at the end of the object.
 * Decoding runs on the main thread; WebP and Opus encoding run in a thread pool.

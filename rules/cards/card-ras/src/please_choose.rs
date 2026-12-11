@@ -12,8 +12,8 @@ use alloc::vec::Vec;
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::{prop, ChainKind, TriggerKind};
 use card_sdk::ctx::NameId;
-use card_sdk::{para, sec, CardText};
 use card_sdk::{key, CardDef, Msg, On};
+use card_sdk::{para, sec, CardText};
 
 pub const PLEASE_CHOOSE: CardDef = CardDef::new(
     "RAS:PLEASE CHOOSE",
@@ -27,7 +27,14 @@ pub const PLEASE_CHOOSE: CardDef = CardDef::new(
         .name(r#"PLEASE CHOOSE"#)
         .raw_name(r#"PLEASE CHOOSE"#)
         .tags(&[r#"反击"#])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"[反击]有玩家在Live House格子上[结算]时：使对方选择以下一个效果执行："#), para(r#"- 立即打出1张可将你[指定]为目标的卡，并将你[指定]为目标之一。"#), para(r#"- 使你立即[传送]至对方所在格子，不触发[结算]，但视为可触发乐队技能。"#)])]))
+        .text(CardText::of(&[sec(
+            r#""#,
+            &[
+                para(r#"[反击]有玩家在Live House格子上[结算]时：使对方选择以下一个效果执行："#),
+                para(r#"- 立即打出1张可将你[指定]为目标的卡，并将你[指定]为目标之一。"#),
+                para(r#"- 使你立即[传送]至对方所在格子，不触发[结算]，但视为可触发乐队技能。"#),
+            ],
+        )]))
         // sheet cell H7
         .fields(&[("group", r#"RAISE A SUILEN"#), ("owner", "")]),
 );
@@ -126,8 +133,8 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// Land the forcibly played hand card on its own `Dest` (C# `PlayCard`'s
-/// `switch (c.Dest)`); the inner play already ran as that card.
+/// Land the forcibly played hand card on its own `Dest`; the inner play already
+/// ran as that card.
 fn apply_dest(player_id: i32, id: &str, dest: ctx::Dest) {
     match dest {
         ctx::Dest::Graveyard => ctx::to_discard(player_id, id),

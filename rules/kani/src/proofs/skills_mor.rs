@@ -769,7 +769,7 @@ mod rui {
             let after = spec::rui_crit_02_amount_on_hit(amount);
             crate::kassert!(
                 spec::rui_crit_02_log_hit_ok(effects, user, after),
-                "C-MOR-rui-crit-02 hit: SetState(0) + SetPayAmount(rewritten)"
+                "C-MOR-rui-crit-02 hit: SetState(0) + set_pay_amount(rewritten)"
             );
             crate::kassert!(
                 world::with_world(|ww| ww.pay_amount) == after,

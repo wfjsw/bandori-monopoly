@@ -4418,8 +4418,8 @@ pub fn arm_state_get(a: Args) -> i64 {
     let [a0, a1, a2, a3, _a4, _a5] = a;
     {
         // hostfns `state_get(player, ptr, len, field)`: field 1/2/3/4 read
-        // the declared MIN / MAX / EXPIRES / FLAGS column; anything else is
-        // VALUE. Column ids are the SDK's `state::{MIN,MAX,EXPIRES,FLAGS}`.
+        // legacy MIN / MAX / EXPIRES / FLAGS columns; anything else is VALUE.
+        // Column ids are the SDK's `state::{MAX,EXPIRES,FLAGS}`.
         let key = name_id(a1, a2);
         let field = a3;
         let kind = if field == 0 { status_kind(key) } else { 0 };
@@ -4432,7 +4432,7 @@ pub fn arm_state_get(a: Args) -> i64 {
                 2 => w.stun[player_idx(a0)],
                 3 => w.exile[player_idx(a0)],
                 _ => match field {
-                    1 => w.key_min(a0, key),
+                    1 => 0,
                     2 => w.key_max(a0, key),
                     3 => w.key_expires(a0, key),
                     4 => w.key_flags(a0, key) as i32,
@@ -4447,8 +4447,8 @@ pub fn arm_state_set(a: Args) -> i64 {
     let [a0, a1, a2, a3, a4, _a5] = a;
     {
         // hostfns `state_set(player, ptr, len, field, v)`:
-        //   a3 = field (0 value / 1 min / 2 max / 3 expires / 4 flags),
-        //   a4 = v. Column ids are the SDK's `state::{VALUE,MIN,MAX,EXPIRES,FLAGS}`.
+        //   a3 = field (0 value / 1 legacy min / 2 max / 3 expires / 4 flags),
+        //   a4 = v. Column ids are the SDK's `state::{VALUE,MAX,EXPIRES,FLAGS}`.
         // The old model wrote a3 as the value and dropped a4.
         let key = name_id(a1, a2);
         let field = a3;
@@ -4475,10 +4475,7 @@ pub fn arm_state_set(a: Args) -> i64 {
         }
         world::with_world_mut(|w| {
             let out = match field {
-                1 => {
-                    w.key_set_min(a0, key, v);
-                    v
-                }
+                1 => v,
                 2 => {
                     w.key_set_max(a0, key, v);
                     v

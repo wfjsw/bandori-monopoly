@@ -25,8 +25,8 @@ pub mod vocab;
 
 pub use move_plan::PlanKind;
 pub use vocab::{
-    Dice, Dir, MoveKind, MsgKey, OutCause, Payee, PlayOutcome, Seat, Tile, Zone, ZoneChange,
-    ZoneChangeCause,
+    DeckPlacement, Dest, Dice, Dir, MoveKind, MsgKey, OutCause, Payee, PlayOutcome, Seat, Tile,
+    Zone, ZoneChange, ZoneChangeCause,
 };
 
 /// One live engine trigger kind.

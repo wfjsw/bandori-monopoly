@@ -92,7 +92,7 @@ be left behind by a **later** link.
 
 ### V2 — money play gates model effect-content payments as activation costs — **FIXED 2026-10-07**
 
-* **Where:** `cant_play` / `WhyNot` money checks — full list in §4.
+* **Where:** `cant_play` money checks — full list in §4.
 * **Current behaviour:** the play is refused outright (`err` message) when
   `money < N`. The player can never reach the shortfall path for that effect.
   `fire_bird.rs:33-34` even comments "the pay is the card's cost" — exactly the
@@ -208,7 +208,7 @@ strictly pre-body, and a nested window can only negate its own link (the parent
 
 ## 4. Money-gate list (follow-up: remove text-less play gates) — **DONE 2026-10-07**
 
-All six are `cant_play` / `WhyNot` refusals on `money_of < N`. None of the card
+All six are `cant_play` refusals on `money_of < N`. None of the card
 texts writes a [限] on money (rulebook 「带有"[限]X"的卡只有在X成立时才可从手中
 打出」) — the amount appears only as in-body [消耗]/[支付] effect content, so the
 gate is **text-less**. Tag each `TODO(规则书)`.
