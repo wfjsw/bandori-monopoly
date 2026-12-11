@@ -72,3 +72,125 @@
 .bandCards { display: flex; flex-direction: column; gap: 12px; }
 .bandCards p { white-space: pre-wrap; }
 .bandGrid { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Compact landscape: character/deck slots and the card pool share the stage
+   height; the old absolute 750px strip is replaced by a flexible column. */
+:global(:root[data-compact]) .body {
+  left: max(20px, var(--safe-left, 0px));
+  right: max(20px, var(--safe-right, 0px));
+  top: calc(var(--topbar-h) + max(8px, var(--safe-top, 0px)));
+  bottom: max(12px, var(--safe-bottom, 0px));
+  height: auto;
+  gap: 10px;
+}
+:global(:root[data-compact]) .left {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 230px;
+  min-height: 0;
+  gap: 10px;
+  transform: none;
+}
+:global(:root[data-compact]) .right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+}
+:global(:root[data-compact]) .standCol { flex: 0 0 190px; }
+:global(:root[data-compact]) .char {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: 180px;
+  flex: 0 0 180px;
+}
+:global(:root[data-compact]) .band img { max-width: 130px; max-height: 48px; }
+:global(:root[data-compact]) .plate { left: 8px; right: 8px; bottom: 8px; }
+:global(:root[data-compact]) .plate > * { max-width: 100%; }
+:global(:root[data-compact]) .side {
+  right: 10px;
+  top: 10px;
+  width: 132px;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+:global(:root[data-compact]) .second { top: 54px; }
+:global(:root[data-compact]) .slots {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px;
+  gap: 6px;
+}
+:global(:root[data-compact]) .slotsHead { gap: 4px; }
+:global(:root[data-compact]) .slotsHead small { font-size: 10px; }
+:global(:root[data-compact]) .slotList { min-height: 0; gap: 4px; }
+:global(:root[data-compact]) .slot { height: 34px; gap: 6px; padding: 0 6px 0 4px; }
+:global(:root[data-compact]) .slot b { font-size: 14px; }
+:global(:root[data-compact]) .slot small { font-size: 10px; }
+:global(:root[data-compact]) .star { width: 24px; height: 24px; }
+:global(:root[data-compact]) .slotsFoot { gap: 4px; }
+:global(:root[data-compact]) .slotsFoot button { min-height: 32px; padding: 0 6px; font-size: 11px; }
+:global(:root[data-compact]) .strip {
+  position: relative;
+  left: auto;
+  right: auto;
+  top: auto;
+  height: auto;
+  flex: none;
+  padding: 8px 10px;
+}
+:global(:root[data-compact]) .stripHead { height: 32px; gap: 8px; }
+:global(:root[data-compact]) .stripHead > b {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+}
+:global(:root[data-compact]) .count { flex: 0 0 auto; font-size: 18px; }
+:global(:root[data-compact]) .row { gap: 4px; }
+:global(:root[data-compact]) .stripHead .row > * { min-height: 32px; padding: 0 8px; font-size: 11px; }
+:global(:root[data-compact]) .stripCards { gap: 4px; margin-top: 4px; }
+:global(:root[data-compact]) .stripCards > * {
+  --card-w: 100%;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 2 / 3;
+}
+:global(:root[data-compact]) .hint { margin-top: 4px; font-size: 11px; }
+:global(:root[data-compact]) .pool {
+  position: relative;
+  left: auto;
+  right: auto;
+  top: auto;
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px;
+  gap: 6px;
+}
+:global(:root[data-compact]) .poolHead { flex: none; gap: 8px; min-width: 0; }
+:global(:root[data-compact]) .poolHead > small { font-size: 10px; }
+:global(:root[data-compact]) .poolHead button { min-width: 0; }
+:global(:root[data-compact]) .grid {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+:global(:root[data-compact]) .grid > * { --card-w: 112px; width: 100%; min-width: 0; }
+:global(:root[data-compact]) .standFrame { padding: 8px; }
+:global(:root[data-compact]) .standEmpty { padding: 12px; font-size: 12px; }
+:global(:root[data-compact]) .pickerGrid { height: min(360px, 70vh); grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+:global(:root[data-compact]) .pickerGrid > * { width: 100%; min-width: 0; }

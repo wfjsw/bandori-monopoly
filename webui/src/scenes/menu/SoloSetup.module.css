@@ -50,3 +50,125 @@
 .randomOn { box-shadow: 0 0 0 4px var(--pink-light), 0 6px 14px rgba(237, 78, 118, 0.25); }
 .randomFace { height: 136px; border-radius: 4px; background: var(--light-pill); color: var(--sub); display: flex; align-items: center; justify-content: center; }
 .randomName { margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--text); }
+
+/* The setup owns the modal body's height: options and the seat list scroll
+   without pushing the footer (including Start) below the compact stage. */
+:global(:root[data-compact]) .setup {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  gap: 10px;
+}
+:global(:root[data-compact]) .top,
+:global(:root[data-compact]) .advanced {
+  flex: none;
+}
+:global(:root[data-compact]) .top {
+  min-height: 44px;
+}
+:global(:root[data-compact]) .desc {
+  font-size: 18px;
+  line-height: 1.35;
+}
+:global(:root[data-compact]) .score {
+  min-width: 0;
+  min-height: 44px;
+  font-size: 18px;
+}
+:global(:root[data-compact]) .advanced {
+  padding: 8px 14px;
+}
+:global(:root[data-compact]) .advanced summary {
+  font-size: 18px;
+  line-height: 1.4;
+}
+:global(:root[data-compact]) .advancedBody {
+  gap: 10px;
+  padding-top: 12px;
+}
+:global(:root[data-compact]) .rows {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  max-height: none;
+  gap: 10px;
+  overflow: auto;
+}
+:global(:root[data-compact]) .row {
+  height: 64px;
+  gap: 10px;
+  font-size: 18px;
+}
+:global(:root[data-compact]) .charBtn {
+  width: 64px;
+  height: 64px;
+}
+:global(:root[data-compact]) .nameCol b {
+  font-size: 18px;
+}
+:global(:root[data-compact]) .charName {
+  font-size: 16px;
+}
+:global(:root[data-compact]) .tag {
+  width: 88px;
+  font-size: 18px;
+}
+:global(:root[data-compact]) .x,
+:global(:root[data-compact]) .xSpace {
+  width: 64px;
+  height: 64px;
+}
+:global(:root[data-compact]) .mentalityRow {
+  gap: 8px;
+}
+:global(:root[data-compact]) .mentalityLabel {
+  font-size: 18px;
+}
+:global(:root[data-compact]) .mentality {
+  height: 44px;
+  padding: 0 16px;
+  font-size: 18px;
+}
+:global(:root[data-compact]) .filePick {
+  height: 44px;
+  font-size: 18px;
+}
+:global(:root[data-compact]) .customName,
+:global(:root[data-compact]) .hint {
+  font-size: 16px;
+}
+:global(:root[data-compact]) .mentalityTag {
+  height: 44px;
+  line-height: 44px;
+}
+:global(:root[data-compact]) .foot {
+  flex: none;
+  gap: 20px;
+  padding: 8px 0 0;
+}
+:global(:root[data-compact]) .stepper :global(.round) {
+  width: 64px;
+  height: 64px;
+}
+:global(:root[data-compact]) .count {
+  width: 150px;
+  font-size: 22px;
+}
+:global(:root[data-compact]) .count small {
+  font-size: 16px;
+}
+:global(:root[data-compact]) .go {
+  width: 220px;
+  min-height: 64px;
+  font-size: 24px;
+}
+:global(:root[data-compact]) .picker {
+  height: 100%;
+  min-height: 0;
+  gap: 10px;
+}
+:global(:root[data-compact]) .pickerGrid {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}

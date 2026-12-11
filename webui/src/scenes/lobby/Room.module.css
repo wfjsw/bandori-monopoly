@@ -54,3 +54,67 @@
 .archiveHead span { color: var(--sub); font-size: 13px; }
 .archiveSeats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--sub); }
 .archiveSeats small { margin-left: 4px; color: var(--ink); }
+
+/* Compact landscape: seat cards scroll inside the area between the info bar
+   and the bottom actions; dense rooms use two compact rows. */
+:global(:root[data-compact]) .info {
+  left: max(20px, var(--safe-left, 0px));
+  right: max(20px, var(--safe-right, 0px));
+  top: calc(var(--topbar-h) + max(8px, var(--safe-top, 0px)));
+  height: 64px;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 4px 8px;
+  padding: 6px 8px;
+  overflow: auto;
+  font-size: 12px;
+}
+:global(:root[data-compact]) .info b { font-size: 15px; }
+:global(:root[data-compact]) .info .mode { height: 28px; line-height: 28px; padding: 0 12px; font-size: 13px; }
+:global(:root[data-compact]) .tagWatching { height: 24px; line-height: 24px; font-size: 11px; }
+:global(:root[data-compact]) .spectators { gap: 4px; font-size: 12px; }
+:global(:root[data-compact]) .spectator { max-width: 70px; padding: 0 4px; }
+:global(:root[data-compact]) .info > button { min-height: 32px; padding: 0 8px; font-size: 11px; }
+:global(:root[data-compact]) .grid {
+  left: max(20px, var(--safe-left, 0px));
+  right: max(20px, var(--safe-right, 0px));
+  top: calc(var(--topbar-h) + max(8px, var(--safe-top, 0px)) + 72px);
+  bottom: calc(max(12px, var(--safe-bottom, 0px)) + 76px);
+  height: auto;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+  overflow: auto;
+}
+:global(:root[data-compact]) .dense {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: minmax(144px, 1fr);
+}
+:global(:root[data-compact]) .member { min-width: 0; }
+:global(:root[data-compact]) .art img { width: 100%; }
+:global(:root[data-compact]) .silhouette i { width: 64px; height: 64px; }
+:global(:root[data-compact]) .tags { left: 4px; top: 4px; gap: 2px; }
+:global(:root[data-compact]) .tagHost, :global(:root[data-compact]) .tagBot, :global(:root[data-compact]) .tagAway, :global(:root[data-compact]) .tagChaos { padding: 1px 5px; font-size: 10px; }
+:global(:root[data-compact]) .text { padding: 4px 4px 8px; }
+:global(:root[data-compact]) .name { font-size: 15px; }
+:global(:root[data-compact]) .name small { font-size: 12px; }
+:global(:root[data-compact]) .chara { font-size: 11px; }
+:global(:root[data-compact]) .ready { height: 24px; margin-top: 4px; padding: 0 10px; line-height: 24px; font-size: 11px; }
+:global(:root[data-compact]) .x { right: 4px; top: 4px; width: 28px; height: 28px; }
+:global(:root[data-compact]) .add, :global(:root[data-compact]) .wait { gap: 4px; font-size: 13px; }
+:global(:root[data-compact]) .add i, :global(:root[data-compact]) .wait i { width: 40px; height: 40px; }
+:global(:root[data-compact]) .addWrap { gap: 4px; }
+:global(:root[data-compact]) .mentalityPick { height: 24px; padding: 0 10px; font-size: 11px; }
+:global(:root[data-compact]) .dense .art { width: 42%; }
+:global(:root[data-compact]) .foot {
+  left: max(20px, var(--safe-left, 0px));
+  right: max(20px, var(--safe-right, 0px));
+  top: auto;
+  bottom: max(12px, var(--safe-bottom, 0px));
+  height: 76px;
+  gap: 8px;
+}
+:global(:root[data-compact]) .formula { min-width: 0; overflow: auto; padding: 6px 8px; font-size: 11px; line-height: 1.35; }
+:global(:root[data-compact]) .foot > button { min-width: 0; padding: 0 12px; font-size: 15px; }
+:global(:root[data-compact]) .main { width: 190px; }
+:global(:root[data-compact]) .archive { max-height: 320px; }

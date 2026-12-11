@@ -326,3 +326,26 @@
   max-width: 96%;
   max-height: min(840px, 96%);
 }
+
+/* Centred windows only: leave prompt sheets' compact strip and sizing intact. */
+:global(:root[data-compact]) .back > .window .head {
+  height: 64px;
+}
+:global(:root[data-compact]) .back > .window .head h2 {
+  font-size: 22px;
+}
+:global(:root[data-compact]) .back > .window .x {
+  top: 0;
+  width: 64px;
+  height: 64px;
+}
+:global(:root[data-compact]) .back > .window .minimize {
+  right: 78px;
+}
+:global(:root[data-compact]) .back > .window .body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 14px;
+  font-size: 18px;
+}

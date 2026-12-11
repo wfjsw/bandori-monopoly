@@ -17,7 +17,6 @@ import { AutoToggle, ThinkingPill } from "../../ui/AutoToggle";
 import { Btn } from "../../ui/Button";
 import { CardFace, type CardAction, showCard, TagChip } from "../../ui/Card";
 import { bandColor } from "../../ui/Character";
-import { PanelTab } from "../../ui/Chips";
 import { usePromptSheet } from "../../ui/Modal";
 import { useStandingMode, stickCard } from "../../ui/CardPreview";
 import { SkillBody } from "../../ui/SkillBody";
@@ -378,6 +377,8 @@ export const Hand = memo(function Hand({ m, sess, busy, pulse }: { m: Model; ses
   const [picked, setPicked] = useState<string | null>(null);
   const unpick = useCallback(() => setPicked(null), []);
   usePickDeselect(picked, unpick);
+  // A touch pick has no hover to keep the card out for its confirming tap.
+  const handRaised = !sheet.raised && (dock.raised || picked !== null);
   // Fresh handlers behind stable identities, so `memo(HandFace)` holds across
   // Hand's own re-renders (dock raise, skill hover, the 500ms parent tick).
   const handPick = useRef<(id: string, k: number) => void>(() => undefined);
@@ -387,7 +388,10 @@ export const Hand = memo(function Hand({ m, sess, busy, pulse }: { m: Model; ses
   handPeek.current = (k: number, id: string) => peekCard(id, fmtMsg(m.v.handNotes[k], namesOf(S)));
   handPick.current = (id: string, k: number) => {
     const key = `${id}:${k}`;
-    if (picked !== key) return void setPicked(key);
+    if (picked !== key) {
+      dock.raise();
+      return void setPicked(key);
+    }
     setPicked(null);
     setHover(null);
     if (sess.readOnly || sheet.open || auto) return void showCard(id, [], fmtMsg(m.v.handNotes[k], namesOf(S)));
@@ -485,7 +489,7 @@ export const Hand = memo(function Hand({ m, sess, busy, pulse }: { m: Model; ses
         // `data-down` marks parked face-down cards at the bar's right end, where
         // the thinking pill floats: it moves up clear of them (`.thinkingSlot`).
         className={s.dock}
-        data-state={dock.raised ? "raised" : "retracted"}
+        data-state={handRaised ? "raised" : "retracted"}
         data-sheet={sheet.open && !sheet.raised ? "down" : "up"}
         data-down={downN ? "" : undefined}
         style={{ ["--skill-step" as string]: `${skillStep}px` }}
@@ -525,7 +529,21 @@ export const Hand = memo(function Hand({ m, sess, busy, pulse }: { m: Model; ses
           <FaceDownStack m={m} pulse={pulse} />
         </div>
         <div className={s.bar}>
-          <PanelTab>{tr("board.hand", { n: m.v.hand.length, max: limit ?? "∞" })}</PanelTab>
+          <button
+            type="button"
+            className={s.handToggle}
+            aria-expanded={handRaised}
+            // Keep the dock's focus-raise from immediately undoing this click.
+            onFocus={(e) => e.stopPropagation()}
+            onClick={() => {
+              if (handRaised) {
+                setPicked(null);
+                dock.retract();
+              } else {
+                dock.raise();
+              }
+            }}
+          >{tr("board.hand", { n: m.v.hand.length, max: limit ?? "∞" })}</button>
           <span className={cx(s.handHint, pickedId && s.handHintReady)} aria-live="polite">{handHint}</span>
           {/* Your draw pile, at the head of the hand it feeds (it used to sit in
               the board centre). Hover (or touch-hold) lists what is left; only a

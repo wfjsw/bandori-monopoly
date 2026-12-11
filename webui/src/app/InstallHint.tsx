@@ -15,8 +15,8 @@ import {
 } from "./installHint";
 import s from "./InstallHint.module.css";
 
-export function InstallHint() {
-  const show = useInstallHint();
+export function InstallHint({ profileCreated }: { profileCreated: boolean }) {
+  const show = useInstallHint(profileCreated);
   // Re-read whenever the store moves: `beforeinstallprompt` can land after
   // mount, and the Android sheet button must light up then.
   useSyncExternalStore(subscribeInstallHint, installHintVersion);

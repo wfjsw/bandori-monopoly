@@ -140,7 +140,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: var(--replay-bar-bottom, 0px);
+  bottom: calc(var(--safe-bottom, 0px) + var(--replay-bar-bottom, 0px));
   z-index: var(--z-dock);
   display: flex;
   flex-direction: column;
@@ -245,9 +245,11 @@
 .dock[data-down]:not([data-state="raised"]):has(.downSlot.pulse) .thinkingSlot {
   bottom: calc(100% + 200px + var(--sp-2));
 }
-.bar > span:first-child {
+.handToggle {
+  composes: tab from "../../ui/Chips.module.css";
   height: 28px;
   font-size: var(--fs-md);
+  cursor: pointer;
 }
 /* Shares the row with the draw pile, so the longer hints (over the hand limit)
    wrap to a second line inside the tab's 28px instead of pushing it out. */
@@ -593,7 +595,7 @@
   composes: floatCard from "../../ui/primitives.module.css";
   position: absolute;
   right: 0;
-  bottom: calc(56px + var(--replay-bar-bottom, 0px));
+  bottom: calc(56px + var(--safe-bottom, 0px) + var(--replay-bar-bottom, 0px));
   width: 260px;
   max-height: 740px;
   overflow: hidden;
@@ -665,6 +667,12 @@
   }
 }
 /* Phone canvas: the hand strip's controls are the thing pressed all game -- bigger. */
+:global(:root[data-compact]) .bar { min-height: 64px; padding: 0 6px; }
+:global(:root[data-compact]) .handToggle { height: 64px; padding: 0 12px; }
+:global(:root[data-compact]) .handTools { min-height: 64px; }
+:global(:root[data-compact]) .deck,
+:global(:root[data-compact]) .autoChip { height: 64px; }
+:global(:root[data-compact]) .peek { bottom: calc(82px + var(--safe-bottom, 0px) + var(--replay-bar-bottom, 0px)); }
 :global(:root[data-compact]) .handHint { font-size: 11px; }
 :global(:root[data-compact]) .act { font-size: --var(--fs-l); }
 :global(:root[data-compact]) .dice { height: 68px; }

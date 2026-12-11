@@ -72,3 +72,158 @@
 .foot { white-space: pre-line; composes: tile; width: 168px; height: 150px; border-radius: var(--r-md); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: linear-gradient(#f4f0fb, #e9e4f4); box-shadow: var(--lift); font-size: 22px; line-height: 1.3; text-align: center; }
 .foot i { width: 2.9em; height: 2.9em; color: var(--pink); }
 .logo { width: 130px; }
+
+/* Compact: keep the character and dialogue on the left, and fit the complete
+   mode/action cluster between the 58px bar and the bottom safe area. */
+:global(:root[data-compact]) .left {
+  left: max(28px, var(--safe-left, 0px));
+  top: 68px;
+  width: clamp(280px, 30%, 300px);
+}
+:global(:root[data-compact]) .dialog {
+  width: 100%;
+  margin-top: -108px;
+}
+:global(:root[data-compact]) .tag {
+  width: 220px;
+  height: 28px;
+  padding: 3px 18px;
+  font-size: 18px;
+}
+:global(:root[data-compact]) .tag img {
+  height: 32px;
+}
+:global(:root[data-compact]) .box {
+  height: 82px;
+  min-height: 82px;
+  overflow: auto;
+  padding: 12px 18px;
+  font-size: 18px;
+  line-height: 1.35;
+}
+:global(:root[data-compact]) .cluster {
+  top: 68px;
+  bottom: max(28px, var(--safe-bottom, 0px));
+  right: max(28px, var(--safe-right, 0px));
+  width: min(640px, calc(100% - max(28px, var(--safe-left, 0px)) - clamp(280px, 30%, 300px) - 28px - max(28px, var(--safe-right, 0px))));
+}
+:global(:root[data-compact]) .topRow {
+  flex: none;
+  gap: 12px;
+  height: 64px;
+}
+:global(:root[data-compact]) .topRow .small {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  height: 64px;
+  gap: 6px;
+  overflow: visible;
+  white-space: nowrap;
+  font-size: 18px;
+}
+:global(:root[data-compact]) .topRow .small i {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+:global(:root[data-compact]) .topRow .fire {
+  margin-left: 0;
+}
+:global(:root[data-compact]) .ribbon {
+  height: 24px;
+  font-size: 18px;
+  line-height: 24px;
+}
+:global(:root[data-compact]) .midRow {
+  flex: none;
+  gap: 16px;
+  height: 216px;
+  margin-top: 14px;
+}
+:global(:root[data-compact]) .midLeft {
+  flex: 1.15 1 0;
+  min-width: 0;
+  height: 100%;
+  gap: 14px;
+}
+:global(:root[data-compact]) .midLeft .story,
+:global(:root[data-compact]) .midLeft .solo {
+  flex: 1 1 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+}
+:global(:root[data-compact]) .midRow .online {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  height: 100%;
+}
+:global(:root[data-compact]) .big {
+  border-width: 4px;
+  padding-bottom: 6px;
+  font-size: 20px;
+}
+:global(:root[data-compact]) .label {
+  font-size: 24px;
+}
+:global(:root[data-compact]) .story .pic {
+  width: 52px;
+}
+:global(:root[data-compact]) .solo .pic {
+  width: 70px;
+}
+:global(:root[data-compact]) .online .pic {
+  width: 100px;
+}
+:global(:root[data-compact]) .online {
+  padding: 8px 0 12px;
+}
+:global(:root[data-compact]) .wins {
+  width: 100%;
+  height: 30px;
+  gap: 6px;
+  padding: 0 12px 0 6px;
+  font-size: 18px;
+}
+:global(:root[data-compact]) .wins img {
+  width: 24px;
+}
+:global(:root[data-compact]) .wins b {
+  font-size: 28px;
+}
+:global(:root[data-compact]) .modes,
+:global(:root[data-compact]) .soon,
+:global(:root[data-compact]) .resume {
+  font-size: 18px;
+}
+:global(:root[data-compact]) .botRow {
+  flex: none;
+  gap: 16px;
+  margin-top: 14px;
+}
+:global(:root[data-compact]) .foot {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  height: 120px;
+  gap: 6px;
+  font-size: 18px;
+  line-height: 1.25;
+}
+:global(:root[data-compact]) .foot i {
+  width: 52px;
+  height: 52px;
+}
+:global(:root[data-compact]) .logo {
+  width: 110px;
+  max-height: 52px;
+  object-fit: contain;
+}
+:global(:root[data-compact]) .badge {
+  right: -10px;
+  top: -10px;
+  width: 44px;
+  height: 44px;
+}

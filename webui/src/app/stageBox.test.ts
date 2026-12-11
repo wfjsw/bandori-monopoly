@@ -74,6 +74,25 @@ test("wide window letterboxes height on a non-tall scene", () => {
   assert.equal(box.h, 900);
 });
 
+test("non-tall compact scenes use the compact returned height", () => {
+  for (const [vw, vh] of [[667, 375], [844, 390]]) {
+    const box = stageBox({
+      vw, vh, inset: NO_INSET, rotated: false, tall: false, coarse: true, compactForced: null,
+    });
+    assert.equal(box.compact, true);
+    assert.equal(box.scale, Math.min(vw / COMPACT_MIN_W, vh / COMPACT_H));
+    assert.equal(box.h, vh / box.scale);
+  }
+});
+
+test("forced compact also applies to a non-tall scene", () => {
+  const box = stageBox({
+    vw: 844, vh: 390, inset: NO_INSET, rotated: false, tall: false, coarse: false, compactForced: true,
+  });
+  assert.equal(box.compact, true);
+  assert.equal(box.h, COMPACT_H);
+});
+
 test("landscape iPhone: the stage runs edge to edge on both axes", () => {
   const box = stageBox({
     vw: 852, vh: 393, inset: NO_INSET, rotated: false, tall: true, coarse: true, compactForced: null,

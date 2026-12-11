@@ -48,13 +48,8 @@ function inner(r: Route): ReactNode {
   }
 }
 
-// No page zoom: iOS Safari ignores `user-scalable=no`, so cancel its pinch
-// gestures and multi-touch moves here (the board's own map pinch uses pointer
-// events on a `touch-action: none` element and is unaffected).
-for (const g of ["gesturestart", "gesturechange", "gestureend"]) {
-  document.addEventListener(g, (e) => e.preventDefault(), { passive: false });
-}
-document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+// The browser handles page pinch zoom. The board's own map pinch uses pointer
+// events on a `touch-action: none` element and remains independent.
 
 // TapFeedback: unlock audio on the first gesture, a tap sound on buttons.
 document.addEventListener("pointerdown", () => unlockAudio(), { capture: true });
@@ -158,8 +153,8 @@ export function App() {
             boot it would paint a second, coarser bar over Boot's own. */}
         {booted && switching && <SourceOverlay />}
       </Stage>
-      <InstallHint />
-      <RotateHint />
+      <InstallHint profileCreated={!!profile} />
+      <RotateHint profileCreated={!!profile} />
       <Console />
     </CrashBoundary>
   );

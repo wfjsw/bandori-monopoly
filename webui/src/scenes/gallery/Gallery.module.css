@@ -35,3 +35,46 @@
 .foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; }
 .sds { display: flex; gap: 6px; }
 .sds img { height: 110px; }
+
+/* Compact landscape: the gallery grid is bounded by the stage and the detail
+   dialog uses a shorter two-column body with an independently scrolling text. */
+:global(:root[data-compact]) .tabs {
+  left: max(20px, var(--safe-left, 0px));
+  right: max(20px, var(--safe-right, 0px));
+  top: calc(var(--topbar-h) + max(8px, var(--safe-top, 0px)));
+  gap: 10px;
+}
+:global(:root[data-compact]) .tabs > :first-child { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; }
+:global(:root[data-compact]) .count { flex: none; height: 36px; padding: 0 20px; line-height: 36px; font-size: 14px; }
+:global(:root[data-compact]) .panel {
+  left: max(20px, var(--safe-left, 0px));
+  right: max(20px, var(--safe-right, 0px));
+  top: calc(var(--topbar-h) + max(8px, var(--safe-top, 0px)) + 52px);
+  bottom: max(12px, var(--safe-bottom, 0px));
+  height: auto;
+  padding: 10px;
+}
+:global(:root[data-compact]) .grid {
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  justify-content: initial;
+  gap: 10px;
+  padding: 2px;
+}
+:global(:root[data-compact]) .grid > * { width: 100%; min-width: 0; }
+:global(:root[data-compact]) .grid > * > :first-child { height: auto; aspect-ratio: 124 / 128; }
+:global(:root[data-compact]) .popup { width: 100%; }
+:global(:root[data-compact]) .detail { height: 440px; min-height: 0; gap: 14px; }
+:global(:root[data-compact]) .left { width: 36%; min-width: 0; }
+:global(:root[data-compact]) .stand { top: 0; height: 440px; }
+:global(:root[data-compact]) .nav { top: 50%; margin-top: -22px; width: 44px; height: 44px; }
+:global(:root[data-compact]) .nav i { width: 28px; height: 28px; }
+:global(:root[data-compact]) .right { min-width: 0; gap: 10px; padding-right: 4px; }
+:global(:root[data-compact]) .head { flex-wrap: wrap; gap: 6px; font-size: 13px; }
+:global(:root[data-compact]) .head b { margin-right: 4px; font-size: 22px; }
+:global(:root[data-compact]) .skill { padding: 10px 12px 10px 18px; }
+:global(:root[data-compact]) .skill b { font-size: 16px; }
+:global(:root[data-compact]) .skillTag { font-size: 11px; }
+:global(:root[data-compact]) .skillBody { font-size: 12px; line-height: 1.5; }
+:global(:root[data-compact]) .cards { gap: 6px; }
+:global(:root[data-compact]) .lines { max-height: 100px; }
+:global(:root[data-compact]) .sds img { height: 72px; }

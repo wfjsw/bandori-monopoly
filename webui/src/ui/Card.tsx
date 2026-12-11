@@ -101,7 +101,7 @@ export const CardFace = memo(function CardFace({ id, size = "mini", width, on, p
       onBlur={onBlur}
       title={title}
     >
-      <div className={s.art}><img src={cardArtUrl(id)} alt="" decoding="async" draggable={false} /></div>
+      <div className={s.art}><img src={cardArtUrl(id)} alt="" decoding="async" loading="lazy" draggable={false} /></div>
       <div className={s.line} style={{ background: cardColor(id) }} />
       <div className={s.title}>{cardTitle(id)}</div>
       {!!c?.tags.length && <div className={s.tags}>{c.tags.map((t) => <TagChip key={t} tag={t} />)}</div>}

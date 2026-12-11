@@ -33,6 +33,11 @@ function intersectsViewport(el: Element): boolean {
 /** A frame gap beyond this budget drops the next Live2D draw. */
 const FRAME_BUDGET_MS = 16;
 
+/** 3x phones do not need a 9x-pixel buffer; cap both initialization and resize. */
+function renderDpr(): number {
+  return Math.min(window.devicePixelRatio || 1, 2);
+}
+
 /** How long the static stand art holds before the model takes over. */
 const STAND_SETTLE_MS = 250;
 
@@ -149,13 +154,12 @@ export function useLive2DModel(opts: {
         const uploaded = renderer.setModelProgressive(data.model, data.textures);
         const wrap = wrapRef.current;
         if (wrap) {
-          // Screen CSS px along the wrap's *own* axes, times the uncapped DPR:
-          // the drawing buffer must be device pixels or the stand draws soft on
-          // a 3x phone and on any display running the stage above 1x. Not
-          // `getBoundingClientRect` -- under the stage's forced rotation that
-          // box is transposed, and the model comes out squashed.
+          // Screen CSS px along the wrap's *own* axes, times DPR capped at 2:
+          // 3x phones otherwise allocate a 9x-pixel buffer for marginal visual
+          // gain. Do not use `getBoundingClientRect` -- under forced rotation
+          // that box is transposed, and the model comes out squashed.
           const r = screenCssBox(wrap);
-          renderer.resize(r.width, r.height, window.devicePixelRatio || 1);
+          renderer.resize(r.width, r.height, renderDpr());
         }
         animRef.current = bundle
           ? createAnim({
@@ -225,7 +229,7 @@ export function useLive2DModel(opts: {
     const wrap = wrapRef.current;
     if (!wrap) return;
     const r = screenCssBox(wrap);
-    rendererRef.current?.resize(r.width, r.height, window.devicePixelRatio || 1);
+    rendererRef.current?.resize(r.width, r.height, renderDpr());
     dirtyRef.current = true;
   });
 

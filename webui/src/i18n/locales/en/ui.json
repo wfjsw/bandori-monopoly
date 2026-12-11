@@ -873,6 +873,7 @@
   "rotate.hint": "Turn your phone sideways to play",
   "rotate.why": "The board needs a landscape screen",
   "rotate.force": "Rotate the screen for me",
+  "rotate.return": "Return to portrait",
   "install.hint": "Add to your home screen",
   "install.why": "Launching from the home screen plays full screen",
   "install.action": "Add to home screen",
