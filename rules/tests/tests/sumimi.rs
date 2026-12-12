@@ -322,6 +322,53 @@ fn sweet_escape_gate_requires_high_rent() {
     assert!(r.is_err(), "the gate is not met: {r:?}");
 }
 
+#[test]
+fn sweet_escape_must_buy_with_enough_funds() {
+    let mut t = Table::vanilla(2);
+    let target = tile("天文馆");
+    t.set_houses(1, 3); // nearby 购物中心 raises the gate's rent sum
+    t.set_money(0, 2_600);
+    t.give_play(0, "Sumimi:Sweet Escape").unwrap();
+    t.answer_tile(0, target).unwrap();
+    drain(&mut t);
+    assert_eq!(t.owner(target), Some(0));
+    assert_eq!(t.money(0), 0);
+    assert!(!t.p(0).bankrupt);
+}
+
+#[test]
+fn sweet_escape_must_buy_raises_funds() {
+    let mut t = Table::vanilla(2);
+    let target = tile("天文馆");
+    let funding = tile("水族馆");
+    t.set_houses(1, 3);
+    t.own(0, &[funding]);
+    t.set_money(0, 1_000); // 1000 + 1600 mortgage = 2600
+    t.give_play(0, "Sumimi:Sweet Escape").unwrap();
+    t.answer_tile(0, target).unwrap();
+    let p = t.expect_prompt();
+    assert_eq!(p.kind, "mortgage", "{}", t.dump_prompt());
+    t.answer_items(0, &[&funding.to_string()]).unwrap();
+    drain(&mut t);
+    assert!(!t.p(0).bankrupt);
+    assert!(t.mortgaged(funding));
+    assert_eq!(t.owner(target), Some(0));
+    assert_eq!(t.money(0), 0);
+}
+
+#[test]
+fn sweet_escape_must_buy_bankrupts_when_unfundable() {
+    let mut t = Table::vanilla(2);
+    let target = tile("天文馆");
+    t.set_houses(1, 3);
+    t.set_money(0, 0);
+    t.give_play(0, "Sumimi:Sweet Escape").unwrap();
+    t.answer_tile(0, target).unwrap();
+    drain(&mut t);
+    assert!(t.p(0).bankrupt, "the mandatory purchase must bankrupt");
+    assert_eq!(t.owner(target), None);
+}
+
 // -- Sumimi:(初华（Sumimi）)儿时玩伴的鼓励 ------------------------------
 
 #[test]
@@ -404,6 +451,40 @@ fn l12_hand_places_and_caps_hand() {
         "card on field ({on_field}) or in discard ({in_discard}); field={:?} discard={:?}",
         t.field_ids(0),
         t.discard(0)
+    );
+}
+
+#[test]
+fn l12_adds_one_crystal_per_spend_event() {
+    let mut t = Table::vanilla(2);
+    t.place_raw(0, "Sumimi:#L12");
+    t.set_fire(0, 2, 2);
+    t.give_play(0, "TEST:spendFire2").unwrap();
+    drain(&mut t);
+    assert_eq!(t.charge(0), 0, "both pots were spent");
+    assert_eq!(
+        t.crystals(0, "Sumimi:#L12"),
+        Some(1),
+        "one event, not one crystal per pot"
+    );
+}
+
+#[test]
+fn l12_mixed_temp_and_pool_is_one_spend_event() {
+    let mut t = Table::vanilla(2);
+    t.place_raw(0, "Sumimi:#L12");
+    t.set_fire(0, 1, 2);
+    let uid = t.m.world().persona_skill_uid(0);
+    t.m.world_mut()
+        .set_held(0, bandori_std::fire::TEMP_KEY, 1, uid, i32::MAX);
+    t.give_play(0, "TEST:spendFire2").unwrap();
+    drain(&mut t);
+    assert_eq!(t.charge(0), 0);
+    assert_eq!(t.token(0, bandori_std::fire::TEMP_KEY), 0);
+    assert_eq!(
+        t.crystals(0, "Sumimi:#L12"),
+        Some(1),
+        "temp plus pool is one consumption event"
     );
 }
 

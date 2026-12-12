@@ -10,7 +10,9 @@
 //! Two entries. The **landing** half is `On::Settle` -- one draw, the
 //! 「[结算]是：抽取一张手卡」 clause. The **pass** half (「[经过]CiRCLE」) is
 //! `On::Action(&[ActionKind::PassTile], "")` -- [`settle_reward`], the reward
-//! choice. Both are ordinary rule entries, so a **rule swap**
+//! choice. C-Q16: 江户川乐器店 is fully independent, with its own complete
+//! text in `tile:edogawa`; this extra pass entry belongs to CiRCLE alone.
+//! Both are ordinary rule entries, so a **rule swap**
 //! (`ctx::tile_swap_rules`, `docs/rulebook/spec/abi/ab-tile-swap.md`) moves
 //! them wholesale: `event:协助CiRCLE重建` swaps this instance onto
 //! 「CiRCLE咖啡厅」 (「CiRCLE原本的所有效果迁移至CiRCLE咖啡厅并覆盖其原本效果」)
@@ -95,7 +97,7 @@ fn pass_pays(_owner: i32) -> bool {
         return false;
     }
     let start = trigger::move_from();
-    if start >= 0 && ctx::is_start(ctx::tile_at(start)) && ctx::is_start(me) {
+    if start >= 0 && ctx::is_start(ctx::tile_at(start)) {
         return false;
     }
     // A walk-scoped / per-player veto on one of the mover's own field

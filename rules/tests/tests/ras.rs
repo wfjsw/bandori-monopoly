@@ -944,11 +944,16 @@ fn storm_part2_charge_rent_rides_pay_split_add() {
 /// p0 rolls from 15 by 7: path 16..22 passes p1's livehouse and lands on p22
 /// with a rent charge.
 fn guerrilla_table() -> Table {
+    guerrilla_table_with(20_000, &[])
+}
+
+fn guerrilla_table_with(money: i32, deeds: &[usize]) -> Table {
     let mut t = Table::vanilla(3);
     t.own(1, &[DUB, 22]);
+    t.own(0, deeds);
     t.set_houses(22, 1);
     t.set_pos(0, 15);
-    t.set_money(0, 20_000);
+    t.set_money(0, money);
     t.set_money(1, 20_000);
     t.give(0, &["RAS:游击演出"]);
     t.begin_turn(0);
@@ -995,6 +1000,32 @@ fn guerrilla_ends_on_the_chosen_tile() {
     t.answer_tile(0, EDOGAWA_PARK).unwrap();
     drain(&mut t);
     assert_eq!(t.pos(0), EDOGAWA_PARK, "「传送至任意无主可购买的格子」");
+}
+
+#[test]
+fn guerrilla_must_buy_raises_funds() {
+    let mut t = guerrilla_table_with(400, &[SHOPPING]);
+    t.counteract(0, "RAS:游击演出").unwrap();
+    t.answer_tile(0, EDOGAWA_PARK).unwrap();
+    let p = t.expect_prompt();
+    assert_eq!(p.kind, "mortgage", "{}", t.dump_prompt());
+    t.answer_items(0, &[&SHOPPING.to_string()]).unwrap();
+    drain(&mut t);
+    assert!(!t.p(0).bankrupt);
+    assert!(t.mortgaged(SHOPPING));
+    assert_eq!(t.owner(EDOGAWA_PARK), Some(0));
+    assert_eq!(t.money(0), 100, "1500 mortgage - 1400 purchase");
+}
+
+#[test]
+fn guerrilla_must_buy_bankrupts_when_unfundable() {
+    let mut t = guerrilla_table_with(400, &[]);
+    t.counteract(0, "RAS:游击演出").unwrap();
+    t.answer_tile(0, EDOGAWA_PARK).unwrap();
+    drain(&mut t);
+    assert!(t.p(0).bankrupt, "the mandatory purchase must bankrupt");
+    assert_eq!(t.owner(EDOGAWA_PARK), None);
+    assert_eq!(t.money(0), 0);
 }
 
 // ===========================================================================

@@ -65,12 +65,8 @@ fn add_die(_player_id: i32, mut v: PlanValue) -> PlanValue {
     v
 }
 
-/// 规则书: 「此后…所有玩家的移动掷骰减少1d6」 -- phase 2 subtracts a d6 from
-/// the face.
-/// TODO(规则书): 「减少1d6」 as a subtraction from the face rather than a
-/// `add_extra_dice(-1, 6)` term -- the dice pool has no negative-die op. The
-/// sheet says 减少1d6 (a d6 less), not 少投1d6; if the intent is dropping a die
-/// from a pool that has one, this body is short.
+/// 规则书: 「此后…所有玩家的移动掷骰减少1d6」 -- C-Q25: add a (-1d6) term at
+/// `DiceRollAdd`, before `DiceRollValue` (the mul/final-settlement pass).
 // Body is a pure additive Filter (v79, moved to DiceRollAdd by G03 R9); the
 // old Action-at-DiceRollAfter shape is gone.
 fn sub_die_filter(_player_id: i32, v: RollValue) -> RollValue {

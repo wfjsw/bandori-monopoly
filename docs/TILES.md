@@ -71,10 +71,13 @@ same rule-instance machinery as cards.
 
 What the book does **not** say, marked `TODO(规则书)` in the bodies:
 
-* **RiNG rent.** The formula 「地主拥有的 RiNG 数量 × ringMultiplier × 1d20」
-  is a `data/match_rules.json` note, not rulebook text. 「所有RiNG不可升级」
-  (line 102) is the only RiNG clause in the book. TODO(规则书): the dice-rent
-  table and the 「至少1个」 floor on the ring count.
+* **RiNG rent and mortgage (C-Q15).** The formula
+  「地主拥有的 RiNG 数量 × ringMultiplier × 1d20」 is authoritative, with no
+  「至少1个」 count floor: zero owned RiNGs contributes zero. RiNG may be
+  mortgaged and redeemed like any other deed.
+* **CiRCLE and 江户川乐器店 (C-Q16).** They are fully independent, each with
+  its own complete text; the shared settlement sentence does not give
+  江户川乐器店 CiRCLE's 「[经过]CiRCLE」 reward.
 * **The agent's 「同色」** is not defined beyond 「每种颜色拥有一个地产商格子」.
   The board's `group` is what 「颜色」 means here. TODO(规则书): whether
   `extraColor` / 「该格获得所有颜色」 widens 「同色」 for the agent.

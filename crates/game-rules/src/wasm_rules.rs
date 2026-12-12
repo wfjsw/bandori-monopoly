@@ -3950,7 +3950,7 @@ impl CardWorld for Run {
     }
     fn set_next_steps(&mut self, player_id: i32, n: i32) {
         if let Some(h) = self.world.hidden.get_mut(player_id.max(0) as usize) {
-            h.next_steps = Some(n.max(0));
+            h.next_steps = Some(n);
         }
     }
     fn turn_main_steps(&self) -> i32 {
@@ -7130,6 +7130,7 @@ impl<M: CardModules> RulesBridge<M> {
                     game_core::engine::purchase::BuyKind::Land
                         | game_core::engine::purchase::BuyKind::Agent
                 );
+                p.must = buy_kind == game_core::engine::purchase::BuyKind::Card;
                 p.text = Some(
                     crate::Msg::new("log.paid_for")
                         .player_id("who", player_id)
@@ -7193,6 +7194,7 @@ impl<M: CardModules> RulesBridge<M> {
                 p.typ = Some(game_core::engine::PayEvent::Lose);
                 p.tile = Some(tile.max(0) as usize);
                 p.source = "src.build";
+                p.must = true;
                 p.allow_mortgage = true;
                 p.text = Some(
                     crate::Msg::new("log.paid_for_house")
@@ -11649,6 +11651,15 @@ impl<M: CardModules> RulesBridge<M> {
                 ));
             }
         }
+        candidates.retain(|(_, _, _, uid)| {
+            // A field instance stays in play after declaring, so exclude it
+            // from later offers on this same timing; hand cards leave play.
+            *uid < 0
+                || !chain[timing]
+                    .answers
+                    .iter()
+                    .any(|&at| chain[at].uid == *uid)
+        });
         candidates.retain(|(_, _, idx, _)| {
             let group = self.ruleset.cards()[*idx as usize]
                 .props

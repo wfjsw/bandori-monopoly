@@ -59,11 +59,11 @@ fn split_cards_declare_filter_and_action_halves() {
     assert_eq!(s[4].1, vec!["reshuffled".to_string()], "Reshuffled");
 
     // j11 (ABI v94 one-kind-per-entry): Play / Action(TurnEnd) / Action(Targeted) /
-    //   Action(PaySplitChooseBefore) / Filter(PaySplitChoose) / Action(CounterChanged)
-    //   -- the old combined TurnEnd+Targeted arm is two entries; the Effect arm
-    //   moved to the interactive pre-stage.
+    //   Action(PaySplitChooseBefore) / Action(CounterChanged) -- the old combined
+    //   TurnEnd+Targeted arm is two entries; the Effect arm moved to the
+    //   interactive pre-stage. C-Q41 removes the extra PaySplitChoose cancel.
     let s = shape("Mujica:#J11");
-    assert_eq!(s.len(), 6, "j11 entries: {s:?}");
+    assert_eq!(s.len(), 5, "j11 entries: {s:?}");
     assert_eq!(s[0].0, kind("Play"));
     assert_eq!(s[1].0, kind("Action"));
     assert_eq!(s[1].1, vec!["turnEnd".to_string()], "TurnEnd");
@@ -75,10 +75,8 @@ fn split_cards_declare_filter_and_action_halves() {
         vec!["paySplitChooseBefore".to_string()],
         "PaySplitChooseBefore"
     );
-    assert_eq!(s[4].0, kind("Filter"));
-    assert_eq!(s[4].1, vec!["paySplitChoose".to_string()], "PaySplitChoose");
-    assert_eq!(s[5].0, kind("Action"));
-    assert_eq!(s[5].1, vec!["counterChanged".to_string()], "CounterChanged");
+    assert_eq!(s[4].0, kind("Action"));
+    assert_eq!(s[4].1, vec!["counterChanged".to_string()], "CounterChanged");
 
     // fever: Play / Filter(PaySplitAdd) / Action(TurnStart)
     let s = shape("通用:[衍生]FEVER!");
@@ -229,8 +227,8 @@ fn no_expectation_both_halves_fire() {
 }
 
 /// j11 both halves: TurnEnd decay (Action) burns a crystal. Sequence matches
-/// master `mujica::j11_decays_one_crystal_per_turn` (the Filter PaySplitChoose half
-/// is covered by that suite's pay-choose probes and the manifest shape test).
+/// master `mujica::j11_decays_one_crystal_per_turn`; its payment continuation
+/// is covered by `j11_discard_stuns_without_cancelling_payment`.
 #[test]
 fn j11_action_half_decays_on_turn_end() {
     let mut t = Table::vanilla(2);

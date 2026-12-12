@@ -22,7 +22,7 @@ pub const ORDINARY: CardDef = CardDef::new(
         On::Counteract(
             &[ChainKind::Effect],
             // TODO(规则书)（[反击] 受到异常移动效果影响后可打出）:
-            "target == owner && effect.has(Abnormal) && slot('lastWalk') > 0",
+            "target == owner && effect.has(Abnormal) && slot('lastWalk') != 0",
             None,
             counteract,
         ).counter_reason(key!("ordinary_when")),
@@ -41,7 +41,8 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     // itself is written only by a non-teleport main walk, so the source is the "last
     // non-teleport main move" the clause names). 书里的「下一次主要移动」是要被 消耗的 --
     // 下一次主要移动若是[传送]，`main_move` 只在非传送分支取这个数， 它会被留到之后再走的一次主要移动。
-    let steps = ctx::slot(player_id, "lastWalk") - 1;
+    let last = ctx::slot(player_id, "lastWalk");
+    let steps = last - last.signum();
     ctx::set_next_steps(player_id, steps);
     ctx::log(
         player_id,

@@ -1540,7 +1540,7 @@ impl World {
             let d = self.rng.d(20);
             let kind = data.tiles[t].kind.as_str().to_string();
             let unit = super::play::purchase::dice_rent_unit(data, self, owner, &kind, dice_mult);
-            let n = super::play::purchase::count_owned_kind(data, self, owner, &kind).max(1);
+            let n = super::play::purchase::count_owned_kind(data, self, owner, &kind);
             (
                 unit * d,
                 Some(

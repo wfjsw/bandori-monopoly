@@ -84,8 +84,10 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     // refused acquire (`BuyGate` / unpaid) must not log one. The cell calls it
     // 「收购」, not 「购买」, but `acquire` runs the purchase gate `buyGate` (a
     // 「不能购买」 refuses the 收购) and raises the 「购买…时」 listeners (C-Q4 4b).
-    // The bought-back deed leaves the mortgage (C-Q4 4c): 「抵押」 in the cell is
-    // the *trigger*, not the state the deed keeps.
+    // C-Q4(4b): the acquisition follows the whole mortgaged-deed forced-buy
+    // process, with only the price changed. C-Q4(4c): the bought-back deed
+    // retains its existing mortgage; 「抵押」 in the cell is the trigger, not
+    // an instruction to redeem it.
     if ctx::acquire(player_id, from, t, price) {
         ctx::log(
             player_id,

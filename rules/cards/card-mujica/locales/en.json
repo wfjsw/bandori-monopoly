@@ -30,7 +30,7 @@
   "doll_garden_reason": "Doll's Garden",
   "heart_rain_fallback": "Nobody gained [Stay]: {{who}} takes 1 layer of [Stun] and 1,000",
   "heart_rain_reason": "Heart Rain",
-  "j11_ask_pay": "About to pay {{money}}: discard #J11 to [Stun] yourself and everyone within 1 tile, cancelling the payment?",
+  "j11_ask_pay": "About to pay {{money}}: discard #J11 to [Stun] yourself and everyone within 1 tile?",
   "j11_ask_targeted": "Targeted by another card: discard #J11 to [Stun] yourself and everyone within 1 tile?",
   "j11_decayed": "\"#J11\" ran out of miracle crystals and went to the discard pile",
   "j11_fired": "{{who}} discarded #J11: [Stun] on themselves and everyone within 1 tile",

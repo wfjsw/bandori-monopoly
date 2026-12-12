@@ -3,12 +3,9 @@
 //! 规则书（data/rules.txt, 「基础[结算]规则」, line 95）:
 //! > · CiRCLE和江户川乐器店的[结算]是：抽取一张手卡。
 //!
-//! One draw, nothing else. CiRCLE's extra 「[经过]」 reward is a different
-//! clause (line 96) and lives on `tile:circle`.
-//!
-//! TODO(规则书): the book names 江户川乐器店 and CiRCLE in one sentence but
-//! gives them different boards' worth of extra text (the [经过] reward). If
-//! the two shops ever diverge, this body is the one to split further.
+//! One draw, nothing else. C-Q16: CiRCLE and 江户川乐器店 are fully
+//! independent, each using its own complete text. CiRCLE's extra 「[经过]」
+//! reward (line 96) belongs only to `tile:circle`; it is not borrowed here.
 
 use bandori_std::ctx;
 use card_sdk::abi::text_slot;

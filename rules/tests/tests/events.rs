@@ -10,9 +10,24 @@
 //! `#[ignore = "DISCREPANCY: …"]`, text gaps `#[ignore = "RULING: …"]`.
 //! Never weaken an assertion.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -1548,6 +1563,28 @@ fn heat_head_subtracts_a_d6_in_phase_two() {
     t.roll(1).unwrap();
     drain(&mut t);
     assert_eq!(t.pos(1), 36, "−1d6 on the move dice: {}", t.pos(1));
+}
+
+#[test]
+fn heat_head_adds_negative_d6_before_the_mul_stage() {
+    let mut t = Table::vanilla(2);
+    draw_event_quiet(&mut t, 0, "超燃甩头", &[]);
+    // Phase 2: the additive -1d6 is applied before 0.5倍速's final halve.
+    until_turn(&mut t, 0);
+    pass(&mut t, 0);
+    t.place_raw(1, "AG:（摩卡）0.5倍速");
+    t.set_crystals(1, "AG:（摩卡）0.5倍速", 3);
+    until_turn(&mut t, 1);
+    t.set_pos(1, 30);
+    t.dice(&[10, 4]); // (10 - 4) / 2, rounded up = 3
+    t.roll(1).unwrap();
+    drain(&mut t);
+    assert_eq!(t.pos(1), 33, "add(-1d6) before mul: 10 - 4 = 6, then 3");
+    assert_eq!(
+        t.dice_left(),
+        1,
+        "the add-stage d6 is a recorded peek, not a pool die"
+    );
 }
 
 #[test]

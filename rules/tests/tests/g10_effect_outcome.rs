@@ -985,6 +985,18 @@ fn g10_no_breakup_reverts_a_failed_teleport() {
     assert_eq!(t.pos(0), start, "back to the start");
     assert_eq!(t.money(0), 1_234);
     assert_eq!(t.owner(tile_at), None, "the declined buy is undone");
+    assert_eq!(count_key(&t, "no_breakup_reverted"), 1, "one rollback");
+    assert_eq!(count_key(&t, "no_breakup_moved"), 1, "one teleport event");
+    assert!(!t.on_field(0, NO_BREAKUP), "the card left the field");
+    assert!(
+        t.discard(0).contains(&NO_BREAKUP.to_string())
+            || t.draw_pile(0).contains(&NO_BREAKUP.to_string()),
+        "the played card is consumed, even if the graveyard reshuffled"
+    );
+    assert!(
+        t.turn_played().contains(&NO_BREAKUP.to_string()),
+        "turn bookkeeping is not rolled back"
+    );
 }
 
 #[test]

@@ -106,8 +106,8 @@ pub struct Deal {
     pub owner_after: i32,
     /// Houses after the deal (default: as standing, unless raze).
     pub houses_after: i32,
-    /// Mortgage after the deal (default: cleared on a land buy, kept on a
-    /// force-buy whose tile carries `FORCE_STAYS_MORTGAGED`).
+    /// Mortgage after the deal (default: cleared on an ordinary buy, kept on
+    /// force-buy or acquisition, subject to the force-buy tile prop).
     pub mortgaged_after: bool,
 }
 
@@ -211,11 +211,10 @@ pub fn table_rent(data: &GameData, w: &World, t: usize) -> i32 {
 /// Generic dice-rent unit: `count_owned_kind(owner, kind) × mult`. The
 /// payment is `unit × 1d20` (`pay_rent`); quotes show `(unit, unit × 20)`.
 /// `mult` is [`crate::state::prop::RENT_DICE_MULT`] on the tile rule
-/// instance. The floor of 1 owned tile matches the standing convention that
-/// a deed with dice rent still charges one unit when the owner holds none of
-/// that kind. `TODO(规则书)`: that floor is not book text for every ruleset.
+/// instance. C-Q15: the owned count has no minimum -- zero owned RiNGs gives
+/// a zero unit; the multiplier's own floor is unchanged.
 pub fn dice_rent_unit(data: &GameData, w: &World, owner: usize, kind: &str, mult: i32) -> i32 {
-    count_owned_kind(data, w, owner, kind).max(1) * mult.max(1)
+    count_owned_kind(data, w, owner, kind) * mult.max(1)
 }
 
 /// How many tiles of opaque `kind` `player` owns.
@@ -333,9 +332,10 @@ pub fn assign_deed(w: &mut World, t: usize, owner: i32, houses: i32, mortgaged: 
 /// * seller: the bank, except force-buy / 收购 which name the current owner;
 /// * owner_after: the buyer;
 /// * houses_after: as standing (a raze is a `BuyAssign` rewrite);
-/// * mortgaged_after: cleared, except a force-buy keeps whatever the tile's
-///   `FORCE_STAYS_MORTGAGED` prop says (default true for Force -- 「获得的地契
-///   仍为抵押状态」).
+/// * mortgaged_after: cleared on an ordinary buy; a force-buy keeps whatever
+///   the tile's `FORCE_STAYS_MORTGAGED` prop says (default true for Force --
+///   「获得的地契仍为抵押状态」), and an acquisition keeps the deed's existing
+///   mortgage (C-Q4 4c).
 pub fn default_deal(
     _data: &GameData,
     st: &MatchState,
@@ -352,6 +352,7 @@ pub fn default_deal(
     let houses = st.houses.get(t).copied().unwrap_or(0);
     let mortgaged_after = match kind {
         BuyKind::Force => force_keeps_mortgage,
+        BuyKind::Acquire => st.mortgaged.get(t).copied().unwrap_or(false),
         _ => false,
     };
     Deal {

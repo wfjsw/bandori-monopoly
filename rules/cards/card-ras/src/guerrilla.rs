@@ -143,9 +143,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     ctx::plan::set_no_buy(false);
     // `card_buy` would answer "already owned" false only if the offer bought
     // it, which it no longer does; the owner check stays harmless.
-    if ctx::tile_owner(to) != player_id
-        && (ctx::money_of(player_id) < ctx::buy_price(to) || !ctx::card_buy(player_id, to))
-    {
+    if ctx::tile_owner(to) != player_id && !ctx::card_buy(player_id, to) {
         ctx::log(
             player_id,
             &Msg::new(key!("guerrilla_broke"))

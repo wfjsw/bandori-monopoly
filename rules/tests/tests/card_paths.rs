@@ -162,6 +162,7 @@ fn tomoe_savior_hands_the_deed_over_at_half_price() {
         "the deed is handed over: events {:?}",
         t.recent_keys(12)
     );
+    assert!(t.mortgaged(shop), "C-Q4(4c): acquisition retains the mortgage");
     // 「支付常规收购价一半的价格」 -- half of 山吹面包房's force-buy
     // 2 * (2000 + 0 * 1000) = 4000, i.e. the 2000 land price with no houses.
     // The mortgager keeps their own 「抵押后[获得]地契购买价格50%的资金」 payout
@@ -265,8 +266,8 @@ fn tomoe_savior_window_needs_the_house_inclusive_base() {
 
 // After the handover the acquisition is a 「购买」: group:Afterglow:商店街的宠儿
 // 「你购买商店街的或价值小于等于1200的格子时自动免费在上面加盖一栋房子」 must hear
-// it. The listener runs (`cards:skill-groups.afterglow_free_house` is in the
-// event stream) -- 「must hear it」 is the clause under test here.
+// it. The listener runs (`err.build_mortgaged` is the visible consequence of
+// its free build) -- 「must hear it」 is the clause under test here.
 #[test]
 fn tomoe_savior_buy_listener_hears_the_acquisition() {
     let mut t = Table::vanilla(2);
@@ -281,19 +282,19 @@ fn tomoe_savior_buy_listener_hears_the_acquisition() {
     t.mortgage(1, shop).unwrap();
     t.counteract(0, "AG:（巴）商店街的救世主").unwrap();
     drain(&mut t);
+    // The listener runs, but the retained mortgage makes its free build fail.
     assert_eq!(t.owner(shop), Some(0), "events {:?}", t.keys_since(mk));
-    // 「购买」 listener: 商店街的宠儿 hears the handover.
+    assert!(t.mortgaged(shop), "C-Q4(4c): the acquisition keeps the mortgage");
     let keys = t.keys_since(mk);
     assert!(
-        keys.iter().any(|k| k.contains("afterglow_free_house")),
-        "the Afterglow 「购买」 listener heard the handover: {keys:?}"
+        keys.iter().any(|k| k == "err.build_mortgaged"),
+        "the Afterglow 「购买」 listener reached its build: {keys:?}"
     );
 }
 
-// 规则书 group:Afterglow:商店街的宠儿: 「自动免费在上面加盖一栋房子」 -- the free
-// house itself, as part of the same handover.
+// The listener's free build still respects the retained mortgage.
 #[test]
-fn tomoe_savior_buy_listener_places_the_free_house() {
+fn tomoe_savior_buy_listener_respects_mortgage_when_building() {
     let mut t = Table::vanilla(2);
     t.set_character_raw(0, "宇田川巴");
     t.place_raw(0, "skill:Afterglow:商店街的宠儿");
@@ -306,11 +307,11 @@ fn tomoe_savior_buy_listener_places_the_free_house() {
     t.counteract(0, "AG:（巴）商店街的救世主").unwrap();
     drain(&mut t);
     assert_eq!(t.owner(shop), Some(0), "events {:?}", t.recent_keys(12));
-    // 「购买」 listener: 商店街的宠儿 「自动免费在上面加盖一栋房子」.
+    assert!(t.mortgaged(shop), "C-Q4(4c): the mortgage survives");
     assert_eq!(
         t.houses(shop),
-        1,
-        "the Afterglow 「购买」 listener's free house: events {:?}",
+        0,
+        "the listener hears the purchase, but a mortgaged deed cannot build: events {:?}",
         t.recent_keys(12)
     );
 }

@@ -8,11 +8,10 @@
 //! lines 100–106 applies to it with one exception: **it cannot be upgraded**.
 //! That is `prop::BUILD_MAX = 0` (its `rent` table is empty).
 //!
-//! The rent itself is **not** rulebook text. `data/match_rules.json`'s note
-//! says 「RiNG 地租 = 地主拥有的 RiNG 数量 × ringMultiplier × 1d20」, and the
-//! engine's `pay_rent` computes it. TODO(规则书): the dice-rent table and the
-//! 「至少1个」 floor on the ring count have no book clause -- `data/rules.txt`
-//! only says 「所有RiNG不可升级」.
+//! C-Q15 makes `data/match_rules.json`'s formula authoritative: RiNG rent is
+//! 「地主拥有的 RiNG 数量 × ringMultiplier × 1d20」, with **no** minimum on the
+//! owned count (zero owned RiNGs gives zero). The same ruling allows RiNG to
+//! be mortgaged and redeemed like any other deed.
 //!
 //! So this body is [`super::property::settle`] (the four-way branch) with the
 //! RiNG facts already on the instance: `buildMax = 0`, `ringMult` = the match
@@ -37,10 +36,7 @@ pub const RING: CardDef = CardDef::new(
     ],
 )
 .board_role("tile")
-.props(&[
-    (prop::NO_MORTGAGE, 1),
-    (prop::RENT_DICE_MULT, RENT_DICE_MULT),
-]);
+.props(&[(prop::RENT_DICE_MULT, RENT_DICE_MULT)]);
 
 /// 规则书: the [可购买格子] branch (lines 100–106) with 「所有RiNG不可升级」
 /// folded in as `buildMax = 0`. Dice rent is `prop::RENT_DICE_MULT` (see above).
@@ -58,8 +54,8 @@ fn build(player_id: i32) -> card_sdk::Asked {
     super::property::build(player_id)
 }
 
-/// Same mortgage body as `tile:property`. RiNG carries `NO_MORTGAGE`, so the
-/// body's prop check refuses it (「非自动化环境中可将地契翻面」 is cosmetic).
+/// Same mortgage body as `tile:property`. C-Q15 leaves RiNG mortgageable
+/// like any other deed.
 fn mortgage(player_id: i32) -> card_sdk::Asked {
     super::property::mortgage(player_id)
 }

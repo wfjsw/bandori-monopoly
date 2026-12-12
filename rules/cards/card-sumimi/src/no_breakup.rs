@@ -30,6 +30,18 @@ pub const NO_BREAKUP: CardDef = CardDef::new(
         // restore has put the pre-shot state back). `ARMED` is set before the
         // snapshot precisely so the restore re-arms it on the resume pass; the
         // guards below add the live-seat / digit test.
+        On::Action(Action::SettleAfter(
+            "slot('latch:nb_armed') > 0 && settle.tile >= 0",
+            Some(failed_shot),
+            revert,
+        )),
+        On::Action(Action::SettleAfter(
+            "slot('latch:nb_armed') > 0 && settle.tile >= 0",
+            Some(kept_shot),
+            settle_after,
+        )),
+        // A payer who went out skips settleAfter; tileResolved is the final
+        // consumption fallback. Normal settles have already disarmed here.
         On::Action(Action::TileResolved(
             "slot('latch:nb_armed') > 0 && settle.tile >= 0",
             Some(failed_shot),
@@ -153,9 +165,9 @@ fn no_breakup(player_id: i32) -> card_sdk::Asked {
     // sends it on (dest `Graveyard`).
     ctx::set_dest(ctx::Dest::Field, ZoneChangeCause::Effect);
     // Only on the first pass: the body re-runs after every host request,
-    // including the terminal's restore, and a second `place_card` would put a
-    // second copy of the card on the field.
-    if ctx::self_tile().is_none() {
+    // including the terminal's restore. A judged terminal has already sent
+    // the card to the graveyard; do not place it again on that replay.
+    if ctx::self_tile().is_none() && ctx::slot(player_id, JUDGED) != checkpoint {
         ctx::place_card(player_id, ID, &Msg::new(key!("no_breakup_note")));
     }
     let n = ctx::tile_count();

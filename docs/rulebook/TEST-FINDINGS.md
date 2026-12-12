@@ -547,9 +547,9 @@ rulings above.
      `mujica::heart_rain_fallback_stun_and_money`,
      `heart_rain_nobody_in_range_fallback`.
 
-9. **RiNG rent.** 「地主拥有的 RiNG 数量 × ringMultiplier × 1d20」 and the 「至少1个」 floor are
-  `data/match_rules.json` notes, not rulebook text. 「所有RiNG不可升级」 is the only RiNG clause in the
-  book. `docs/TILES.md` `TODO(规则书)`; `rules/tiles/src/ring.rs`.
+9. **RiNG rent.** C-Q15: 「地主拥有的 RiNG 数量 × ringMultiplier × 1d20」
+  is the official formula; the 「至少1个」 count floor is removed. Zero owned
+  RiNGs contributes zero.
 10. **Agent 「同色」.** 「每种颜色拥有一个地产商格子」 never says whether
     `extraColor` / 「该格获得所有颜色」 widens the colour group.
     **Settled 2026-10-13** (`closeout-4-tiles`): it does (`ctx::is_color` /
@@ -557,12 +557,9 @@ rulings above.
     but never buildable. The choice set 「无主或玩家拥有的」 is unowned or
     **any** player-owned (another seat's deed → the agent's half-charge).
     Test: `cross_tiles::t16_soyo_mixed_colors` (live, green).
-11. **RiNG mortgageability.** 游戏流程 5 says 「抵押拥有的地契」 with no
-    exclusion, but the engine refuses (`err.mortgage_ring`, `mortgageable`
-    filters `kind != "ring"`). Is RiNG mortgageable, and if not where does
-    the book say so? No test. (Sheet hint: `为新版做的改动` `A12` makes
-    CiRCLE unmortgageable and PPP band says 星之鼓动山丘 「可正常抵押」;
-    nothing names RiNG.)
+11. **RiNG mortgageability.** C-Q15: RiNG is mortgageable and redeemable like
+    any other deed. 游戏流程 5 says 「抵押拥有的地契」 with no exclusion; the
+    `tile:ring` `NO_MORTGAGE` prop is removed.
 12. **强制购买 pay-hook scope.** 基础[结算] 6.2 / 其他 6 say mortgage /
     redeem / forced purchase 「不受任何资金变动效果影响」. The engine
     implements that by moving the force-buy sum **outside** the money

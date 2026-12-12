@@ -1300,9 +1300,20 @@ impl PlayCtx<'_> {
             // window, so the windows see the length the walk will take
             // (`spec/abi/G04-move-plan.md` §3, R11).
             if let Some(steps) = self.w.hidden[i].next_steps.take() {
-                let steps = steps.max(0);
                 self.w.plan_mut().next_steps = Some(steps);
                 m.next_steps = Some(steps);
+            }
+            // A negative copied count reverses the next main move's direction;
+            // the count itself remains a positive magnitude. If the source
+            // direction and affected count were both negative, the copy is
+            // positive (C-Q24).
+            if let Some(steps) = m.next_steps {
+                if steps < 0 {
+                    m.reverse = !m.reverse;
+                    m.next_steps = Some(steps.abs());
+                    self.w.plan_mut().reverse = m.reverse;
+                    self.w.plan_mut().next_steps = m.next_steps;
+                }
             }
         }
         let mut ran = true;
@@ -1444,7 +1455,7 @@ impl PlayCtx<'_> {
         let pinned = self.w.turn.fixed_roll.take();
         let fixed = match m.next_steps {
             Some(steps) => Some(super::world::FixedFace {
-                value: steps.max(0),
+                value: steps.abs(),
                 source: pinned.map_or(RollSource::Unattributed, |f| f.source),
             }),
             None => pinned,
@@ -1550,9 +1561,13 @@ impl PlayCtx<'_> {
             } else {
                 m.total
             };
+            // C-Q24: preserve the direction separately from the affected
+            // distance. A negative roll flips the direction as well, so two
+            // negative components copy as a positive step count.
             if m.kind != MoveKind::Teleport {
+                let distance = (m.total - m.remaining) + 1;
                 self.w
-                    .set_slot(i as i32, "lastWalk", (m.total - m.remaining) + 1);
+                    .set_slot(i as i32, "lastWalk", m.walk_dir() * distance);
             }
             if let Some(p) = self.w.st.players.get_mut(i) {
                 p.state_set(key::ABNORMAL_HIT, 0);
@@ -1903,7 +1918,8 @@ impl PlayCtx<'_> {
     /// Ruling 8 / C-Q4(4a): 巴's 「常规收购价一半」 is the force-buy figure
     /// (`force_price_native` = `2 * (price + houses * house)`) halved, i.e.
     /// land + houses; the caller (tomoe_savior) computes it and the engine
-    /// only takes the price.
+    /// only takes the price. C-Q4(4c): the existing mortgage survives the
+    /// handover, unless a `BuyAssign` hook rewrites it.
     /// `true` when the deed actually changed hands. HOST-06.
     pub fn card_acquire(
         &mut self,
@@ -1927,6 +1943,12 @@ impl PlayCtx<'_> {
             @b TriggerBuy::new(purchase::BuyKind::Acquire, from as i32, price)
         )?;
         if gate.is_cancelled() {
+            return Ok(false);
+        }
+        // C-Q4(4b): acquisition is the whole forced-purchase process, not
+        // merely a post-commit `bought` notification.
+        let bt = raise!(self, "buyBefore", player_id, tile = tile as i32)?;
+        if bt.is_cancelled() {
             return Ok(false);
         }
         let price = price.max(0);
@@ -2061,10 +2083,7 @@ impl PlayCtx<'_> {
         let options: Vec<usize> = tiles
             .iter()
             .copied()
-            .filter(|&t| {
-                self.cant_build_on(player_id, t).is_none()
-                    && self.w.st.players[player_id].money >= self.build_price(t)
-            })
+            .filter(|&t| self.cant_build_on(player_id, t).is_none())
             .collect();
         if options.is_empty() {
             return Ok(false);
@@ -2266,7 +2285,7 @@ impl PlayCtx<'_> {
         // A post-roll skill can preview its landing and extend this move
         // without rolling again or dropping an earlier movement modifier.
         let base_steps = m.steps.unwrap_or(m.roll);
-        m.total = base_steps.max(0) + m.extra_steps.max(0);
+        m.total = base_steps.abs() + m.extra_steps.max(0);
         m.remaining = m.total;
         let t = raise!(self, "moveBefore", i, @m m, position = m.from, value = base_steps)?;
         if t.is_cancelled() || self.out(i) || !self.playing() {
@@ -2294,7 +2313,7 @@ impl PlayCtx<'_> {
         } else {
             steps
         };
-        m.total = steps.max(0) + m.extra_steps.max(0);
+        m.total = steps.abs() + m.extra_steps.max(0);
         m.remaining = m.total;
         // Snapshot the log-line fields: the loop below writes `m.total` /
         // `m.remaining` / `m.path`, so the closure must not borrow `m`.
@@ -2302,7 +2321,7 @@ impl PlayCtx<'_> {
             m.is_main_move,
             m.roller,
             m.reason.clone(),
-            m.dir(),
+            m.walk_dir(),
             m.settles,
         );
         let head = move |still: bool| {
@@ -2338,23 +2357,15 @@ impl PlayCtx<'_> {
             "move"
         };
         let pos = self.w.st.players[i].pos;
-        if steps <= 0 {
+        if steps == 0 {
             let e = self.w.log(kind, i as i32, head(true));
             e.from = pos;
             e.to = pos;
-            e.dice = if m.is_main_move { steps.max(0) } else { 0 };
+            e.dice = if m.is_main_move { steps.abs() } else { 0 };
             self.wait(if m.is_main_move { 1.2 } else { 0.3 });
-            // 行动阶段 13 (`E14`) 「原地teleport/移动(移动0格)时触发overlap」: a
-            // 0-step move still raises overlap at the tile it stands on.
-            // TODO(规则书): `E14` names only overlap for the 0-step case; whether
-            // [pass] (`passTile`) also raises here is not stated -- `B41`+`E13`
-            // give the general rule for a *teleport* and read as both-raise, but
-            // `E14` is the only cell that names the 0-move and it names only
-            // overlap. Implemented as `E14` writes it: overlap only.
-            self.overlap_at(m, pos as usize)?;
-            if self.out(i) || !self.playing() {
-                return Ok(());
-            }
+            // C-Q20: 0 steps enters no new tile, so it is not a [pass] and has
+            // no [overlap] check. Teleports keep their own endpoint [pass] +
+            // [overlap] path, including a same-tile teleport.
             self.move_after(m)?;
             if self.out(i) || !self.playing() {
                 return Ok(());
@@ -2374,7 +2385,7 @@ impl PlayCtx<'_> {
             from: pos,
             to: pos,
             value: 0,
-            ahead: steps.max(0) + m.extra_steps.max(0),
+            ahead: steps.abs() + m.extra_steps.max(0),
             pending_first: true,
             is_main_move: m.is_main_move,
             roll: m.roll,
@@ -2384,18 +2395,18 @@ impl PlayCtx<'_> {
         // card that adds steps mid-walk lengthens it. (`more_steps` is stored
         // on the move but has no second walk phase yet.)
         let mut k = 0usize;
-        while k < (steps.max(0) as usize) + m.extra_steps.max(0) as usize {
+        while k < (steps.abs() as usize) + m.extra_steps.max(0) as usize {
             // The frame is the authority for a mid-walk extension: a card's
             // `add_extra_steps` must lengthen a walk that is already running.
             m.extra_steps = self.w.plan().extra_steps;
             let cur = self.w.st.players[i].pos;
-            let next = move_plan::next_parity_tile(cur, m.dir(), m.parity, n);
+            let next = move_plan::next_parity_tile(cur, m.walk_dir(), m.parity, n);
             // [`MoveCtx::total`] / `remaining` / `path` -- the walk's length, how
             // much of it is left, and the tile-keyed route it visits.
             // `total` is the planned length (it tracks `extra_steps` mid-walk);
             // `remaining` counts the steps after the tile being entered, so a
             // 「pass且未触发结算」 filter (`remaining > 0`) sees the landing as 0.
-            let planned = (steps.max(0) as usize) + m.extra_steps.max(0) as usize;
+            let planned = (steps.abs() as usize) + m.extra_steps.max(0) as usize;
             let remaining = planned - k - 1;
             m.total = planned as i32;
             m.remaining = remaining as i32;
@@ -2430,7 +2441,7 @@ impl PlayCtx<'_> {
             // The step is taken: extend the pending segment to `next`.
             if let Some(seg) = self.w.walk_seg_mut() {
                 seg.to = next;
-                seg.value += m.dir();
+                seg.value += m.walk_dir();
                 seg.ahead = remaining as i32;
             }
             // `prop::START` is stamped on the start square's own rule instance
@@ -2771,10 +2782,20 @@ impl PlayCtx<'_> {
         if self.out(i) || !self.playing() {
             return Ok(true);
         }
-        // The settle stages (14–15) run only when the move settles (其他规则
-        // 注意事项 1.2: 「是否settle」 gates only the settle).
+        // C-Q21: a main teleport follows the main-move purchase timing. Its
+        // landing settle runs first, but the unowned-deed offer is deferred to
+        // the move's end step rather than opening immediately in the settle.
         if settles {
-            self.after_walk(&mut m, false)?;
+            let defer = m.is_main_move && m.kind == MoveKind::Teleport;
+            let no_buy = self.w.plan().no_buy;
+            if defer {
+                self.w.plan_mut().no_buy = true;
+            }
+            let result = self.after_walk(&mut m, false);
+            if defer {
+                self.w.plan_mut().no_buy = no_buy;
+            }
+            result?;
         }
         // `Teleported` after the settlement (or at once when the move
         // does not settle). Retained for wire/replay compatibility only --
@@ -2790,6 +2811,11 @@ impl PlayCtx<'_> {
         // abandoned, not resolved).
         if !self.out(i) && self.playing() {
             raise!(self, "moveResolved", i, @m m, position = self.w.st.players[i].pos)?;
+            if m.is_main_move && m.kind == MoveKind::Teleport && m.settles {
+                // C-Q21: the main teleport's end-step purchase follows the
+                // moveResolved declaration, not the ordinary teleport settle.
+                self.offer_buy(i, self.w.st.players[i].pos as usize)?;
+            }
         }
         Ok(true)
     }
@@ -2853,6 +2879,10 @@ impl PlayCtx<'_> {
         // it); a later landing pays full again.
         self.w.plan_mut().pay_factor = 1.0;
         self.w.turn.move_open = false;
+        if m.is_main_move && m.kind == MoveKind::Teleport && m.settles {
+            // C-Q21: the deferred offer is the main move's end-step purchase.
+            self.offer_buy(i, self.w.st.players[i].pos as usize)?;
+        }
         Ok(())
     }
 
@@ -3675,6 +3705,12 @@ impl PlayCtx<'_> {
         if gate.is_cancelled() {
             return Ok(());
         }
+        // C-Q4(4b): Force is a purchase for every purchase stage, not just
+        // the post-commit `bought` / `buyAfter` listeners.
+        let bt = raise!(self, "buyBefore", i, tile = t as i32)?;
+        if bt.is_cancelled() {
+            return Ok(());
+        }
         // The quoted Force price: 2×(land + houses) as the base, then whatever
         // `BuyAdd` / `BuyMul` / `BuySet` hooks make of it (`docs/PURCHASE.md`).
         let quote = self.buy_quote_for(i, t, purchase::BuyKind::Force);
@@ -3795,6 +3831,11 @@ impl PlayCtx<'_> {
     /// the ONE offer site for a normal land buy (规则书 「无主的[可购买格子]的
     /// [结算]是：可选择[消耗]…获得格子地契和拥有权」).
     fn offer_buy(&mut self, i: usize, t: usize) -> Flow<()> {
+        // A main teleport may reach a non-buyable tile; the end-step offer
+        // still goes through this ordinary land-offer path (C-Q21).
+        if !self.data.tiles[t].is_buyable() {
+            return Ok(());
+        }
         // 基础[结算] item 8: the settle's one normal operation is already
         // spent on this tile (e.g. a card built here before the body ran).
         if self.settle_operated_on(t) {
@@ -4097,6 +4138,9 @@ impl PlayCtx<'_> {
             p.tile = Some(t);
             p.source = "src.buy";
             p.allow_mortgage = matches!(kind, purchase::BuyKind::Land | purchase::BuyKind::Agent);
+            // A card's 「必须购买」 is infallible once triggered: a shortfall
+            // raises funds, then bankrupts instead of soft-failing the buy.
+            p.must = kind == purchase::BuyKind::Card;
             p.text = Some(Msg::new("log.paid_for").player_id("who", i).tile("tile", t));
             let paid = self.money(p)?;
             if !paid.paid {
@@ -4238,6 +4282,7 @@ impl PlayCtx<'_> {
             p.typ = Some(PayEvent::Lose);
             p.tile = Some(t);
             p.source = "src.build";
+            p.must = true;
             p.allow_mortgage = true;
             p.text = Some(
                 Msg::new("log.paid_for_house")

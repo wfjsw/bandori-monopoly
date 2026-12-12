@@ -156,7 +156,7 @@ impl RollTransaction {
         let Some(c) = self.casts.get(self.chosen_index) else {
             return;
         };
-        let v = value.max(0);
+        let v = value;
         if v == c.settled.unwrap_or(c.raw) {
             return;
         }
@@ -411,6 +411,7 @@ impl PlayCtx<'_> {
             }
             None => None,
         };
+        let signed = m.is_some_and(|m| m.signed);
         let value = if purpose == PURPOSE_MOVE {
             let m = m.expect("filled above");
             let value = self.roll_tables(m);
@@ -461,14 +462,14 @@ impl PlayCtx<'_> {
         self.w.turn.turn_rolls.push(value);
         let t = self.raise_roll("diceRollCast", id, m, value)?;
         let Some(r) = self.tx_mut(id) else {
-            return Ok(t.value.max(0));
+            return Ok(if signed { t.value } else { t.value.max(0) });
         };
-        r.casts[at].raw = t.value.max(0);
+        r.casts[at].raw = if signed { t.value } else { t.value.max(0) };
         Ok(r.casts[at].raw)
     }
 
     /// Push a fixed face; no die is thrown and no `diceRollCast` opens.
-    fn cast_fixed(&mut self, id: i32, fixed: FixedFace) {
+    fn cast_fixed(&mut self, id: i32, fixed: FixedFace, signed: bool) {
         let Some(r) = self.tx_mut(id) else {
             return;
         };
@@ -476,7 +477,11 @@ impl PlayCtx<'_> {
             r.source = fixed.source;
         }
         r.casts.push(RollCast {
-            raw: fixed.value.max(0),
+            raw: if signed {
+                fixed.value
+            } else {
+                fixed.value.max(0)
+            },
             settled: None,
             source: fixed.source,
             fixed: true,
@@ -484,7 +489,11 @@ impl PlayCtx<'_> {
         r.chosen_index = r.casts.len() - 1;
         r.unused_face = -1;
         r.fixed = true;
-        let value = fixed.value.max(0);
+        let value = if signed {
+            fixed.value
+        } else {
+            fixed.value.max(0)
+        };
         let entry = RollHistoryEntry {
             roller: r.roller,
             value,
@@ -525,7 +534,11 @@ impl PlayCtx<'_> {
             self.w.plan_mut().settles = false;
         }
         if let Some(r) = self.tx_mut(id) {
-            r.casts[idx].settled = Some(v.max(0));
+            r.casts[idx].settled = Some(if m.is_some_and(|m| m.signed) {
+                v
+            } else {
+                v.max(0)
+            });
             r.dirty = false;
         }
         Ok(())
@@ -533,7 +546,9 @@ impl PlayCtx<'_> {
 
     fn fold_roll(&mut self, kind: &str, id: i32, m: Option<&Move>, value: i32) -> Flow<i32> {
         let t = self.raise_roll(kind, id, m, value)?;
-        Ok(t.value.max(0))
+        let signed = m.is_some_and(|m| m.signed);
+        let v = t.value;
+        Ok(if signed { v } else { v.max(0) })
     }
 
     /// Fold a stale cast, raise `diceRollSettled`, re-fold a listener write,
@@ -563,7 +578,11 @@ impl PlayCtx<'_> {
             }
         }
         let Some(mut r) = self.drop_roll(id) else {
-            return Ok(t.value.max(0));
+            return Ok(if m.is_some_and(|m| m.signed) {
+                t.value
+            } else {
+                t.value.max(0)
+            });
         };
         let face = r.face();
         r.final_face = Some(face);
@@ -587,7 +606,7 @@ impl PlayCtx<'_> {
             r.main = m.is_main_move;
         }
         if let Some(f) = fixed {
-            self.cast_fixed(id, f);
+            self.cast_fixed(id, f, m.signed);
             // A pinned face replaces the resolved face, but an extra-die term
             // is still part of this roll (「此次投掷结果减1d10」): roll it on
             // top of the pin so the After/Result floors and the walk see the
@@ -596,7 +615,11 @@ impl PlayCtx<'_> {
             if extra != 0 {
                 if let Some(r) = self.tx_mut(id) {
                     if let Some(c) = r.casts.last_mut() {
-                        c.raw = (c.raw + extra).max(0);
+                        c.raw = if m.signed {
+                            c.raw + extra
+                        } else {
+                            (c.raw + extra).max(0)
+                        };
                     }
                 }
             }

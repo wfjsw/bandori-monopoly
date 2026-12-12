@@ -1350,8 +1350,15 @@ fn paid_probe(player_id: i32) -> card_sdk::Asked {
 /// crystal swap for it.
 const SPEND_FIRE: CardDef = CardDef::new("TEST:spendFire", &[On::Play("", None, spend_fire)]);
 
+const SPEND_FIRE2: CardDef = CardDef::new("TEST:spendFire2", &[On::Play("", None, spend_fire2)]);
+
 fn spend_fire(player_id: i32) -> card_sdk::Asked {
     bandori_std::fire::spend(player_id, 1, &Msg::new(key!("spend_fire_why")))?;
+    Ok(())
+}
+
+fn spend_fire2(player_id: i32) -> card_sdk::Asked {
+    bandori_std::fire::spend(player_id, 2, &Msg::new(key!("spend_fire_why")))?;
     Ok(())
 }
 
@@ -4878,6 +4885,7 @@ card_sdk::ruleset!(&[
     SHAPE_LATE,
     LOSE_RAW,
     SPEND_FIRE,
+    SPEND_FIRE2,
     PASS_TELE,
     TILE_HOOK,
     DENY_PLAY,

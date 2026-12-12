@@ -9,7 +9,7 @@
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::TriggerKind;
 use card_sdk::CardText;
-use card_sdk::{key, para, sec, Action, CardDef, Filter, Msg, On};
+use card_sdk::{key, para, sec, Action, CardDef, Msg, On};
 
 const ID: &str = "Mujica:#J11";
 
@@ -22,10 +22,8 @@ pub const J11: CardDef = CardDef::new(
         // 规则书: 「被其他卡指定的时刻」
         On::Action(Action::Targeted("card.placed", None, counteract)),
         // Rides `PaySplitChooseBefore` (v78), restoring the rulebook PaySplitChoose
-        // position (its own entry; the TurnEnd/Targeted dispatcher is separate). The
-        // pure stun cancel stays on FilterFlag.
+        // position (its own entry; the TurnEnd/Targeted dispatcher is separate).
         On::Action(Action::PaySplitChooseBefore("card.placed", None, pay_choose_ask)),
-        On::Filter(Filter::PaySplitChoose("card.placed", None, pay_choose_cancel)),
         On::Action(Action::CounterChanged("", Some(crystals_changed_guard), on_crystals_changed)),
     ],
 )
@@ -119,26 +117,9 @@ fn pay_choose_ask(player_id: i32) -> card_sdk::Asked {
         return Ok(());
     }
     charge(player_id);
-    // 规则书: 「可将此卡置入弃牌堆并使自身及前后1格内的其他玩家获得1层眩晕」
-    // TODO(规则书)（可将此卡置入弃牌堆并使自身及前后1格内的其他玩家获得1层眩晕）: 此句只给弃卡 + 眩晕，本次支付照常 -- 这里按规则书 12「无法收付款」把本次支付清零
-    trigger::set_pay_amount(0);
+    // 规则书: 「可将此卡置入弃卡区，使自己及前后1格内的其他玩家各获得1层[眩晕]」
+    // C-Q41: the source grants only discard + stun; it does not cancel the payment.
     Ok(())
-}
-
-/// PaySplitChoose cancel half (ABI v74 FilterFlag). Pure: no prompt (the
-/// interactive offer lives in [`pay_choose_ask`], the `PaySplitChooseBefore`
-/// arm).
-///
-/// The `paySplitChoose` stage honours `set_cancelled()` (V5 `NEGATION-AUDIT`;
-/// 规则书 支付阶段 5 「取消支付」 G-MONEY-14): a `false` Flag answer stops the
-/// payment. Pre-existing stun is already refused earlier by `can_pay`; this
-/// covers stun laid on after the pay gate opened.
-fn pay_choose_cancel(player_id: i32, value: i32) -> bool {
-    if trigger::player_id() != player_id || value <= 0 {
-        return true;
-    }
-    // 规则书 12「无法收付款」: a stunned owner's payment is cancelled.
-    rules_status::stun::get(player_id) <= 0
 }
 
 ///
@@ -186,12 +167,6 @@ pub fn counteract_kani(player_id: i32) -> card_sdk::Asked {
 #[inline(always)]
 pub fn pay_choose_ask_kani(player_id: i32) -> card_sdk::Asked {
     pay_choose_ask(player_id)
-}
-
-#[cfg(kani)]
-#[inline(always)]
-pub fn pay_choose_cancel_kani(player_id: i32, value: i32) -> bool {
-    pay_choose_cancel(player_id, value)
 }
 
 #[cfg(kani)]

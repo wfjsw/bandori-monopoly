@@ -128,11 +128,12 @@ fn g25_title_idol_crystals_are_not_fire_pots() {
 // 规则书 (Popipapapipopa (2)): 「消耗或支付时可使用此卡多个奇迹水晶，每个将资金
 // 变动减少150（最少0）」.
 // 规则书 (户山香澄 (1)): 「其他玩家“星之鼓动山丘”上[结算]时获得一个[火罐]」.
-#[ignore = "RULING: does Popipapapipopa's crystal spend reduce a *rent the owner receives* (「消耗或支付」 reads as the owner's own outlay)? assert the rent is reduced; the fire gain is independent"]
 #[test]
 fn g26_popipa_crystals_and_kasumi_fire_on_one_settle() {
     let mut t = Table::new(&["户山香澄", "仓田真白"]);
     t.clean();
+    t.strip_skills();
+    t.place_raw(0, "skill:户山香澄:非凡之星");
     t.begin_turn(1);
     drain(&mut t);
     let hill = tile("星之鼓动山丘");
@@ -142,8 +143,8 @@ fn g26_popipa_crystals_and_kasumi_fire_on_one_settle() {
     t.set_crystals(0, "PPP:[衍生]Popipapapipopa", 3);
     t.set_fire(0, 0, 1);
     // P1 settles on P0's hill tile.
-    t.set_pos(1, (hill + 59) % 60);
-    t.dice(&[1]);
+    t.set_pos(1, (hill + 58) % 60); // Move forward two onto the hill.
+    t.dice(&[2]);
     t.roll(1).unwrap();
     // Spend crystals to cut the money change by 150 each (if offered).
     drain_playing(&mut t, 0, "PPP:[衍生]Popipapapipopa");
@@ -154,11 +155,14 @@ fn g26_popipa_crystals_and_kasumi_fire_on_one_settle() {
         1,
         "Kasumi's (1) gives 1 fire on the hill settle"
     );
-    // The rent is reduced by 150 per crystal spent (3 -> 450).
+    // C-Q18: receiving rent is not the owner's own outgoing payment, so no
+    // crystals are offered or spent and the full rent is collected.
+    assert_eq!(t.money(1), 10_000 - rent, "full rent {rent} is paid: {:?}", t.recent_keys(20));
+    assert_eq!(t.money(0), 10_000 + rent, "the owner receives full rent");
     assert_eq!(
-        t.money(1),
-        10_000 - (rent - 450).max(0),
-        "rent {rent} reduced by 450"
+        t.crystals(0, "PPP:[衍生]Popipapapipopa"),
+        Some(3),
+        "receiving rent spends no crystals"
     );
 }
 

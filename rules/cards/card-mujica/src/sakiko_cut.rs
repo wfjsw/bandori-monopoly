@@ -26,8 +26,8 @@ pub const SAKIKO_CUT: CardDef = CardDef::new(
 
 fn mortgageable(player_id: i32) -> alloc::vec::Vec<i32> {
     // 规则书: 「抵押一张你拥有且未抵押的最贵地契」 -- owned ∧ buyable, a deed
-    // that can be mortgaged (the `NO_MORTGAGE` prop is what excludes RiNG, the
-    // engine's own test) ∧ not already mortgaged.
+    // that can be mortgaged (`NO_MORTGAGE` excludes any specifically barred
+    // deed; C-Q15 leaves RiNG eligible) ∧ not already mortgaged.
     ctx::owned_tiles(player_id)
         .into_iter()
         .filter(|&t| {

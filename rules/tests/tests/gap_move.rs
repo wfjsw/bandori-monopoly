@@ -2,9 +2,24 @@
 //! `docs/rulebook/CROSS-TESTS.md` §6 G2–G4. Black-box: expectations from the
 //! sheet extracts (`target/scratch/rb/*.md`) and `data/rules.txt`.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -295,8 +310,8 @@ fn g09b_fixed_face_still_applies_a_skill_die() {
     let sid = t.skill_id(1, "尽力了吗");
     t.skill(1, &sid).unwrap();
     t.answer(1, 0).unwrap(); // partner P0
-    // P0 pins the move at 3*6 = 18. The skill's d6 is queued before the press:
-    // the press's own roll must consume it (18 − 4 = 14 from 20).
+                             // P0 pins the move at 3*6 = 18. The skill's d6 is queued before the press:
+                             // the press's own roll must consume it (18 − 4 = 14 from 20).
     t.set_pos(0, 20);
     t.set_fire(0, 3, 3);
     t.dice(&[4]); // the skill's d6
@@ -466,8 +481,8 @@ fn g12_forced_stop_on_a_backward_walk() {
 // 规则书 (普通与理所当然): 「使你下一次主要移动的格数变为移动你最近一次非传送
 // 的主要移动的移动格数」.
 // 规则书 (羽泽鸫 (2)): 「你可以失去一个[火罐]使本次移动反向」.
-// RULING: does 「移动格数」 include the sign? Assert unsigned (pos += 8).
-#[ignore = "RULING: does 普通与理所当然 copy a signed or unsigned 移动格数? assert unsigned"]
+// RULING (C-Q24): copy the signed distance. A reversed main move copies -8,
+// so the next forward move walks 8 backwards; two negative components make +8.
 #[test]
 fn g13_ordinary_copies_a_reversed_move_distance() {
     let mut t = Table::new(&["羽泽鸫", "仓田真白"]);
@@ -490,7 +505,7 @@ fn g13_ordinary_copies_a_reversed_move_distance() {
         let _ = t.answer(0, 0);
     }
     drain(&mut t);
-    t.dice(&[8]);
+    t.dice(&[7, 1]); // 2d20 = 8
     t.roll(0).unwrap();
     drain(&mut t);
     assert_eq!(t.pos(0), 12, "8 backward from 20: pos = {}", t.pos(0));
@@ -510,15 +525,16 @@ fn g13_ordinary_copies_a_reversed_move_distance() {
     }
     drain_playing(&mut t, 0, "MyGO:普通与理所当然");
     drain(&mut t);
-    // P0's next main move is the copied distance 8, forward.
+    // P0's next main move is the copied signed distance -8. The forced
+    // move already carried P0 12 -> 15, so the copy lands on 7.
     until_turn(&mut t, 0);
     t.dice(&[15]);
     t.roll(0).unwrap();
     drain(&mut t);
     assert_eq!(
         t.pos(0),
-        12 + 8,
-        "the copied distance 8 is unsigned: pos = {}",
+        15 - 8,
+        "the copied signed distance is -8: pos = {}",
         t.pos(0)
     );
 }

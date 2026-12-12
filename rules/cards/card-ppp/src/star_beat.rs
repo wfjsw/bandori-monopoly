@@ -141,14 +141,14 @@ fn near_owned(player_id: i32) -> alloc::vec::Vec<i32> {
         .collect()
 }
 
-/// [`near_owned`] narrowed to what can actually be built now: `can_build_on`
-/// does not test affordability, so the offer checks the cost too. This is the
-/// offer's pool only -- an empty pool still runs the settle's decrement.
+/// [`near_owned`] narrowed to what can actually be built now. Affordability is
+/// deliberately not a gate: accepting the build starts an infallible payment
+/// (C-Q78), which raises funds or bankrupts the player. This is the offer's
+/// pool only -- an empty pool still runs the settle's decrement.
 fn near_buildable(player_id: i32) -> alloc::vec::Vec<i32> {
-    let money = ctx::money_of(player_id);
     near_owned(player_id)
         .into_iter()
-        .filter(|&t| ctx::can_build_on(player_id, t) && ctx::build_cost(t) <= money)
+        .filter(|&t| ctx::can_build_on(player_id, t))
         .collect()
 }
 

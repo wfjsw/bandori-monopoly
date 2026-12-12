@@ -864,6 +864,33 @@ fn j11_places_with_two_crystals() {
 }
 
 #[test]
+fn j11_discard_stuns_without_cancelling_payment() {
+    let mut t = Table::vanilla(2);
+    t.give_play(0, "Mujica:#J11").unwrap();
+    let deed = tile("星之鼓动山丘");
+    let rent = data().tiles[deed].rent[0];
+    t.own(1, &[deed]);
+    t.set_pos(1, deed);
+    t.begin_turn(0);
+    t.set_pos(0, deed - 1);
+    t.dice(&[1]);
+    t.roll(0).unwrap();
+    assert!(
+        t.prompt_refers("j11_ask_pay"),
+        "the money-loss response is offered: {}",
+        t.dump_prompt()
+    );
+    t.answer(0, 0).unwrap(); // discard #J11 and take the stun
+    drain(&mut t);
+    // C-Q41: discard + stun are the whole card effect; the payment still lands.
+    assert_eq!(t.money(0), 10_000 - rent, "the payer still pays full rent");
+    assert_eq!(t.money(1), 10_000 + rent, "the payee still receives it");
+    assert!(!t.on_field(0, "Mujica:#J11"), "the response discarded #J11");
+    assert_eq!(t.state(0, "stun"), 1, "the owner is stunned");
+    assert_eq!(t.state(1, "stun"), 1, "the co-located player is stunned");
+}
+
+#[test]
 fn j11_decays_one_crystal_per_turn() {
     let mut t = Table::vanilla(2);
     t.give_play(0, "Mujica:#J11").unwrap();

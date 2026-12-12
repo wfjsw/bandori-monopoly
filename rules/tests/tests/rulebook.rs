@@ -15,9 +15,24 @@
 //! Discrepancies are `#[ignore = "DISCREPANCY: …"]`, ambiguities
 //! `#[ignore = "RULING: …"]`. Never weaken an assertion.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -286,15 +301,28 @@ fn s01_landing_on_circle_draws_one_card() {
     assert_eq!(t.hand(0).len(), 1, "settle = draw 1");
 }
 
-// 规则书 基础[结算] 1: same sentence -- 江户川乐器店 draws one.
+// 规则书 基础[结算] 1: same sentence -- 江户川乐器店 draws one. C-Q16:
+// its full text is independent; CiRCLE's pass reward is not borrowed.
 #[test]
-fn s02_landing_on_edogawa_draws_one_card() {
+fn s02_landing_on_edogawa_draws_one_card_without_circle_reward() {
     let mut t = Table::vanilla(2);
+    let edogawa = tile("江户川乐器店");
     t.set_hand(0, &[]);
     t.set_draw(0, &["通用:GREAT!", "通用:PERFECT!", "通用:FEVER!"]);
-    settle_on(&mut t, 0, tile("江户川乐器店"));
+    until_turn(&mut t, 0);
+    t.set_pos(0, edogawa - 1);
+    t.set_pos(1, 20);
+    t.dice(&[1]);
+    t.roll(0).unwrap();
+    assert!(
+        t.prompt().is_none(),
+        "no CiRCLE pass-reward prompt on Edogawa: {}",
+        t.dump_prompt()
+    );
     drain(&mut t);
+    assert_eq!(t.pos(0), edogawa);
     assert_eq!(t.hand(0).len(), 1, "settle = draw 1");
+    assert_eq!(t.money(0), 10_000, "no extra CiRCLE reward");
 }
 
 // 规则书 基础[结算] 2: 「CiRCLE咖啡厅和流星堂的的[结算]是：抽取一张手卡，然后抽取一个事件卡」.
@@ -557,6 +585,23 @@ fn s11_force_buy_ignores_a_pay_multiplier() {
     drain(&mut t);
     let want = 2 * price(land);
     assert_eq!(t.money(0), 10_000 - want, "full double, not halved");
+}
+
+// C-Q15: RiNG is mortgageable and redeemable like any other deed.
+#[test]
+fn s13_ring_mortgages_and_redeems_like_another_deed() {
+    let mut t = Table::vanilla(2);
+    let ring = tile("RiNG 1");
+    t.own(0, &[ring]);
+    t.set_money(0, 10_000);
+    t.mortgage(0, ring).unwrap();
+    drain(&mut t);
+    assert!(t.mortgaged(ring), "RiNG can be mortgaged");
+    assert_eq!(t.money(0), 10_000 + price(ring) / 2);
+    t.redeem(0, ring).unwrap();
+    drain(&mut t);
+    assert!(!t.mortgaged(ring), "RiNG can be redeemed");
+    assert_eq!(t.money(0), 10_000 + price(ring) / 2 - price(ring) * 3 / 5);
 }
 
 // 规则书 基础[结算] 7: 「半价收费的[结算]（向上取整10）」.
@@ -940,37 +985,31 @@ fn t06b_same_tile_teleport_fires_overlap_then_settle() {
     assert!(t.money(0) < 10_000, "the rent moved: {}", t.money(0));
 }
 
-// 行动阶段 13 (`E14`) 「原地[传送]/移动(移动0格)时触发[重叠]」: a move of 0
-// steps still raises [重叠] at the tile the mover stands on.
+// C-Q20: 0 steps enters no new tile, so it is not [经过] and therefore does
+// not raise [重叠]. A same-tile teleport is different: it still passes its
+// endpoint and overlaps there (t06b).
 #[test]
-fn t06c_zero_step_move_fires_overlap() {
-    // 都筑诗船 (2) 「尽力了吗」 is the suite's 0-move: d20 − d6 = 0 settles
-    // in place (see `general::tsugu_skill_zero_move_settles_in_place`).
-    let mut t = Table::new(&["都筑诗船", "户山香澄"]);
-    t.clean();
-    t.set_fire(0, 1, 2);
-    t.begin_turn(0);
-    let sid = t.skill_id(0, "尽力了吗");
-    t.skill(0, &sid).unwrap();
-    t.answer(0, 0).unwrap(); // partner P1
+fn t06c_zero_step_move_does_not_pass_or_overlap() {
+    // 不要背负期待 cuts a d20 of 1 to 0 without an extra teleport/settle
+    // effect, so any overlap here belongs to the 0-step walk itself.
+    let mut t = Table::vanilla(2);
+    t.place_raw(0, "PP:不要背负期待");
     t.set_pos(0, 10);
     t.set_pos(1, 10);
-    t.dice(&[3, 3]); // d20=3, −d6=3 → 0 steps
+    t.dice(&[1]); // 1 - 2 = 0 steps
     let mark = t.mark();
     t.roll(0).unwrap();
     drain(&mut t);
     assert_eq!(t.pos(0), 10, "0-step move stayed put");
     let keys = t.keys_since(mark);
     assert!(
-        keys.iter()
+        !keys
+            .iter()
             .any(|k| k.contains("passPlayer") || k.contains("overlap")),
-        "the [重叠] window fired on a 0-step move: {keys:?}"
+        "no [重叠] window on a 0-step move: {keys:?}"
     );
-    // TODO(规则书): `E14` names only [重叠] for the 0-step case. Whether [经过]
-    // (`passTile`) also fires there is not stated -- `B41`+`E13` give the
-    // general rule for a *teleport* and read as both-fire, but `E14` is the
-    // only cell that names the 0-move and it names only [重叠]. Implemented
-    // as `E14` writes it: [重叠] only.
+    // [经过] is checked by the engine hook test below; a 0-step walk does not
+    // raise it, unlike a teleport's endpoint.
 }
 
 // 行动阶段 7: 「一回合只能触发一次［主要移动］效果,多次触发［主要移动］时无效」.

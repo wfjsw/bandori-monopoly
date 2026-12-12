@@ -802,7 +802,24 @@ fn g02_anon_half_of_real_charge() {
         t.recent_keys(12)
     );
 
-    // (b) the partner's real charge: 260 / 2 = 130, and moca (0.5 on the payer)
+    // (b) mortgaged landing: the landed tile itself charges no rent, but the
+    // partner's real 260 / 2 = 130 is still collected (C-Q13 remark).
+    let mut t = Table::new(&["高松灯", "千早爱音"]);
+    t.strip_skills();
+    t.clean();
+    t.set_money(0, 50_000);
+    let (a, _b) = build(&mut t);
+    t.set_mortgaged(a, true);
+    let before = t.money(0);
+    land_on(&mut t, 0, a);
+    assert_eq!(
+        before - t.money(0),
+        130,
+        "only half of the unmortgaged partner's rent: {:?}",
+        t.recent_keys(12)
+    );
+
+    // (c) the partner's real charge: 260 / 2 = 130, and moca (0.5 on the payer)
     // halves the whole 430 once -- the quote is not halved on its own.
     let mut t = Table::new(&["高松灯", "千早爱音"]);
     t.strip_skills();

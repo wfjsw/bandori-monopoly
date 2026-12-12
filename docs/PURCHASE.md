@@ -72,7 +72,8 @@ how ownership is assigned — are handled by the `rules/` crates.
   「其他颜色的地产商」 can fire. An `ANY_COLOR`-only member is offered for buy
   but never for build (soyo 「该格本身不可因自有以外的颜色的地产商盖房」).
 * **Force-buy:** moves money directly at 2×(price + houses). The deed stays
-  mortgaged and no buy hooks are raised.
+  mortgaged; `buyBefore`, `buyAssign`, `bought` and `buyAfter` run, but ordinary
+  money events are skipped.
 * **Auction:** moves money directly, clears the mortgage, and raises only
   `bought`.
 * **Dead gates:**
@@ -103,8 +104,9 @@ how ownership is assigned — are handled by the `rules/` crates.
 * **Assignment:**
   * `FilterKind::BuyAssign` runs at commit, before `bought`;
   * hooks rewrite `owner_after`, `houses_after` (raze) and `mortgaged_after`;
-  * the defaults come from tile props. A land buy clears the mortgage;
-    `FORCE_STAYS_MORTGAGED` (「获得的地契仍为抵押状态」) keeps it.
+  * the defaults come from tile props and the buy kind. A land buy clears the
+    mortgage; `FORCE_STAYS_MORTGAGED` (「获得的地契仍为抵押状态」) keeps it,
+    and C-Q4(4c) preserves it on acquisition.
 * **Agent offers:** the `tile:agent` body decides:
   * the 同色 set: own `group` + `prop::ANY_COLOR` + per-player `colorFor:<p>`;
   * the all-owned → half-charge branch;
@@ -243,7 +245,8 @@ StubRules and the sim run.
   lingering 「本回合购买格子…」 discount shapes those. An auction win is a
   「购买」 for those clauses is ruling 7 — **not decided here**; if a ruling
   says it is not, the cards' hooks must scope on `trigger::buy_kind()`.
-  `bought` / `buyAfter` still do not fire for Force or Auction (unchanged).
+  `bought` / `buyAfter` still fire for Force (C-Q4); Auction raises only
+  `bought`.
 
 ## Rulings (proposed defaults in brackets)
 
@@ -258,7 +261,8 @@ StubRules and the sim run.
 5. Does soyo's 「所有颜色」 count toward another colour's all-owned
    half-charge, and is it offered for purchase? Do the per-player 「视为live
    house」 effects widen the agent set?
-6. Is 强制购买 a 「购买」 for 「购买…时」 listeners? [no hooks today]
+6. Is 强制购买 a 「购买」 for 「购买…时」 listeners? **C-Q4: yes** — the whole
+   forced-purchase process applies, with only the required price modification.
 7. Auction: is a win a 「购买格子」 for discounts? Does the auction [消耗] go
    through the pipeline?
 8. 巴's 「常规收购价一半」: **ruled** — 「常规收购价」 is the force-buy figure

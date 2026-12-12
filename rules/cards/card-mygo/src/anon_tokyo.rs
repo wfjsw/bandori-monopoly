@@ -16,7 +16,7 @@ use alloc::vec::Vec;
 
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::{prop, MarkFilter};
-use card_sdk::{key, CardDef, Filter, Msg, On, PayAddValue};
+use card_sdk::{key, Action, CardDef, Filter, Msg, On, PayAddValue};
 use card_sdk::{para, sec, steps, CardText};
 
 pub const ANON_TOKYO: CardDef = CardDef::new(
@@ -24,6 +24,9 @@ pub const ANON_TOKYO: CardDef = CardDef::new(
     &[
         On::Play("", Some(cant_play), anon_tokyo),
         On::Filter(Filter::PaySplitAdd("card.placed && pay_is_rent && target == owner && value > 0", Some(link_guard), link_rent)),
+        // C-Q13: landing on a mortgaged linked tile has no base rent payment,
+        // but still charges half of the unmortgaged partner's rent.
+        On::Action(Action::SettleAfter("card.placed && actor != owner && tile.id >= 0 && tile.owner == owner && tile.mortgaged != 0", Some(link_guard), mortgaged_link_rent)),
     ],
 )
 // 规则书[手]: 「[指定][使用者]所在当格的任一相邻的[可购买格子]」 -- the
@@ -197,6 +200,26 @@ fn link_rent(player_id: i32, v: PayAddValue) -> PayAddValue {
         value: v.value + bonus,
         ..v
     }
+}
+
+/// A mortgaged linked tile has no rent payment for [`link_rent`] to ride, so
+/// charge the partner's half explicitly after its forced-buy opportunity.
+fn mortgaged_link_rent(player_id: i32) -> card_sdk::Asked {
+    let tile = trigger::tile();
+    if tile < 0 {
+        return Ok(());
+    }
+    let other = ctx::mark_partner(tile, &MarkFilter::any().kind(key!("anon_tokyo_mark")));
+    if other < 0 || ctx::tile_owner(other) != player_id || ctx::mortgaged_of(other) {
+        return Ok(());
+    }
+    let payer = trigger::player_id();
+    if payer < 0 || payer == player_id {
+        return Ok(());
+    }
+    // 500 milli = half; the partner's own mortgaged status contributes zero.
+    ctx::charge_rent(payer, other, 500)?;
+    Ok(())
 }
 
 //

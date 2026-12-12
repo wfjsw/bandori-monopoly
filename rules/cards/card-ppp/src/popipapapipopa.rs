@@ -29,10 +29,8 @@ pub const POPIPAPAPIPOPA: CardDef = CardDef::new(
         // (v78, the rulebook PaySplitChoose position, immediately before the
         // pure `PaySplitChoose` filter stage) for a payment, and the
         // `spendBefore` window for a raw 消耗.
-        // TODO(规则书)（消耗或支付时）: a rent the owner *receives* is open
-        //   (MONEY-07 / C-Q18) -- we only offer when the owner pays.
-        // TODO(ABI)（消耗或支付时）: no owner-seat accessor in a pay body
-        //   (needed to ask the owner when they are the payee).
+        // C-Q18: only the owner's own outgoing payments qualify; receiving
+        // rent does not offer a crystal spend or reduce that rent.
         On::Action(Action::SpendBefore("card.placed && actor == owner && value > 0 && card.counter('crystals') > 0", None, pay_choose)),
         On::Action(Action::PaySplitChooseBefore("card.placed && actor == owner && value > 0 && card.counter('crystals') > 0", None, pay_choose)),
     ],

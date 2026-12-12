@@ -22,6 +22,7 @@
 use alloc::vec::Vec;
 
 use bandori_std::ctx::{self, trigger, CardPile};
+use bandori_std::kind::Actions;
 use card_sdk::abi::prop;
 use card_sdk::ctx::NameId;
 use card_sdk::{it, items, para, sec, steps, CardText};
@@ -31,6 +32,9 @@ pub const L12: CardDef = CardDef::new(
     "Sumimi:#L12",
     &[
         On::Play("", None, l12),
+        // A whole `fire::spend` is one event, even when temp and pool pots
+        // each emit their own `markerSpent` row.
+        On::Action(Actions::ChargePaying("card.placed && actor == owner", None, charge_paying)),
         // 规则书[持续]（2）: 「每当你消耗火罐时，为此卡添加一个[奇迹水晶]」
         On::Action(Action::MarkerSpent("", Some(fire_spent_guard), fire_spent)),
         // 规则书[持续]（3）: 「当此卡上拥有6个[奇迹水晶]时，将此卡返回手牌。」 -- a
@@ -51,6 +55,8 @@ pub const L12: CardDef = CardDef::new(
 .props(&[(prop::HAND_LIMIT_DELTA, -1)]);
 
 const ID: &str = "Sumimi:#L12";
+const CHARGE: &str = "l12.charge";
+const SPENT: &str = "l12.spent";
 
 /// The copy being played is already on the field by now, so another `#L12` in the
 /// discard is a legal pick and no self-exclusion is needed.
@@ -110,6 +116,13 @@ fn l12(player_id: i32) -> card_sdk::Asked {
 /// Guard for [`fire_spent`]: only a fire-pot spend counts (`markerSpent` is every
 /// named counter of many) and only this seat's. `false` means the card is not
 /// activated at all.
+fn charge_paying(_player_id: i32) -> card_sdk::Asked {
+    // `ChargePaying` is the whole spend, before its two possible counter rows.
+    // The uid is stable across the replay of a torn action.
+    ctx::set_prop(CHARGE, trigger::uid() + 1);
+    Ok(())
+}
+
 fn fire_spent_guard(player_id: i32) -> bool {
     ctx::is_placed()
         && trigger::player_id() == player_id
@@ -117,25 +130,27 @@ fn fire_spent_guard(player_id: i32) -> bool {
             trigger::name().as_str(),
             bandori_std::fire::KEY | bandori_std::fire::TEMP_KEY
         )
+        && ctx::prop(CHARGE) != 0
+        && ctx::prop(SPENT) != ctx::prop(CHARGE)
 }
 
 // TODO(规则书)（每当你消耗火罐时，为此卡添加一个[奇迹水晶]）: 书里的“消耗” -- 现在
 // regime 的「每回合结束时失去1火罐 / 退出状态2时失去所有」也走 `spend_pool`，失去
 // 同样会加一个晶。
 fn fire_spent(player_id: i32) -> card_sdk::Asked {
-    // 规则书[持续]（2）: 「每当你消耗火罐时，为此卡添加一个[奇迹水晶]」 -- one crystal per pot spent (`t.value`
-    // is how many pots went).
+    // 规则书[持续]（2）: 「每当你消耗火罐时，为此卡添加一个[奇迹水晶]」 -- one
+    // crystal per spend, not per pot and not per temp/pool counter row.
     let n = trigger::value().max(0);
     if n == 0 {
         return Ok(());
     }
-    // 规则书: 「为此卡添加一个[奇迹水晶]」
-    ctx::add_crystals(n, 0)?;
+    ctx::set_prop(SPENT, ctx::prop(CHARGE));
+    ctx::add_crystals(1, 0)?;
     ctx::log(
         player_id,
         &Msg::new(key!("l12_fire_spent"))
             .player_id("who", player_id)
-            .i("n", n as i64),
+            .i("n", 1),
     );
     Ok(())
 }

@@ -877,6 +877,42 @@ fn black_clothes_supply_removes_a_crystal_after_passing_the_group_tile() {
     );
 }
 
+// HHW-BAND-01: 「移动起点不为CiRCLE」 still means the real CiRCLE, not
+// 弦卷集团. A walk from real CiRCLE to the borrowed tile therefore gets no
+// pass reward, even though the borrowed tile is not itself the start square.
+#[test]
+fn black_suits_pass_from_real_circle_gets_no_reward() {
+    let group = tile("弦卷集团");
+    let circle = tile("CiRCLE");
+    let mut t = Table::new(&["佐藤益木", "仓田真白"]);
+    t.clean();
+    t.begin_turn(0);
+    drain(&mut t);
+    park_black_crystal(&mut t, group);
+    t.end(0).unwrap();
+    drain(&mut t);
+    roll_then_end(&mut t, 1);
+    t.begin_turn(0);
+    drain(&mut t);
+    t.set_pos(0, circle);
+    t.set_pos(1, 20);
+    let before = t.money(0);
+    // CRUSH adds one d20; 20 + 8 = 28, from CiRCLE to 弦卷集团.
+    t.set_discard(0, &["通用:GREAT!"]);
+    t.give_play(0, "RAS:（MASKING）CRUSH ON THE DRUM!!!").unwrap();
+    drain(&mut t);
+    t.dice(&[20, 8]);
+    t.roll(0).unwrap();
+    assert_eq!(t.pos(0), group, "the walk reached the borrowed tile");
+    assert!(
+        t.prompt().is_none_or(|p| !p.title.key().contains("pass_reward")),
+        "real CiRCLE is the move start, so no borrowed pass reward: {}",
+        t.dump_prompt()
+    );
+    drain(&mut t);
+    assert_eq!(t.money(0), before, "no [CiRCLE奖励] was paid");
+}
+
 // 规则书: 「该格上拥有奇迹水晶时，该格获得“CiRCLE”格子的全部效果」 -- the borrow
 // is keyed on the crystal's presence, so a clear that this card did not make (an
 // external bump, a bankrupt owner's purge) must drop the borrowed rule too.

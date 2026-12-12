@@ -143,10 +143,7 @@ fn sweet_escape(player_id: i32) -> card_sdk::Asked {
     );
     // The settle already ran on arrival (`set_settles(true)`); this is the must-buy
     // that follows it.
-    if ctx::is_buyable(to)
-        && ctx::tile_owner(to) < 0
-        && ctx::money_of(player_id) >= ctx::buy_price(to)
-    {
+    if ctx::is_buyable(to) && ctx::tile_owner(to) < 0 {
         ctx::card_buy(player_id, to);
     }
     Ok(())

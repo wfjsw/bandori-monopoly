@@ -167,8 +167,13 @@ fn popipapapipopa_crystals_reduce_spend() {
         t.money(1),
         t.crystals(0, "PPP:[衍生]Popipapapipopa")
     );
-    // P0 started at 11000 (Pipopa's +1000). Rent 280 on top, crystals unused.
-    assert!(t.money(0) <= 11_280, "owner {}", t.money(0));
+    // C-Q18: the owner receives the full 280 rent; receiving is not an outlay.
+    assert_eq!(t.money(0), 11_280, "owner receives full rent");
+    assert_eq!(
+        t.crystals(0, "PPP:[衍生]Popipapapipopa"),
+        Some(3),
+        "receiving rent spends no crystals"
+    );
 }
 
 // =====================================================================
@@ -1335,6 +1340,53 @@ fn star_beat_accepting_builds_and_burns_the_layer() {
     skip_all(&mut t);
     assert_eq!(t.houses(18), 1, "the accepted chance built");
     assert_eq!(t.state(0, LAYERS), 0, "the chance is spent");
+}
+
+#[test]
+fn star_beat_unfunded_build_raises_mortgage_and_burns_layer() {
+    let mut t = Table::vanilla(2);
+    t.own(0, &[18, 1]);
+    t.set_money(0, 0);
+    star_beat_armed(&mut t, 1);
+    settle_p0(&mut t);
+    let cash_after_settle = t.money(0);
+    assert!(t.prompt_refers("star_beat_build"), "unfunded build is offered");
+    t.answer(0, 0).unwrap(); // yes
+    t.build(0).unwrap();
+    let p = t.expect_prompt();
+    assert_eq!(p.kind, "mortgage", "the build starts fundraising");
+    t.answer_items(0, &["1"]).unwrap();
+    skip_all(&mut t);
+    let cost = data().tiles[18].house;
+    assert!(t.mortgaged(1), "the selected deed funded the build");
+    assert!(!t.p(0).bankrupt, "mortgage funds cover the build");
+    assert_eq!(t.houses(18), 1, "the funded build completes");
+    assert_eq!(t.money(0), cash_after_settle + 1_500 - cost, "mortgage proceeds less build cost");
+    assert_eq!(t.state(0, LAYERS), 0, "the accepted chance is spent");
+}
+
+#[test]
+fn star_beat_unfunded_build_bankrupts_and_burns_layer() {
+    let mut t = Table::vanilla(2);
+    t.own(0, &[20]);
+    t.set_money(0, -1); // the café's 500 grant leaves 499, still short of 2000
+    star_beat_armed(&mut t, 1);
+    settle_p0(&mut t);
+    let cash_after_settle = t.money(0);
+    assert!(t.prompt_refers("star_beat_build"), "unfunded build is offered");
+    t.answer(0, 0).unwrap(); // yes
+    t.build(0).unwrap();
+    if t.prompt().is_some() {
+        let p = t.expect_prompt();
+        assert_eq!(p.kind, "mortgage", "fundraising precedes bankruptcy");
+        t.answer_items(0, &["20"]).unwrap();
+    }
+    skip_all(&mut t);
+    // 瑟罗希亚国际学校: 2000 build cost, 1500 mortgage value; the café's 500
+    // grant plus the starting -1 leaves 1999, so the accepted spend goes bankrupt.
+    assert!(t.p(0).bankrupt, "the unpayable build bankrupts P0");
+    assert_eq!(t.houses(20), 0, "no house is committed after bankruptcy");
+    assert_eq!(t.state(0, LAYERS), 0, "the accepted chance is spent");
 }
 
 #[test]

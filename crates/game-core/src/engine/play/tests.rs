@@ -186,19 +186,24 @@ fn rent_follows_the_rent_table() {
 fn dice_rent_unit_is_count_owned_kind_times_mult() {
     let (d, mut w) = setup(2);
     let deeds: Vec<usize> = (0..d.tiles.len())
-        .filter(|&t| d.tiles[t].is_buyable() && d.tiles[t].rent.len() >= 2)
+        .filter(|&t| d.tiles[t].kind.as_str() == "ring")
         .take(3)
         .collect();
     assert!(deeds.len() >= 2);
+    let kind = d.tiles[deeds[0]].kind.as_str().to_string();
+    assert_eq!(
+        crate::engine::play::purchase::dice_rent_unit(&d, &w, 1, &kind, 10),
+        0,
+        "C-Q15: zero owned RiNGs contributes zero"
+    );
     w.st.owners[deeds[0]] = 1;
     w.st.owners[deeds[1]] = 1;
-    let kind = d.tiles[deeds[0]].kind.as_str().to_string();
     let unit = crate::engine::play::purchase::dice_rent_unit(&d, &w, 1, &kind, 10);
     assert_eq!(
         unit,
-        crate::engine::play::purchase::count_owned_kind(&d, &w, 1, &kind).max(1) * 10
+        crate::engine::play::purchase::count_owned_kind(&d, &w, 1, &kind) * 10
     );
-    assert_eq!(unit, 20, "two owned deeds x mult 10");
+    assert_eq!(unit, 20, "two owned RiNGs x mult 10");
 }
 
 #[test]
@@ -333,6 +338,64 @@ fn mortgaged_land_can_be_force_bought_at_double() {
 
     let (w3, _) = run(&d, &w, &[pick(1)], |cx| cx.land(0, true));
     assert_eq!(w3.st.owners[t], 1, "declined");
+}
+
+#[test]
+fn zero_step_walk_has_no_pass_or_overlap() {
+    let (d, mut w) = setup(2);
+    let at = first(&d, |x| x.is_buyable()) as i32;
+    w.st.players[0].pos = at;
+    w.st.players[1].pos = at;
+    let hook = |cx: &mut PlayCtx, t: &mut Trigger| {
+        if matches!(t.kind.as_str(), "passTile" | "pass" | "passPlayer") {
+            cx.log(0, Msg::new(format!("marker.{}", t.kind)));
+        }
+        Ok(())
+    };
+    let (w2, p) = run_hooked(&d, &w, hook, |cx| {
+        let mut m = Move::new(0);
+        m.settles = false;
+        cx.walk(&mut m)
+    });
+    assert!(p.is_none());
+    assert_eq!(w2.st.players[0].pos, at);
+    for kind in ["passTile", "pass", "passPlayer"] {
+        assert!(
+            !w2.recent
+                .iter()
+                .any(|e| e.msg.key() == format!("marker.{kind}")),
+            "0 steps does not raise {kind}: {:?}",
+            keys(&w2)
+        );
+    }
+}
+
+#[test]
+fn same_tile_teleport_still_passes_and_overlaps() {
+    let (d, mut w) = setup(2);
+    let at = first(&d, |x| x.is_buyable()) as i32;
+    w.st.players[0].pos = at;
+    w.st.players[1].pos = at;
+    let hook = |cx: &mut PlayCtx, t: &mut Trigger| {
+        if matches!(t.kind.as_str(), "passTile" | "passPlayer") {
+            cx.log(0, Msg::new(format!("marker.{}", t.kind)));
+        }
+        Ok(())
+    };
+    let (w2, p) = run_hooked(&d, &w, hook, |cx| {
+        cx.teleport(0, at as usize, false, None).map(|_| ())
+    });
+    assert!(p.is_none());
+    assert_eq!(w2.st.players[0].pos, at);
+    for kind in ["passTile", "passPlayer"] {
+        assert!(
+            w2.recent
+                .iter()
+                .any(|e| e.msg.key() == format!("marker.{kind}")),
+            "a same-tile teleport raises {kind}: {:?}",
+            keys(&w2)
+        );
+    }
 }
 
 #[test]
@@ -486,6 +549,10 @@ fn assign_deed_writes_owner_houses_mortgage() {
     assert_eq!(deal.seller, 1, "force-buy pays the owner");
     assert!(deal.mortgaged_after, "FORCE_STAYS_MORTGAGED keeps it");
     assert!(!deal.direct, "direct is set by FORCE_FIXED, not by kind");
+    // C-Q4(4c): acquisition also preserves the existing mortgage.
+    let deal = purchase::default_deal(&d, &w.st, t, 0, purchase::BuyKind::Acquire, 1000, true);
+    assert_eq!(deal.seller, 1, "acquisition pays the owner");
+    assert!(deal.mortgaged_after, "the acquisition keeps the mortgage");
 }
 
 // --------------------------------------------------------------------- G04
@@ -578,6 +645,55 @@ fn g04_prewritten_landing_teleports_once() {
 
 /// G04 §8.1 / I3: a forced move marked `main_override` on a free slot is the
 /// main move -- it latches the slot and consumes the staging.
+#[test]
+fn main_teleport_purchase_waits_for_move_end() {
+    let (d, w) = setup(2);
+    let target = first(&d, |x| x.is_buyable()) as i32;
+    let mut w = w;
+    w.set_teleport_to(Some(Tile(target)));
+    let hook = |cx: &mut PlayCtx, t: &mut Trigger| {
+        if t.kind == "moveResolved" {
+            cx.log(0, Msg::new("marker.moveResolved"));
+        }
+        Ok(())
+    };
+    let (w2, p) = run_hooked(&d, &w, hook, |cx| cx.main_move(0, 0));
+    let p = p.expect("main teleport's end-step buy");
+    assert_eq!(p.title.key(), "ask.buy.title");
+    assert_eq!(w2.st.players[0].pos, target);
+    assert!(
+        w2.recent
+            .iter()
+            .any(|e| e.msg.key() == "marker.moveResolved"),
+        "moveResolved precedes the main purchase: {:?}",
+        keys(&w2)
+    );
+}
+
+#[test]
+fn ordinary_teleport_purchase_is_immediate() {
+    let (d, w) = setup(2);
+    let target = first(&d, |x| x.is_buyable()) as usize;
+    let hook = |cx: &mut PlayCtx, t: &mut Trigger| {
+        if t.kind == "moveResolved" {
+            cx.log(0, Msg::new("marker.moveResolved"));
+        }
+        Ok(())
+    };
+    let (w2, p) = run_hooked(&d, &w, hook, |cx| {
+        cx.teleport(0, target, true, None).map(|_| ())
+    });
+    let p = p.expect("ordinary teleport's immediate buy");
+    assert_eq!(p.title.key(), "ask.buy.title");
+    assert!(
+        !w2.recent
+            .iter()
+            .any(|e| e.msg.key() == "marker.moveResolved"),
+        "the ordinary offer interrupts before moveResolved: {:?}",
+        keys(&w2)
+    );
+}
+
 #[test]
 fn g04_main_override_consumes_when_free() {
     let (d, mut w) = setup(2);
@@ -807,6 +923,37 @@ fn g04_effective_steps_prefers_next_steps() {
 
 /// G04 §8.1 / I4: `Move.from` is the planned start before the first roll
 /// window, so `trigger::move_from()` is right for the whole move.
+/// C-Q24: a negative affected roll and a negative main direction compose to
+/// a positive copied count; the next main move does not reverse again.
+#[test]
+fn negative_roll_and_reverse_copy_positive() {
+    let (d, mut w) = setup(2);
+    w.st.players[0].pos = 20;
+    w.turn.plan.reverse = true;
+    w.turn.plan.signed = true;
+    w.turn.fixed_roll = Some(crate::engine::world::FixedFace {
+        value: -8,
+        source: crate::engine::rules::RollSource::Unattributed,
+    });
+    w.set_settles(false);
+    let (w2, p) = run(&d, &w, &[], |cx| cx.main_move(0, 0));
+    assert!(p.is_none());
+    assert_eq!(w2.st.players[0].pos, 28, "reverse(-1) * roll(-8) = +8");
+    assert_eq!(w2.st.players[0].state_get("lastWalk"), 9);
+
+    let mut w3 = w2;
+    let copied = w3.st.players[0].state_get("lastWalk") - 1;
+    w3.hidden[0].next_steps = Some(copied);
+    w3.turn.main_moved = false;
+    w3.st.step = stage::OPS;
+    w3.turn.plan.reverse = false;
+    w3.turn.plan.signed = false;
+    w3.set_settles(false);
+    let (w4, p) = run(&d, &w3, &[], |cx| cx.main_move(0, 0));
+    assert!(p.is_none());
+    assert_eq!(w4.st.players[0].pos, 36, "the copied +8 moves forward");
+}
+
 #[test]
 fn g04_from_is_stamped_before_the_roll() {
     let (d, mut w) = setup(2);
