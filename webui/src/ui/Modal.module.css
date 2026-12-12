@@ -335,12 +335,17 @@
   font-size: 22px;
 }
 :global(:root[data-compact]) .back > .window .x {
-  top: 0;
-  width: 64px;
-  height: 64px;
+  top: 10px;
+  width: 44px;
+  height: 44px;
+}
+:global(:root[data-compact]) .back > .window .x::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
 }
 :global(:root[data-compact]) .back > .window .minimize {
-  right: 78px;
+  right: 70px;
 }
 :global(:root[data-compact]) .back > .window .body {
   display: flex;

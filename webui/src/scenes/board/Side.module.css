@@ -666,13 +666,20 @@
     transform: translateY(-24px);
   }
 }
-/* Phone canvas: the hand strip's controls are the thing pressed all game -- bigger. */
-:global(:root[data-compact]) .bar { min-height: 64px; padding: 0 6px; }
-:global(:root[data-compact]) .handToggle { height: 64px; padding: 0 12px; }
-:global(:root[data-compact]) .handTools { min-height: 64px; }
+/* Phone canvas: compact chips with larger transparent touch areas. */
+:global(:root[data-compact]) .bar { min-height: 56px; padding: 0 6px; }
+:global(:root[data-compact]) .handToggle { position: relative; height: 44px; padding: 0 12px; }
+:global(:root[data-compact]) .handTools { min-height: 56px; }
 :global(:root[data-compact]) .deck,
-:global(:root[data-compact]) .autoChip { height: 64px; }
-:global(:root[data-compact]) .peek { bottom: calc(82px + var(--safe-bottom, 0px) + var(--replay-bar-bottom, 0px)); }
+:global(:root[data-compact]) .autoChip { position: relative; height: 44px; }
+:global(:root[data-compact]) .handToggle::before,
+:global(:root[data-compact]) .deck::before,
+:global(:root[data-compact]) .autoChip::before {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
+}
+:global(:root[data-compact]) .peek { bottom: calc(74px + var(--safe-bottom, 0px) + var(--replay-bar-bottom, 0px)); }
 :global(:root[data-compact]) .handHint { font-size: 11px; }
 :global(:root[data-compact]) .act { font-size: --var(--fs-l); }
 :global(:root[data-compact]) .dice { height: 68px; }
