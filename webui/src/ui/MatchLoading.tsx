@@ -4,13 +4,8 @@
 // changes in one place.
 
 import { t as tr } from "../i18n/t";
-import s from "./MatchLoading.module.css";
+import { Boot } from "../scenes/boot/Boot";
 
 export function MatchLoading() {
-  return (
-    <div className={s.loading} role="status">
-      <div className={s.spinner} />
-      <div>{tr("play.opening")}</div>
-    </div>
-  );
+  return <Boot status={tr("play.opening")} />;
 }

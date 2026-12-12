@@ -1,11 +1,11 @@
-// Boot (BootController): load manifest, fonts, game data and the wasm rules;
-// create a profile on the first run. Once the load is in it drops straight into
-// the menu (or, with a route in the URL and a profile on disk, back to that
-// screen) -- there is no tap-to-start gate.
+// Boot: the splash UI. BootController: load manifest, fonts, game data and the
+// wasm rules; create a profile on the first run. Once the load is in it drops
+// straight into the menu (or, with a route in the URL and a profile on disk,
+// back to that screen) -- there is no tap-to-start gate.
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { navigate } from "../../app/router";
-import { useBackdrop } from "../../app/Stage";
+import { setBackdrop } from "../../app/Stage";
 import { installFonts, loadManifest, res } from "../../core/assets";
 import { loadCardLocales } from "../../i18n";
 import { playSceneBgm, unlockAudio } from "../../core/audio";
@@ -182,18 +182,14 @@ function useBootAssets(opts: {
   }, []);
 }
 
-export function Boot({ resume, onReady }: { resume: boolean; onReady: () => void }) {
-  useBackdrop(null);
+export function BootController({ resume, onReady }: { resume: boolean; onReady: () => void }) {
+  useEffect(() => setBackdrop(null), []);
   const [p, setP] = useState(0);
   const [stage, setStage] = useState<Stage>("loading");
   const [error, setError] = useState("");
-  const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
-  const [name, setName] = useState("");
   useBootAssets({ resume, onReady, setP, setStage, setError });
 
-  const create = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return toast(tr("boot.nameEmpty"));
+  const create = async (name: string) => {
     // Profile maths lives in the engine. The create screen can show before the
     // engine is up (first run still waits in `loadAll`, but a failure here is
     // the one path that may still be pending).
@@ -210,15 +206,39 @@ export function Boot({ resume, onReady }: { resume: boolean; onReady: () => void
     onReady();
   };
 
+  return <Boot progress={p} stage={stage} error={error} onCreate={create} />;
+}
+
+/** Presentational splash. This component never loads data or changes routes. */
+export function Boot({ progress, status, stage = "loading", error = "", onCreate }: {
+  progress?: number;
+  status?: ReactNode;
+  stage?: Stage;
+  error?: string;
+  onCreate?: (name: string) => void | Promise<void>;
+}) {
+  const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
+  const [name, setName] = useState("");
+
+  const create = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return toast(tr("boot.nameEmpty"));
+    await onCreate?.(name);
+  };
+
+  const indeterminate = progress === undefined;
+  const value = progress ?? 0;
   return (
-    <div className={s.boot}>
+    <div className={s.boot} role="status" aria-live="polite">
       <BootArt />
       <div className={s.panel}>
         {res("BandoriUI/transition_logo") && <img className={s.logo} src={res("BandoriUI/transition_logo")} alt="" />}
         <div className={s.tip}>{tip}</div>
-        <div className={s.progress}><div style={{ width: `${Math.round(p * 100)}%` }} /></div>
+        <div className={s.progress + (indeterminate ? ` ${s.indeterminate}` : "")}>
+          <div style={indeterminate ? undefined : { width: `${Math.round(value * 100)}%` }} />
+        </div>
         <div className={stage === "error" ? s.error : s.status}>
-          {stage === "loading" ? tr("boot.loading") : stage === "error" ? error : tr("boot.needSave")}
+          {stage === "loading" ? status ?? tr("boot.loading") : stage === "error" ? error : tr("boot.needSave")}
         </div>
       </div>
       {stage === "create" && (

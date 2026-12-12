@@ -5,6 +5,7 @@
 import { useEffect, useRef } from "react";
 import { useLoadState } from "../core/hooks";
 import { t as tr } from "../i18n/t";
+import { Boot } from "../scenes/boot/Boot";
 import s from "./SourceOverlay.module.css";
 
 export function SourceOverlay() {
@@ -17,17 +18,14 @@ export function SourceOverlay() {
   }, [state.busy]);
   if (!state.busy) return null;
   const stage = state.stage === "data" ? tr("boot.switchData") : tr("boot.switchRules");
-  const pct = state.total ? Math.round((state.done / state.total) * 100) : 0;
+  const detail = state.total ? `${stage} ${state.done}/${state.total}` : stage;
   return (
-    <div className={s.scrim} role="status" aria-live="polite">
-      <div className={s.panel} ref={ref} tabIndex={-1}>
-        <b className={s.title}>{tr("boot.switchTitle")}</b>
-        <div className={s.bar}>
-          <div className={s.fill} style={{ width: `${pct}%` }} />
-        </div>
-        <span className={s.stage}>
-          {state.total ? `${stage} ${state.done}/${state.total}` : stage}
-        </span>
+    <div className={s.scrim}>
+      <div className={s.content} ref={ref} tabIndex={-1}>
+        <Boot
+          progress={state.total ? state.done / state.total : undefined}
+          status={<><b>{tr("boot.switchTitle")}</b><br />{detail}</>}
+        />
       </div>
     </div>
   );

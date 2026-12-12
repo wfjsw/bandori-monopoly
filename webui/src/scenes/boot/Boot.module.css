@@ -6,6 +6,8 @@
 .tip { color: var(--sub); text-align: center; font-size: 16px; }
 .progress { width: 100%; height: 10px; background: var(--pink-pale); border-radius: 5px; overflow: hidden; }
 .progress div { height: 100%; background: var(--pink); transition: width 0.2s; }
+.progress.indeterminate div { width: 40%; animation: boot-indeterminate 1.2s ease-in-out infinite; }
+@keyframes boot-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
 .status { font-size: 18px; }
 .error { font-size: 16px; color: var(--danger); text-align: center; }
 .createBack { position: absolute; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; }

@@ -6,7 +6,7 @@ import { isRepeatCrash, reportCrash } from "../core/crash";
 import { useDataVersion, useLangVersion, useLoadState, useProfile } from "../core/hooks";
 import { preloadRoute, warmAllWhenIdle, within } from "../core/preload";
 import { useCrossfade } from "../hooks/scene";
-import { Boot } from "../scenes/boot/Boot";
+import { BootController } from "../scenes/boot/Boot";
 import { Lobby } from "../scenes/lobby/Lobby";
 import { Room } from "../scenes/lobby/Room";
 import { Menu } from "../scenes/menu/Menu";
@@ -141,7 +141,7 @@ export function App() {
             <div style={{ position: "absolute", inset: 0, opacity: dimmed ? 0 : 1, transition: "opacity 0.14s" }}>
               {/* `dataVersion` remounts the scene after a live source switch so
                   every screen re-reads the new roster / tables. */}
-              {booted ? shown && <div key={`${href(shown)}:${dataVersion}`}><Suspense fallback={null}>{scene(shown)}</Suspense></div> : <Boot resume={!!target} onReady={() => setReady(true)} />}
+              {booted ? shown && <div key={`${href(shown)}:${dataVersion}`}><Suspense fallback={null}>{scene(shown)}</Suspense></div> : <BootController resume={!!target} onReady={() => setReady(true)} />}
             </div>
           </div>
           <ModalHost />
