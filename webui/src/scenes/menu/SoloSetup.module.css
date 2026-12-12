@@ -100,8 +100,15 @@
   font-size: 18px;
 }
 :global(:root[data-compact]) .charBtn {
-  width: 64px;
-  height: 64px;
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+:global(:root[data-compact]) .charBtn::before,
+:global(:root[data-compact]) .x::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 :global(:root[data-compact]) .nameCol b {
   font-size: 18px;
@@ -115,8 +122,9 @@
 }
 :global(:root[data-compact]) .x,
 :global(:root[data-compact]) .xSpace {
-  width: 64px;
-  height: 64px;
+  position: relative;
+  width: 48px;
+  height: 48px;
 }
 :global(:root[data-compact]) .mentalityRow {
   gap: 8px;
