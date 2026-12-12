@@ -1,9 +1,9 @@
 //! `skill:Roselia:对音乐的纯粹`
 //!
 //! 规则书（band sheet, Roselia）:
-//! > （1）本局游戏购买的第一个非Live House格子购买价格减半，在你拥有任意初始Live
-//! > House格子前，那个格子对你视为Live House。（2）购买任何Live House格子的地契时
-//! > 购买价格减半
+//! > [自动]：
+//! > （1）自己在本局游戏购买的第一个非Live House格子的购买价格减半。在自己拥有任意初始Live House格子前，该格子对自己视为Live House。
+//! > （2）自己购买任何Live House格子的地契时：购买价格减半。
 //!
 //! （1） is a one-shot on the first qualifying buy, plus a standing recolour
 //! while the condition holds. 「初始Live House格子」 is a tile whose own group is

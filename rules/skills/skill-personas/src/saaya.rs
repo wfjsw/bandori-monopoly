@@ -1,11 +1,21 @@
 //! `skill:山吹沙绫:焕然一新的天空中`
 //!
 //! 规则书（skill sheet, 山吹沙绫）:
-//! > （1）其他玩家一次[消耗]或[支付]至少1000资金且自己不拥有saaya标记时可让那名
-//! > 玩家获得200资金且自己获得1个saaya标记和1个[火罐]（初始3，上限5）；拥有saaya
-//! > 标记时投掷移动骰时失去1个saaya标记，此次投掷结果减1d10（计算后小等于0则移动
-//! > 到下一个可购买格子）
-//! > （2）[消耗]或[支付]资金时可使用5个[火罐]，此次资金变动减少5000（最少0）。
+//! > [资源]：
+//! > （1）[火罐]：初始3，上限5。
+//! > [主动]：
+//! > （1）其他玩家一次[消耗]或[支付]至少1000资金，且自己不拥有[saaya标记]时：可依次进行以下操作：
+//! > 1. 那名玩家[获得]200资金。
+//! > 2. 自己获得1层[saaya标记]和1个[火罐]。
+//! > （2）自己[消耗]或[支付]资金时：可使用5个[火罐]，此次资金变动减少5000（最低0）。
+//! > ---
+//! > [火罐]：一种通用资源，初始数量、上限及使用方式由对应效果规定。
+//! > [消耗]：直接失去资金，等同于删钱。
+//! > [支付]：玩家之间资金转移的付款方用语。
+//! > [获得]：直接获得资金，等同于印钱。
+//! > [投掷]：按指定的骰子数量与面数掷骰；1d10表示1个10面骰。
+//! > [可购买格子]：非CiRCLE，CiRCLE 咖啡厅，江户川乐器店，流星堂，或[地产商]的格子。
+//! > [saaya标记]：移动[投掷]的结果减少[投掷]1d10的结果。如果计算后的结果小于等于0，则移动到下一个[可购买格子]。移动[投掷]后减少1层。
 //!
 //! （1） has two halves and they trade on the same mark: a pay of at least 1,000
 //! from someone else buys a mark plus a pot (and 200 for them); holding a mark
@@ -26,10 +36,10 @@ pub const SAAYA: CardDef = CardDef::new(
     &[
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        // （1）'s 「一次[消耗]或[支付]至少1000资金且自己不拥有saaya标记时」 is the
+        // [主动]（1）'s 「一次[消耗]或[支付]至少1000资金且自己不拥有saaya标记时」 is the
         // hook's applicability, not its effect (the ask is the effect).
         On::Action(Action::PayAfter("", Some(pay_after_applies), on_pay_after)),
-        // （1）'s 「拥有saaya标记时」 -- the mark is the applicability. The cut
+        // [自动]（1）'s 「拥有saaya标记时」 -- the mark is the applicability. The cut
         // die is a term of the movement roll itself (plan `extra`), so a
         // re-roll of that roll (`Mor:蝴蝶飞舞的星月夜`) throws it again; the
         // After arm below only spends the mark and checks the floor.
@@ -51,7 +61,7 @@ pub const SAAYA: CardDef = CardDef::new(
             Some(is_floored_roll),
             on_result,
         )),
-        // （2）'s 「可使用5个[火罐]」 -- the amount and the pot are the
+        // [主动]（2）'s 「可使用5个[火罐]」 -- the amount and the pot are the
         // applicability; spending the pot is the cost, kept in the body.
         // Interactive (ask_yes + fire spend + amount rewrite). Rides
         // `PaySplitChooseBefore` (v78), restoring the rulebook PaySplitChoose position.
@@ -73,7 +83,7 @@ fn other(player_id: i32) -> bool {
     ctx::trigger::player_id() != player_id
 }
 
-/// （1）'s applicability: another player spent/paid at least 1000 and this
+/// [主动]（1）'s applicability: another player spent/paid at least 1000 and this
 /// player holds no saaya mark yet.
 fn pay_after_applies(player_id: i32) -> bool {
     other(player_id)
@@ -82,12 +92,12 @@ fn pay_after_applies(player_id: i32) -> bool {
         && ctx::trigger::player_id() >= 0
 }
 
-/// （1）'s applicability for the dice cut: the mark is there to spend.
+/// [自动]（1）'s applicability for the dice cut: the mark is there to spend.
 fn roll_needs_mark(player_id: i32) -> bool {
     ctx::held_count(player_id, MARK) >= 1
 }
 
-/// （2）'s applicability: a non-zero money change and the 5-pot price.
+/// [主动]（2）'s applicability: a non-zero money change and the 5-pot price.
 fn pay_cut_applies(player_id: i32) -> bool {
     ctx::trigger::value() > 0 && bandori_std::fire::get(player_id) >= 5
 }
@@ -98,7 +108,7 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「其他玩家一次[消耗]或[支付]至少1000资金且自己不拥有saaya标记时可让那名
+/// [主动]（1）「其他玩家一次[消耗]或[支付]至少1000资金且自己不拥有saaya标记时可让那名
 /// 玩家获得200资金且自己获得1个saaya标记和1个[火罐]」. Applicability is
 /// [`pay_after_applies`]; the ask is the effect.
 fn on_pay_after(player_id: i32) -> card_sdk::Asked {
@@ -128,7 +138,7 @@ fn on_plan(_player_id: i32, mut v: PlanValue) -> PlanValue {
     v
 }
 
-/// （1）「拥有saaya标记时投掷移动骰时失去1个saaya标记」. The face already
+/// [自动]（1）「拥有saaya标记时投掷移动骰时失去1个saaya标记」. The face already
 /// carries the plan's d10; this arm only spends the mark and pins the floor to
 /// this roll.
 fn on_roll(player_id: i32) -> card_sdk::Asked {
@@ -174,7 +184,7 @@ fn on_result(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「[消耗]或[支付]资金时可使用5个[火罐]，此次资金变动减少5000（最少0）」.
+/// [主动]（2）「[消耗]或[支付]资金时可使用5个[火罐]，此次资金变动减少5000（最少0）」.
 /// The amount and the pot are [`pay_cut_applies`]'s job; spending the pot is
 /// the cost and stays here (resolution-time: the pot may be spent between the
 /// gate and this body).

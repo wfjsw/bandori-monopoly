@@ -30,7 +30,7 @@ pub const KASUMI_LOVE_ALL: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"大家我都喜欢哦"#)
-        .raw_name(r#"（户山香澄）大家我都喜欢哦"#)
+        .raw_name(r#"[户山香澄]大家我都喜欢哦"#)
         .tags(&[r#"手"#, r#"持续"#])
         .text(CardText::of(&[sec(r#"[手]："#, &[para(r#"将此卡放置在“星之鼓动山丘”上。"#)]), sec(r#"[持续]："#, &[para(r#"其他玩家[经过]此卡所在格子，且[移动终点]不为该格子时，依次进行以下操作："#), steps(&[r#"那名玩家在此卡所在格子[强制停下]。"#, r#"将此卡放入[使用者]弃卡区，并为[使用者]的乐队技能卡添加1个[奇迹水晶]。"#]), para(r#"那名玩家此次[结算]若[支付]地租，地租金额为原本的一半。"#)])]))
         // sheet cell B15

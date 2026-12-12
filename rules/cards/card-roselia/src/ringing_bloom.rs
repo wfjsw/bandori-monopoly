@@ -71,7 +71,7 @@ pub const RINGING_BLOOM: CardDef = CardDef::new(
 .meta(
     &card_sdk::meta::CardMeta::new()
         .name(r#"Ringing Bloom"#)
-        .raw_name(r#"（白金燐子）Ringing Bloom"#)
+        .raw_name(r#"[白金燐子]Ringing Bloom"#)
         .tags(&[])
         .text(CardText::items(&[it(r#"将此卡放置于自身场上。"#), it(r#"你的所有格子上的房屋数视为与你房屋数最多的格子等同，但受此效果影响获得额外房屋数的格子收费减半。"#), it_sub(r#"你的任意非RiNG格子收费后，依次进行以下操作："#, &[r#"将此卡置入弃卡区。"#, r#"你获得500×X资金；X为你收费格子上的房屋数。"#])]))
         // sheet cell E12

@@ -29,7 +29,7 @@ pub const LOCK_DREAM: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"追逐梦想的步伐"#)
-        .raw_name(r#"（朝日六花）追逐梦想的步伐"#)
+        .raw_name(r#"[朝日六花]追逐梦想的步伐"#)
         .tags(&[])
         .text(CardText::items(&[it(r#"抽取游戏开始的2张手牌前：将此卡从卡组展示给所有玩家，并放置在自身场上。游戏开始时，[传送]到“东京外”，并获得3层[除外]。"#), it(r#"若此卡[拥有者]的[主要移动][经过]了“Bandori车站”：在[结算]前，将[移动终点]改为“旭汤澡堂”，然后[移除]此卡。"#)]))
         // sheet cell H13

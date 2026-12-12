@@ -1,15 +1,17 @@
 //! `skill:高松灯:诗超绊`（MyGO!!!!!）
 //!
 //! 规则书（skill sheet, 高松灯）:
-//! > （1）每次[经过]任意RiNG时获得一个[火罐]（初始4，上限4）
-//! > （2）当其他玩家的[移动终点]位于您前后5格内时可以选择使用4个火罐，在该玩家
-//! > [触发结算]前强制将该玩家[传送]至自己所在的格子并[触发结算]，然后使其投掷1d20，
-//! > 若出目小于等于6则获得一层[停留]并在自己的下回合结束时[触发结算]；在此技能影响
-//! > 下的支付价格变为原本的一半。
-//! > （3）当你的[移动终点]位于其他玩家的前后五格内时可以选择使用4个火罐，在
-//! > [触发结算]前将自己[传送]至那名玩家所在的格子并[触发结算]。
+//! > [资源]：
+//! > （1）[火罐]：初始4，上限4。
+//! > [自动]：
+//! > （1）自己[经过]任意RiNG时：获得1个[火罐]。
+//! > [主动]：
+//! > （1）其他玩家的[移动终点]与自己所在格子的[绝对距离]不多于5时：可使用4个[火罐]并依次进行以下操作：
+//! > 1. 在那名玩家[结算]前，将其[传送]至自己所在的格子并[结算]。
+//! > 2. 令其[投掷]1d20，若结果小于等于6，则那名玩家在获得1层“回合结束后获得1层[停留]和1层[重力]并减少1层。”的[延迟[停留]，[重力]]状态。（[重力]是“拥有此状态时即使同时拥有[停留]也可正常[结算]，且[结算]流程中的分摊后[支付]变成0.5倍。回合结束时减少1层。”）
+//! > （2）自己的[移动终点]与任意其他玩家所在格子的[绝对距离]不多于5时：可使用4个[火罐]，在自己的[结算]前，将自己[传送]至任意满足上述条件的玩家所在的格子并[结算]。
 //!
-//! （2） and （3） are the same shape in opposite directions: someone's landing
+//! [主动]（1） and [主动]（2） are the same shape in opposite directions: someone's landing
 //! is within five tiles of the other, and a pot buys a teleport onto the other's
 //! square *before* the settle. The 「前后5格内」 window is `dist` <= 5. 「那名
 //! 玩家」 in （3） is the nearest other player in that window.
@@ -22,12 +24,12 @@
 //! that redirected settle; no extra `settle_tile_at` is needed (and adding one
 //! would double-settle).
 //!
-//! （2）'s follow-up -- the 1d20, the [停留] on 6 or less, the settle owed at
+//! [主动]（1）'s follow-up -- the 1d20, the [停留] on 6 or less, the settle owed at
 //! the moved player's own next turn end, and 「支付价格变为原本的一半」 --
 //! belongs to the **moved** player, not the owner. The move is 「其」/「自己」
 //! throughout. The half-price is a pay bend, which is what `PaySplitMul` is.
 //!
-//! （2） is the **borrowed** clause: 内心的呐喊 (3) and 稍微努力了一下 (3) run it
+//! [主动]（1） is the **borrowed** clause: 内心的呐喊 (3) and 稍微努力了一下 (3) run it
 //! through `ctx::invoke_entry(_paid)` on the declared entry id `"2"`, not through
 //! the first Play (the skill has none). Everything the borrow must see -- the
 //! mover, the abandoned landing, the skill's instance -- comes from the
@@ -38,7 +40,7 @@ use bandori_std::ctx::{self, state};
 use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::{key, Action, CardDef, Filter, Msg, On};
 
-/// Settle this player owes at their own next turn end, from （2）.
+/// Settle this player owes at their own next turn end, from [主动]（1）.
 const OWED_SETTLE: &str = "skill.tomoriPoem.owedSettle";
 /// Once per move: the press already ran on this landing (the settleBefore
 /// redirect re-raises the window at the destination; do not ask again). The
@@ -164,7 +166,7 @@ fn nearest_other_position(player_id: i32) -> i32 {
         .unwrap_or(-1)
 }
 
-/// （2） and （3） -- the landing is within five tiles of the other party, and a
+/// [主动]（1） and [主动]（2） -- the landing is within five tiles of the other party, and a
 /// pot buys a teleport onto their square before the settle.
 /// Applicability is the `condition` + [`before_settle_applies`].
 ///

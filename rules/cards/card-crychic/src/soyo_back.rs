@@ -21,7 +21,7 @@ pub const SOYO_BACK: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"回到曾经"#)
-        .raw_name(r#"（长崎素世）回到曾经"#)
+        .raw_name(r#"[长崎素世]回到曾经"#)
         .tags(&[r#"手"#, r#"特"#])
         .text(CardText::items(&[it_sub(r#"[特]抽到此卡时，立刻从抽卡区打出，并选择以下一个操作执行："#, &[r#"将你的所有手牌放入弃卡区，然后获得弃卡数×500的资金，抽1张卡，为你的1个格子付费加盖1间房屋，然后[移除]此卡。"#, r#"获得1000资金，并将此卡加入手牌。"#]), it(r#"[手]获得500资金。"#)]))
         // sheet cell M15

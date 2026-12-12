@@ -1,17 +1,19 @@
 //! `skill:冰川纱夜:踏上荆棘之路的觉悟`
 //!
 //! 规则书（skill sheet, 冰川纱夜）:
-//! > （1）每次[经过]CiRCLE时获得2个[火罐]，每次被别的玩家[经过]时获得1个
-//! > [火罐]（初始10，上限10）
-//! > （2）一回合一次，你可以在进入移动阶段时消耗6个[火罐]将非[传送]的主要移动
-//! > 添加1或2格
-//! > （3）第一个玩家被淘汰，经过Circle时获得的火罐加1
+//! > [资源]：
+//! > （1）[火罐]：初始10，上限10。
+//! > [自动]：
+//! > （1）自己每次[经过]CiRCLE时：获得2个[火罐]。自己每次被其他玩家[经过]时，获得1个[火罐]。
+//! > （2）第一个玩家被淘汰后：自己[经过]CiRCLE时获得的[火罐]数量增加1。
+//! > [主动]：
+//! > （1）自己进行确定[主要移动]步数的[投掷]后：可使用6个[火罐]，将本次非[传送]的[主要移动]增加1格或2格。每回合限1次。
 //!
-//! （1） is two `Pass` halves of one clause: your own pass onto CiRCLE pays 2,
+//! [自动]（1） is two `Pass` halves of one clause: your own pass onto CiRCLE pays 2,
 //! being passed by anyone pays 1. 「被别的玩家[经过]」 is the *player* being
 //! passed, which is `passPlayer`, not `pass`.
 //!
-//! （2） 「一回合一次」 is the `skill.sayoThorns.used` turn-key latch (reset at
+//! [主动]（1） 「一回合一次」 is the `skill.sayoThorns.used` turn-key latch (reset at
 //! turn start, including an extra turn). 「进入移动阶段时」 is read as the
 //! move-phase entry that already carries the resolved main move -- the
 //! `MoveBefore` counteraction after the final roll/counteractions and before
@@ -20,7 +22,7 @@
 //! confirms the once-per-turn window. 「非[传送]的主要移动」 is the walk, not
 //! a teleport.
 //!
-//! （3） is a standing modifier to （1） that lights up once anyone is out.
+//! [自动]（2） is a standing modifier to [自动]（1） that lights up once anyone is out.
 
 use bandori_std::ctx::{self, plan, state, trigger};
 use card_sdk::abi::{prop, ChainKind};
@@ -35,11 +37,11 @@ pub const SAYO: CardDef = CardDef::new(
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
         On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
-        // （1）「每次被别的玩家[经过]时」 -- 行动阶段 12 [经过]
+        // [自动]（1）「每次被别的玩家[经过]时」 -- 行动阶段 12 [经过]
         // (`SETTLE-STAGES.md` §4 M4), the passer's step onto this player's
         // tile -- not the end-tile [重叠].
         On::Action(Action::PassTile("actor != owner && tile.id == owner.pos", None, on_passed)),
-        // （2）「将非[传送]的主要移动添加1或2格」 -- once per turn, only after a
+        // [主动]（1）「将非[传送]的主要移动添加1或2格」 -- once per turn, only after a
         // non-teleport main move is determined. The category owns `MoveBefore`;
         // the residual is the any-band `skill_blocked`.
         On::Counteract(
@@ -71,7 +73,7 @@ fn cant_press(_player_id: i32) -> Option<Msg> {
     Some(Msg::new(key!("sayo_timing")))
 }
 
-/// （3）「第一个玩家被淘汰，经过Circle时获得的火罐加1」.
+/// [自动]（2）「第一个玩家被淘汰，经过Circle时获得的火罐加1」.
 fn circle_gain() -> i32 {
     let mut n = 2;
     for p in 0..ctx::player_count() {
@@ -83,7 +85,7 @@ fn circle_gain() -> i32 {
     n
 }
 
-/// （1）「每次[经过]CiRCLE时获得2个[火罐]」.
+/// [自动]（1）「每次[经过]CiRCLE时获得2个[火罐]」.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     bandori_std::fire::gain(player_id, circle_gain(), &Msg::new(key!("sayo_gain")))?;
     Ok(())
@@ -91,20 +93,20 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
 
 /// 「被别的玩家[经过]」 -- another player's step onto **my** tile (行动阶段 12,
 /// `SETTLE-STAGES.md` §4 M4). `actor != owner && tile.id == owner.pos` is the condition.
-/// （1）「每次被别的玩家[经过]时获得1个[火罐]」 -- someone passed *this* player.
+/// [自动]（1）「每次被别的玩家[经过]时获得1个[火罐]」 -- someone passed *this* player.
 fn on_passed(player_id: i32) -> card_sdk::Asked {
     bandori_std::fire::gain(player_id, 1, &Msg::new(key!("sayo_passed")))?;
     Ok(())
 }
 
-/// Residual guard for （2）'s offer -- `skill_blocked` (any-band) stays here
+/// Residual guard for [主动]（1）'s offer -- `skill_blocked` (any-band) stays here
 /// (not yet in the condition vocabulary). `move.is_main_move && move.kind == Walk &&
 /// slot('skill.sayoThorns.used') != turn_key && charge(owner) >= 6` is the condition.
 fn can_offer(player_id: i32) -> bool {
     !ctx::skill_blocked(player_id, "")
 }
 
-/// （2）「将非[传送]的主要移动添加1或2格」.
+/// [主动]（1）「将非[传送]的主要移动添加1或2格」.
 fn offer(player_id: i32) -> card_sdk::Asked {
     // Other MoveBefore counters may already have extended
     // the plan. Apply the preselected extension, retaining earlier extra steps.

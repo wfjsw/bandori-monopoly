@@ -1,7 +1,7 @@
 //! `event:卡池BUG` -- 事件卡「卡池BUG」（中立事件 A14）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `卡池BUG`）:
-//! > 将此卡放置于场地中央并将一张“[衍生]修复公告”背面朝上放置于事件牌堆顶部，下次触发事件时将此卡放入事件弃牌。此卡在场时不可在造价1500及以上的格子上加盖房屋。
+//! > 将此卡放置于场地中央并将一张“[衍生]修复公告”背面朝上放置于事件牌堆顶部，下次触发事件时将此卡放入事件弃卡区。此卡在场时不可在造价1500及以上的格子上加盖房屋。
 
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::prop;
@@ -51,7 +51,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书: 「下次触发事件时将此卡放入事件弃牌」 -- the next event draw (which is
+/// 规则书: 「下次触发事件时将此卡放入事件弃卡区」 -- the next event draw (which is
 /// the 修复公告 just seeded) files this one away.
 ///
 /// The raise that draws the card is dispatched before the card binds, so the

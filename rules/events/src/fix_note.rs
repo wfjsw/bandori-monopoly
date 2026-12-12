@@ -1,7 +1,7 @@
 //! `event:修复公告` -- 事件卡「修复公告」（中立事件 A25，衍生）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `修复公告`）:
-//! > 前2个房屋造价为2000的格子和前1个房屋造价为1500的格子的加盖金额减半，且累计在上述格子上加盖后将此卡移除。
+//! > 前2个房屋造价为2000的格子和前1个房屋造价为1500的格子的加盖金额减半，且累计在上述格子上加盖后被将此卡移除。
 
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::prop;
@@ -41,7 +41,7 @@ fn always(_player_id: i32) -> bool {
 /// 规则书: 「前2个房屋造价为2000的格子和前1个房屋造价为1500的格子」
 /// -- the first two tiles in board order whose house cost (`TileData.house`,
 /// stamped as `prop::HOUSE`) is 2000, and the first whose house cost is 1500.
-/// 「加盖金额减半」 and 「累计在上述格子上加盖后将此卡移除」 then key off that set.
+/// 「加盖金额减半」 and 「累计在上述格子上加盖后被将此卡移除」 then key off that set.
 /// TODO(规则书): 「累计…加盖后将此卡移除」 does not say how many builds settle
 /// the count. This body takes 3 (one per designated tile) and expires when the
 /// total builds on those tiles reach 3; a single build anywhere on them is the
@@ -110,7 +110,7 @@ fn before_build(_owner: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书: 「累计在上述格子上加盖后将此卡移除」 -- each committed build on a
+/// 规则书: 「累计在上述格子上加盖后被将此卡移除」 -- each committed build on a
 /// designated tile counts down; at zero the card leaves.
 fn after_build(_owner: i32) -> card_sdk::Asked {
     let t = trigger::tile();

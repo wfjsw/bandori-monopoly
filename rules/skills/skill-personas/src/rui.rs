@@ -1,20 +1,21 @@
 //! `skill:八潮瑠唯:正论暴击`
 //!
 //! 规则书（skill sheet, 八潮瑠唯）:
-//! > （1）如果你的（2）技能或角色卡被复制，当复制者使x重置为0时，对方失去该技能（2）
-//! > （抵押或赎回以外）
-//! > 当你即将获得或失去资金（在所有其他资金量改动效果生效后并结果不等于0）时，
-//! > roll1d20，若结果小于等于X，将X重置为0，此次获得资金翻倍或无需失去资金（收款或
-//! > 付款方同样受到影响），若结果大于X，X+1。X初始为0
+//! > X初始为0。
+//! > [自动]：
+//! > （1）自己的[自动]（2）技能或角色卡被复制后，复制者将X重置为0时：那名玩家失去该技能。
+//! > （2）自己即将获得或失去资金时（抵押或赎回除外），在所有其他资金量改动效果生效后、结果不等于0时：[投掷]1d20，并根据结果进行以下操作：
+//! > 1. 结果小于等于X：将X重置为0，此次获得的资金翻倍或无需失去资金，收款或付款方同样受到影响；
+//! > 2. 结果大于X：X增加1。
 //!
-//! The second paragraph is the playable half and is self-contained: a 1d20
+//! [自动]（2） is the playable half and is self-contained: a 1d20
 //! against a counter X that starts at 0 and climbs by one on every miss. A hit
 //! doubles a gain or voids a loss, and resets X. 「在所有其他资金量改动效果
 //! 生效后并结果不等于0」 is the *final* figure, which is what `PaySplitChoose`
 //! carries once the other bends have run.
 //!
-//! The first paragraph is the copy-detection half: 「如果你的（2）技能或角色卡
-//! 被复制，当复制者使x重置为0时，对方失去该技能（2）」. A copy is an
+//! The first clause is the copy-detection half: 「自己的[自动]（2）技能或角色卡
+//! 被复制后，复制者将X重置为0时：那名玩家失去该技能」. A copy is an
 //! `invoke` of this body from another seat (`ctx::invoke`): X belongs to the
 //! *source* (the copied player), so the copy reads and writes it there, and a
 //! copier's reset takes the skill away from the source.
@@ -30,7 +31,7 @@ use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// The counter X. 「X初始为0」.
 const X: &str = "skill.yuriCrit.x";
-/// 「对方失去该技能（2）」 -- the source's loss latch.
+/// 「那名玩家失去该技能」 -- the source's loss latch.
 const LOST: &str = "skill.yuriCrit.lost";
 /// This skill's rule id, for the copy check.
 const ID: &str = "skill:八潮瑠唯:正论暴击";
@@ -54,7 +55,7 @@ pub const RUI: CardDef = CardDef::new(
 .rule();
 
 fn mine(player_id: i32) -> bool {
-    // 「对方失去该技能（2）」 -- the source's own body is off once a copier has
+    // 「那名玩家失去该技能」 -- the source's own body is off once a copier has
     // reset. A copier's seat keeps its copy (the latch is on the source).
     if state::get(player_id, LOST) != 0 {
         return false;
@@ -138,7 +139,7 @@ fn on_pay(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-// （1）'s copy identity: the invoked frame is a copy, the frame's `card` is this
+// [自动]（1）'s copy identity: the invoked frame is a copy, the frame's `card` is this
 // skill, and the holder is found from the roster's persona binding. A reset by
 // a copier therefore writes the loss on the source. The parenthetical
 // 「（抵押或赎回以外）」 is structural: neither move raises `Pay`.

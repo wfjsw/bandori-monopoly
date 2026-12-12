@@ -6,15 +6,12 @@
 //! > [自动]：
 //! > （1）自己每次[经过]CiRCLE时：获得1个[火罐]。
 //! > [主动]：
-//! > （1）自己[经过]“购物中心”、“便利店”、“快餐店”、“羽泽咖啡厅”或“山吹面包房”
-//! > 时：可使用1个[火罐]，依次进行以下操作：
-//! > 1. 向对应格子进行1次[支付]。可向已抵押的格子正常[支付]其原本收费；若为无主
-//! > 格子，改为[消耗]对应收费金额。
+//! > （1）自己[经过]“购物中心”、“便利店”、“快餐店”、“羽泽咖啡厅”或“山吹面包房”时：可使用1个[火罐]，依次进行以下操作：
+//! > 1. 向对应格子进行1次[支付]。可向已抵押的格子正常[支付]其原本收费；若为无主格子，改为[消耗]对应收费金额。
 //! > 2. 获得一层[甜甜圈]状态。
-//! > [甜甜圈]状态：自己的[消耗]与[支付]资金减半。在获得该状态后的下个回合结束时移除
-//! > 该状态。
+//! > [甜甜圈]状态：自己的[消耗]与[支付]资金减半。在获得该状态后的下个回合结束时移除该状态。
 //!
-//! （2） 「向对应格子进行一次支付」 is a voluntary pay to the tile's owner (or
+//! [主动]（1） 「向对应格子进行一次支付」 is a voluntary pay to the tile's owner (or
 //! the bank, when it is unowned) *before* the settle -- a pre-emptive charge
 //! that buys the half-price window.
 //!
@@ -53,7 +50,7 @@ pub const MANA: CardDef = CardDef::new(
             declare_cap,
         ))
         .silent(),
-        // （1）+（2） one `Pass` entry (see [`PASS_PRE`]); the body picks the
+        // [自动]（1）+[主动]（1） one `Pass` entry (see [`PASS_PRE`]); the body picks the
         // branch. The choice / spend / pay stay in the body.
         On::Action(Action::Pass(PASS_PRE, None, on_pass)),
         // 「自己的[消耗]与[支付]资金减半」 -- only the owner's own pays, and
@@ -99,7 +96,7 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每次[经过]CiRCLE时获得1个[火罐]」 / （2） the shop offer. The
+/// （1）「每次[经过]CiRCLE时获得1个[火罐]」 / [主动]（1） the shop offer. The
 /// condition already picked "something happens"; this picks which.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     let t = ctx::trigger::tile();
@@ -108,7 +105,7 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
         bandori_std::fire::gain(player_id, 1, &Msg::new(key!("mana_gain")))?;
         return Ok(());
     }
-    // （2）「经过"购物中心"，…时，在触发结算前可选择消耗一个火罐并向对应格子
+    // [主动]（1）「经过"购物中心"，…时，在触发结算前可选择消耗一个火罐并向对应格子
     // 进行一次支付」. The fire check is the condition (`charge(owner) >= 1`);
     // everything after the offer is resolution-time content.
     let price = ctx::rent_of(t).max(ctx::buy_price(t));

@@ -18,7 +18,7 @@ pub const TOMOE_SAVIOR: CardDef = CardDef::new(
     // condition (`owner.money >= tile.price + tile.houses * tile_attr(tile.id, "house")`
     // on the non-self arm); the shop-street check is a derived predicate
     // (GUARDS.md §6) and stays in the residual guard.
-    // 规则书[反击]: 「当其他玩家抵押商店街地契时，你可以打出此卡」
+    // 规则书[反击]: 「其他玩家抵押商店街地契时」
     &[On::Counteract(
         &[ChainKind::Mortgage],
         // 规则书[反击]: 「立刻支付常规收购价一半的价格」. 「常规收购价」 is the
@@ -31,7 +31,7 @@ pub const TOMOE_SAVIOR: CardDef = CardDef::new(
         counteract).counter_reason(key!("tomoe_savior_when"))],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"商店街的救世主"#)
-        .raw_name(r#"（宇田川巴）商店街的救世主"#)
+        .raw_name(r#"[宇田川巴]商店街的救世主"#)
         .tags(&[r#"反击"#])
         .text(CardText::of(&[sec(r#""#, &[para(r#"[反击]符合下列任一时机时，你可以打出此卡，进行该时机对应的操作："#), para(r#"- 其他玩家抵押商店街地契时：你立刻支付常规收购价一半的资金，从该玩家处收购该地契。"#), para(r#"- 你抵押商店街地契时：你额外获得1份抵押收益，并将该地契翻回。"#)])]))
         // sheet cell C14
@@ -53,7 +53,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     let t = trigger::tile();
     let from = trigger::player_id();
     if from == player_id {
-        // TODO(规则书)（额外获得一份抵押收益并将地契翻回）: 规则书[反击]: 「当你抵押商店街地契时，你可以打出此卡」 -- the self arm.
+        // TODO(规则书)（额外获得一份抵押收益并将地契翻回）: 规则书[反击]: 「你抵押商店街地契时」 -- the self arm.
         if ctx::tile_owner(t) != player_id || !ctx::mortgaged_of(t) {
             return Ok(());
         }

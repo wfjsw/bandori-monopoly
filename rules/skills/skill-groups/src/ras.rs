@@ -1,15 +1,17 @@
 //! `skill:RAISE A SUILEN:UNSTOPPABLE`
 //!
 //! 规则书（band sheet, RAISE A SUILEN）:
-//! > （1）每回合可选择只获得第一次受到的[异常移动效果]。（2）因该技能以外的效果在
-//! > livehouse格子[触发结算]时，若你的下回合开始时仍在那个格子上，你的下一次主要
-//! > 移动可变为传送至你拥有的一个livehouse格子。
+//! > [自动]：
+//! > （1）每回合，自己可选择只受到第一次受到的[异常移动效果]。
+//! > （2）自己因本技能以外的效果在Live House格子[结算]时：记录该格子，供此卡的[主动]（1）效果检查。
+//! > [主动]：
+//! > （1）自己的下回合开始时，如果自己仍在此卡[自动]（2）记录的格子上：可在运营阶段选择立刻进入移动阶段并将自己的[主要移动]改为[传送]至自己拥有的1个Live House格子。
 //!
-//! （1） is a per-turn claim: once the first abnormal movement effect has landed
-//! this turn, the rest are dropped. The abnormal gate is where that is decided.
+//! [自动]（1） is a per-turn claim: once the first abnormal movement effect has
+//! landed this turn, the rest are dropped. The abnormal gate is where that is decided.
 //!
-//! （2） latches a livehouse settle, then at the next turn start offers the
-//! teleport if the player is still standing there.
+//! [自动]（2） records a Live House settle, then [主动]（1） offers the teleport at
+//! the next turn start if the player is still standing there.
 
 use bandori_std::ctx::{self, plan, state};
 use card_sdk::{key, Action, CardDef, Filter, GateValue, Msg, On};
@@ -33,7 +35,7 @@ pub const RAS: CardDef = CardDef::new(
             at_turn_start_reset,
         ))
         .silent(),
-        // （1）「每回合可选择只获得第一次受到的[异常移动效果]」 -- the drop of the
+        // [自动]（1）「每回合，自己可选择只获得第一次受到的[异常移动效果]」 -- the drop of the
         // second+ hit belongs on `AbnormalGuard` (the declaration gate that can
         // refuse the effect); the `Abnormal` outcome hook is too late to cancel.
         // 「受到的」 is `target == owner` (the recipient), not `actor == owner`.
@@ -44,9 +46,9 @@ pub const RAS: CardDef = CardDef::new(
         // (受到的), self-applied included. Paired with the pure gate above.
         On::Action(Action::Abnormal("target == owner", None, mark_taken)).silent(),
         On::Action(Action::Settle(card_sdk::condition::MINE, None, on_settle)).silent(),
-        // （2）「自己的下回合开始时，如果自己仍在此卡[自动]（2）记录的格子上：可
+        // [自动]（2）「自己的下回合开始时，如果自己仍在此卡[自动]（2）记录的格子上：可
         // 在运营阶段选择立刻进入移动阶段并将自己的[主要移动]改为[传送]…」 -- the
-        // turn start arms it (`AT_START`), the press is this 主动 used in 运营.
+        // turn start arms it (`AT_START`), the press is this [主动]（1） used in 运营.
         // The engine already refuses an `On::Play` outside the operations phase.
         // Destination presence is the residual guard.
         On::Play("", Some(cant_use), use_teleport),
@@ -70,7 +72,7 @@ fn at_turn_start_reset(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// Owned Live Houses the （2） teleport can land on. Residual-only (per-player
+/// Owned Live Houses the [主动]（1） teleport can land on. Residual-only (per-player
 /// colour via `is_live_house_for`, outside the CEL schema -- docs/GUARDS.md §4.2).
 fn owned_livehouses(player_id: i32) -> alloc::vec::Vec<i32> {
     ctx::owned_tiles(player_id)
@@ -109,7 +111,7 @@ fn cant_use(player_id: i32) -> Option<Msg> {
     }
 }
 
-/// （1）「立刻进入移动阶段并将自己的[主要移动]改为[传送]至自己拥有的1个Live
+/// [主动]（1）「立刻进入移动阶段并将自己的[主要移动]改为[传送]至自己拥有的1个Live
 /// House格子」 -- a press, so an [`On::Play`]. The walk runs now, which is
 /// 「立刻进入移动阶段」; the destination is the first owned Live House.
 fn use_teleport(player_id: i32) -> card_sdk::Asked {
@@ -127,7 +129,7 @@ fn use_teleport(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每回合可选择只获得第一次受到的[异常移动效果]」 -- pure gate decision.
+/// [自动]（1）「每回合，自己可选择只获得第一次受到的[异常移动效果]」 -- pure gate decision.
 /// Allow the first hit of the turn, drop the rest. The one-shot latch is
 /// written by [`mark_taken`] on the `Abnormal` landing (Filter bodies must be
 /// pure; `state::set` is refuse_if_filter'd).
@@ -149,7 +151,7 @@ fn mark_taken(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「因该技能以外的效果在livehouse格子[触发结算]时」.
+/// [自动]（2）「因本技能以外的效果在Live House格子[结算]时」.
 fn on_settle(player_id: i32) -> card_sdk::Asked {
     if ctx::trigger::by_card().is_some() {
         // 「因该技能以外的效果」 -- a card-driven settle still counts; what is

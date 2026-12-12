@@ -21,8 +21,8 @@ pub const MASHIRO_PAY: CardDef = CardDef::new(
         None,
         counteract).counter_reason(key!("mashiro_pay_when"))],
 ).meta(&card_sdk::meta::CardMeta::new()
-        .name(r#""#)
-        .raw_name(r#"（仓田真白）unnamed"#)
+        .name(r#"unnamed"#)
+        .raw_name(r#"[仓田真白]unnamed"#)
         .tags(&[r#"反击"#])
         .text(CardText::para(r#"[反击]当你将要向其他玩家支付时打出此卡，此次支付改为失去同等的资金并令此次支付的对象失去此次金额一半的资金。"#))
         // sheet cell G9

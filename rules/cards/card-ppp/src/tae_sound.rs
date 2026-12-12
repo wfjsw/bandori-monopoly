@@ -17,7 +17,7 @@ pub const TAE_SOUND: CardDef = CardDef::new(
 .meta(
     &card_sdk::meta::CardMeta::new()
         .name(r#"寻找更好的声音"#)
-        .raw_name(r#"（花园多惠）寻找更好的声音"#)
+        .raw_name(r#"[花园多惠]寻找更好的声音"#)
         .tags(&[])
         .text(CardText::para(r#"[传送]到“江户川乐器店”，并获得1个[火罐]。"#))
         // sheet cell B17

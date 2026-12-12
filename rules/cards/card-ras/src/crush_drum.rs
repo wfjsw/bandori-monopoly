@@ -25,7 +25,7 @@ pub const CRUSH_DRUM: CardDef = CardDef::new(
 .meta(
     &card_sdk::meta::CardMeta::new()
         .name(r#"CRUSH ON THE DRUM!!!"#)
-        .raw_name(r#"（佐藤益木）CRUSH ON THE DRUM!!!"#)
+        .raw_name(r#"[佐藤益木]CRUSH ON THE DRUM!!!"#)
         .tags(&[r#"手"#, r#"特"#])
         .text(CardText::of(&[sec(r#"[特]："#, &[para(r#"打出此卡的回合内，[使用者]使用的任何包含添加骰效果的卡，不受任何其他效果影响。"#)]), sec(r#"[手]："#, &[para(r#"移动阶段前打出此卡，为本回合用于确定[主要移动]步数的[投掷]额外添加X个d20骰子；X为你弃卡区的卡数。"#)])]))
         // sheet cell H14

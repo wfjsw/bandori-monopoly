@@ -31,7 +31,7 @@ pub const HAGUMI_MARKS: CardDef = CardDef::new(
     "HHW:（育美）",
     &[
         On::Play("", None, play),
-        // 规则书（1）: 「你经过育美标记时可在那格强制停下」 -- the offer exists
+        // 规则书（1）: 「你[经过]该标记时，可在该格子[强制停下]」 -- the offer exists
         // only when one of this player's 育美标记 sits on the tile. Mark count
         // is a derived scan, residual (docs/GUARDS.md §4.2).
         // No `move.kind != Teleport` here: the move table raises 经过 at a
@@ -55,25 +55,25 @@ pub const HAGUMI_MARKS: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"We Can☆Hurray!"#)
-        .raw_name(r#"（北泽育美）We Can☆Hurray!"#)
+        .raw_name(r#"[北泽育美]We Can☆Hurray!"#)
         .tags(&[r#"手"#, r#"反击"#])
         .text(CardText::items(&[it_sub(r#"[手][投掷]2次4d20，选择其中1个结果："#, &[r#"若选择的结果大于60：获得1000资金并抽1张卡，不放置标记。"#, r#"否则：将1个[育美标记]放置到该结果对应的格子上。你[经过]该标记时，可在该格子[强制停下]并获得2000资金，然后移除该标记。"#]), it(r#"[反击]在你回合外收到资金的回合结束时，可打出此卡。当前回合内，你每获得过1次资金，此卡的[投掷]次数增加1。"#)]))
         // sheet cell F14
         .fields(&[("group", r#"Hello, Happy World!"#), ("owner", r#"北泽育美"#)]));
 
 fn play(player_id: i32) -> card_sdk::Asked {
-    // 规则书（1）[手]: 「投掷2次4d20」
+    // 规则书（1）[手]: 「[投掷]2次4d20」
     rolls(player_id, 2)
 }
 
 /// The shared (1) body: roll `times` lots of 4d20, place a mark on one of the
-/// distinct results. (2) calls this with a boosted 「投掷次数」.
+/// distinct results. (2) calls this with a boosted 「[投掷]次数」.
 fn rolls(player_id: i32, times: i32) -> card_sdk::Asked {
     let n = ctx::tile_count();
     if n <= 0 {
         return Ok(());
     }
-    // (2) adds 「此卡的投掷次数+1」 per gain, so `times` is the count of 4d20 rolls.
+    // (2) adds 「此卡的[投掷]次数增加1」 per gain, so `times` is the count of 4d20 rolls.
     let mut options: alloc::vec::Vec<(i32, i32)> = alloc::vec::Vec::new();
     let mut opts: alloc::vec::Vec<ctx::TileOption> = alloc::vec::Vec::new();
     for _ in 0..times.max(1) {
@@ -90,12 +90,12 @@ fn rolls(player_id: i32, times: i32) -> card_sdk::Asked {
     }
     let title = Msg::new(key!("hagumi_marks_ask_title"));
     let text = Msg::new(key!("hagumi_marks_ask_text"));
-    // 「将一个育美标记放置到投掷结果之一的格子上」 -- one tile-bound option per
+    // 「将1个[育美标记]放置到该结果对应的格子上」 -- one tile-bound option per
     // roll (the board can light it); the answer is the option index, so the
     // chosen roll survives even when another option sits on the same tile.
     let i = ctx::ask_tile_index(player_id, &title, &text, &opts)?;
     let (tile, chosen) = options[i.min(options.len() - 1)];
-    // 规则书（1）[手]: 「若选择的投掷结果大于60，获得1000资金并抽一张卡，不放置标记」
+    // 规则书（1）[手]: 「若选择的结果大于60：获得1000资金并抽1张卡，不放置标记」
     // -- the book's literal 60 (not the tile count: a custom board may differ).
     if chosen > 60 {
         ctx::gain(player_id, 1000, &Msg::new(key!("hagumi_marks_over_reason")))?;
@@ -225,12 +225,12 @@ fn any_marks(player_id: i32) -> bool {
     (0..n).any(|t| ctx::count_marks(t, &mark_filter(player_id)) > 0)
 }
 
-/// 规则书（2）: 「当前回合内你每获得过一次资金，此卡的投掷次数+1」 -- the (1)
+/// 规则书（2）: 「当前回合内，你每获得过1次资金，此卡的[投掷]次数增加1」 -- the (1)
 /// body with 2 + gains rolls of 4d20 instead of 2.
 fn counteract_per_gain(player_id: i32) -> card_sdk::Asked {
     let gains = ctx::gains_this_turn(player_id);
-    // 规则书（2）: 「此卡的投掷次数+1」 per gain, on top of (1)'s 「投掷2次」.
-    // TODO(规则书)（此卡的投掷次数+1）: 「投掷次数+1」 is read as one more whole 4d20
+    // 规则书（2）: 「此卡的[投掷]次数增加1」 per gain, on top of (1)'s 「[投掷]2次」.
+    // TODO(规则书)（此卡的[投掷]次数增加1）: 「[投掷]次数增加1」 is read as one more whole 4d20
     // roll -- OPEN-HHW-HAGUMI-TIME (+1 die vs +1 to each roll), not ruled.
     rolls(player_id, 2 + gains)
 }

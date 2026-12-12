@@ -26,7 +26,7 @@ pub const PAREO_FAR: CardDef = CardDef::new(
 .meta(
     &card_sdk::meta::CardMeta::new()
         .name(r#"渐渐远去的你"#)
-        .raw_name(r#"（鳰原令王那）渐渐远去的你"#)
+        .raw_name(r#"[鳰原令王那]渐渐远去的你"#)
         .tags(&[])
         .text(CardText::of(&[sec(r#""#, &[para(r#"依次进行以下操作："#), steps(&[r#"获得2个[PAREO标记]。"#, r#"视为你的房屋总数增加，且可选择移除任意1个你拥有的格子上的1层房屋。"#])])]))
         // sheet cell H15

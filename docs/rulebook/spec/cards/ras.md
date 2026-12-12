@@ -36,11 +36,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:Change the world
 
 * **Source:** `cards.json#RAS:Change the world`
-* **Quote:** 「将此卡放置于你的一个有房屋的livehouse格子上，你的本次移动掷骰变为3d20，期间每经过一个不属于你的livehouse格子，此卡获得一个奇迹水晶，此地块的下一次收费增加50*（y+1）*n且触发时获得等量资金，y为奇迹水晶数量，n为此卡放置格上房屋层数，触发后将该卡放入弃牌堆」
+* **Quote:** 「将此卡放置于你的1个有房屋的Live House格子上。本次用于确定你的移动步数的[投掷]改为3d20。此次移动期间，每[经过]1个不属于你的Live House格子，为此卡添加1个[奇迹水晶]。此地块的下一次收费增加50×（y+1）×n资金，且触发时获得等量资金；y为[奇迹水晶]数量，n为此卡放置格子上的房屋层数。触发后，将此卡放入弃卡区。」
 
 #### C-RAS-change-the-world-01
 
-* **Quote:** 「将此卡放置于你的一个有房屋的livehouse格子上」
+* **Quote:** 「将此卡放置于你的1个有房屋的Live House格子上」
 * **Trigger:** play from hand.
 * **Condition:** the user owns a livehouse tile with `houses ≥ 1`.
 * **Effect:** the card is placed on that tile's board-field (`bfield`);
@@ -51,7 +51,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-change-the-world-02
 
-* **Quote:** 「你的本次移动掷骰变为3d20」
+* **Quote:** 「本次用于确定你的移动步数的[投掷]改为3d20」
 * **Trigger:** the user's main-move dice after the placement.
 * **Condition:** the card is on a tile.
 * **Effect:** the roll consumes exactly three d20 faces (loaded dice of
@@ -61,7 +61,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-change-the-world-03
 
-* **Quote:** 「期间每经过一个不属于你的livehouse格子，此卡获得一个奇迹水晶」
+* **Quote:** 「此次移动期间，每[经过]1个不属于你的Live House格子，为此卡添加1个[奇迹水晶]」
 * **Trigger:** each `[经过]` of a livehouse the user does not own during
   that 3d20 walk.
 * **Condition:** the passed tile is a livehouse and `owner ≠ user`.
@@ -71,7 +71,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-change-the-world-04
 
-* **Quote:** 「此地块的下一次收费增加50*（y+1）*n且触发时获得等量资金，y为奇迹水晶数量，n为此卡放置格上房屋层数，触发后将该卡放入弃牌堆」
+* **Quote:** 「此地块的下一次收费增加50×（y+1）×n资金，且触发时获得等量资金；y为[奇迹水晶]数量，n为此卡放置格子上的房屋层数。触发后，将此卡放入弃卡区」
 * **Trigger:** the next `[收费]` on the card's tile.
 * **Condition:** the card is still on the tile; `y` = crystals at trigger,
   `n` = house layers on the tile.
@@ -91,11 +91,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:EXIST
 
 * **Source:** `cards.json#RAS:EXIST`
-* **Quote:** 「将此卡放置于自己场上，直到自己的下一回合开始，场上及打出的所有对单一玩家生效的手卡（包括其他玩家指向自身的卡）的目标将改为你，你的下回合开始时将其翻入弃牌堆，若在此期间此卡没有造成影响，抽1张卡」
+* **Quote:** 「将此卡放置于自己的场上。直到你的下回合开始，场上及打出的所有对单一玩家生效的手卡，其目标改为你，包括其他玩家指向自身的卡。你的下回合开始时：将此卡翻入弃卡区。若在此期间此卡没有造成影响，抽1张卡。」
 
 #### C-RAS-exist-01
 
-* **Quote:** 「将此卡放置于自己场上」
+* **Quote:** 「将此卡放置于自己的场上」
 * **Trigger:** play from hand.
 * **Condition:** --.
 * **Effect:** the card enters the user's field (`field:P*`).
@@ -104,7 +104,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-exist-02
 
-* **Quote:** 「直到自己的下一回合开始，场上及打出的所有对单一玩家生效的手卡（包括其他玩家指向自身的卡）的目标将改为你」
+* **Quote:** 「直到你的下回合开始，场上及打出的所有对单一玩家生效的手卡，其目标改为你，包括其他玩家指向自身的卡」
 * **Trigger:** any single-target hand card (including one aimed at the
   EXIST holder) while EXIST is on the field.
 * **Condition:** the card's effect is 「对单一玩家生效」 (one target).
@@ -117,7 +117,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-exist-03
 
-* **Quote:** 「你的下回合开始时将其翻入弃牌堆」
+* **Quote:** 「你的下回合开始时：将此卡翻入弃卡区」
 * **Trigger:** the holder's next turn start.
 * **Condition:** EXIST is on the field.
 * **Effect:** it leaves the field into the **owner's** discard
@@ -140,11 +140,13 @@ them specifies only the printed behaviour over that set.
 ### RAS:PLEASE CHOOSE
 
 * **Source:** `cards.json#RAS:PLEASE CHOOSE`
-* **Quote:** 「[反击] 当有玩家在livehouse格子上结算时，使对方选择以下效果之一执行：（1）立即打出一张可将你指定为目标的牌并将你指定为目标（之一），（2）使你立即传送至对方所在格子（不触发结算但视为可触发乐队技能）」
+* **Quote:** 「[反击]有玩家在Live House格子上[结算]时：使对方选择以下一个效果执行：
+- 立即打出1张可将你[指定]为目标的卡，并将你[指定]为目标之一。
+- 使你立即[传送]至对方所在格子，不触发[结算]，但视为可触发乐队技能。」
 
 #### C-RAS-please-choose-01
 
-* **Quote:** 「[反击] 当有玩家在livehouse格子上结算时」
+* **Quote:** 「[反击]有玩家在Live House格子上[结算]时」
 * **Trigger:** a `[结算]` on a livehouse tile (the quote says 「有玩家」
   -- **any** player, including the holder; the executable only exercises
   another player's settle).
@@ -156,7 +158,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-please-choose-02
 
-* **Quote:** 「（1）立即打出一张可将你指定为目标的牌并将你指定为目标（之一）」
+* **Quote:** 「立即打出1张可将你[指定]为目标的卡，并将你[指定]为目标之一」
 * **Trigger:** the settler picks option (1).
 * **Condition:** the settler holds a card whose [手] can `[指定]` the
   counteractor.
@@ -170,7 +172,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-please-choose-03
 
-* **Quote:** 「（2）使你立即传送至对方所在格子（不触发结算但视为可触发乐队技能）」
+* **Quote:** 「使你立即[传送]至对方所在格子，不触发[结算]，但视为可触发乐队技能」
 * **Trigger:** the settler picks option (2).
 * **Condition:** --.
 * **Effect:** the counteractor `[传送]`s to the settler's tile; the
@@ -183,11 +185,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:R. I. O. T.
 
 * **Source:** `cards.json#RAS:R. I. O. T.`
-* **Quote:** 「[反击] 当你被其他人的卡效果影响时打出此卡，所有玩家将所有手牌放至弃牌堆，并抽等量的卡，你额外抽1张卡。」
+* **Quote:** 「[反击]你被其他玩家的卡效果影响时：打出此卡。所有玩家将各自的全部手牌放入弃卡区，并各自抽等于其弃卡数量的卡。你额外抽1张卡。」
 
 #### C-RAS-riot-01
 
-* **Quote:** 「[反击] 当你被其他人的卡效果影响时」
+* **Quote:** 「[反击]你被其他玩家的卡效果影响时」
 * **Trigger:** another player's card effect would affect the holder.
 * **Condition:** --.
 * **Effect:** the [反击] window opens. Per `rulebook-doc.md`
@@ -197,7 +199,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-riot-02
 
-* **Quote:** 「所有玩家将所有手牌放至弃牌堆，并抽等量的卡」
+* **Quote:** 「所有玩家将各自的全部手牌放入弃卡区，并各自抽等于其弃卡数量的卡」
 * **Trigger:** the [反击] body.
 * **Condition:** --.
 * **Effect:** for every player: hand size `h` is discarded, then `h`
@@ -220,11 +222,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:Repaint
 
 * **Source:** `cards.json#RAS:Repaint`
-* **Quote:** 「[反击] 当任意其他玩家进行移动掷骰并进入移动阶段后，打出此卡，使目标玩家的此次移动数-X，X为对方原本预计路径上你拥有的格子数，对方此次结算的支付减半。」
+* **Quote:** 「[反击]任意其他玩家进行用于确定移动步数的[投掷]并进入移动阶段后：打出此卡，使目标玩家此次移动步数减少X；X为对方原本预计路径上你拥有的格子数。对方此次[结算]中的[支付]金额减半。」
 
 #### C-RAS-repaint-01
 
-* **Quote:** 「[反击] 当任意其他玩家进行移动掷骰并进入移动阶段后」
+* **Quote:** 「[反击]任意其他玩家进行用于确定移动步数的[投掷]并进入移动阶段后」
 * **Trigger:** after another player's main-move dice, while they are in
   the move phase.
 * **Condition:** the holder holds this [反击].
@@ -233,7 +235,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-repaint-02
 
-* **Quote:** 「使目标玩家的此次移动数-X，X为对方原本预计路径上你拥有的格子数」
+* **Quote:** 「使目标玩家此次移动步数减少X；X为对方原本预计路径上你拥有的格子数」
 * **Trigger:** the [反击] body.
 * **Condition:** the mover's original planned path (before the cut).
 * **Effect:** the walk length is `roll - X`; `X` counts tiles on that
@@ -242,7 +244,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-repaint-03
 
-* **Quote:** 「对方此次结算的支付减半」
+* **Quote:** 「对方此次[结算]中的[支付]金额减半」
 * **Trigger:** the mover's settle after the cut walk.
 * **Condition:** --.
 * **Effect:** whatever the settle payment is (base rent, or a shaped
@@ -258,11 +260,18 @@ them specifies only the printed behaviour over that set.
 ### RAS:UNSTOPPABLE (card)
 
 * **Source:** `cards.json#RAS:UNSTOPPABLE`
-* **Quote:** 「投掷1d6mod6，根据结果1-6分别传送至白雪学园，艺术学院高中，瑟罗希亚国际学校，银河拉面馆，旭汤澡堂，CHUCHU的公寓。本次传送不触发结算，视为你的主要移动。且若骰点为1-3获得2000资金，若为4-6则获得1000资金。」
+* **Quote:** 「[投掷]1d6mod6，根据结果[传送]至对应格子：
+- 结果为1：白雪学园。
+- 结果为2：艺术学院高中。
+- 结果为3：瑟罗希亚国际学校。
+- 结果为4：银河拉面馆。
+- 结果为5：旭汤澡堂。
+- 结果为6：CHUCHU的公寓。
+此次[传送]不触发[结算]，视为你的[主要移动]。结果为1至3时，获得2000资金；结果为4至6时，获得1000资金。」
 
 #### C-RAS-unstoppable-card-01
 
-* **Quote:** 「投掷1d6mod6，根据结果1-6分别传送至白雪学园，艺术学院高中，瑟罗希亚国际学校，银河拉面馆，旭汤澡堂，CHUCHU的公寓」
+* **Quote:** 「[投掷]1d6mod6，根据结果[传送]至对应格子：结果为1：白雪学园。结果为2：艺术学院高中。结果为3：瑟罗希亚国际学校。结果为4：银河拉面馆。结果为5：旭汤澡堂。结果为6：CHUCHU的公寓。」
 * **Trigger:** play from hand.
 * **Condition:** --.
 * **Effect:** one d6 is rolled; face `k ∈ 1..=6` teleports to the k-th
@@ -275,7 +284,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-unstoppable-card-02
 
-* **Quote:** 「本次传送不触发结算，视为你的主要移动」
+* **Quote:** 「此次[传送]不触发[结算]，视为你的[主要移动]」
 * **Trigger:** the landing.
 * **Effect:** no `[结算]` on the destination; the move counts as the
   turn's `[主要移动]` (so no second main move).
@@ -286,7 +295,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-unstoppable-card-03
 
-* **Quote:** 「若骰点为1-3获得2000资金，若为4-6则获得1000资金」
+* **Quote:** 「结果为1至3时，获得2000资金；结果为4至6时，获得1000资金」
 * **Trigger:** the same play.
 * **Effect:** face 1-3 → `[获得] 2000`; face 4-6 → `[获得] 1000`.
 * **Executable:** asserted in `unstoppable_card_contract`.
@@ -296,11 +305,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:成为最强
 
 * **Source:** `cards.json#RAS:成为最强`
-* **Quote:** 「roll 1d10，传送到livehouse对应的格子（按格子编号排序，若为10或以上传送到"Live House"），若你没有Livehouse格子，传送到"Live House"。视为你的主要移动。」
+* **Quote:** 「[投掷]1d10，[传送]到Live House对应的格子，按格子编号排序。若结果为10或以上，或你没有Live House格子，改为[传送]到“Live House”。此次[传送]视为你的[主要移动]。」
 
 #### C-RAS-become-strongest-01
 
-* **Quote:** 「roll 1d10，传送到livehouse对应的格子（按格子编号排序，若为10或以上传送到"Live House"）」
+* **Quote:** 「[投掷]1d10，[传送]到Live House对应的格子，按格子编号排序。若结果为10或以上，改为[传送]到“Live House”」
 * **Trigger:** play from hand.
 * **Condition:** the user owns at least one livehouse (else clause 02).
 * **Effect:** one d10; face `k ∈ 1..=9` teleports to the k-th livehouse
@@ -316,14 +325,14 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-become-strongest-02
 
-* **Quote:** 「若你没有Livehouse格子，传送到"Live House"」
+* **Quote:** 「你没有Live House格子，改为[传送]到“Live House”」
 * **Condition:** the user owns no livehouse.
 * **Effect:** teleport to tile 31 regardless of the d10 face.
 * **Executable:** asserted in `become_strongest_contract`.
 
 #### C-RAS-become-strongest-03
 
-* **Quote:** 「视为你的主要移动」
+* **Quote:** 「此次[传送]视为你的[主要移动]」
 * **Effect:** the teleport is the turn's main move (no second one).
 * **Executable:** documented (「视为你的主要移动」); the single-roll
   contract does not re-drive a second main move.
@@ -333,11 +342,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:游击演出
 
 * **Source:** `cards.json#RAS:游击演出`
-* **Quote:** 「\[特]：此卡进入弃卡区的回合结束时，如果本回合的[结算]向其他玩家支付了至少1000资金且你不拥有任何可盖房的live house格子且场上已不存在可购买的此类格子，则可选择将此卡置于场上，指定你拥有的一个最贵的地契，使其对你视为live house格子。[手]：[反击]当你经过属于其他玩家的livehouse格子后，且当次[结算]时被其他玩家的格子收取资金后：传送至任意无主可购买的格子并[结算]，且必须购买。」
+* **Quote:** 「[特]：此卡进入弃卡区的回合结束时，如果本回合的[结算]向其他玩家[支付]了至少1000资金且你不拥有任何可盖房的Live House格子且场上已不存在可购买的此类格子，则可选择将此卡置于场上，[指定]你拥有的1张最贵地契，使其对你视为Live House格子。[手]：[反击]当你[经过]属于其他玩家的Live House格子后，且当次[结算]时被其他玩家的格子收取资金后：依次进行以下操作：1. [传送]至任意无主可购买的格子。2. 进行[结算]，且必须购买。」
 
 #### C-RAS-guerrilla-01 ([特] gate)
 
-* **Quote:** 「此卡进入弃卡区的回合结束时，如果本回合的[结算]向其他玩家支付了至少1000资金且你不拥有任何可盖房的live house格子且场上已不存在可购买的此类格子」
+* **Quote:** 「此卡进入弃卡区的回合结束时，如果本回合的[结算]向其他玩家[支付]了至少1000资金且你不拥有任何可盖房的Live House格子且场上已不存在可购买的此类格子」
 * **Trigger:** the card enters the discard; the same turn is ending.
 * **Condition:** that turn's `[结算]` paid another player `≥ 1000`; the
   user owns no buildable livehouse; no buyable livehouse remains unowned.
@@ -351,14 +360,14 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-guerrilla-02 ([特] body)
 
-* **Quote:** 「则可选择将此卡置于场上，指定你拥有的一个最贵的地契，使其对你视为live house格子」
+* **Quote:** 「则可选择将此卡置于场上，[指定]你拥有的1张最贵地契，使其对你视为Live House格子」
 * **Effect:** the card goes to the user's field; the user's most
   expensive deed is designated as a livehouse **for that user**.
 * **Executable:** **untested** (same [特] gate setup).
 
 #### C-RAS-guerrilla-03 ([手][反击] window)
 
-* **Quote:** 「[反击]当你经过属于其他玩家的livehouse格子后，且当次[结算]时被其他玩家的格子收取资金后」
+* **Quote:** 「[反击]当你[经过]属于其他玩家的Live House格子后，且当次[结算]时被其他玩家的格子收取资金后」
 * **Trigger:** after `[经过]` an opponent's livehouse **and** the same
   move's settle charged the mover rent to another player.
 * **Effect:** the [反击] window opens (both conditions required).
@@ -366,7 +375,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-guerrilla-04 ([手][反击] body)
 
-* **Quote:** 「传送至任意无主可购买的格子并[结算]，且必须购买」
+* **Quote:** 「依次进行以下操作：1. [传送]至任意无主可购买的格子。2. 进行[结算]，且必须购买」
 * **Effect:** the holder `[传送]`s to any unowned buyable tile, runs
   `[结算]` there, and **must** buy it.
 * **Frame:** holder's `pos` / `money` (price) / that tile's `owner`;
@@ -378,11 +387,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:狂乱Hey Kids!!
 
 * **Source:** `cards.json#RAS:狂乱Hey Kids!!`
-* **Quote:** 「[反击] 在属于你的格子上结算时，打出此卡，将本次结算改为：将本格上的房屋转移到属于你的可建造格子上。转移的房屋与目标格子中，至少一方数量为1，且每个目标格子至多获得1层房屋。转移时，消耗的房屋造价等于获得的房屋总造价，超出的部分作为现金获得；随后，你失去"转移后各格房屋造价总和－获得房屋数量×500"的资金。」
+* **Quote:** 「[反击]在属于你的格子上[结算]时：打出此卡，将本次[结算]改为：将本格上的房屋转移到属于你的可建造格子上。转移的房屋与目标格子中，至少一方数量为1，且每个目标格子至多获得1层房屋。转移时，消耗的房屋造价等于获得的房屋总造价，超出的部分作为现金获得；随后，你失去“转移后各格房屋造价总和－获得房屋数量×500”的资金。」
 
 #### C-RAS-hey-kids-01 (window)
 
-* **Quote:** 「[反击] 在属于你的格子上结算时」
+* **Quote:** 「[反击]在属于你的格子上[结算]时」
 * **Trigger:** a settle on a tile the holder owns.
 * **Rulings (TEST-FINDINGS 2026-10-06):** opens when **another** player
   settles rent on the holder's tiles; the holder's own settle does not
@@ -391,7 +400,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-hey-kids-02 (replace)
 
-* **Quote:** 「将本次结算改为：将本格上的房屋转移到属于你的可建造格子上」
+* **Quote:** 「将本次[结算]改为：将本格上的房屋转移到属于你的可建造格子上」
 * **Effect:** the settle is replaced by a house transfer off this tile
   onto the holder's buildable tiles (no rent is charged; no buy offer).
 * **Executable:** asserted in `hey_kids_replace_contract`.
@@ -412,7 +421,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-hey-kids-04 (money)
 
-* **Quote:** 「转移时，消耗的房屋造价等于获得的房屋总造价，超出的部分作为现金获得；随后，你失去"转移后各格房屋造价总和－获得房屋数量×500"的资金」
+* **Quote:** 「转移时，消耗的房屋造价等于获得的房屋总造价，超出的部分作为现金获得；随后，你失去“转移后各格房屋造价总和－获得房屋数量×500”的资金」
 * **Effect:** let `C_src` = house cost consumed, `C_gain` = house cost
   gained. If `C_src > C_gain` the holder gains `C_src - C_gain` in cash.
   Then the holder loses `(sum of house costs on the tiles after the
@@ -424,11 +433,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:练习室里的风暴
 
 * **Source:** `cards.json#RAS:练习室里的风暴`
-* **Quote:** 「（1）当你位于你拥有的livehouse格子上时可将此卡放置在当前格子上，每次[使用者]经过CiRCLE时为此卡放置一个[奇迹水晶]（初始0，上限3）（2）[使用者]以外的玩家在距此卡所在格子X个格子处[结算]时将此卡放入弃牌堆且对那个玩家进行一次相当于此卡所在格子普通[结算]的(4-X)/4倍价格的收费，此效果只有在X至少为1且小等于此卡[奇迹水晶]数量时可发动」
+* **Quote:** 「[资源]：此卡的[奇迹水晶]初始0，上限3。（1）你位于自己拥有的Live House格子上时：可将此卡放置在当前格子上。每次[使用者][经过]CiRCLE时，为此卡放置1个[奇迹水晶]。（2）[使用者]以外的玩家在距此卡所在格子X格处[结算]时，若X至少为1且不大于此卡的[奇迹水晶]数量：将此卡放入弃卡区，并对那名玩家进行1次收费，金额为此卡所在格子普通[结算]价格的(4-X)/4倍。」
 
 #### C-RAS-storm-01
 
-* **Quote:** 「当你位于你拥有的livehouse格子上时可将此卡放置在当前格子上」
+* **Quote:** 「你位于自己拥有的Live House格子上时：可将此卡放置在当前格子上」
 * **Trigger:** play from hand.
 * **Condition:** the user is standing on a livehouse they own.
 * **Effect:** the card is placed on that tile (board field), crystals 0.
@@ -437,14 +446,14 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-storm-02
 
-* **Quote:** 「每次[使用者]经过CiRCLE时为此卡放置一个[奇迹水晶]（初始0，上限3）」
+* **Quote:** 「每次[使用者][经过]CiRCLE时，为此卡放置1个[奇迹水晶]」 / 「此卡的[奇迹水晶]初始0，上限3」
 * **Trigger:** the user `[经过]` CiRCLE.
 * **Effect:** +1 crystal on the card, capped at 3.
 * **Executable:** asserted in `storm_contract`.
 
 #### C-RAS-storm-03
 
-* **Quote:** 「[使用者]以外的玩家在距此卡所在格子X个格子处[结算]时将此卡放入弃牌堆且对那个玩家进行一次相当于此卡所在格子普通[结算]的(4-X)/4倍价格的收费，此效果只有在X至少为1且小等于此卡[奇迹水晶]数量时可发动」
+* **Quote:** 「[使用者]以外的玩家在距此卡所在格子X格处[结算]时，若X至少为1且不大于此卡的[奇迹水晶]数量：将此卡放入弃卡区，并对那名玩家进行1次收费，金额为此卡所在格子普通[结算]价格的(4-X)/4倍」
 * **Trigger:** a non-user `[结算]` at distance `X` from the card's tile.
 * **Condition:** `1 ≤ X ≤ crystals`.
 * **Effect:** the card goes to the user's discard; the settler is charged
@@ -460,11 +469,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:（LOCK）追逐梦想的步伐
 
 * **Source:** `cards.json#RAS:（LOCK）追逐梦想的步伐`
-* **Quote:** 「（1）抽取游戏开始的2手牌前将此卡从卡组展示给所有玩家并放置在自身场上，游戏开始时[传送]到"东京外"获得3层[除外]（2）如果此卡拥有者的主要移动[经过]了"Bandori车站"则在触发结算前将行动终点改为"旭汤澡堂"，然后此卡[移除]」
+* **Quote:** 「（1）抽取游戏开始的2张手牌前：将此卡从卡组展示给所有玩家，并放置在自身场上。游戏开始时，[传送]到“东京外”，并获得3层[除外]。（2）若此卡[拥有者]的[主要移动][经过]了“Bandori车站”：在[结算]前，将[移动终点]改为“旭汤澡堂”，然后[移除]此卡。」
 
 #### C-RAS-lock-01
 
-* **Quote:** 「抽取游戏开始的2手牌前将此卡从卡组展示给所有玩家并放置在自身场上」
+* **Quote:** 「抽取游戏开始的2张手牌前：将此卡从卡组展示给所有玩家，并放置在自身场上」
 * **Trigger:** opening deal (before the 2-card hand).
 * **Condition:** the card is in the opening deck.
 * **Effect:** it is revealed and placed on the owner's field instead of
@@ -474,7 +483,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-lock-02
 
-* **Quote:** 「游戏开始时[传送]到"东京外"获得3层[除外]」
+* **Quote:** 「游戏开始时，[传送]到“东京外”，并获得3层[除外]」
 * **Trigger:** game start.
 * **Effect:** the owner `[传送]`s to 东京外 (tile 23) and gains 3 layers
   of `[除外]`.
@@ -483,7 +492,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-lock-03
 
-* **Quote:** 「如果此卡拥有者的主要移动[经过]了"Bandori车站"则在触发结算前将行动终点改为"旭汤澡堂"，然后此卡[移除]」
+* **Quote:** 「若此卡[拥有者]的[主要移动][经过]了“Bandori车站”：在[结算]前，将[移动终点]改为“旭汤澡堂”，然后[移除]此卡」
 * **Trigger:** the owner's main move `[经过]` Bandori车站 (tile 35).
 * **Condition:** --.
 * **Effect:** before `[结算]`, the destination becomes 旭汤澡堂 (tile 52);
@@ -495,11 +504,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:（MASKING）CRUSH ON THE DRUM!!!
 
 * **Source:** `cards.json#RAS:（MASKING）CRUSH ON THE DRUM!!!`
-* **Quote:** 「[特]：打出此卡的回合任何[使用者]使用的卡包含添加骰效果的卡不受任何其他效果影响。[手]：移动阶段前打出此卡，本回合主要移动掷骰额外添加Xd20，X为你弃牌堆的卡数」
+* **Quote:** 「[特]：打出此卡的回合内，[使用者]使用的任何包含添加骰效果的卡，不受任何其他效果影响。[手]：移动阶段前打出此卡，为本回合用于确定[主要移动]步数的[投掷]额外添加X个d20骰子；X为你弃卡区的卡数。」
 
 #### C-RAS-crush-01 ([特])
 
-* **Quote:** 「打出此卡的回合任何[使用者]使用的卡包含添加骰效果的卡不受任何其他效果影响」
+* **Quote:** 「打出此卡的回合内，[使用者]使用的任何包含添加骰效果的卡，不受任何其他效果影响」
 * **Trigger:** the turn this card is played.
 * **Effect:** the user's dice-adding cards are immune to other effects
   that turn.
@@ -512,7 +521,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-crush-02 ([手])
 
-* **Quote:** 「移动阶段前打出此卡，本回合主要移动掷骰额外添加Xd20，X为你弃牌堆的卡数」
+* **Quote:** 「移动阶段前打出此卡，为本回合用于确定[主要移动]步数的[投掷]额外添加X个d20骰子；X为你弃卡区的卡数」
 * **Trigger:** [手] play before the move phase.
 * **Condition:** --.
 * **Effect:** this turn's main-move roll is `1d20 + X·d20` where `X` is
@@ -526,11 +535,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:（PAREO）渐渐远去的你
 
 * **Source:** `cards.json#RAS:（PAREO）渐渐远去的你`
-* **Quote:** 「获得2个PAREO标记，然后视为你的房屋总数增加且可选择移除任意你拥有的格子上的一层房屋」
+* **Quote:** 「依次进行以下操作：1. 获得2个[PAREO标记]。2. 视为你的房屋总数增加，且可选择移除任意1个你拥有的格子上的1层房屋。」
 
 #### C-RAS-pareo-01
 
-* **Quote:** 「获得2个PAREO标记」
+* **Quote:** 「获得2个[PAREO标记]」
 * **Trigger:** play from hand.
 * **Effect:** +2 PAREO marks on the user (token name `PAREO标记` /
   `PAREO`).
@@ -540,13 +549,13 @@ them specifies only the printed behaviour over that set.
 
 * **Quote:** 「视为你的房屋总数增加」
 * **Effect:** the play counts as a house-total increase for listeners
-  (notably 鳰原令王那 skill （2）).
+  (notably 鳰原令王那 [主动]（1）).
 * **Executable:** **untested** as a listener check (「视为你的房屋总数
-  增加」 for 鳰原令王那 (2)); `pareo_card_contract` covers clauses 01/03.
+  增加」 for 鳰原令王那 [主动]（1）); `pareo_card_contract` covers clauses 01/03.
 
 #### C-RAS-pareo-03
 
-* **Quote:** 「可选择移除任意你拥有的格子上的一层房屋」
+* **Quote:** 「视为你的房屋总数增加，且可选择移除任意1个你拥有的格子上的1层房屋」
 * **Effect:** optional: remove 1 house layer from any owned tile.
 * **Executable:** asserted in `pareo_card_contract` (declined branch).
 
@@ -555,11 +564,11 @@ them specifies only the printed behaviour over that set.
 ### RAS:（chuchu）演奏我的音乐吧
 
 * **Source:** `cards.json#RAS:（chuchu）演奏我的音乐吧`
-* **Quote:** 「将此卡放置于你以外的一名玩家场上并为其添加3个奇迹水晶，那名玩家的每个回合结束时失去一个；场上存在此卡的玩家下次购买地契时，[使用者]获得100资金，将此卡移至除[使用者]外行动序列下一名玩家的场上并将奇迹水晶补充至3个；此卡进入弃牌堆前每触发一次该效果，此卡获得资金时额外获得100（上限500）。此卡奇迹水晶为0时，放入[使用者]的弃牌堆并使[使用者]抽一张卡。」
+* **Quote:** 「将此卡放置于你以外1名玩家的场上，并为此卡添加3个[奇迹水晶]。那名玩家的每个回合结束时，失去此卡的1个[奇迹水晶]。场上存在此卡的玩家下次购买地契时，依次进行以下操作：1. [使用者]获得100资金。2. 将此卡移至除[使用者]外行动序列下一名玩家的场上，并将此卡的[奇迹水晶]补充至3个。此卡进入弃卡区前，每触发1次上述效果，此卡获得资金时额外获得100资金，上限500。此卡的[奇迹水晶]为0时：将此卡放入[使用者]的弃卡区，并使[使用者]抽1张卡。」
 
 #### C-RAS-chuchu-01
 
-* **Quote:** 「将此卡放置于你以外的一名玩家场上并为其添加3个奇迹水晶」
+* **Quote:** 「将此卡放置于你以外1名玩家的场上，并为此卡添加3个[奇迹水晶]」
 * **Trigger:** play from hand.
 * **Effect:** the card is placed on **another** player's field with 3
   crystals.
@@ -567,14 +576,14 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-chuchu-02
 
-* **Quote:** 「那名玩家的每个回合结束时失去一个」
+* **Quote:** 「那名玩家的每个回合结束时，失去此卡的1个[奇迹水晶]」
 * **Trigger:** the holder's turn end.
 * **Effect:** −1 crystal on the card.
 * **Executable:** asserted in `chuchu_card_contract`.
 
 #### C-RAS-chuchu-03
 
-* **Quote:** 「场上存在此卡的玩家下次购买地契时，[使用者]获得100资金，将此卡移至除[使用者]外行动序列下一名玩家的场上并将奇迹水晶补充至3个」
+* **Quote:** 「场上存在此卡的玩家下次购买地契时，依次进行以下操作：1. [使用者]获得100资金。2. 将此卡移至除[使用者]外行动序列下一名玩家的场上，并将此卡的[奇迹水晶]补充至3个」
 * **Trigger:** the holder buys a deed.
 * **Effect:** the user gains 100; the card moves to the next player in
   seat order who is not the user; crystals refill to 3.
@@ -583,7 +592,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-chuchu-04
 
-* **Quote:** 「此卡进入弃牌堆前每触发一次该效果，此卡获得资金时额外获得100（上限500）」
+* **Quote:** 「此卡进入弃卡区前，每触发1次上述效果，此卡获得资金时额外获得100资金，上限500」
 * **Trigger:** each clause-03 trigger, while the card is still in play.
 * **Effect:** future 「此卡获得资金」 amounts gain +100 per trigger,
   capped at +500.
@@ -594,7 +603,7 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-chuchu-05
 
-* **Quote:** 「此卡奇迹水晶为0时，放入[使用者]的弃牌堆并使[使用者]抽一张卡」
+* **Quote:** 「此卡的[奇迹水晶]为0时：将此卡放入[使用者]的弃卡区，并使[使用者]抽1张卡」
 * **Trigger:** the crystal count hits 0 (any cause).
 * **Effect:** the card goes to the **user's** discard; the user draws 1.
 * **Executable:** **untested** (crystal-hits-zero leg).
@@ -604,36 +613,37 @@ them specifies only the printed behaviour over that set.
 ### RAS:（和奏瑞依）寄于指尖的执念
 
 * **Source:** `cards.json#RAS:（和奏瑞依）寄于指尖的执念`
-* **Quote:** 「[反击] 当你使用火罐进行掷骰时，可打出此卡并保留（写下）未被选择的另一个骰点，在后续任意回合中消耗一个火罐以用于替代当回合的移动掷骰，随后删去该骰点。可保留多个骰点。」
+* **Quote:** 「[反击]你使用[火罐]进行[投掷]时：可打出此卡，保留并写下未被选择的另一个结果。可保留多个结果。在后续任意回合中，可使用1个[火罐]，将保留的结果用于替代当回合用于确定移动步数的[投掷]结果，随后删去该保留结果。」
 
 #### C-RAS-layer-01
 
-* **Quote:** 「[反击] 当你使用火罐进行掷骰时」
+* **Quote:** 「[反击]你使用[火罐]进行[投掷]时」
 * **Trigger:** the holder uses a [火罐] to make a roll (e.g. 和奏瑞依
-  skill （2）).
+  [主动]（1）).
 * **Effect:** the [反击] window opens; playing the card keeps a face.
 * **Executable:** **untested** as a [反击] ring-up (`layer_press_contract`
   covers the press).
 
 #### C-RAS-layer-02
 
-* **Quote:** 「保留（写下）未被选择的另一个骰点」
+* **Quote:** 「保留并写下未被选择的另一个结果」
 * **Effect:** the face that was **not** chosen of the fire-pot roll is
   recorded.
 * **Executable:** **untested** as a keep-the-other-face write.
 
 #### C-RAS-layer-03
 
-* **Quote:** 「在后续任意回合中消耗一个火罐以用于替代当回合的移动掷骰，随后删去该骰点」
-* **Trigger:** any later turn, via the placed card's activation.
-* **Condition:** the holder has ≥1 kept die and ≥1 [火罐].
+* **Quote:** 「在后续任意回合中，可使用1个[火罐]，将保留的结果用于替代当回合用于确定移动步数的[投掷]结果，随后删去该保留结果」
+* **Trigger:** any later turn, via the card's activation.
+* **Condition:** the holder has ≥1 kept result and ≥1 [火罐].
 * **Effect:** spend 1 [火罐]; the turn's main-move roll is replaced by
-  the kept face; that face is deleted.
+  the kept result; that result is deleted. The card does not require field
+  placement; the stored results persist independently of its zone.
 * **Executable:** asserted in `layer_press_contract`.
 
 #### C-RAS-layer-04
 
-* **Quote:** 「可保留多个骰点」
+* **Quote:** 「可保留多个结果」
 * **Effect:** more than one face may be banked; the press picks one.
 * **Executable:** the pick prompt in `layer_press_contract` (single face).
 
@@ -644,7 +654,7 @@ them specifies only the printed behaviour over that set.
 ### 和奏瑞依 -- 一次又一次竭尽全力
 
 * **Source:** `characters.json#和奏瑞依`
-* **Quote:** 「（1）每次[经过]CiRCLE时获得一个[火罐]（初始1，上限1）（2）进行任意掷骰后，可选择使用一个[火罐]再投一次骰子并择其一执行」
+* **Quote:** 「[资源]：（1）[火罐]：初始1，上限1。[自动]：（1）自己每次[经过]CiRCLE时：获得1个[火罐]。[主动]：（1）自己进行任意[投掷]后：可使用1个[火罐]，再[投掷]1次，并选择两次结果之一执行。」
 
 #### C-RAS-rio-01
 
@@ -664,7 +674,7 @@ them specifies only the printed behaviour over that set.
 ### 朝日六花 -- 瞄准目标
 
 * **Source:** `characters.json#朝日六花`
-* **Quote:** 「（1）你购买的第一个非"旭汤澡堂"或任意"Live House"格子获得"Live House"的颜色（2）在你有初始"Live House"格子时你拥有的"旭汤澡堂"格子获得"Live House"的颜色」
+* **Quote:** 「[自动]：（1）自己购买的第一个非“旭汤澡堂”或任意“Live House”格子获得“Live House”的颜色。（2）自己拥有初始“Live House”格子时：自己拥有的“旭汤澡堂”获得“Live House”的颜色。」
 
 #### C-RAS-rokka-01
 
@@ -684,24 +694,26 @@ them specifies only the printed behaviour over that set.
 ### 佐藤益木 -- 与燃烧的红色一起驰骋
 
 * **Source:** `characters.json#佐藤益木`
-* **Quote:** 「（1）每次[经过]"白雪学园"或"银河拉面馆"时获得1个[火罐]（初始0，上限2）（2）移动阶段前可使用X个[火罐]，本回合主要移动掷骰额外添加Xd10」
+* **Quote:** 「[资源]：（1）[火罐]：初始0，上限3。[自动]：（1）自己每次领取完CiRCLE奖励后首次[经过]“白雪学园”或“银河拉面馆”之一时：获得1个[火罐]。[主动]：（1）自己的移动阶段前：可使用X个[火罐]，为本回合用于确定[主要移动]步数的[投掷]额外添加X个d20骰子。」
 
 #### C-RAS-masking-01
 
-* **Trigger:** `[经过]` 白雪学园 or 银河拉面馆.
-* **Effect:** +1 [火罐], initial 0, cap 2.
+* **Trigger:** the first `[经过]` of 白雪学园 or 银河拉面馆 after each
+  completed CiRCLE reward.
+* **Effect:** +1 [火罐], initial 0, cap 3.
 * **Executable:** asserted in `masking_fire_contract`.
 
 #### C-RAS-masking-02
 
 * **Trigger:** before the move phase.
-* **Effect:** spend `X` [火罐]; this turn's main-move roll gains `Xd10`.
+* **Effect:** spend `X` [火罐]; the roll determining this turn's [主要移动]
+  gains `Xd20`.
 * **Executable:** asserted in `masking_dice_contract`.
 
 ### 鳰原令王那 -- 梦幻可爱♪女仆
 
 * **Source:** `characters.json#鳰原令王那`
-* **Quote:** 「（1）游戏开始时如果场上有"Pastel✽Palettes"角色则额外获得1个正面[P✽P粉丝]（2）你拥有格子上的房屋总数增加时可选择失去1PAREO标记（初始1，上限3），所有非自己的玩家分摊支付你"格子的房屋造价×格子上的房屋数"四分之一的资金（所有你拥有的格子中取最高值）」
+* **Quote:** 「[资源]：（1）[PAREO标记]：初始1，上限3。[自动]：（1）游戏开始时，如果场上有Pastel✽Palettes角色：自己额外获得1个正面[P✽P粉丝]。[主动]：（1）自己拥有格子上的房屋总数增加时：可使用1个[PAREO标记]，所有其他玩家[分摊][支付]自己X资金。X为自己拥有的所有格子中“格子的房屋造价×格子上的房屋数”的最高值的四分之一。」
 
 #### C-RAS-pareo-skill-01
 
@@ -724,7 +736,7 @@ them specifies only the printed behaviour over that set.
 ### 珠手知由 -- 天才制作人
 
 * **Source:** `characters.json#珠手知由`
-* **Quote:** 「加盖房屋时半价，如果你上回合进行过房屋加盖，本回合加盖房屋变为免费」
+* **Quote:** 「[自动]：（1）自己加盖房屋时：价格减半。如果自己上回合进行过房屋加盖，则本回合加盖房屋免费。」
 
 #### C-RAS-chuchu-skill-01
 
@@ -747,7 +759,7 @@ them specifies only the printed behaviour over that set.
 ### UNSTOPPABLE
 
 * **Source:** `bands.json#RAISE A SUILEN`
-* **Quote:** 「（1）每回合可选择只获得第一次受到的[异常移动效果]。（2）因该技能以外的效果在livehouse格子[触发结算]时，若你的下回合开始时仍在那个格子上，你的下一次主要移动可变为传送至你拥有的一个livehouse格子。」
+* **Quote:** 「[自动]：（1）每回合，自己可选择只受到第一次受到的[异常移动效果]。（2）自己因本技能以外的效果在Live House格子[结算]时：记录该格子，供此卡的[主动]（1）效果检查。[主动]：（1）自己的下回合开始时，如果自己仍在此卡[自动]（2）记录的格子上：可在运营阶段选择立刻进入移动阶段并将自己的[主要移动]改为[传送]至自己拥有的1个Live House格子。」
 
 #### C-RAS-band-01
 
@@ -762,12 +774,15 @@ them specifies only the printed behaviour over that set.
 
 #### C-RAS-band-02
 
-* **Trigger:** a `[触发结算]` on a livehouse caused by something other
-  than this band skill; the player is still on that tile at their next
+* **Trigger:** a `[结算]` on a Live House caused by something other than
+  this band skill; the player is still on that recorded tile at their next
   turn start.
-* **Effect:** the next `[主要移动]` **may** become a `[传送]` to a
-  livehouse the player owns.
-* **Rulings & OPEN:** OPEN-触发结算 (undefined), OPEN-livehouse.
+* **Effect:** the tile is recorded. The player may then use [主动]（1） during
+  the operations phase to enter the move phase immediately and make the
+  [主要移动] a `[传送]` to a Live House they own.
+* **Rulings & OPEN:** OPEN-触发结算, OPEN-livehouse. A settlement later this
+  turn records the tile but does not arm the active offer until the next
+  turn start.
 * **Executable:** asserted in `band_teleport_offer_contract`.
 
 ---

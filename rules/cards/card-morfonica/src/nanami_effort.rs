@@ -44,7 +44,7 @@ pub const NANAMI_EFFORT: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"稍微努力了一下"#)
-        .raw_name(r#"（广町七深）稍微努力了一下"#)
+        .raw_name(r#"[广町七深]稍微努力了一下"#)
         .tags(&[])
         .text(CardText::of(&[sec(r#""#, &[para(r#"移除自己持有的x个[模仿标记]，发动以下效果中的一个："#), items(&[it(r#"抽x张卡（可超过上限），回合结束后将手牌弃置到五张。"#), it(r#"获得x次经过CiRCLE时的资金奖励。"#), it(r#"将此卡放置在场上并放置x个奇迹水晶，你可以使用1个[奇迹水晶]视为发动你的[主动]（1）技能，此次技能不受数量或轮数限制。"#), it(r#"当奇迹水晶耗尽时，将此卡置入弃卡区。"#)])])]))
         // sheet cell G7

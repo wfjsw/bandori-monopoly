@@ -24,7 +24,7 @@ pub const RANA_FUNNY: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"有趣的女人"#)
-        .raw_name(r#"（要乐奈）有趣的女人"#)
+        .raw_name(r#"[要乐奈]有趣的女人"#)
         .tags(&[])
         .text(CardText::para(r#"将此卡置于当前格子上，每当有人经过且未在其上[结算]时为其增加一个奇迹水晶，当奇迹水晶总数为5或以上时使下一个经过的你以外的玩家选择失去一个“抹茶芭菲”或强制停下并[结算]，如果强制停下则此卡洗入弃卡区。由此卡效果导致[结算]时需支付资金减半。"#))
         // sheet cell I11

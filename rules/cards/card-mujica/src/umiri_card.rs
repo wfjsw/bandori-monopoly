@@ -35,8 +35,8 @@ pub const UMIRI_CARD: CardDef = CardDef::new(
         On::Action(Action::TurnEnd("card.placed && card.counter('umiri_user') - 1 == actor && owner == card.counter('umiri_user') - 1", None, turn_end)),
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
-        .name(r#""#)
-        .raw_name(r#"（八幡海铃）unnamed"#)
+        .name(r#"unnamed"#)
+        .raw_name(r#"[八幡海铃]unnamed"#)
         .tags(&[])
         .text(CardText::items(&[it(r#"将此卡放置于行动顺序在[使用者]之后的下一名玩家的场上。[使用者]的回合开始时，将此卡移动到其当前所在场地的玩家之后、行动顺序中的下一名玩家的场上。"#), it(r#"[使用者]打出此卡时，以及[使用者]的回合开始时：从卡堆拿取场上有此卡的玩家的所有乐队技能卡。相同乐队技能卡的效果不可叠加，[使用者]不因此视为那个乐队的角色。"#), it_sub(r#"当此卡回到[使用者]场上时：在[使用者]的回合结束时，依次进行以下操作："#, &[r#"将此卡与[使用者]拿取的所有乐队技能卡置入弃卡区。"#, r#"抽1张卡。"#])]))
         // sheet cell J16

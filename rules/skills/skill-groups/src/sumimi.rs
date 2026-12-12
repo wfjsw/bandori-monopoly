@@ -1,10 +1,12 @@
 //! `skill:Sumimi:人气偶像组合`
 //!
 //! 规则书（band sheet, Sumimi）:
-//! > （1）若你在一回合内从其他玩家处获得过资金，你的回合结束时为此卡添加1个奇迹
-//! > 水晶；否则，移除此卡上的所有奇迹水晶。（2）此卡上的每个奇迹水晶可使你在向其他
-//! > 人收费时让金额额外提高100资金。（3）你可携带两个角色的专属卡牌，但仅有在你的
-//! > 角色卡为对应角色时才可打出。
+//! > [资源]：
+//! > （1）[奇迹水晶]：初始0。
+//! > [自动]：
+//! > （1）自己的回合结束时：若自己在该回合内从其他玩家处[收取]过资金，则为此卡添加1个[奇迹水晶]；否则，移除此卡上的所有[奇迹水晶]。
+//! > （2）自己可在卡组中携带两个角色的专属卡，但只有自己的角色卡为对应角色时才可打出该专属卡。
+//! > （3）自己向其他玩家收费时：使此次收费金额额外增加X×100资金；X为此卡上的[奇迹水晶]数量。
 //!
 //! 「为此卡添加」 is a band-card crystal (`add_card_crystals` on this rule's own
 //! id). （1）'s 「从其他玩家处获得过资金」 is a `PayAfter` landing in this
@@ -59,7 +61,7 @@ fn after_pay(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「此卡上的每个奇迹水晶可使你在向其他人收费时让金额额外提高100资金」.
+/// [自动]（3）「自己向其他玩家收费时：使此次收费金额额外增加X×100资金；X为此卡上的[奇迹水晶]数量」.
 fn bend(player_id: i32, mut v: card_sdk::PayAddValue) -> card_sdk::PayAddValue {
     let n = ctx::crystals();
     if n <= 0 {
@@ -96,7 +98,7 @@ fn at_turn_end(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-// （3）「你可携带两个角色的专属卡牌，但仅有在你的角色卡为对应角色时才可打出」 --
+// [自动]（2）「自己可在卡组中携带两个角色的专属卡，但只有自己的角色卡为对应角色时才可打出该专属卡」 --
 // a deck-composition rule (two characters' exclusive cards may be carried) plus
 // the generic in-match play gate. The carry half **is** enforced, on the deck
 // list: this card's row sets `sharesExclusives`, which

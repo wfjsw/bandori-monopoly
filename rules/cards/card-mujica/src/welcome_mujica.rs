@@ -22,7 +22,7 @@ pub const WELCOME_MUJICA: CardDef = CardDef::new(
         On::Counteract(&[ChainKind::State], "actor != owner", None, counteract).counter_reason(key!("welcome_mujica_when")),
     ],
 )
-// 规则书（1）: 「转换任意一名玩家的状态」 -- one named player, so the play has a
+// 规则书（1）: 「切换任意一名玩家的[人偶模式]」 -- one named player, so the play has a
 // [指定] target and 网络链接异常 clause 1 applies (`ctx::target` in the body).
 .props(&[(prop::DESIGNATES, 1)])
 .meta(&card_sdk::meta::CardMeta::new()
@@ -34,7 +34,7 @@ pub const WELCOME_MUJICA: CardDef = CardDef::new(
         .fields(&[("group", r#"Ave Mujica"#), ("owner", "")]));
 
 fn play(player_id: i32) -> card_sdk::Asked {
-    // 规则书（1）: 「（1）转换任意一名玩家的状态」 -- 「任意一名玩家」 includes the user.
+    // 规则书（1）: 「（1）切换任意一名玩家的[人偶模式]」 -- 「任意一名玩家」 includes the user.
     let mut candidates = alloc::vec::Vec::new();
     candidates.push(player_id);
     candidates.extend(ctx::others(player_id));
@@ -58,13 +58,12 @@ fn play(player_id: i32) -> card_sdk::Asked {
     switch_state(player_id, hit)
 }
 
-/// 规则书（1）: 「转换任意一名玩家的状态（若指定了不存在状态2的玩家则无效果）」.
+/// 规则书（1）: 「切换任意一名玩家的[人偶模式]（若指定了不支持[人偶模式]的玩家则无效果）」.
 /// A seat with no 状态1/状态2 axis (`skillState` not in {1,2}) is a no-op.
 fn switch_state(player_id: i32, hit: i32) -> card_sdk::Asked {
     let cur = ctx::state::get(hit, state_key::SKILL_STATE);
-    // TODO(规则书)（若指定了不存在状态2的玩家则无效果）: 书 means a player with no
-    //   状态2 axis -- we no-op unless `skillState` is already 1/2, so a seat still at
-    //   the unstamped 0 reads as "no 状態2" (open reading: C-Q30 / CH-08)
+    // 规则书（1）: 「不支持[人偶模式]」是能力条件，不是“当前已处于人偶模式”；
+    //   支持该模式的座位在状态1/2间切换，不支持者不切换。
     if cur != 1 && cur != 2 {
         return Ok(());
     }
@@ -72,7 +71,7 @@ fn switch_state(player_id: i32, hit: i32) -> card_sdk::Asked {
         player_id,
         &Msg::new(key!("welcome_mujica_switched")).player_id("who", hit),
     );
-    // 「转换任意一名玩家的状态」 -- a straight toggle of the keyed `skillState`.
+    // 「切换任意一名玩家的[人偶模式]」 -- a straight toggle of the keyed `skillState`.
     // 规则书（2）: 「所有本回合切换了状态的玩家」 -- `switchedRound` is how that set
     // resolves later; the per-turn key keeps last turn's toggles out.
     // The host stamps the same `turn_key` on every real 1↔2 toggle (wasm_rules

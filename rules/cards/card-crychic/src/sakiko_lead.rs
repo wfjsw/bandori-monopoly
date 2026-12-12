@@ -15,7 +15,7 @@ pub const SAKIKO_LEAD: CardDef = CardDef::new(
     &[On::Play("", Some(cant_play), sakiko_lead)],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"带领着大家"#)
-        .raw_name(r#"（丰川祥子）带领着大家"#)
+        .raw_name(r#"[丰川祥子]带领着大家"#)
         .tags(&[])
         .text(CardText::of(&[sec(r#""#, &[para(r#"回合开始时，若你与其他玩家[重叠]：可打出此卡，并记录那些玩家。你的下次[主要移动]结果对那些玩家一起执行。"#), para(r#"你先进行[结算]，此后其他玩家按行动顺序依次进行[结算]。上述[结算]中进行的[支付]金额减半。"#)])]))
         // sheet cell M14

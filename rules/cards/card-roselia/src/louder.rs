@@ -16,7 +16,7 @@ pub const LOUDER: CardDef = CardDef::new("R:（ykn）louder", &[On::Play("", Non
     .meta(
         &card_sdk::meta::CardMeta::new()
             .name(r#"louder"#)
-            .raw_name(r#"（凑友希那）louder"#)
+            .raw_name(r#"[凑友希那]louder"#)
             .tags(&[])
             .text(CardText::para(r#"每次打出此卡时：使RiNG的价格基础乘数增加5。"#))
             // sheet cell E2
@@ -24,8 +24,8 @@ pub const LOUDER: CardDef = CardDef::new("R:（ykn）louder", &[On::Play("", Non
     );
 
 fn louder(player_id: i32) -> card_sdk::Asked {
-    // 规则书: 「每次打出此卡时使ring的价格基础乘数+5」 -- every play, no gate.
-    // TODO(规则书)（使ring的价格基础乘数+5）: 价格基础乘数 is undefined in the book --
+    // 规则书: 「每次打出此卡时：使RiNG的价格基础乘数增加5」 -- every play, no gate.
+    // TODO(规则书)（使RiNG的价格基础乘数增加5）: 价格基础乘数 is undefined in the book --
     //   we add to `rentUnitMult`, the ring rent unit the charge path reads
     //   (OPEN-RING-MULT).
     let now = ctx::add_ring_bonus(5);

@@ -1,21 +1,24 @@
 //! `skill:宇田川亚子:对帅气的憧憬`
 //!
 //! 规则书（skill sheet, 宇田川亚子）:
-//! > （1）每次经过CiRCLE时，若选择抽卡，则可以看抽牌堆顶至多两张卡，选择其中1张
-//! > 加入手牌，剩余的卡放入弃牌堆或花费500资金将其背面朝上放置在自己场上。
-//! > （2）经过CiRCLE领取奖励时，若自己场上存在背面朝上的卡，则本次领取奖励被
-//! > 替换为将自己场上背面朝上的卡拿取至手中。
-//! > （3）若自己场上背面朝上放置的卡为[反击]卡，可在符合条件时将其直接打出。
+//! > [自动]：
+//! > （1）自己[经过]CiRCLE领取[CiRCLE奖励]时，如果自己的场上存在背面朝上的卡：此次领取奖励改为将自己场上背面朝上的卡加入自己手牌。
+//! > （2）自己场上背面朝上的卡为[反击]卡时，可在符合条件时直接打出该卡。
+//! > [主动]：
+//! > （1）自己[经过]CiRCLE并选择[抽卡]奖励时：可依次进行以下操作：
+//! > 1. 观看抽卡区顶部至多2张卡。
+//! > 2. 选择其中1张，加入自己手牌。
+//! > 3. 将剩余的卡放入弃卡区，或花费500资金，将其背面朝上放置在自己的场上。
 //!
 //! 「背面朝上放置在自己场上」 is a face-down field card, which is what
 //! `card_face_down` reads and `set_dest(ctx::Dest::Field)` + `place_card` writes.
-//! (2) and (3) are both keyed on that flag.
+//! [自动]（1） and [自动]（2） are both keyed on that flag.
 //!
-//! (1) 「若选择抽卡」 is the CiRCLE reward being the card, which is the
+//! [主动]（1） 「若选择抽卡」 is the CiRCLE reward being the card, which is the
 //! `passRewardAffected` moment -- the reward has been chosen, and this skill
 //! rewrites the draw it implies.
 //!
-//! (3) is not a body: a face-down card produces no effect of its own, so the
+//! [自动]（2） is not a body: a face-down card produces no effect of its own, so the
 //! skill only grants the seat that ability (`COUNTERACT_FACE_DOWN`); the
 //! engine offers the seat's face-down cards in a window their own condition
 //! opens, and reveals the one declared.
@@ -37,7 +40,7 @@ pub const AKO: CardDef = CardDef::new(
 .rule()
 .props(&[
     (card_sdk::abi::prop::EST_COST, 500),
-    // （3）「可在符合条件时将其直接打出」 -- the seat may play a face-down
+    // [自动]（2）「可在符合条件时将其直接打出」 -- the seat may play a face-down
     // field card in its own counteraction window.
     (card_sdk::abi::prop::COUNTERACT_FACE_DOWN, 1),
 ]);
@@ -56,9 +59,9 @@ fn face_down(player_id: i32) -> alloc::vec::Vec<(i32, NameId)> {
         .collect()
 }
 
-/// （1） and （2） -- the CiRCLE reward.
+/// [主动]（1） and [自动]（1） -- the CiRCLE reward.
 fn on_circle(player_id: i32) -> card_sdk::Asked {
-    // （2）「若自己场上存在背面朝上的卡，则本次领取奖励被替换为将自己场上
+    // [自动]（1）「若自己场上存在背面朝上的卡，则本次领取奖励被替换为将自己场上
     // 背面朝上的卡拿取至手中」 -- the replacement takes priority: it is what the
     // reward *is* once there is a face-down card to take, whichever half was
     // picked.
@@ -80,7 +83,7 @@ fn on_circle(player_id: i32) -> card_sdk::Asked {
         ctx::trigger::set_cancelled();
         return Ok(());
     }
-    // （1）「若选择抽卡，则可以看抽牌堆顶至多两张卡」 -- the money half is not
+    // [主动]（1）「若选择抽卡，则可以看抽牌堆顶至多两张卡」 -- the money half is not
     // the draw and is left alone.
     if ctx::trigger::value() != REWARD_CARD {
         return Ok(());

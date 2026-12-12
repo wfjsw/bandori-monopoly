@@ -1,12 +1,13 @@
 //! `skill:祐天寺若麦:大主播喵梦亲`
 //!
-//! 规则书（skill sheet, 祐天寺若麦）:
-//! > 状态1：（1）每次其他玩家向你支付资金时，你立即获得1火罐（初始0，上限5），并
-//! > 使那次支付的金额提高X*100，X为你拥有的火罐数。（2）任何时刻当你的火罐数到达
-//! > 上限时，你立即进入状态2。
-//! > 状态2：（1）进入状态2时，你立即将场上全部正面朝上的手卡及事件卡翻为背面朝上，
-//! > 直到状态2结束为止，场上所有背面朝上的卡无法产生效果，且不受任何效果影响。你
-//! > 退出状态2后，被你翻面的卡自动翻回。
+//! 规则书（CharacterAndCardLibrary/AveMujica.md, 祐天寺若麦）:
+//! > [资源]：（1）[火罐]：初始0，上限5。
+//! > [自动]：（1）自己未处于[人偶模式]，每次其他玩家[支付]自己资金时：立即获得1个[火罐]，
+//! > 并使那次[支付]的金额增加X×100；X为自己拥有的[火罐]数量。
+//! > （2）自己未处于[人偶模式]，任何时刻[火罐]达到上限时：立即进入[人偶模式]。
+//! > （3）自己进入[人偶模式]时：立即将场上全部正面朝上的手卡及事件卡翻为背面朝上。
+//! > 直到[人偶模式]结束，场上所有背面朝上的卡无法产生效果，且不受任何效果影响。
+//! > 自己退出[人偶模式]后，由自己翻面的卡自动翻回。
 //!
 //! 状态1（1） is a `PaySplitAdd` bend plus a pot: the pot is granted first, so the
 //! 「X为你拥有的火罐数」 figure already counts the one just gained.
@@ -174,11 +175,9 @@ fn at_turn_end_exit(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-// TODO(规则书)[judgement]: 状态2's exit -- the sheet gives no exit condition for
-//   this skill (contrast 若叶睦 「回合结束时你的手牌小于等于1，退出状态2」 and
-//   三角初华's fire-pot cap). 「你退出状态2后，被你翻面的卡自动翻回」 therefore has
-//   no moment of its own to fire at. Taken to mean: whatever else clears
-//   `skillState` also un-flips, which is what `at_turn_end_exit` keys on.
+// 规则书[自动]（3）: 乐队技能明确规定「回合结束后若[火罐]为0，退出[人偶模式]」。
+//   「自己退出[人偶模式]后，由自己翻面的卡自动翻回」因此跟随该共同退出时点；
+//   `at_turn_end_exit` 同时覆盖其他清除 `skillState` 的来源。
 
 //
 

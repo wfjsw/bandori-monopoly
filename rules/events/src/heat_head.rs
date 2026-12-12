@@ -1,7 +1,7 @@
 //! `event:超燃甩头` -- 事件卡「超燃甩头」（中立事件 A18）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `超燃甩头`）:
-//! > 将此卡放置于场地中央，抽到的玩家的下回合结束前所有玩家的移动掷骰增加1d6，此后抽到的玩家的下回合结束前所有玩家的移动掷骰减少1d6，此后放入事件弃牌。
+//! > 将此卡放置于场地中央，抽到的玩家的下回合结束前所有玩家的移动掷骰增加1d6，此后抽到的玩家的下回合结束前所有玩家的移动掷骰减少1d6，此后放入事件弃卡区。
 
 use bandori_std::ctx::{self};
 use card_sdk::abi::Dice;
@@ -93,7 +93,7 @@ fn sub_die_filter(_player_id: i32, v: RollValue) -> RollValue {
 }
 
 /// 规则书: 「抽到的玩家的下回合结束前…增加1d6，此后抽到的玩家的下回合结束前…
-/// 减少1d6，此后放入事件弃牌」 -- the first turn end flips to phase 2 and
+/// 减少1d6，此后放入事件弃卡区」 -- the first turn end flips to phase 2 and
 /// schedules the second; the second discards the event.
 fn phase_end(player_id: i32) -> card_sdk::Asked {
     // The drawer turn-end tick (both phases pass through here).

@@ -1,7 +1,7 @@
 //! `event:麻里奈小姐的礼物箱` -- 事件卡「麻里奈小姐的礼物箱」（中立事件 A16）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `麻里奈小姐的礼物箱`）:
-//! > 将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃牌。所有玩家[经过]CiRCLE时可[消耗]一次500资金，抽到的玩家投掷一次1d10（不受任何其他效果影响），如果投掷结果至少为6，那名玩家[获得]1200资金。
+//! > 将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃卡区。所有玩家[经过]CiRCLE时可[消耗]一次500资金，抽到的玩家投掷一次1d10（不受任何其他效果影响），如果投掷结果至少为6，那名玩家[获得]1200资金。
 
 use bandori_std::ctx::{self, trigger};
 use card_sdk::CardText;
@@ -37,7 +37,7 @@ pub const MARINA_BOX: CardDef = CardDef::new(
             // sheet cell A16
             .derived(false));
 
-/// 规则书: 「将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃牌」
+/// 规则书: 「将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃卡区」
 /// -- keep the event and remember who drew it; the turn-start hook below counts
 /// their turns and files it away on the third.
 fn play(player_id: i32) -> card_sdk::Asked {
@@ -87,7 +87,7 @@ fn on_pass(_player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书: 「抽到的玩家的第3回合开始时放入事件弃牌」 -- the drawer is always
+/// 规则书: 「抽到的玩家的第3回合开始时放入事件弃卡区」 -- the drawer is always
 /// mid-turn when the card is drawn (it is drawn from a landing), so their
 /// current turn is already the 1st. The 3rd turn start is the **2nd** one after
 /// the draw: count drawer turn starts and expire on the second.

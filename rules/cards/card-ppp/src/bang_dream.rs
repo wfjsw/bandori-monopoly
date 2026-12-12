@@ -34,7 +34,7 @@ fn cant_play(player_id: i32) -> Option<Msg> {
 }
 
 fn bang_dream(player_id: i32) -> card_sdk::Asked {
-    // 规则书: 「为[使用者]的团卡添加一个[奇迹水晶]」
+    // 规则书: 「为[使用者]的乐队技能卡添加1个[奇迹水晶]」
     ctx::add_group_crystals(player_id, 1, i32::MAX);
     ctx::log(
         player_id,

@@ -1,12 +1,19 @@
 //! `skill:三角初华（Sumimi）:成为偶像`
 //!
 //! 规则书（skill sheet, 三角初华（Sumimi））:
-//! > （1）每次[经过]CiRCLE时获得1个[火罐]（初始2，上限2）
-//! > （2）回合开始时可将一个火罐放置在与"主要街道"颜色相同的任一格，其他玩家经过
-//! > 该格且到达移动终点后向你支付X*30资金并移除那个火罐，X为对方经过该格后移动的
-//! > 剩余格数。
+//! > [资源]：
+//! > （1）[火罐]：初始2，上限2。
+//! > [自动]：
+//! > （1）自己每次[经过]CiRCLE时：获得1个[火罐]。
+//! > [主动]：
+//! > （1）回合开始时：自己可使用1个[火罐]，获得一层[sumimi初华标记X]，X为与“主要街道”颜色相同的任意1个格子的编号。
+//! > 其他玩家[经过][sumimi初华标记X]对应的格子时，获得一层[sumimi初华标记X（2）]状态。
+//! > [sumimi初华标记X（2）]状态：到达[移动终点]后，依次进行以下操作：
+//! > 1. 自己[支付][sumimi初华标记X]的拥有者Y×30资金；Y为自己[经过][sumimi初华标记X]对应的格子后移动的剩余格数。
+//! > 2. 此状态减少1层，并将对应的[sumimi初华标记X]减少1层（如果有）。
+//! > [sumimi初华标记X]：获得时使自己[火罐]上限-1，移除时使自己[火罐]上限+1,自己被由自己以外的消耗火罐效果影响时移除等量的该标记代替[火罐]消耗。
 //!
-//! （2） places a pot on a tile -- a mark, not a counter on a player -- and the
+//! [主动]（1） places a pot on a tile -- a mark, not a counter on a player -- and the
 //! pay is `X*30` where X is how many steps were left *after* passing it. The
 //! mark is spent when it pays out.
 
@@ -24,7 +31,7 @@ pub const UIKA_SUMIMI: CardDef = CardDef::new(
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
         On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
-        // （2）「回合开始时可将一个火罐放置在与"主要街道"颜色相同的任一格」 --
+        // [主动]（1）「回合开始时可将一个火罐放置在与"主要街道"颜色相同的任一格」 --
         // the offer exists only when such a tile exists. The colour-group
         // scan is residual (`is_color` / `tile_named`).
         On::Action(Action::TurnStartBefore(
@@ -32,7 +39,7 @@ pub const UIKA_SUMIMI: CardDef = CardDef::new(
             Some(has_street_color_tile),
             at_turn_start,
         )),
-        // （2）「其他玩家经过该格且到达移动终点后向你支付X*30资金」 -- a pot on
+        // [主动]（1）「其他玩家经过该格且到达移动终点后向你支付X*30资金」 -- a pot on
         // the tile is the applicability (`count_marks` is not in the condition
         // vocabulary, so it is the residual guard). `actor != owner &&
         // move.remaining > 0` states the rest of the clause.
@@ -126,7 +133,7 @@ fn has_street_color_tile(player_id: i32) -> bool {
     !street_color_tiles(player_id).is_empty()
 }
 
-/// （2）「回合开始时可将一个火罐放置在与"主要街道"颜色相同的任一格」 -- the
+/// [主动]（1）「回合开始时可将一个火罐放置在与"主要街道"颜色相同的任一格」 -- the
 /// offer is the turn-start moment; the mark is placed then and pays out later.
 fn at_turn_start(player_id: i32) -> card_sdk::Asked {
     // `charge(owner) >= 1` + `has_street_color_tile` are the gate.
@@ -173,7 +180,7 @@ fn at_turn_start(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「其他玩家经过该格且到达移动终点后向你支付X*30资金并移除那个火罐，X为
+/// [主动]（1）「其他玩家经过该格且到达移动终点后向你支付X*30资金并移除那个火罐，X为
 /// 对方经过该格后移动的剩余格数」 -- the pay is at the *end* of the move, so the
 /// remaining count is what the walk has left at the pass. `actor != owner &&
 /// move.remaining > 0` is the condition; the pot-on-tile check is the residual guard.

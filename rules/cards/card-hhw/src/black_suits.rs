@@ -35,15 +35,15 @@ const CLAIM: &str = "black.claimed";
 pub const BLACK_SUITS: CardDef = CardDef::new(
     "HHW:黑衣人的补给",
     &[
-        // 规则书: 「你经过“弦卷集团”格子后，移除那格的一个奇迹水晶」 -- the tile
+        // 规则书: 「你[经过]“弦卷集团”格子后，移除该格子的1个[奇迹水晶]」 -- the tile
         // and the owner's own pass are the condition; the per-raise claim in the
         // body does the dedupe. `ActionKind::Pass` (not `PassTile`) matches the
         // misaki 「经过弦卷集团」 shape (`skill-personas/src/misaki.rs`).
         On::Action(Action::Pass("card.placed && actor == owner && tile.id == tile_named('弦卷集团')", None, pass_tile)),
-        // 规则书: 「该格上拥有奇迹水晶时，该格获得“CiRCLE”格子的全部效果」 -- an
+        // 规则书: 「“弦卷集团”格子上拥有[奇迹水晶]时，该格子获得“CiRCLE”格子的全部效果」 -- an
         // external clear (another card, a bounce, a bankrupt owner's purge) must
         // resync too. The guard admits only a raise about *this* stand-in.
-        // TODO(规则书)（你经过“弦卷集团”格子后，移除那格的一个奇迹水晶）: this
+        // TODO(规则书)（你[经过]“弦卷集团”格子后，移除该格子的1个[奇迹水晶]）: this
         //   retires the same-site `sync_circle_instance` calls below once the
         //   hook fire is trusted; they stay as the belt-and-braces path.
         // `kind == "markChanged"` is spelled out: the raise itself carries the
@@ -55,7 +55,7 @@ pub const BLACK_SUITS: CardDef = CardDef::new(
             Some(changed_is_my_crystal),
             resync,
         )),
-        // 规则书[反击]: 「经过“CiRCLE”格子（#1）时可打出此卡」 --
+        // 规则书[反击]: 「[经过]“CiRCLE”（1号格子）时：可打出此卡」 --
         // `t.Kind == "pass" && t.Seat == seat && Tile(t.Tile)?.kind == "circle"`.
         // `PassBefore` is the category; the owner's own pass of CiRCLE is the
         // condition. The `circle < 0` defensive check is dropped (`tile_named`
@@ -78,7 +78,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     let group = ctx::tile_named("弦卷集团");
     // `place_mark_new`: one row per crystal.
     if group >= 0 {
-        // 「你经过“弦卷集团”格子后，移除那格的一个奇迹水晶」 -- field hooks only
+        // 「你[经过]“弦卷集团”格子后，移除该格子的1个[奇迹水晶]」 -- field hooks only
         // dispatch to placed instances, and a [反击] declaration would otherwise
         // be discarded, leaving the `Pass` hook below dead. Place this card
         // as the stand-in for the effect (same pattern as `HHW:育美标记`),
@@ -109,7 +109,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
                 .player_id("who", player_id)
                 .tile("tile", group),
         );
-        // 「该格上拥有奇迹水晶时，该格获得“CiRCLE”格子的全部效果」 --
+        // 「“弦卷集团”格子上拥有[奇迹水晶]时，该格子获得“CiRCLE”格子的全部效果」 --
         // `docs/TILES.md` / `SETTLE-STAGES.md` §4 M3: attach a `tile:circle`
         // rule instance to 弦卷集团, additive next to its `tile:agent` body.
         // The instance's own `On::Settle` (landing draw) and Pass entry (the
@@ -154,7 +154,7 @@ fn sync_circle_instance(_player_id: i32, group: i32) {
         .find(|(uid, id)| id == "tile:circle" && ctx::tile_of(*uid) == Some(group))
         .map(|(uid, _)| uid);
     if has && borrowed.is_none() {
-        // 规则书: 「该格获得"CiRCLE"格子的全部效果」 -- the borrowed instance is
+        // 规则书: 「该格子获得“CiRCLE”格子的全部效果」 -- the borrowed instance is
         // this stand-in's child, so it drops with the card.
         let uid = ctx::place_card_on(
             -1,
@@ -174,7 +174,7 @@ fn sync_circle_instance(_player_id: i32, group: i32) {
     }
 }
 
-/// 「你经过“弦卷集团”格子后，移除那格的一个奇迹水晶」 -- the pass-tile effect's
+/// 「你[经过]“弦卷集团”格子后，移除该格子的1个[奇迹水晶]」 -- the pass-tile effect's
 /// `mark.count--`, which is `bump_mark`'s single-tick form. Dropping the last
 /// crystal takes the borrowed `tile:circle` instance with it.
 ///

@@ -37,7 +37,7 @@ pub const SAAYA_SKY: CardDef = CardDef::new(
 .meta(
     &card_sdk::meta::CardMeta::new()
         .name(r#"总有一天要给这片天空命名"#)
-        .raw_name(r#"（山吹沙绫）总有一天要给这片天空命名"#)
+        .raw_name(r#"[山吹沙绫]总有一天要给这片天空命名"#)
         .tags(&[])
         .text(CardText::items(&[it(r#"将此卡放置在山吹面包房。"#), it_sub(r#"[使用者][经过]此卡后，在回合结束后依次进行以下操作："#, &[r#"获得1个[火罐]。"#, r#"[投掷]3d20，将此卡放置在此次[投掷]结果对应的格子上。"#])]))
         // sheet cell B18

@@ -24,7 +24,7 @@ pub const SMILE_PATROL: CardDef =
         .fields(&[("group", r#"Hello, Happy World!"#), ("owner", "")]));
 
 fn cant_play(player_id: i32) -> Option<Msg> {
-    // TODO(规则书)（付款并在任意自己的格子加盖一层房屋）: 规则书未给打出条件 -- 我们要求至少有一格自己的可加盖且付得起的格子才可打出，否则拒绝；免费
+    // TODO(规则书)（付款，在任意1个自己的格子加盖1层房屋）: 规则书未给打出条件 -- 我们要求至少有一格自己的可加盖且付得起的格子才可打出，否则拒绝；免费
     // 加盖那一半其实单独打也有效。
     let money = ctx::money_of(player_id);
     for t in ctx::owned_tiles(player_id) {
@@ -44,7 +44,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     if n <= 0 {
         return Ok(());
     }
-    // TODO(规则书)（投掷3d20）: 三个面可读作各对应一格 -- 我们只取三面之和，
+    // TODO(规则书)（[投掷]3d20）: 三个面可读作各对应一格 -- 我们只取三面之和，
     // 用它的取模定位一格并只加盖一层 (OPEN-HHW-PATROL-3D20).
     let r = ctx::roll(player_id, 3, 20, RollPurpose::Effect, roll_source::CARD)?;
     // The face is a **position**; every build read is tile-keyed.
@@ -57,7 +57,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
             .tile("tile", tile)
             .i("roll", r as i64),
     );
-    // 「若为可建造格子」 -- the verb carries the whole guard: `Free` costs
+    // 「若结果数字对应的格子可建造」 -- the verb carries the whole guard: `Free` costs
     // nothing and `owner_required = false` lets an unowned / foreign tile take
     // the house, while `guard_buildable` still applies the tile-level vetoes
     // (`prop::NO_BUILD`, `prop::NO_BUILD_ABOVE`, the cap, mortgage, ...).

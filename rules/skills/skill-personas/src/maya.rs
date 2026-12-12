@@ -1,18 +1,17 @@
 //! `skill:大和麻弥:朝阳照耀的片刻`
 //!
 //! 规则书（skill sheet, 大和麻弥）:
-//! > （1）游戏开始后获得5个正面[P✽P粉丝]，所有非Pastel✽Palettes玩家获得大和麻弥
-//! > 的（2）技能
-//! > （2）自己抽卡时时可选择将自己Y个正面[P✽P粉丝]变反，此次抽卡改为观看卡组顶端
-//! > Y+1张卡（卡组数量不足Y+1则观看全部卡组），然后选择一张牌（不公开）加入手牌
-//! > （此次加手视为抽卡动作），剩余观看的牌洗回卡组；如果自己是Pastel✽Palettes角色
-//! > 则将Y个其他乐队玩家拥有的反面[P✽P粉丝]变正，否则将所有Pastel✽Palettes角色的
-//! > 1个反面[P✽P粉丝]变正
+//! > [自动]：
+//! > （1）游戏开始后，自己获得5个正面[P✽P粉丝]，所有非Pastel✽Palettes玩家获得大和麻弥的[主动]（1）技能。
+//! > [主动]：
+//! > （1）自己[抽卡]时：可选择将自己Y个正面[P✽P粉丝]变反。若如此做，依次进行以下操作：
+//! > 1. 此次[抽卡]改为观看自己卡组顶端Y+1张卡（卡组数量不足Y+1则观看全部卡组），然后选择其中1张卡加入自己手牌（不公开，此次加入手牌视为[抽卡]动作），将剩余观看的卡洗回自己卡组；
+//! > 2. 如果自己是Pastel✽Palettes角色，则将Y个其他乐队玩家拥有的反面[P✽P粉丝]变正；否则，将所有Pastel✽Palettes角色的Y个反面[P✽P粉丝]变正。
 //!
-//! （1）'s grant is the skill rule placed on the grantee's field (see
+//! [自动]（1）'s grant is the skill rule placed on the grantee's field (see
 //! [`super::aya`]).
 //!
-//! （2） 「此次抽卡改为观看卡组顶端Y+1张卡」 replaces the draw with a look: the
+//! [主动]（1） 「此次抽卡改为观看卡组顶端Y+1张卡」 replaces the draw with a look: the
 //! top `Y+1` are shown, one goes to hand as a draw, the rest go back to the
 //! deck. 「剩余观看的牌洗回卡组」 is the return Ok(()), not a discard.
 
@@ -32,7 +31,7 @@ pub const MAYA: CardDef = CardDef::new(
             Some(press_gate),
             at_start,
         )),
-        // （2） replaces the draw, so it runs at the per-card **before** point.
+        // [主动]（1） replaces the draw, so it runs at the per-card **before** point.
         On::Action(Action::DrewBefore(
             "actor == owner && slot('ppFansUp') >= 1",
             None,
@@ -43,7 +42,7 @@ pub const MAYA: CardDef = CardDef::new(
 .rule();
 
 /// （1）「游戏开始后获得5个正面[P✽P粉丝]，所有非Pastel✽Palettes玩家获得大和麻弥的
-/// （2）技能」.
+/// [主动]（1）技能」.
 fn at_start(player_id: i32) -> card_sdk::Asked {
     // （1） belongs to the skill's own Pastel✽Palettes character, not to
     // the grantees of the (2) below -- the `group_is(owner, …)` condition owns that.
@@ -61,7 +60,7 @@ fn at_start(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「自己抽卡时时可选择将自己Y个正面[P✽P粉丝]变反，此次抽卡改为观看卡组顶端
+/// [主动]（1）「自己[抽卡]时：可选择将自己Y个正面[P✽P粉丝]变反，此次[抽卡]改为观看自己卡组顶端
 /// Y+1张卡…」.
 fn press_gate(player_id: i32) -> bool {
     // 「[持续]：[拥有者]不可使用…大和麻弥…的[主动]（1）技能」 (初次演出事故) --
@@ -146,7 +145,7 @@ fn on_draw(player_id: i32) -> card_sdk::Asked {
                 continue;
             }
             // Always send -- the effect still hits a seat with 0 face-downs, so
-            // band clause （2） may grant an overflow crystal.
+            // band [自动]（2） may grant an overflow crystal.
             let _ = fans::flip_up(p, 1)?;
         }
     }

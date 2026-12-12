@@ -5,15 +5,14 @@
 //! > （1）[火罐]：初始1，上限1。
 //! > [自动]：
 //! > （1）自己每次[经过]CiRCLE时：获得1个[火罐]。
-//! > （2）游戏开始时：自己[指定]1名其他玩家。那名玩家[破产]时，自己可重新[指定]
-//! > 1名玩家。
+//! > （2）游戏开始时：自己[指定]1名其他玩家。那名玩家[破产]时，自己可重新[指定]1名玩家。
 //! > （3）自己的乐队技能为“Ave Mujica”时：回合结束时手牌数至少为3则进入[人偶模式]，
 //! > 严格小于3则退出[人偶模式]；只有洗牌时才能为自己的乐队技能卡添加[奇迹水晶]。
 //! > [主动]：
-//! > （1）自己的移动阶段开始时：可使用1个[火罐]，使此次用于确定移动步数的[投掷]
-//! > 结果，等于此角色[自动]（2）[指定]玩家上一次用于确定移动步数的[投掷]结果。
+//! > （1）自己的移动阶段开始时：可使用1个[火罐]，使此次用于确定移动步数的[投掷]结果，
+//! > 等于此角色[自动]（2）[指定]玩家上一次用于确定移动步数的[投掷]结果。
 //!
-//! （3） is the two-state mechanic the Ave Mujica band skill also uses; the state
+//! [自动]（3） is the two-state mechanic the Ave Mujica band skill also uses; the state
 //! axis is `skillState`. The threshold is checked **only at the turn end**
 //! (`TurnEnd`), not on every hand change. 「只有洗牌时才能为自己的乐队技能卡添加
 //! 奇迹水晶」 moves the band skill's crystal add to reshuffles: it rides
@@ -38,7 +37,7 @@ pub const MUTSUMI_CRYCHIC: CardDef = CardDef::new(
         On::Action(Action::DeckAtGameStart("", None, at_start)),
         On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
         On::Action(Action::DiceRollAfter("", Some(other), latch)).silent(),
-        // （3）「回合结束时手牌数至少为3则进入[人偶模式]，严格小于3则退出」 --
+        // [自动]（3）「回合结束时手牌数至少为3则进入[人偶模式]，严格小于3则退出」 --
         // own turn end only (`actor == owner`); the band check is the residual
         // (band id is outside the CEL vocabulary).
         On::Action(Action::TurnEndAfter("actor == owner", Some(mujica), sync_state)),
@@ -59,7 +58,7 @@ fn other(player_id: i32) -> bool {
     ctx::trigger::player_id() == state::get(player_id, OTHER)
 }
 
-/// 「初始1，上限1」 + （2）「开局时指定一名其他玩家」.
+/// 「初始1，上限1」 + [自动]（2）「游戏开始时：自己[指定]1名其他玩家」.
 fn at_start(player_id: i32) -> card_sdk::Asked {
     crate::fire_pot(player_id);
     if state::get(player_id, OTHER) >= 0 {
@@ -90,20 +89,20 @@ fn at_start(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每次[经过]CiRCLE时获得一个[火罐]」.
+/// [自动]（1）「自己每次[经过]CiRCLE时：获得1个[火罐]」.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     bandori_std::fire::gain(player_id, 1, &Msg::new(key!("mutsumi_crychic_gain")))?;
     Ok(())
 }
 
-/// 「那名玩家上一次的移动掷骰结果」 -- latched as they roll.
+/// 「[指定]玩家上一次用于确定移动步数的[投掷]结果」 -- latched as they roll.
 fn latch(player_id: i32) -> card_sdk::Asked {
     let face = ctx::trigger::move_roll().unwrap_or(ctx::trigger::value());
     state::set(player_id, THEIRS, face);
     Ok(())
 }
 
-/// （2） 「你的移动阶段开始时，可消耗1火罐」.
+/// [主动]（1） 「自己的移动阶段开始时：可使用1个[火罐]」.
 fn can_use(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
@@ -117,7 +116,7 @@ fn can_use(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// （2）「使本次的移动掷骰结果为那名玩家上一次的移动掷骰结果」.
+/// [主动]（1）「使此次用于确定移动步数的[投掷]结果，等于此角色[自动]（2）[指定]玩家上一次用于确定移动步数的[投掷]结果」.
 fn use_skill(player_id: i32) -> card_sdk::Asked {
     let face = state::get(player_id, THEIRS);
     if face < 0 {
@@ -134,7 +133,7 @@ fn use_skill(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// The band skill that owns the 状态1 / 状态2 axis (（3）'s gate).
+/// The band skill that owns the 状态1 / 状态2 axis ([自动]（3）'s gate).
 const MUJICA: &str = "skill:Ave Mujica:假面之下的真实";
 
 /// 「乐队技能为Ave Mujica时」 -- an id check, outside the CEL vocabulary.
@@ -147,7 +146,7 @@ fn mujica_in_two(player_id: i32) -> bool {
     mujica(player_id) && state::get(player_id, state_key::SKILL_STATE) == 2
 }
 
-/// （3）「回合结束时手牌数至少为3则进入[人偶模式]，严格小于3则退出」.
+/// [自动]（3）「回合结束时手牌数至少为3则进入[人偶模式]，严格小于3则退出」.
 ///
 /// The state axis is the band skill's (`skillState`); this face only drives
 /// the edge. Outside an Ave Mujica band the hand size means nothing here.
@@ -166,7 +165,7 @@ fn sync_state(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 「只有洗牌时可以为你的乐队技能卡上添加奇迹水晶」 -- one per reshuffle, on
+/// 「只有洗牌时才能为自己的乐队技能卡添加[奇迹水晶]」 -- one per reshuffle, on
 /// the band-skill instance (the same pool `group_crystals` reads).
 fn add_crystal(player_id: i32) -> card_sdk::Asked {
     bandori_std::add_group_crystals_shuffled(player_id, 1, i32::MAX);

@@ -1,10 +1,14 @@
 //! `skill:椎名立希:决定练习日的会议`
 //!
 //! 规则书（skill sheet, 椎名立希）:
-//! > （1）场上每有玩家获得一层[停留]时，你获得一个[火罐]（初始0，上限5）
-//! > （2）运营阶段可消耗1个[火罐]为你场上的任何一张卡添加一个[奇迹水晶]，每回合限一次。
+//! > [资源]：
+//! > （1）[火罐]：初始0，上限5。
+//! > [自动]：
+//! > （1）任何玩家获得X层[停留]时：自己获得X个[火罐]。
+//! > [主动]：
+//! > （1）自己的运营阶段且不拥有[立希]时：可使用1个[火罐]，为自己场上的任意1张卡拥有[奇迹水晶]资源的卡添加1个[奇迹水晶]并获得1层“回合结束时减少1层的”[立希]状态。
 //!
-//! The library narrows （2）: 「自己的运营阶段且不拥有[立希]时：可使用1个[火罐]，
+//! The library narrows [主动]（1）: 「自己的运营阶段且不拥有[立希]时：可使用1个[火罐]，
 //! 为自己场上的任意1张卡拥有[奇迹水晶]资源的卡添加1个[奇迹水晶]并获得1层“回合
 //! 结束时减少1层的”[立希]状态」. The target must already **hold** a [奇迹水晶]
 //! resource, and the [立希] status is the once-a-turn latch.
@@ -66,7 +70,7 @@ fn on_abnormal(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2） 「运营阶段可消耗1个[火罐]」 plus 「每回合限一次」.
+/// [主动]（1） 「运营阶段可消耗1个[火罐]」 plus 「每回合限一次」.
 fn can_use(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
@@ -81,7 +85,7 @@ fn can_use(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// （2）「为自己场上的任意1张卡拥有[奇迹水晶]资源的卡添加一个[奇迹水晶]」.
+/// [主动]（1）「为自己场上的任意1张卡拥有[奇迹水晶]资源的卡添加一个[奇迹水晶]」.
 fn use_skill(player_id: i32) -> card_sdk::Asked {
     // 「拥有[奇迹水晶]资源的卡」 -- only instances already carrying the
     // counter qualify (the add is on top of one, not a first crystal).

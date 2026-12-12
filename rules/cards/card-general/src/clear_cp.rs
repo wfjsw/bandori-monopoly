@@ -1,4 +1,4 @@
-//! There are **two kinds of [CP点]** (user ruling 2026-10-07: 「自己[场上]1个
+//! There are **two kinds of [CP点]** (user ruling 2026-10-07: 「自己[场地]1个
 //!
 //! 规则书（docs/rulebook/cards.json, id `通用:该清CP了`）:
 //! > 该清CP了：
@@ -17,8 +17,8 @@
 //!   产物」 (（1）) is these. Placement is a cross-card message to `mark:cp`
 //!   (`ctx::send` -> `Target::Board("mark:cp")`, name `"place"`).
 //! * **On-card [CP点]** -- the named counter [`counter::CP`] on this instance
-//!   itself, the card rule's own stock (crystals-like). [手] 「在自己[场上]
-//!   添加6个[CP点]」 seeds it at 6; the settle clause 「自己[场上]1个[CP点]」
+//!   itself, the card rule's own stock (crystals-like). [手] 「在自己[场地]
+//!   添加6个[CP点]」 seeds it at 6; the settle clause 「自己[场地]1个[CP点]」
 //!   spends it one at a time.
 //!
 //! This card owns the on-card count (seeded here, watched by the graveyard
@@ -67,7 +67,7 @@ const SLOT_SPREAD: &str = "clear_cp_spread";
 /// join one that still carries marks after two turn starts) is not what is
 /// implemented; say so if that is wanted instead.
 ///
-/// 规则书[特]（1） was previously gated by 「只有在自己[场上]拥有的小等于2个[CP点]时
+/// 规则书[特]（1） was previously gated by 「只有在自己[场地]拥有的小等于2个[CP点]时
 /// 才可发动」; sheet 2026-10-06 `新卡组卡` `A8` dropped that gate, and this is a
 /// different one.
 ///
@@ -83,7 +83,7 @@ fn cant_play(player_id: i32) -> Option<Msg> {
     }
     // 规则书[特]（1） dropped by sheet 2026-10-06 `新卡组卡` `A8` (「drops the
     // 「[特]」 gate on the CP-count limit」). The old text 「此卡的[手]效果只有在
-    // 自己[场上]拥有的小等于2个[CP点]时才可发动」 is gone; a play is no longer
+    // 自己[场地]拥有的小等于2个[CP点]时才可发动」 is gone; a play is no longer
     // refused for holding [CP点].
     None
 }
@@ -99,7 +99,7 @@ fn clear_cp(player_id: i32) -> card_sdk::Asked {
             free.push(t);
         }
     }
-    // 规则书[手]: 「在任意一个没有角色和[CP点]的格子上添加1个[CP点]并在自己[场上]
+    // 规则书[手]: 「在任意一个没有角色和[CP点]的格子上添加1个[CP点]并在自己[场地]
     // 添加6个[CP点]」 -- the 「并」 half does not depend on a free tile; with none
     // free only the tile half (and its ask) is skipped, the play still resolves.
     let tile = if free.is_empty() {
@@ -126,7 +126,7 @@ fn clear_cp(player_id: i32) -> card_sdk::Asked {
     if let Some(tile) = tile {
         place_tile_cp(tile, player_id)?;
     }
-    // 规则书[手]: 「并在自己[场上]添加6个[CP点]」 -- the **on-card** [CP点]
+    // 规则书[手]: 「并在自己[场地]添加6个[CP点]」 -- the **on-card** [CP点]
     // stock on this very instance (named counter [`counter::CP`], user ruling
     // 2026-10-07: 「the cp point attached to the card」). The settle clause
     // spends one per [结算]; the graveyard rule below fires when it runs out.
@@ -235,8 +235,8 @@ fn spread(player_id: i32) -> card_sdk::Asked {
 /// attached on-card cp mark is empty.」
 ///
 /// 「The attached on-card [CP点]」 is the named counter [`counter::CP`] on this
-/// instance -- 「自己[场上]N个[CP点]」, the CP points **attached to the card**
-/// (the same ruling: 「自己[场上]1个[CP点] referred to the cp point attached to
+/// instance -- 「自己[场地]N个[CP点]」, the CP points **attached to the card**
+/// (the same ruling: 「自己[场地]1个[CP点] referred to the cp point attached to
 /// the card」). When that count reaches 0 -- however it drops -- the card goes
 /// to the owner's discard pile. It is **not** keyed on the tile marks this card
 /// placed (the older reading): those are the other [CP点] kind and may outlive
@@ -261,7 +261,7 @@ fn cp_empty_guard(player_id: i32) -> bool {
 }
 
 fn on_cp_empty(player_id: i32) -> card_sdk::Asked {
-    // TODO(规则书)（在拥有[CP]点的格子上[结算]时移除格子上的个[CP点]和自己[场上]1个[CP点]）:
+    // TODO(规则书)（在有[CP点]的格子[结算]时，使用该格1个[CP点]及自己[场地]上1个[CP点]）:
     //   the book never sends the card off the field when its on-card count hits 0 --
     //   the 2026-10-07 ruling does, and we graveyard it here.
     // 「the card goes to its owner's discard pile (弃牌区) immediately」

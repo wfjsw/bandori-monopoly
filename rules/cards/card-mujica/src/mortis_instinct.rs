@@ -29,7 +29,7 @@ pub const MORTIS_INSTINCT: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"表演的本能"#)
-        .raw_name(r#"（若叶睦）表演的本能"#)
+        .raw_name(r#"[若叶睦]表演的本能"#)
         .tags(&[r#"反击"#])
         .text(CardText::of(&[sec(r#""#, &[para(r#"此卡打出时，效果为场上其他玩家打出的上一张卡的效果。查找上一张卡时，不计入效果带有放置于场上的卡。"#), para(r#"此卡复制[反击]卡时，可在符合该[反击]条件时打出。"#)])]))
         // sheet cell J2

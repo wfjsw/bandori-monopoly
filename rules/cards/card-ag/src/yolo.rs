@@ -16,7 +16,7 @@ pub const YOLO: CardDef = CardDef::new(
     "AG:Y.O.L.O",
     // G4: the two trigger kinds below are the category; `mine` + the
     // settled-roll clause are the condition. Residual guard deleted.
-    // 规则书: 「你的任意掷骰结算前打出此卡」
+    // 规则书: 「你的任意[投掷]结果结算前：打出此卡」
     &[On::Counteract(
         &[ChainKind::DiceRollBefore, ChainKind::DiceRollResult],
         "actor == owner && (move.roll != null || value >= 0)",
@@ -44,8 +44,8 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     // Opening 「掷骰结算前」 here nests this same counteract (and Eve's) on the
     // boost and double-applies them (cross_move `m03_eve_then_yolo`).
     // Still honours a forced extreme (「以理论最大值或最小值结算」).
-    // 规则书: 「使结果增加1d4结果的数字」
-    // TODO(规则书)（使结果增加1d4结果的数字）: the cell does not say whether a face
+    // 规则书: 「使原[投掷]结果增加此次1d4的结果」
+    // TODO(规则书)（使原[投掷]结果增加此次1d4的结果）: the cell does not say whether a face
     // another effect already fixed still takes the +1d4 -- we add anyway (the
     // 「固定」 vs additive ruling is open, BACKLOG MOVE-02); `starry_night` /
     // `eve` refuse over a fixed face.

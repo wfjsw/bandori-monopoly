@@ -1,28 +1,29 @@
 //! `skill:椎名立希（CRYCHIC）:克服劣等感`
 //!
 //! 规则书（skill sheet, 椎名立希（CRYCHIC））:
-//! > 每当你的移动掷骰结果严格小于你以外玩家中上一次进行的移动掷骰结果且那次移动掷骰
-//! > 结果不大于20，若你本回合未使用技能，你下回合可在移动前重骰一次并选择第二次的
-//! > 结果使用。
+//! > [主动]：
+//! > （1）用于确定自己移动步数的[投掷]结果，严格小于其他玩家中上一次用于确定移动步数的[投掷]结果，
+//! > 且那次结果不大于20、自己本回合未使用技能时，获得一层[劣等感]状态
+//! > [劣等感]状态：在进行确定自己移动步数的[投掷]后可重新[投掷]1次，并使用第二次的结果，然后移除该状态。
 //!
 //! Three latches carry it:
 //!
-//! - 「你以外玩家中上一次进行的移动掷骰结果」 is the last move-roll anyone else
+//! - 「其他玩家中上一次用于确定移动步数的[投掷]结果」 is the last move-roll anyone else
 //!   made. The `rollAfter` hook sees every player's roll, so this player's state
 //!   holds the last one that was not theirs.
-//! - 「若你本回合未使用技能」 is a per-turn flag the `skillUsed` trigger sets.
-//! - 「你下回合可在移动前重骰一次」 arms *next* turn; the offer fires at this
+//! - 「自己本回合未使用技能」 is a per-turn flag the `skillUsed` trigger sets.
+//! - [主动]（1） arms the [劣等感] state for the next turn; the offer fires at this
 //!   player's own `rollAfter`, which is before the walk runs, and the choice is
 //!   `trigger::set_move_roll` between the two totals.
 
 use bandori_std::ctx::{self, state};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
-/// 「你以外玩家中上一次进行的移动掷骰结果」.
+/// 「其他玩家中上一次用于确定移动步数的[投掷]结果」.
 const LAST_OTHER: &str = "skill.takiCrychic.lastOther";
 /// Set when the comparison lands; consumed at the next turn start.
 const ARMED: &str = "skill.takiCrychic.armed";
-/// 「若你本回合未使用技能」.
+/// 「自己本回合未使用技能」.
 const USED: &str = "skill.takiCrychic.used";
 
 pub const TAKI_CRYCHIC: CardDef = CardDef::new(
@@ -47,7 +48,7 @@ pub const TAKI_CRYCHIC: CardDef = CardDef::new(
 
 fn at_turn_start(player_id: i32) -> card_sdk::Asked {
     state::set(player_id, USED, 0);
-    // 「你下回合可在移动前重骰一次」 -- the arm from last turn becomes this
+    // [主动]（1）'s [劣等感] state -- the arm from last turn becomes this
     // turn's offer.
     if state::get(player_id, ARMED) != 0 {
         state::set(player_id, ARMED, 0);
@@ -65,7 +66,7 @@ fn on_roll(player_id: i32) -> card_sdk::Asked {
     let roller = ctx::trigger::player_id();
     let roll = ctx::trigger::move_roll().unwrap_or(0);
     if roller != player_id {
-        // 「你以外玩家中上一次进行的移动掷骰结果」 -- just remember it.
+        // 「其他玩家中上一次用于确定移动步数的[投掷]结果」 -- just remember it.
         state::set(player_id, LAST_OTHER, roll);
         return Ok(());
     }
@@ -75,7 +76,7 @@ fn on_roll(player_id: i32) -> card_sdk::Asked {
         offer_reroll(player_id, roll)?;
         return Ok(());
     }
-    // 「严格小于…且那次移动掷骰结果不大于20」
+    // 「严格小于…且那次结果不大于20」
     let other = state::get(player_id, LAST_OTHER);
     if other <= 0 || other > 20 {
         return Ok(());
@@ -83,7 +84,7 @@ fn on_roll(player_id: i32) -> card_sdk::Asked {
     if roll >= other {
         return Ok(());
     }
-    // 「若你本回合未使用技能」
+    // 「自己本回合未使用技能」
     if state::get(player_id, USED) != 0 {
         return Ok(());
     }
@@ -95,7 +96,7 @@ fn on_roll(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 「重骰一次并选择第二次的结果使用」.
+/// 「[劣等感]状态：…可重新[投掷]1次，并使用第二次的结果，然后移除该状态」.
 fn offer_reroll(player_id: i32, first: i32) -> card_sdk::Asked {
     if !ctx::ask_yes(
         player_id,

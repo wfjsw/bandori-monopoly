@@ -29,7 +29,7 @@ pub const SAYO_PLAY: CardDef = CardDef::new(
 .props(&[(prop::COUNTERACT_GROUP, 1)])
 .meta(&card_sdk::meta::CardMeta::new()
         .name(r#"弹奏弹奏弹奏，继续弹奏"#)
-        .raw_name(r#"（冰川纱夜）弹奏弹奏弹奏，继续弹奏"#)
+        .raw_name(r#"[冰川纱夜]弹奏弹奏弹奏，继续弹奏"#)
         .tags(&[r#"反击"#])
         .text(CardText::para(r#"[反击]时机合适时打出此卡，视为使用1次此卡[使用者]的技能。"#))
         // sheet cell E10
@@ -55,8 +55,8 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     // `!skill_blocked` is the residual guard.
     // Announce the user's character skill. Running its press body again would
     // add a second paid skill offer before this card's free extension.
-    // TODO(规则书)（打出时视为使用一次此卡使用者的技能）: 使用一次技能 = the skill's
-    //   press body, whose （2） gates on `charge(owner) >= 6` and spends 6 个[火罐]
+    // TODO(规则书)（视为使用1次此卡[使用者]的技能）: 使用一次技能 = the skill's
+    //   press body, whose [主动]（1） gates on `charge(owner) >= 6` and spends 6 个[火罐]
     //   -- we only announce it and keep the +1/+2 and the `sayoThorns.used`
     //   latch inline, at no [火罐] cost. Whether 「视为使用」 pays is an open
     //   ruling (`card-ag/src/detour.rs` TODO on the same wording);

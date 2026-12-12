@@ -25,7 +25,7 @@ pub const SHOP_FRIENDS: CardDef =
         .fields(&[("group", r#"Afterglow"#), ("owner", "")]));
 
 fn cant_play(player_id: i32) -> Option<Msg> {
-    // 规则书: 「视为你的主要移动」 -- still the turn's main move (own turn, main
+    // 规则书: 「此次[传送]视为你的[主要移动]」 -- still the turn's main move (own turn, main
     // move not yet spent). A [传送] is exempt from [无法移动] (glossary 10
     // 「无法使用非[传送]的移动效果」), so the turn's latched move-skip is not a
     // refusal: `cant_move_code` 3 is exactly the skip latch (2, already moved,
@@ -48,12 +48,12 @@ fn play(player_id: i32) -> card_sdk::Asked {
             }
         }
     }
-    // 规则书: 「投掷1d6并[传送]到商店街自己拥有的对应的格子（从商店街格子开始数）」
+    // 规则书: 「[投掷]1d6。根据此次[投掷]结果，[传送]到商店街自己拥有的对应格子（从商店街格子开始数）」
     let roll = ctx::roll(player_id, 1, 6, RollPurpose::Effect, roll_source::CARD)?;
     let to = if (1..=list.len() as i32).contains(&roll) {
         list[(roll - 1) as usize]
     } else {
-        // 规则书: 「如果投掷结果大于自己拥有的商店街格子数量则[传送]到商店街」
+        // 规则书: 「若结果大于自己拥有的商店街格子数量，改为[传送]到商店街」
         street
     };
     if to < 0 {
@@ -69,7 +69,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
             .i("count", list.len() as i64)
     };
     ctx::log(player_id, &reason);
-    // 规则书: 「[传送]」 + 「视为你的主要移动」 -- one move, not a bare hop: it is
+    // 规则书: 「[传送]」 + 「此次[传送]视为你的[主要移动]」 -- one move, not a bare hop: it is
     // the turn's main move and it consumes it.
     // TODO(规则书)（视为你的主要移动）: 卡面未写是否结算，这里按默认 resolve=true
     //   结算 -- OPEN-传送主要移动结算 (BACKLOG MOVE-07 / C-Q21).

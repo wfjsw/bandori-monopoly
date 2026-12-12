@@ -27,7 +27,7 @@ pub const AKO_DARK: CardDef = CardDef::new(
 // window only when the card says so (the hand copy is offered anyway).
 .props(&[(card_sdk::abi::prop::COUNTERACT_FROM_FIELD, 1)]).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"黑暗大魔姬亚子"#)
-        .raw_name(r#"（宇田川亚子）黑暗大魔姬亚子"#)
+        .raw_name(r#"[宇田川亚子]黑暗大魔姬亚子"#)
         .tags(&[r#"反击"#])
         .text(CardText::items(&[it(r#"[反击]你即将向其他玩家[支付]资金时：可打出此卡，使自己获得1层[眩晕]。若此卡从手牌以外的地方打出，你抽1张卡。"#)]))
         // sheet cell E11

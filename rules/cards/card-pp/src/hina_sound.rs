@@ -24,7 +24,7 @@ const ID: &str = "PP:[冰川日菜]会发出怎样的声音呢？";
 pub const HINA_SOUND: CardDef = CardDef::new(ID, &[On::Play("", None, hina_sound)]).meta(
     &card_sdk::meta::CardMeta::new()
         .name(r#"会发出怎样的声音呢？"#)
-        .raw_name(r#"（冰川日菜）会发出怎样的声音呢？"#)
+        .raw_name(r#"[冰川日菜]会发出怎样的声音呢？"#)
         .tags(&[r#"特"#])
         .text(CardText::of(&[sec(r#"[特]："#, &[items(&[it(r#"此卡在符合使用条件时可替代丸山彩，大和麻弥，白鹭千圣，或若宫伊芙的专属卡。"#), it(r#"[共鸣]本卡在[场地]时改变本卡代替的专属卡效果。"#)])])]))
         // sheet cell D19

@@ -1,9 +1,14 @@
 //! `skill:户山香澄:非凡之星`
 //!
 //! 规则书（skill sheet, 户山香澄）:
-//! > （1）其他玩家"星之鼓动山丘"上[结算]时获得一个[火罐]（初始0，上限1）
-//! > （2）运营阶段可使用1个[火罐]，立刻进入移动阶段且本回合的[主要移动]
-//! >      改为[传送]到任意自己拥有的格子且可选择盖房
+//! > [资源]：
+//! > （1）[火罐]：初始0，上限1。
+//! > [自动]：
+//! > （1）其他玩家在“星之鼓动山丘”上[结算]时：自己获得1个[火罐]。
+//! > [主动]：
+//! > （1）自己的运营阶段：可使用1个[火罐]，依次进行以下操作：
+//! > 1. 立刻进入移动阶段，将本回合的[主要移动]改为[传送]到任意自己拥有的格子。
+//! > 2. 可选择盖房。
 //!
 //! Both halves are ordinary entries on one [`CardDef`] -- a field event and a
 //! user press -- so no new hook is needed. See the crate docs for why.
@@ -38,9 +43,9 @@ pub const KASUMI: CardDef = CardDef::new(
         On::Play("", Some(can_use), use_skill),
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        // （1） is 「其他玩家"星之鼓动山丘"上[结算]时」 -- who and where are the
+        // [自动]（1） is 「其他玩家"星之鼓动山丘"上[结算]时」 -- who and where are the
         // hook's applicability (the residual guard), not its effect.
-        // （1） gains a [火罐] -- owner-self-only, but the rulebook describes it
+        // [自动]（1） gains a [火罐] -- owner-self-only, but the rulebook describes it
         // happening and the player should see the clause fire. `Always` beats Auto.
         On::Action(Action::Settle("", Some(on_settle_applies), on_settle)).flash(Flash::Always),
     ],
@@ -59,12 +64,12 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）'s applicability: *another* player settling on 星之鼓动山丘.
+/// [自动]（1）'s applicability: *another* player settling on 星之鼓动山丘.
 fn on_settle_applies(player_id: i32) -> bool {
     ctx::trigger::player_id() != player_id && ctx::trigger::tile() == hill()
 }
 
-/// （1）「其他玩家"星之鼓动山丘"上[结算]时获得一个[火罐]」 -- a field event, so
+/// [自动]（1）「其他玩家"星之鼓动山丘"上[结算]时获得一个[火罐]」 -- a field event, so
 /// an [`On::Action`] at `Settle`. The settler is the trigger's player and the tile
 /// is the trigger's tile; the clause says *another* player, so this player's own
 /// landing does not pay out ([`on_settle_applies`]).
@@ -73,7 +78,7 @@ fn on_settle(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「运营阶段可使用1个[火罐]」 -- the gate on the press. The engine already
+/// [主动]（1）「运营阶段可使用1个[火罐]」 -- the gate on the press. The engine already
 /// refuses an action outside the operations phase, as it does for every `act`,
 /// so this only has to check the cost.
 fn can_use(player_id: i32) -> Option<Msg> {
@@ -86,7 +91,7 @@ fn can_use(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// （2）「立刻进入移动阶段且本回合的[主要移动]改为[传送]到任意自己拥有的格子
+/// [主动]（1）「立刻进入移动阶段且本回合的[主要移动]改为[传送]到任意自己拥有的格子
 /// 且可选择盖房」 -- a press, so an [`On::Play`]. Spending the pot is the cost and
 /// is all-or-nothing; the destination is a choice among the tiles this player
 /// owns; 「可选择盖房」 is the move being allowed to build where it lands.

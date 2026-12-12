@@ -1,7 +1,7 @@
 //! `event:幻觉来了` -- 事件卡「幻觉来了」（中立事件 A13）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `幻觉来了`）:
-//! > 将此卡放置于场地中央，抽到的玩家的下回合开始时放入事件弃牌。任何玩家进行投掷前在行动顺序的上一名玩家代替进行此次投掷（所有影响投掷的效果服从于原本进行投掷的玩家所收影响）。
+//! > 将此卡放置于场地中央，抽到的玩家的下回合开始时放入事件弃卡区。任何玩家进行投掷前在行动顺序的上一名玩家代替进行此次投掷（所有影响投掷的效果服从于原本进行投掷的玩家所收影响）。
 
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::Seat;
@@ -35,14 +35,14 @@ pub const HALLUCINATION: CardDef = CardDef::new(
             // sheet cell A13
             .derived(false));
 
-/// 规则书: 「将此卡放置于场地中央，抽到的玩家的下回合开始时放入事件弃牌」
+/// 规则书: 「将此卡放置于场地中央，抽到的玩家的下回合开始时放入事件弃卡区」
 /// -- keep the event and remember who drew it; the turn-start hook below files
 /// it away on the drawer's next turn.
 fn play(player_id: i32) -> card_sdk::Asked {
     keep();
     ctx::set_prop(DRAWER, player_id);
     ctx::set_prop(TURNS, 0);
-    // 「抽到的玩家的下回合开始时放入事件弃牌」 -- it expires at that turn start
+    // 「抽到的玩家的下回合开始时放入事件弃卡区」 -- it expires at that turn start
     // (the `⌛1` face marker is the static `TURNS_LEFT` prop).
     ctx::log(
         player_id,
@@ -81,7 +81,7 @@ fn on_plan(_owner: i32, mut v: PlanValue) -> PlanValue {
     v
 }
 
-/// 规则书: 「抽到的玩家的下回合开始时放入事件弃牌」 -- count the drawer's own
+/// 规则书: 「抽到的玩家的下回合开始时放入事件弃卡区」 -- count the drawer's own
 /// turn starts and expire on the first (their next turn).
 fn on_turn_start(_player_id: i32) -> card_sdk::Asked {
     if trigger::player_id() != ctx::prop(DRAWER) {

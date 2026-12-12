@@ -1,11 +1,15 @@
 //! `skill:Pastel✽Palettes:与偶像一起`
 //!
 //! 规则书（band sheet, Pastel✽Palettes）:
-//! > （1）游戏开始时非Pastel✽Palettes角色获得1个反面[P✽P粉丝]（如有场上有多张
-//! > Pastel✽Palettes乐队卡时此效果不重复发动）。（2）你因任意原因受到"将X个反面
-//! > [P✽P粉丝]变正"的效果且X大于拥有的反面的[P✽P粉丝]时可为此卡添加等量溢出的
-//! > [奇迹水晶]（最多10个）。（3）[经过]CiRCLE时不获得[CiRCLE奖励]。（4）回合开始时
-//! > 此卡添加1个[奇迹水晶]，然后可选择移除此卡5个[奇迹水晶]并抽1张卡。
+//! > [资源]：
+//! > （1）此卡的[奇迹水晶]：上限10。
+//! > [自动]：
+//! > （1）游戏开始时：所有非Pastel✽Palettes角色获得1个反面[P✽P粉丝]。场上有多张Pastel✽Palettes乐队卡时，此效果不重复发动。
+//! > （2）自己因任意原因受到“将X个反面[P✽P粉丝]变正”的效果，且X大于自己拥有的反面[P✽P粉丝]数量时：为此卡添加等于溢出数量的[奇迹水晶]。
+//! > （3）自己[经过]CiRCLE时不获得[CiRCLE奖励]。
+//! > （4）自己的回合开始时：为此卡添加1个[奇迹水晶]。
+//! > [主动]：
+//! > （1）自己的回合开始时：可选择使用此卡的5个[奇迹水晶]，然后自己[抽卡]1张。
 //!
 //! Fan markers live in the per-player state dict ([`crate::fans`]), owned by
 //! the standing `mark:pp_fans` host (MARKERS.md §7). Clause （2） is an
@@ -73,11 +77,10 @@ fn at_turn_start(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「你因任意原因受到"将X个反面[P✽P粉丝]变正"的效果且X大于拥有的反面的
-/// [P✽P粉丝]时可为此卡添加等量溢出的[奇迹水晶]（最多10个）」 --
+/// [自动]（2）「自己因任意原因受到“将X个反面[P✽P粉丝]变正”的效果，且X大于自己拥有的
+/// 反面[P✽P粉丝]数量时：为此卡添加等于溢出数量的[奇迹水晶]」 --
 /// `trigger::value()` is the effect's intended X; `fans::down` is still the
-/// pre-flip count (the raise happens before the dict writes). 「可为此卡添加」
-/// is the book's permissive may -- the overflow is applied.
+/// pre-flip count (the raise happens before the dict writes).
 ///
 /// 「最多10个」 caps this card's **TOTAL** crystals at 10 (user ruling
 /// 2026-10-17), not the overflow amount: grant `X - down`, clamped by the

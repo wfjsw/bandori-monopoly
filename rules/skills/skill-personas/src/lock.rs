@@ -1,8 +1,9 @@
 //! `skill:朝日六花:瞄准目标`
 //!
 //! 规则书（skill sheet, 朝日六花）:
-//! > （1）你购买的第一个非"旭汤澡堂"或任意"Live House"格子获得"Live House"的颜色
-//! > （2）在你有初始"Live House"格子时你拥有的"旭汤澡堂"格子获得"Live House"的颜色
+//! > [自动]：
+//! > （1）自己购买的第一个非“旭汤澡堂”或任意“Live House”格子获得“Live House”的颜色。
+//! > （2）自己拥有初始“Live House”格子时：自己拥有的“旭汤澡堂”获得“Live House”的颜色。
 //!
 //! Both halves are a re-colour, and the vocabulary already has the write
 //! (the `colorFor:<p>` tile prop, per player). (1) is a one-shot on the
@@ -30,7 +31,7 @@ fn color_for(player_id: i32) -> String {
 pub const LOCK: CardDef = CardDef::new(
     "skill:朝日六花:瞄准目标",
     &[
-        // （1）「非"旭汤澡堂"或任意"Live House"」 -- the tile is a real buy,
+        // [自动]（1）「非"旭汤澡堂"或任意"Live House"」 -- the tile is a real buy,
         // not the bathhouse. `is_live_house_for` is the per-player colour check
         // (not CEL's tile-kind `is_venue`), so it is the residual.
         On::Action(Action::Bought("actor == owner && slot('skill.asahiAim.first') == 0 && tile.id >= 0 && tile.id != tile_named('旭汤澡堂')", Some(not_live_house_for_me), on_bought)),
@@ -58,7 +59,7 @@ fn owns_bath_with_lh(player_id: i32) -> bool {
         .any(is_initial_livehouse)
 }
 
-/// （1）「你购买的第一个非"旭汤澡堂"或任意"Live House"格子获得"Live House"的颜色」.
+/// [自动]（1）「你购买的第一个非"旭汤澡堂"或任意"Live House"格子获得"Live House"的颜色」.
 fn on_bought(player_id: i32) -> card_sdk::Asked {
     let t = ctx::trigger::tile();
     state::set(player_id, DONE, 1);
@@ -69,7 +70,7 @@ fn on_bought(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「在你有初始"Live House"格子时你拥有的"旭汤澡堂"格子获得"Live House"的颜色」
+/// [自动]（2）「在你有初始"Live House"格子时你拥有的"旭汤澡堂"格子获得"Live House"的颜色」
 /// -- restated each turn while [`owns_bath_with_lh`] holds.
 fn at_turn_start(player_id: i32) -> card_sdk::Asked {
     let bath = ctx::tile_named("旭汤澡堂");

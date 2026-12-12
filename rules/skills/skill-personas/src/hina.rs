@@ -1,16 +1,18 @@
 //! `skill:冰川日菜:日菜抽中的大奖`
 //!
 //! 规则书（skill sheet, 冰川日菜）:
-//! > （1）游戏开始后获得5个正面[P✽P粉丝]，所有非Pastel✽Palettes玩家获得冰川日菜
-//! > 的（2）技能
-//! > （2）每回合开始时必须进行1次投掷1d4，根据最后投掷的结果在下回合开始前获得
-//! > 以下角色的（2）技能：结果为1是丸山彩；结果为2是白鹭千圣；结果为3是若宫伊芙；
-//! > 结果为4是大和麻弥。
+//! > [自动]：
+//! > （1）游戏开始后，自己获得5个正面[P✽P粉丝]，所有非Pastel✽Palettes玩家获得冰川日菜的[自动]（2）技能。
+//! > （2）每回合开始时：自己必须[投掷]1d4，根据最终[投掷]结果获得以下对应角色的[主动]（1）技能，持续至下回合开始前：
+//! > - 结果为1：丸山彩；
+//! > - 结果为2：白鹭千圣；
+//! > - 结果为3：若宫伊芙；
+//! > - 结果为4：大和麻弥。
 //!
-//! （1）'s grant is the skill rule placed on the grantee's field (see
+//! [自动]（1）'s grant is the skill rule placed on the grantee's field (see
 //! [`super::aya`]).
 //!
-//! （2） is a *rotating* grant: the 1d4 picks whose (2) the roller holds until
+//! [自动]（2） is a *rotating* grant: the 1d4 picks whose [主动]（1） the roller holds until
 //! the next turn start. Placing that character's skill rule for the duration
 //! and unplacing it at the next turn start is the same shape as （1）, with an
 //! expiry -- which is what the keyed state's `expires` is for.
@@ -48,8 +50,8 @@ pub const HINA: CardDef = CardDef::new(
 )
 .rule();
 
-/// （1）「游戏开始后获得5个正面[P✽P粉丝]，所有非Pastel✽Palettes玩家获得冰川日菜
-/// 的（2）技能」.
+/// [自动]（1）「游戏开始后，自己获得5个正面[P✽P粉丝]，所有非Pastel✽Palettes玩家获得冰川日菜
+/// 的[自动]（2）技能」.
 fn at_start(player_id: i32) -> card_sdk::Asked {
     // （1） belongs to the skill's own Pastel✽Palettes character, not to
     // the grantees of the (2) below -- the `group_is(owner, …)` condition owns that.
@@ -67,8 +69,8 @@ fn at_start(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「每回合开始时必须进行1次投掷1d4，根据最后投掷的结果在下回合开始前获得
-/// 以下角色的（2）技能」.
+/// [自动]（2）「每回合开始时：自己必须[投掷]1d4，根据最终[投掷]结果获得以下对应角色的
+/// [主动]（1）技能，持续至下回合开始前」.
 fn roll(player_id: i32) -> card_sdk::Asked {
     // 「在下回合开始前」 -- last round's borrow comes off first (whether or not
     // this start rolls -- the lock below does not extend a borrow).

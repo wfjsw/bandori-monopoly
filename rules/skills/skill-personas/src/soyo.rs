@@ -1,12 +1,15 @@
 //! `skill:长崎素世:通透的颜色`
 //!
 //! 规则书（skill sheet, 长崎素世）:
-//! > （1）每次[经过]CiRCLE时获得一个[火罐]（初始1，上限1）
-//! > （2）移动掷骰后可消耗一个火罐，使自己本回合的[移动终点]对你视为对应颜色
-//! > 的地产商格子，持续至你的下回合开始；若以此法单次免除了至少1500资金的
-//! > [支付]，则你下次经过CiRCLE时不获得火罐。
+//! > [资源]：
+//! > （1）[火罐]：初始1，上限1。
+//! > [自动]：
+//! > （1）自己每次[经过][CiRCLE]时：获得1个[火罐]。
+//! > [主动]：
+//! > （1）自己的移动[投掷]后：可使用1个[火罐]，使自己本回合的[移动终点]对自己视为对应颜色的[地产商]格子，持续至自己的下回合开始。若因此效果单次免除了至少1500资金的[支付]，则自己下次[经过]CiRCLE时不获得[火罐]。
+//! > 获得1层“[移动终点]对自己视为对应颜色的[地产商]格子，如果本次移动进行了[结算]且原本[结算]流程包括分摊前需[支付]至少1500资金则获得一层[素世无火]状态。自己回合开始前减少1层。”的[素世]状态。（[素世无火]是“无视“通透的颜色”的[自动]（1）。自己[经过]CiRCLE时减少所有层数。”）
 //!
-//! （2） is a re-colour of the landing tile *for this player*, which is the
+//! [主动]（1） is a re-colour of the landing tile *for this player*, which is the
 //! `colorFor:<p>` tile prop. 「对应颜色」 is the colour of the 地产商 tile being
 //! settled, which is what `is_live_house_for` already reads -- the clause names
 //! the colour group of the agent, so the landing counts as that group.
@@ -41,7 +44,7 @@ pub const SOYO: CardDef = CardDef::new(
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
         On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
-        // （2）「移动掷骰后可消耗一个火罐」 -- only with a pot to spend, and
+        // [主动]（1）「移动掷骰后可消耗一个火罐」 -- only with a pot to spend, and
         // only on a free roll.
         On::Action(Action::DiceRollAfter(
             "actor == owner && charge(owner) >= 1 && plan.fixed_roll == null",
@@ -83,7 +86,7 @@ pub const SOYO: CardDef = CardDef::new(
 /// 「初始1，上限1」 -- and the re-colour's expiry.
 fn declare_cap(player_id: i32) -> card_sdk::Asked {
     crate::fire_pot(player_id);
-    // 规则书（2）: 「持续至你的下回合开始」 -- the `colorFor:<p>` write ends at
+    // 规则书[主动]（1）: 「持续至你的下回合开始」 -- the `colorFor:<p>` write ends at
     // the player's next turn start. Silent bookkeeping (this entry is on the
     // `silent` list -- the expiry is not a printed effect to narrate).
     let remembered = state::get(player_id, COLOURED);
@@ -115,7 +118,7 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「移动掷骰后可消耗一个火罐」 -- the moment the face exists.
+/// [主动]（1）「移动掷骰后可消耗一个火罐」 -- the moment the face exists.
 fn offer(player_id: i32) -> card_sdk::Asked {
     if !ctx::ask_yes(
         player_id,
@@ -137,7 +140,7 @@ fn arm_waiver(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「使自己本回合的[移动终点]对你视为对应颜色的地产商格子，持续至你的下回合
+/// [主动]（1）「使自己本回合的[移动终点]对你视为对应颜色的地产商格子，持续至你的下回合
 /// 开始」 -- applied at the settle, when the landing tile is known. The
 /// `colorFor:<p>` write is cleared at the player's next turn start
 /// ([`declare_cap`]).

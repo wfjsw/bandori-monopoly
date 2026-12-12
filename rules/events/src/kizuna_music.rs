@@ -1,7 +1,7 @@
 //! `event:Kizuna Music` -- 事件卡「Kizuna Music」（中立事件 A23）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `Kizuna Music`）:
-//! > 触发此卡的玩家投掷X+1d20并所有玩家依次[传送]到投掷结果mod60所对应的格子并获得1层[除外]，X为所有玩家卡组里卡名为歌名的卡数量的总数
+//! > 触发此卡的玩家投掷X+1d20并所有玩家依次[传送]到投掷结果mod60所对应的格子并获得1层[除外]，X为所有玩家卡组里卡名为歌名的卡数量的总数。
 
 use bandori_std::ctx;
 use card_sdk::abi::{prop, CardPile};

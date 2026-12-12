@@ -62,7 +62,7 @@ fn cant_play(player_id: i32) -> Option<Msg> {
 
 fn play(player_id: i32) -> card_sdk::Asked {
     let pos = ctx::player_pos(player_id);
-    // 规则书: 「移动到下一个可被购买的livehouse格子」 -- unowned Livehouses, nearest ahead.
+    // 规则书: 「移动到下一个可被购买的Live House格子」 -- unowned Live Houses, nearest ahead.
     let free: Vec<i32> = livehouses(player_id)
         .into_iter()
         .filter(|&t| ctx::tile_owner(t) < 0)
@@ -96,7 +96,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
         );
         return Ok(());
     }
-    // 规则书: 「若所有livehouse格子已被购买，可花费1.5倍价格为属于你的一个livehouse格子加盖一层房屋」
+    // 规则书: 「若所有Live House格子均已被购买，可花费1.5倍价格，为属于你的1个Live House格子加盖1层房屋」
     let mut mine: Vec<i32> = Vec::new();
     for t in livehouses(player_id) {
         if cant_build_on(player_id, t).is_some() {

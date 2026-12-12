@@ -40,7 +40,7 @@ pub const CHISATO_MASK: CardDef = CardDef::new(
 .meta(
     &card_sdk::meta::CardMeta::new()
         .name(r#"微笑的铁假面"#)
-        .raw_name(r#"（白鹭千圣）微笑的铁假面"#)
+        .raw_name(r#"[白鹭千圣]微笑的铁假面"#)
         .tags(&[r#"手"#, r#"持续"#])
         .text(CardText::of(&[sec(r#"[手]："#, &[para(r#"依次进行以下操作："#), steps(&[r#"将此卡放置在[使用者]的[场地]。"#, r#"其他玩家[分摊][支付][使用者]2000资金。"#])]), sec(r#"[持续]："#, &[items(&[it(r#"[拥有者]的弃卡区洗入抽卡区时其他玩家[分摊][支付][拥有者]500资金。"#), it(r#"[共鸣]其他玩家[分摊][支付][拥有者]1500资金。"#)])])]))
         // sheet cell D18

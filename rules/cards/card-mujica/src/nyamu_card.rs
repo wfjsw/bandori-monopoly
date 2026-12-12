@@ -23,7 +23,7 @@ pub const NYAMU_CARD: CardDef = CardDef::new(
     "Mujica:（喵梦）",
     &[
         On::Play("", None, nyamu_card),
-        // 规则书: 「每当此卡将从正面翻至背面时可选择失去2个火罐」
+        // 规则书: 「每当此卡将从正面翻至背面时可选择使用2个[火罐]」
         On::Action(Action::CardFaceFlipped("card.placed", None, flip_down)),
         // 规则书: 「每当此卡将从背面翻至正面时此卡拥有者抽一张卡」
         On::Action(Action::CardFaceFlippedAfter("card.placed", None, flip_up)),
@@ -31,8 +31,8 @@ pub const NYAMU_CARD: CardDef = CardDef::new(
 )
 .meta(
     &card_sdk::meta::CardMeta::new()
-        .name(r#""#)
-        .raw_name(r#"（祐天寺若麦）unnamed"#)
+        .name(r#"unnamed"#)
+        .raw_name(r#"[祐天寺若麦]unnamed"#)
         .tags(&[])
         .text(CardText::items(&[it(r#"将此卡放置于场上。"#), it_sub(r#""#, &[r#"每当此卡将从正面翻至背面时：可选择使用2个[火罐]。"#, r#"每当此卡将从背面翻至正面时：此卡的[拥有者]抽1张卡。"#])]))
         // sheet cell J15
@@ -42,7 +42,7 @@ pub const NYAMU_CARD: CardDef = CardDef::new(
 /// 「将从正面翻至背面」 -- before the face changes, the old face is still the
 /// live one; `trigger::value()` is the face it turns to.
 ///
-/// 规则书: 「每当此卡将从正面翻至背面时可选择失去2个火罐」
+/// 规则书: 「每当此卡将从正面翻至背面时可选择使用2个[火罐]」
 fn flip_down(player_id: i32) -> card_sdk::Asked {
     // The kind is an instance kind, so another copy sees this raise too.
     if ctx::trigger::instance() != ctx::self_uid() {
@@ -54,7 +54,7 @@ fn flip_down(player_id: i32) -> card_sdk::Asked {
     if bandori_std::fire::get(player_id) < 2 {
         return Ok(());
     }
-    // 规则书: 「可选择失去2个火罐」 -- the loss is the player's choice.
+    // 规则书: 「可选择使用2个[火罐]」 -- the loss is the player's choice.
     if !ctx::ask_yes(
         player_id,
         &Msg::new(key!("nyamu_flip_title")),
@@ -62,7 +62,7 @@ fn flip_down(player_id: i32) -> card_sdk::Asked {
     )? {
         return Ok(());
     }
-    // 规则书: 「失去2个火罐」 -- a loss, not a cost: the pots leave the pool.
+    // 规则书: 「使用2个[火罐]」 -- a cost paid from the pool.
     bandori_std::fire::spend(player_id, 2, &Msg::new(key!("nyamu_flip_lost")))?;
     ctx::log(player_id, &Msg::new(key!("nyamu_flip_lost")));
     Ok(())

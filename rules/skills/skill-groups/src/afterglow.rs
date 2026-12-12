@@ -1,10 +1,11 @@
 //! `skill:Afterglow:商店街的宠儿`
 //!
 //! 规则书（band sheet, Afterglow）:
-//! > 你购买商店街的或价值小于等于1200的格子时自动免费在上面加盖一栋房子
+//! > [自动]：
+//! > （1）购买商店街的格子或价值小于等于1200的格子时：免费在该格子加盖1栋房屋。
 //!
-//! 「商店街的」 is the shop tile group; 「价值小于等于1200」 is a price filter.
-//! 「自动免费在上面加盖一栋房子」 is `card_build` with the build cost waived.
+//! 「商店街的格子」 is the shop tile group; 「价值小于等于1200」 is a price filter.
+//! 「免费在该格子加盖1栋房屋」 is `card_build` with the build cost waived.
 
 use bandori_std::ctx;
 use card_sdk::{key, Action, CardDef, Msg, On};
@@ -19,7 +20,7 @@ pub const AFTERGLOW: CardDef = CardDef::new(
 )
 .rule();
 
-/// 「你购买商店街的或价值小于等于1200的格子时自动免费在上面加盖一栋房子」.
+/// 「（1）购买商店街的格子或价值小于等于1200的格子时：免费在该格子加盖1栋房屋」.
 fn on_bought(player_id: i32) -> card_sdk::Asked {
     let t = ctx::trigger::tile();
     if t < 0 {

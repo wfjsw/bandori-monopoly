@@ -1,19 +1,22 @@
 //! `skill:羽泽鸫:伟大的平凡`
 //!
 //! 规则书（skill sheet, 羽泽鸫）:
-//! > （1）每四回合没有使用Afterglow角色的（2）技能获得一个[火罐]（初始1，上限1）
-//! > （2）当你进行主要移动时，你可以失去一个[火罐]使本次移动反向，如果你这样做
-//! > 了，你的下回合开始时，进行一次双倍掷骰的移动，向后移动经过CiRCLE时不获得
-//! > CiRCLE奖励。
+//! > [资源]：
+//! > （1）[火罐]：初始1，上限1。
+//! > [自动]：
+//! > （1）自己每四回合没有使用Afterglow角色的[主动]（1）技能时：获得1个[火罐]。
+//! > [主动]：
+//! > （1）自己进行[主要移动]时：可使用1个[火罐]，使本次移动反向。若如此做，在自己的下回合开始时进行1次双倍[投掷]的移动。
+//! > 因该技能的效果反向移动[经过]CiRCLE时，不获得[CiRCLE奖励]。
 //!
-//! （1） is the shared Afterglow rest counter (see [`super::ran`]).
+//! [自动]（1） is the shared Afterglow rest counter (see [`super::ran`]).
 //!
-//! （2） has a present half and a deferred half. The present half is the reverse;
-//! the deferred half -- 「下回合开始时，进行一次双倍掷骰的移动，向后移动经过
-//! CiRCLE时不获得CiRCLE奖励」 -- is a *queued* move that runs at the next turn
-//! start. A deferred movement is a value the keyed state can hold (「one extra
-//! move at turn start」) and the engine reads; see the TODO below for the piece
-//! that is not expressible yet.
+//! [主动]（1） has a present half and a deferred half. The present half is the reverse;
+//! the deferred half -- 「在自己的下回合开始时进行1次双倍[投掷]的移动」 -- is a
+//! *queued* move that runs at the next turn start. A deferred movement is a value
+//! the keyed state can hold (「one extra move at turn start」) and the engine reads;
+//! see the TODO below for the piece that is not expressible yet. The separate
+//! CiRCLE sentence suppresses the reward only when moving backward by this skill.
 
 use bandori_std::ctx::{self, plan, state};
 use card_sdk::abi::Dice;
@@ -21,13 +24,13 @@ use card_sdk::{key, Action, CardDef, Filter, Msg, On, PlanValue};
 
 use super::ran::REST_TURNS;
 
-/// 「下回合开始时，进行一次双倍掷骰的移动」 is armed here.
+/// 「在自己的下回合开始时进行1次双倍[投掷]的移动」 is armed here.
 const OWED: &str = "skill.tsugumiPlain.owed";
 
 pub const TSUGUMI: CardDef = CardDef::new(
     "skill:羽泽鸫:伟大的平凡",
     &[
-        On::Play("", Some(can_use), use_skill).label("（2）"),
+        On::Play("", Some(can_use), use_skill).label("[主动]（1）"),
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
         On::Action(Action::TurnEnd("", Some(afterglow), tick)),
@@ -62,7 +65,7 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每四回合没有使用Afterglow角色的（2）技能获得一个[火罐]」.
+/// [自动]（1）「自己每四回合没有使用Afterglow角色的[主动]（1）技能时：获得1个[火罐]」.
 fn tick(player_id: i32) -> card_sdk::Asked {
     // The owed move's 「不获得CiRCLE奖励」 clause ends with the turn (the
     // reward step consumes the prop if the move did pass CiRCLE).
@@ -73,7 +76,7 @@ fn tick(player_id: i32) -> card_sdk::Asked {
 /// 「当你进行主要移动时」 -- the (2) press is offered while the move is being
 /// planned. Pure: the dice/plan reshape only.
 fn on_plan(_player_id: i32, mut v: PlanValue) -> PlanValue {
-    // 「进行一次双倍掷骰的移动，向后移动经过CiRCLE时不获得CiRCLE奖励」 --
+    // 「在自己的下回合开始时进行1次双倍[投掷]的移动。因该技能的效果反向移动[经过]CiRCLE时，不获得[CiRCLE奖励]」 --
     // the owed move's own shape.
     v.base = Some(Dice {
         count: 2,
@@ -105,14 +108,14 @@ fn can_use(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// （2）「使本次移动反向」 + arm the deferred half.
+/// [主动]（1）「使本次移动反向」 + arm the deferred half.
 fn use_skill(player_id: i32) -> card_sdk::Asked {
     if !bandori_std::fire::spend_skill(player_id, 1, &Msg::new(key!("tsugumi_spend")))? {
         return Ok(());
     }
     state::set(player_id, REST_TURNS, 0);
     plan::set_reverse(true);
-    // 「你的下回合开始时，进行一次双倍掷骰的移动」 -- armed for the next
+    // 「自己的下回合开始时进行1次双倍[投掷]的移动」 -- armed for the next
     // `DiceRollPlan` of this player's own turn.
     state::set(player_id, OWED, 1);
     ctx::log(player_id, &Msg::new(key!("tsugumi_reverse")));

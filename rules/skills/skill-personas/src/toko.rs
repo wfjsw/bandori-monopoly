@@ -1,14 +1,16 @@
 //! `skill:桐谷透子:天上天下，唯我独尊`
 //!
 //! 规则书（skill sheet, 桐谷透子）:
-//! > （1）每次[经过]CiRCLE时获得一个[火罐]（初始1，上限1）
-//! > （2）一回合一次，在你的经营阶段，你可以消耗一个火罐并指定你的一个地块，
-//! > 指定前后各一格范围内（不包括该格子本身）的所有其他玩家支付你X，X为此地的
-//! > 地租的一半/指定玩家数（向上取整百）。
+//! > [资源]：
+//! > （1）[火罐]：初始1，上限1。
+//! > [自动]：
+//! > （1）自己每次[经过][CiRCLE]时：获得1个[火罐]。
+//! > [主动]：
+//! > （1）自己的经营阶段：可使用1个[火罐]，[指定]自己拥有的1个格子。该格子前后各1格范围内（不包括该格子本身）的所有其他玩家被[指定]，各[支付]自己X资金。X为该格子的地租的一半÷被[指定]玩家数量（向上取整百）。每回合限1次。
 //!
-//! （1） is `Pass` onto CiRCLE.
+//! [自动]（1） is `Pass` onto CiRCLE.
 //!
-//! （2） 「指定前后各一格范围内（不包括该格子本身）」 is the two neighbours of
+//! [主动]（1） 「指定前后各一格范围内（不包括该格子本身）」 is the two neighbours of
 //! the named tile, and 「所有其他玩家支付你X」 splits one rent-derived figure
 //! across whoever is standing there. X is 「此地的地租的一半/指定玩家数（向上
 //! 取整百）」 -- half the tile's rent, divided by how many players are being
@@ -53,13 +55,13 @@ fn reset(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每次[经过]CiRCLE时获得一个[火罐]」.
+/// [自动]（1）「自己每次[经过][CiRCLE]时：获得1个[火罐]」.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     bandori_std::fire::gain(player_id, 1, &Msg::new(key!("toko_gain")))?;
     Ok(())
 }
 
-/// （2） 「一回合一次」 + 「消耗一个火罐」.
+/// [主动]（1） 「一回合一次」 + 「消耗一个火罐」.
 fn can_use(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
@@ -77,7 +79,7 @@ fn can_use(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// （2）「指定你的一个地块，指定前后各一格范围内（不包括该格子本身）的所有
+/// [主动]（1）「指定你的一个地块，指定前后各一格范围内（不包括该格子本身）的所有
 /// 其他玩家支付你X」.
 fn use_skill(player_id: i32) -> card_sdk::Asked {
     let mine = ctx::owned_tiles(player_id);

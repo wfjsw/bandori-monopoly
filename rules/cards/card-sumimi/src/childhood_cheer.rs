@@ -32,7 +32,7 @@ pub const CHILDHOOD_CHEER: CardDef = CardDef::new(
 .meta(
     &card_sdk::meta::CardMeta::new()
         .name(r#"儿时玩伴的鼓励"#)
-        .raw_name(r#"（三角初华）儿时玩伴的鼓励"#)
+        .raw_name(r#"[三角初华]儿时玩伴的鼓励"#)
         .tags(&[])
         .text(CardText::para(r#"用于确定移动步数的[投掷]前：可打出此卡，使本次移动以“小豆岛”为起点，并在此次移动后获得1个[火罐]。"#))
         // sheet cell L9

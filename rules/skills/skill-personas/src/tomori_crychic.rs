@@ -1,16 +1,20 @@
 //! `skill:高松灯（CRYCHIC）:跌跌撞撞...`
 //!
 //! 规则书（skill sheet, 高松灯（CRYCHIC））:
-//! > （1）每次[经过]CiRCLE时获得一个[火罐]（初始1，上限1）
-//! > （2）你回合内的任意时刻，可消耗1火罐清除自身一层[停留]
-//! > （3）当你的移动掷骰小于等于6时，立刻获得一层[停留]并在回合结束时触发结算。
+//! > [资源]：
+//! > （1）[火罐]：初始1，上限1。
+//! > [自动]：
+//! > （1）自己每次[经过]CiRCLE时：获得1个[火罐]。
+//! > （2）用于确定自己移动步数的[投掷]结果小于等于6时：立即获得1层[停留]，并在回合结束时[结算]。
+//! > [主动]：
+//! > （1）自己的回合内任意时刻：可使用1个[火罐]，移除自己1层[停留]。
 //!
-//! （2） 「你回合内的任意时刻」 is the whole turn, not one phase -- so the press
+//! [主动]（1） 「自己的回合内任意时刻」 is the whole turn, not one phase -- so the press
 //! is open whenever it is this player's turn, which is what the act gate already
 //! checks.
 //!
-//! （3） has two halves on one condition: a [停留] now, and a settle at turn end.
-//! The settle is the `settleAtEnd` counter the engine already honours.
+//! [自动]（2） has two halves on one condition: a [停留] now, and a settle at turn end.
+//! The settle is the scheduled turn-end rule op.
 
 use bandori_std::ctx::{self};
 use bandori_std::state_key;
@@ -46,20 +50,20 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每次[经过]CiRCLE时获得一个[火罐]」.
+/// [自动]（1）「自己每次[经过]CiRCLE时：获得1个[火罐]」.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     bandori_std::fire::gain(player_id, 1, &Msg::new(key!("tomori_crychic_gain")))?;
     Ok(())
 }
 
-/// （3）「当你的移动掷骰小于等于6时，立刻获得一层[停留]并在回合结束时触发结算」.
+/// [自动]（2）「用于确定自己移动步数的[投掷]结果小于等于6时：立即获得1层[停留]，并在回合结束时[结算]」.
 fn on_roll(player_id: i32) -> card_sdk::Asked {
     let face = ctx::trigger::move_roll().unwrap_or(ctx::trigger::value());
     if face > 6 {
         return Ok(());
     }
     rules_status::stay::add(player_id, 1);
-    // 「并在回合结束时触发结算」 -- a scheduled turn-end rule op
+    // 「并在回合结束时[结算]」 -- a scheduled turn-end rule op
     // (`docs/TILES.md`), not an engine counter.
     ctx::before_turn_end(player_id, "settle_now");
     ctx::log(
@@ -69,7 +73,7 @@ fn on_roll(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2） 「可消耗1火罐清除自身一层[停留]」.
+/// [主动]（1） 「可使用1个[火罐]，移除自己1层[停留]」.
 fn can_use(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
@@ -83,7 +87,7 @@ fn can_use(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// （2）「消耗1火罐清除自身一层[停留]」.
+/// [主动]（1）「可使用1个[火罐]，移除自己1层[停留]」.
 fn use_skill(player_id: i32) -> card_sdk::Asked {
     if !bandori_std::fire::spend_skill(player_id, 1, &Msg::new(key!("tomori_crychic_spend")))? {
         return Ok(());

@@ -1,16 +1,17 @@
 //! `skill:若宫伊芙:天下统一`
 //!
 //! 规则书（skill sheet, 若宫伊芙）:
-//! > （1）游戏开始后获得5个正面[P✽P粉丝]，所有非Pastel✽Palettes玩家获得若宫伊芙
-//! > 的（2）技能
-//! > （2）当你因任意原因投掷前可选择将自己Y个正面[P✽P粉丝]变反并为此次投掷结果增加
-//! > Yd4；如果自己是Pastel✽Palettes角色则将Y个其他乐队玩家拥有的反面[P✽P粉丝]变正，
-//! > 否则将所有Pastel✽Palettes角色的1个反面[P✽P粉丝]变正
+//! > [自动]：
+//! > （1）游戏开始后，自己获得5个正面[P✽P粉丝]，所有非Pastel✽Palettes玩家获得若宫伊芙的[主动]（1）技能。
+//! > [主动]：
+//! > （1）自己因任意原因[投掷]前：可选择将自己Y个正面[P✽P粉丝]变反。若如此做，依次进行以下操作：
+//! > 1. 为此次[投掷]额外增加Y个d4骰子；
+//! > 2. 如果自己是Pastel✽Palettes角色，则将Y个其他乐队玩家拥有的反面[P✽P粉丝]变正；否则，将所有Pastel✽Palettes角色的Y个反面[P✽P粉丝]变正。
 //!
-//! （1）'s grant is the skill rule placed on the grantee's field (see
+//! [自动]（1）'s grant is the skill rule placed on the grantee's field (see
 //! [`super::aya`]).
 //!
-//! （2） is one **[`ActionKind::DiceRollBefore`] (Action)** body: the
+//! [主动]（1） is one **[`ActionKind::DiceRollBefore`] (Action)** body: the
 //! `ask_number` for Y, the self `fans::flip_down(Y)`, the other-seat
 //! `fans::flip_up` loop, the `Y`d4 throw and the log.
 //!
@@ -48,7 +49,7 @@ pub const EVE: CardDef = CardDef::new(
             Some(press_gate),
             at_start,
         )),
-        // （2） 「投掷前」 -- ask + flips. Action: prompts allowed.
+        // [主动]（1） 「投掷前」 -- ask + flips. Action: prompts allowed.
         On::Action(Action::DiceRollBefore(
             "actor == owner && slot('ppFansUp') >= 1",
             Some(roll_ok),
@@ -57,7 +58,7 @@ pub const EVE: CardDef = CardDef::new(
     ],
 )
 .rule();
-/// Residual guard for （2） -- `skill_blocked` (this entry's own tag) and `fixed_roll`
+/// Residual guard for [主动]（1） -- `skill_blocked` (this entry's own tag) and `fixed_roll`
 /// (derived plan state) stay here (not yet in the condition vocabulary).
 /// `actor == owner && slot('ppFansUp') >= 1` is the condition.
 fn press_gate(player_id: i32) -> bool {
@@ -77,7 +78,7 @@ fn roll_ok(player_id: i32) -> bool {
 }
 
 /// （1）「游戏开始后获得5个正面[P✽P粉丝]，所有非Pastel✽Palettes玩家获得若宫伊芙的
-/// （2）技能」.
+/// [主动]（1）技能」.
 fn at_start(player_id: i32) -> card_sdk::Asked {
     // （1） belongs to the skill's own Pastel✽Palettes character, not to
     // the grantees of the (2) below -- the `group_is(owner, …)` condition owns that.
@@ -91,7 +92,7 @@ fn at_start(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2） at the move's `diceRollBefore`: ask Y, flip fans, and add `Y`d4 onto
+/// [主动]（1） at the move's `diceRollBefore`: ask Y, flip fans, and add `Y`d4 onto
 /// this cast's face. A declined ask (Y = 0) adds nothing, so a later roll
 /// cannot inherit a stale boost.
 fn on_before(player_id: i32) -> card_sdk::Asked {
@@ -129,7 +130,7 @@ fn on_before(player_id: i32) -> card_sdk::Asked {
                 continue;
             }
             // Always send -- the effect still hits a seat with 0 face-downs, so
-            // band clause （2） may grant an overflow crystal.
+            // band [自动]（2） may grant an overflow crystal.
             let _ = fans::flip_up(p, 1)?;
         }
     }

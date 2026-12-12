@@ -1,13 +1,17 @@
 //! `skill:和奏瑞依:一次又一次竭尽全力`
 //!
 //! 规则书（skill sheet, 和奏瑞依）:
-//! > （1）每次[经过]CiRCLE时获得一个[火罐]（初始1，上限1）
-//! > （2）进行任意掷骰后，可选择使用一个[火罐]再投一次骰子并择其一执行
+//! > [资源]：
+//! > （1）[火罐]：初始1，上限1。
+//! > [自动]：
+//! > （1）自己每次[经过]CiRCLE时：获得1个[火罐]。
+//! > [主动]：
+//! > （1）自己进行任意[投掷]后：可使用1个[火罐]，再[投掷]1次，并选择两次结果之一执行。
 //!
-//! （1） is a field event at `Pass`, and the parenthetical is this skill's to
-//! state: it writes `fire`'s bounds the way every pot skill does.
+//! [自动]（1） is a field event at `Pass`, and [资源]（1） supplies this skill's
+//! `fire` bounds the way every pot skill does.
 //!
-//! （2） 「进行任意掷骰后」 is any roll at all, not just the move dice --
+//! [主动]（1） 「自己进行任意[投掷]后」 is any roll at all, not just the move dice --
 //! `DiceRollAfter` fires for the move's face, and a card's own `ctx::roll` goes
 //! through the same host call, so both land here. 「择其一执行」 means the new
 //! face replaces or is discarded at the player's choice; the choice is the
@@ -23,7 +27,7 @@ pub const LAYER: CardDef = CardDef::new(
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
         On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
-        // （2）「进行任意掷骰后，可选择使用一个[火罐]再投一次」 -- only with a
+        // [主动]（1）「进行任意掷骰后，可选择使用一个[火罐]再投一次」 -- only with a
         // pot to spend. `fixed_roll` is derived plan state outside the CEL
         // schema (docs/GUARDS.md §4.2c): residual guard.
         On::Action(Action::DiceRollAfter(
@@ -34,31 +38,31 @@ pub const LAYER: CardDef = CardDef::new(
     ],
 )
 .rule()
-// 「（初始1，上限1）」
+// [资源]（1）「初始1，上限1」.
 .props(&[
     (bandori_std::fire::FIRE_INITIAL, 1),
     (bandori_std::fire::FIRE_CAP, 1),
 ]);
 
-/// 「初始1，上限1」.
+/// [资源]（1）「初始1，上限1」.
 fn declare_cap(player_id: i32) -> card_sdk::Asked {
     crate::fire_pot(player_id);
     Ok(())
 }
 
-/// （1）「每次[经过]CiRCLE时获得一个[火罐]」.
+/// [自动]（1）「自己每次[经过]CiRCLE时：获得1个[火罐]」。
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     bandori_std::fire::gain(player_id, 1, &Msg::new(key!("layer_gain")))?;
     Ok(())
 }
 
-/// Residual guard for （2） -- `fixed_roll` stays here (not yet in the condition
+/// Residual guard for [主动]（1） -- `fixed_roll` stays here (not yet in the condition
 /// vocabulary). `charge(owner) >= 1` is the condition.
 fn roll_unfixed(_player_id: i32) -> bool {
     ctx::fixed_roll().is_none()
 }
 
-/// （2）「进行任意掷骰后，可选择使用一个[火罐]再投一次骰子并择其一执行」.
+/// [主动]（1）「进行任意掷骰后，可选择使用一个[火罐]再投一次骰子并择其一执行」.
 fn on_roll(player_id: i32) -> card_sdk::Asked {
     let before = ctx::trigger::move_roll().unwrap_or(ctx::trigger::value());
     if !ctx::ask_yes(

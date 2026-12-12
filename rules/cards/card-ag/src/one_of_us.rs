@@ -38,7 +38,7 @@ pub const ONE_OF_US: CardDef = CardDef::new(
     &[
         // 将此卡放置在场上，选择场上的另一个Afterglow角色或者拥有商店街格子的角色，指定双方各一块地契
         On::Play("", Some(cant_play), play),
-        // 规则书: 「当其中一方破产时」 -- the leaver is one of the pair and the
+        // 规则书: 「其中一方破产时」 -- the leaver is one of the pair and the
         // cause is a bankruptcy (`beforeOut` also fires on forfeit / removal).
         On::Action(Action::BeforeBankrupt(
             "card.placed",
@@ -78,7 +78,7 @@ pub const ONE_OF_US: CardDef = CardDef::new(
         )).quiet_when_empty(),
     ],
 )
-// 规则书[手]: 「指定双方各一块地契」 -- both deeds go through
+// 规则书[手]: 「[指定]双方各1块地契」 -- both deeds go through
 // `ctx::target_tile`, so the play has a [指定] target and 网络链接异常 clause 1
 // applies.
 .props(&[(prop::SONG, 1), (prop::DESIGNATES, 1)]).meta(&card_sdk::meta::CardMeta::new()
@@ -97,10 +97,10 @@ fn owns_shop(player_id: i32) -> bool {
 /// others holding a deed who are Afterglow or own a shop-street tile,
 /// and thus a candidate for being the partner.
 fn candidates(player_id: i32) -> Vec<i32> {
-    // 规则书: 「选择场上的另一个Afterglow角色或者拥有商店街格子的角色」
+    // 规则书: 「选择场上的另一个Afterglow角色，或拥有商店街格子的角色」
     ctx::others(player_id)
         .into_iter()
-        // 规则书: 「指定双方各一块地契」 -- each side must own a deed to designate.
+        // 规则书: 「[指定]双方各1块地契」 -- each side must own a deed to designate.
         .filter(|&p| ctx::owned_count(p) > 0 && (ctx::in_group(p, "Afterglow") || owns_shop(p)))
         .collect()
 }
@@ -128,7 +128,7 @@ fn prefer(player_id: i32) -> Vec<i32> {
 }
 
 fn play(player_id: i32) -> card_sdk::Asked {
-    // 规则书: 「选择场上的另一个Afterglow角色或者拥有商店街格子的角色」
+    // 规则书: 「选择场上的另一个Afterglow角色，或拥有商店街格子的角色」
     let cands = candidates(player_id);
     if cands.is_empty() {
         return Ok(());
@@ -192,7 +192,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     // the same way.
     ctx::set_prop(PARTNER, partner + 1);
 
-    // 规则书: 「指定双方各一块地契」 -- the pair of deeds is the lasting [指定]
+    // 规则书: 「[指定]双方各1块地契」 -- the pair of deeds is the lasting [指定]
     // while this card is in play: one designation mark per deed (the map label)
     // plus one parked attachment per deed, on this instance (「放置在该卡上」),
     // so both die with the card. Each attachment records its tile; the
@@ -227,7 +227,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
 /// hand first (`attach_card` sources from a hand copy). Answers the uid, `-1`
 /// when refused.
 ///
-/// 规则书: 「将两张被指定地契放置在该卡上」 -- both designated deeds sit on the
+/// 规则书: 「将两张被[指定]的地契放置在此卡上」 -- both designated deeds sit on the
 /// card, not as marks on their tiles.
 fn park_deed(player_id: i32, tile: i32) -> i32 {
     ctx::add_to_dest(player_id, DEED, ctx::Dest::Hand, false);
@@ -258,7 +258,7 @@ fn measure_rent_guard(_owner: i32) -> bool {
 }
 
 fn measure_rent(_owner: i32) -> card_sdk::Asked {
-    // 规则书: 「触发结算收益平分」 -- the settle's rent is the split's input.
+    // 规则书: 「被[指定]格子的[结算]收益由双方平分」 -- the settle's rent is the split's input.
     let paid = trigger::value().max(0);
     ctx::set_prop(RENT, paid);
     Ok(())
@@ -301,7 +301,7 @@ fn share_at_resolved(owner: i32) -> card_sdk::Asked {
     let income = ctx::prop(RENT);
     // Applicability is [`share_at_resolved_applies`]; the tally is consumed
     // by [`clear_measured_rent`] (a bookkeeping entry that always runs).
-    // 「触发结算收益平分」 -- half the settle income moves to the other side of
+    // 「被[指定]格子的[结算]收益由双方平分」 -- half the settle income moves to the other side of
     // the pair. The settle has already paid the 地契原主人 in full
     // (「先在地契原主人方结算完成」); this is the 被分享方's share.
     let half = income / 2;

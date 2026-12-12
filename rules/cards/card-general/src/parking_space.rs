@@ -40,7 +40,7 @@ pub const PARKING_SPACE: CardDef = CardDef::new(
 .meta(
     &card_sdk::meta::CardMeta::new()
         .name(r#"Parking Space"#)
-        .raw_name(r#"（都筑诗船）Parking Space"#)
+        .raw_name(r#"[都筑诗船]Parking Space"#)
         .tags(&[r#"手"#, r#"持续"#])
         .text(CardText::of(&[sec(r#"[手]："#, &[para(r#"依次进行以下操作："#), steps(&[r#"将此卡放置于“Space”格子上。"#, r#"将该格子上的房屋转移至其他你拥有的格子上；每个格子因此效果最多获得1层房屋。"#])]), sec(r#"[持续]："#, &[items(&[it(r#"此卡所在格子的[结算]改为回合结束后获得1层[停留]。"#), it(r#"位于此卡所在格子上的玩家无法使用角色及乐队技能。"#)])])]))
         // sheet cell A15
@@ -123,7 +123,7 @@ fn counteract(_player_id: i32) -> card_sdk::Asked {
                 return Ok(());
             }
             let space = ctx::tile_named("Space");
-            // TODO(规则书)（此卡所在格子的[结算]改为回合结束后获得一层[停留]）:
+            // TODO(规则书)（此卡所在格子的[结算]改为回合结束后获得1层[停留]）:
             //   书按此卡所在格子的[结算] -- 我们看落点格子（`set_settle_tile` 的改写不回读）.
             if space < 0 || trigger::tile() != space {
                 return Ok(());
@@ -146,7 +146,7 @@ fn counteract(_player_id: i32) -> card_sdk::Asked {
                 return Ok(());
             }
             ctx::set_slot(turn, SLOT_STAY, 0);
-            // TODO(规则书)（回合结束后获得一层[停留]）: Our line names the source up front: 「Parking Space
+            // TODO(规则书)（回合结束后获得1层[停留]）: Our line names the source up front: 「Parking Space
             // 的效果：…」. 结算已改，[停留]应在回合末 照付 -- 卡离场后这个场上钩子不再运行，层数留在槽里.
             rules_status::stay::add(turn, layers);
             ctx::log(

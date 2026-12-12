@@ -1,13 +1,16 @@
 //! `skill:Hello, Happy World!:传播笑容`
 //!
 //! 规则书（band sheet, Hello, Happy World!）:
-//! > （1）向他人的格子付款时可选择支付双倍价格，若如此做，记录该玩家并使此卡获得
-//! > 一个奇迹水晶。（2）被记录的玩家的格子产生收款时，移除此卡的一个奇迹水晶，记录
-//! > 该次收款的价格（可累加）。（3）你进行盖房时，可从盖房花费中减去所记录的数字，
-//! > 然后将记录数字归零。
+//! > [自动]：
+//! > （1）自己拥有对应[X玩家标记（HHW）]的玩家的格子[收取]资金时：移除此卡的1个对应的[X玩家标记（HHW）]，记录此次[收取]的金额（可累加）。
+//! > [主动]：
+//! > （1）自己向其他玩家的格子[支付]资金时：可选择[支付]双倍金额。若如此做，获得一个那名玩家的[X玩家标记（HHW）]。
+//! > （2）自己盖房时：可依次进行以下操作：
+//! > 1. 从盖房花费中减去此卡记录的金额（最低为0）。
+//! > 2. 将此卡记录的金额归零。
 //!
-//! 「记录该玩家」 is one named player; 「记录该次收款的价格（可累加）」 is a running
-//! total this card holds. （3） spends that total against a build.
+//! [X玩家标记（HHW）] names one player; 「记录此次[收取]的金额（可累加）」
+//! is a running total this card holds. [主动]（2） spends that total against a build.
 
 use bandori_std::ctx::{self, state};
 use card_sdk::{key, Action, CardDef, Msg, On};
@@ -17,7 +20,7 @@ const ID: &str = "skill:Hello, Happy World!:传播笑容";
 /// One held mark per doubled payer: `[X玩家标记（HHW）]`. The player's seat
 /// number is in the key, so a second doubled payment keeps the first.
 const MARK: &str = "skill.hhw.mark.";
-/// 「记录该次收款的价格（可累加）」.
+/// 「记录此次[收取]的金额（可累加）」.
 const SAVED: &str = "skill.hhw.saved";
 
 /// The held-mark name one payer's mark lives under.
@@ -33,8 +36,8 @@ fn has_mark(player_id: i32, who: i32) -> bool {
 pub const HHW: CardDef = CardDef::new(
     "skill:Hello, Happy World!:传播笑容",
     &[
-        // （1）「向他人的格子付款时」 -- another player, a rent. The
-        // recorded-player / crystals scans stay residual (dynamic keys).
+        // [主动]（1）「自己向其他玩家的格子[支付]资金时」 -- another player, a rent.
+        // The recorded-player / crystals scans stay residual (dynamic keys).
         //
         // Rides `PaySplitChooseBefore` (v78), restoring the rulebook PaySplitChoose position:
         // the interactive `ask_yes` + `set_pay_amount` + state/crystal writes sit
@@ -44,7 +47,7 @@ pub const HHW: CardDef = CardDef::new(
             None,
             on_pay_choose,
         )),
-        // （2） a recorded player's rent collection, with a crystal to spend.
+        // [自动]（1） a recorded player's rent collection, with a crystal to spend.
         // The collect is the trigger's `target`, not `actor` (the payer), so no
         // `condition::MINE` -- the payer may be anyone, the body filters on `target`.
         On::Action(Action::PayAfter(
@@ -52,7 +55,7 @@ pub const HHW: CardDef = CardDef::new(
             Some(after_pay_applies),
             after_pay,
         )),
-        // （3） a recorded amount to spend down.
+        // [主动]（2） a recorded amount to spend down.
         On::Action(Action::BuildBefore(
             card_sdk::condition::MINE,
             Some(has_saved),
@@ -81,7 +84,7 @@ fn has_saved(player_id: i32) -> bool {
     state::get(player_id, SAVED) > 0
 }
 
-/// （1）「向他人的格子付款时可选择支付双倍价格」.
+/// [主动]（1）「自己向其他玩家的格子[支付]资金时：可选择[支付]双倍金额」.
 /// Applicability is the entry's condition; the ask is the 「可」 opt-in.
 /// Rides `PaySplitChooseBefore` (v78): the prompt and the `set_pay_amount` rewrite sit
 /// at the rulebook PaySplitChoose position.
@@ -108,7 +111,7 @@ fn on_pay_choose(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「自己拥有对应[X玩家标记（HHW）]的玩家的格子[收取]资金时：移除此卡的1个
+/// [自动]（1）「自己拥有对应[X玩家标记（HHW）]的玩家的格子[收取]资金时：移除此卡的1个
 /// 对应的[X玩家标记（HHW）]，记录此次[收取]的金额（可累加）」.
 fn after_pay(player_id: i32) -> card_sdk::Asked {
     // The mark of the collecting player (the guard admitted one).
@@ -123,7 +126,7 @@ fn after_pay(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （3）「你进行盖房时，可从盖房花费中减去所记录的数字，然后将记录数字归零」.
+/// [主动]（2）「从盖房花费中减去此卡记录的金额（最低为0）...将此卡记录的金额归零」.
 fn before_build(player_id: i32) -> card_sdk::Asked {
     let saved = state::get(player_id, SAVED);
     if !ctx::ask_yes(

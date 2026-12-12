@@ -1,7 +1,7 @@
 //! `event:前往哈比内尔王国旅游` -- 事件卡「前往哈比内尔王国旅游」（中立事件 A5）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `前往哈比内尔王国旅游`）:
-//! > 每个玩家获得X层[除外]，每名玩家回合开始时移除1层[除外]，结束后传送到微笑号（不触发场地效果）X=1d2（每个玩家独立投掷1d2）
+//! > 每个并获得X层[除外]，每名玩家回合开始时移除1层[除外]，结束后传送到微笑号（不触发场地效果）X=1d2（每个玩家独立投掷1d2）。
 
 use bandori_std::ctx;
 use card_sdk::CardText;
@@ -16,7 +16,7 @@ pub const HABINEL: CardDef = CardDef::new("event:前往哈比内尔王国旅游"
             // sheet cell A5
             .derived(false));
 
-/// 规则书: 「每个玩家获得X层[除外]…X=1d2（每个玩家独立投掷1d2）」 -- each player
+/// 规则书: 「每个并获得X层[除外]…X=1d2（每个玩家独立投掷1d2）」 -- each player
 /// rolls their own bare 1d2 and gains that many [除外] layers.
 /// 规则书: 「每名玩家回合开始时移除1层[除外]，结束后传送到微笑号（不触发场地效果）」
 /// -- the engine's normal exile tick already is that clause: at the owner's

@@ -1,21 +1,25 @@
 //! `skill:丰川祥子（CRYCHIC）:你愿意和我组建乐队吗？`
 //!
 //! 规则书（skill sheet, 丰川祥子（CRYCHIC））:
-//! > （1）每次[经过]CiRCLE时获得一个[火罐]（初始1，上限2）
-//! > （2）其他人的主要移动结束时，[触发结算]前若在你的前后5格内，可选择向你支付
-//! > 300资金并使自己的移动终点沿最短路径向你靠近1格。
-//! > （3）你的主要移动结束时，[触发结算]前若前后五格内有别的玩家，你可消耗1火罐，
-//! > 选择其中一名玩家并使自己的移动终点沿最短路径向其靠近1格。
-//! > （4）若你的乐队技能为"Ave Mujica"，你距离其他玩家5格以内时处于状态2，但只有
-//! > 洗牌时可以为你的乐队技能卡上添加奇迹水晶。
+//! > [资源]：
+//! > （1）[火罐]：初始1，上限2。
+//! > [自动]：
+//! > （1）自己每次[经过]CiRCLE时：获得1个[火罐]。
+//! > （2）其他玩家的[主要移动]结束时、[结算]前，且那名玩家位于自己前后5格内：那名玩家可选择[支付]自己300资金，
+//! > 使其[移动终点]沿最短路径向自己靠近1格。
+//! > （3）自己的乐队技能为“Ave Mujica”时：自己与其他玩家的距离在5格以内则处于[人偶模式]，
+//! > 但只有洗牌时才能为自己的乐队技能卡添加[奇迹水晶]。
+//! > [主动]：
+//! > （1）自己的[主要移动]结束时、[结算]前，若自己前后5格内有其他玩家：可使用1个[火罐]，
+//! > 选择其中1名玩家，使自己的[移动终点]沿最短路径向其靠近1格。
 //!
-//! （2） and （3） are the same shape in opposite directions: at the settle, if
+//! [自动]（2） and [主动]（1） are the same shape in opposite directions: at the settle, if
 //! someone is within five tiles, the landing may be nudged one tile toward
 //! them. 「沿最短路径」 is whichever direction shortens `dist`. The move-end
 //! moment is `settleBefore` -- the settle has not run yet.
 //!
-//! （4） is the Ave Mujica two-state axis: the same five-tile geometry sets
-//! `skillState`, and 「但只有洗牌时可以…添加奇迹水晶」 moves the band skill's
+//! [自动]（3） is the Ave Mujica two-state axis: the same five-tile geometry sets
+//! `skillState`, and 「但只有洗牌时才能为自己的乐队技能卡添加[奇迹水晶]」 moves the band skill's
 //! crystal add to reshuffles (a shuffle-tagged write, with the band skill's
 //! own third-turn add standing down).
 
@@ -29,24 +33,24 @@ pub const SAKIKO_CRYCHIC: CardDef = CardDef::new(
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
         On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
-        // （2）/（3）「主要移动结束时，[触发结算]前若在你的前后5格内」 -- the
+        // [自动]（2）/[主动]（1）「[主要移动]结束时、[结算]前」 -- the
         // move-main fact is the condition; the within-5 geometry is residual
         // (`dist` is not in the condition vocabulary).
-        // （3） 「你可消耗1火罐…」 -- the self-nudge offer needs a pot. Fire is
+        // [主动]（1） 「可使用1个[火罐]…」 -- the self-nudge offer needs a pot. Fire is
         // CEL; split from (2) so the other-mover arm is not gated on it.
         On::Action(Action::SettleBefore(
             "actor == owner && move.is_main_move && tile.id >= 0 && charge(owner) >= 1",
             Some(within5),
             before_settle_self,
         )),
-        // （2） 「可选择向你支付300资金并使自己的移动终点沿最短路径向你靠近1格」
+        // [自动]（2） 「那名玩家可选择[支付]自己300资金，使其[移动终点]沿最短路径向自己靠近1格」
         // -- the other-mover offer (the mover is prompted to pay).
         On::Action(Action::SettleBefore(
             "actor != owner && move.is_main_move && tile.id >= 0",
             Some(within5),
             before_settle_other,
         )),
-        // （4）「你距离其他玩家5格以内时处于状态2」 -- any resolve (either side
+        // [自动]（3）「自己与其他玩家的距离在5格以内则处于[人偶模式]」 -- any resolve (either side
         // of the distance may have moved) plus the turn-start backstop; the
         // band check and the geometry are the residual.
         On::Action(Action::MoveResolved("", Some(mujica), sync_state)),
@@ -65,7 +69,7 @@ pub const SAKIKO_CRYCHIC: CardDef = CardDef::new(
     (bandori_std::fire::FIRE_CAP, 2),
 ]);
 
-/// Residual guard for 「若在你的前后5格内」 -- `dist` stays here (not yet in
+/// Residual guard for 「若自己前后5格内有其他玩家」 -- `dist` stays here (not yet in
 /// the condition vocabulary). `move.is_main_move && tile.id >= 0` is the condition.
 fn within5(player_id: i32) -> bool {
     let landing = ctx::trigger::position();
@@ -79,13 +83,13 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每次[经过]CiRCLE时获得一个[火罐]」.
+/// [自动]（1）「自己每次[经过]CiRCLE时：获得1个[火罐]」.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     bandori_std::fire::gain(player_id, 1, &Msg::new(key!("sakiko_crychic_gain")))?;
     Ok(())
 }
 
-/// （2） / （3） -- the landing is within five tiles of the other party.
+/// [自动]（2） / [主动]（1） -- the landing is within five tiles of the other party.
 ///
 /// `SETTLE-STAGES.md` §4 M1: the anchor is 「主要移动结束时」 (行动阶段 13) but
 /// the window is 「[触发结算]前」 (行动阶段 14), so this stays on `settleBefore`
@@ -93,7 +97,7 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
 /// settle is happening". It runs for any completed main move's settle window;
 /// a 「不触发结算」 move has no such window and so never reaches here. The
 /// within-5 geometry is the residual guard (`within5`).
-/// （3） 「你可消耗1火罐，选择其中一名玩家并使自己的移动终点沿最短路径向其靠近1格」.
+/// [主动]（1） 「可使用1个[火罐]，选择其中1名玩家，使自己的[移动终点]沿最短路径向其靠近1格」.
 /// Applicability is `charge(owner) >= 1` + `within5`.
 fn before_settle_self(player_id: i32) -> card_sdk::Asked {
     let at = ctx::player_pos(player_id);
@@ -111,7 +115,7 @@ fn before_settle_self(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2） 「可选择向你支付300资金并使自己的移动终点沿最短路径向你靠近1格」.
+/// [自动]（2） 「那名玩家可选择[支付]自己300资金，使其[移动终点]沿最短路径向自己靠近1格」.
 fn before_settle_other(player_id: i32) -> card_sdk::Asked {
     let mover = ctx::trigger::player_id();
     let at = ctx::player_pos(player_id);
@@ -154,10 +158,10 @@ fn nudge(who: i32, goal: i32) {
     );
 }
 
-/// The band skill that owns the 状态1 / 状态2 axis (（4）'s gate).
+/// The band skill that owns the 状态1 / 状态2 axis ([自动]（3）'s gate).
 const MUJICA: &str = "skill:Ave Mujica:假面之下的真实";
 
-/// 「若你的乐队技能为"Ave Mujica"」 -- an id check, outside the CEL vocabulary.
+/// 「自己的乐队技能为“Ave Mujica”时」 -- an id check, outside the CEL vocabulary.
 fn mujica(player_id: i32) -> bool {
     bandori_std::group_skill(player_id).as_deref() == Some(MUJICA)
 }
@@ -167,9 +171,9 @@ fn mujica_in_two(player_id: i32) -> bool {
     mujica(player_id) && state::get(player_id, state_key::SKILL_STATE) == 2
 }
 
-/// （4）「你距离其他玩家5格以内时处于状态2」.
+/// [自动]（3）「你距离其他玩家5格以内时处于状态2」.
 ///
-/// （4） states no 「否则进入状态1」 arm, but 「时」 is a standing condition and
+/// [自动]（3） states no 「否则进入状态1」 arm, but 「时」 is a standing condition and
 /// the state has to end somewhere, so the same geometry that grants 状态2
 /// takes it away once nobody is within five. The axis is the band skill's
 /// (`skillState`); outside an Ave Mujica band it is untouched.
@@ -193,7 +197,7 @@ fn sync_state(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 「只有洗牌时可以为你的乐队技能卡上添加奇迹水晶」 -- one per reshuffle, on
+/// 「只有洗牌时才能为自己的乐队技能卡添加[奇迹水晶]」 -- one per reshuffle, on
 /// the band-skill instance (the same pool `group_crystals` reads).
 fn add_crystal(player_id: i32) -> card_sdk::Asked {
     bandori_std::add_group_crystals_shuffled(player_id, 1, i32::MAX);

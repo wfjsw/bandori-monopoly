@@ -17,7 +17,7 @@ pub const TAKI_SERIOUS: CardDef = CardDef::new(
     &[On::Play("", None, taki_serious)],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"想认真去做"#)
-        .raw_name(r#"（椎名立希）想认真去做"#)
+        .raw_name(r#"[椎名立希]想认真去做"#)
         .tags(&[])
         .text(CardText::para(r#"使场上所有拥有[停留]的玩家立刻在所在格子前后2格内你选择的一个格子进行一次[结算]，本次[结算]导致的所有[支付]变为原价的四分之一。"#))
         // sheet cell I10

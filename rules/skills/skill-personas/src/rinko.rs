@@ -1,13 +1,17 @@
 //! `skill:白金燐子:即使1cm也要前进`
 //!
 //! 规则书（skill sheet, 白金燐子）:
-//! > （1）每次[经过]CiRCLE时获得三个[火罐]（初始3，上限3）
-//! > （2）此技能可以正常使用或在[晕眩]状态下使用。你可以在移动掷骰前消耗X个
-//! > 火罐，使这回合移动掷骰的结果固定为X*6。本次移动不受异常移动效果影响。
+//! > [资源]：
+//! > （1）[火罐]：初始3，上限3。
+//! > [自动]：
+//! > （1）自己每次[经过]CiRCLE时：获得3个[火罐]。
+//! > [主动]：
+//! > （1）使用X个[火罐]，获得一层[霸体]状态，并立刻进入移动阶段，进行固定为X×6格的移动。此技能在正常状态或[眩晕]状态下均可使用。
+//! > [霸体]状态：不受[异常移动效果]影响，回合结束时移除该状态。
 //!
-//! （1） is `Pass` onto CiRCLE, three pots at a time.
+//! [自动]（1） is `Pass` onto CiRCLE, three pots at a time.
 //!
-//! （2） has three parts and they are all one press: spend X, pin the face at
+//! [主动]（1） has three parts and they are all one press: spend X, pin the face at
 //! `X*6`, and arm the move against abnormal movement. 「固定」 is the fixed roll
 //! the move plan already carries; 「不受异常移动效果影响」 is `unstoppable`,
 //! which the abnormal gate already reads.
@@ -51,13 +55,13 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每次[经过]CiRCLE时获得三个[火罐]」.
+/// [自动]（1）「每次[经过]CiRCLE时获得三个[火罐]」.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     bandori_std::fire::gain(player_id, 3, &Msg::new(key!("rinko_gain")))?;
     Ok(())
 }
 
-/// （2） 「你可以在移动掷骰前消耗X个[火罐]」 -- X is what the player holds.
+/// [主动]（1） 「你可以在移动掷骰前消耗X个[火罐]」 -- X is what the player holds.
 fn can_use(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
@@ -70,7 +74,7 @@ fn can_use(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// （2）「使这回合移动掷骰的结果固定为X*6。本次移动不受异常移动效果影响」.
+/// [主动]（1）「使这回合移动掷骰的结果固定为X*6。本次移动不受异常移动效果影响」.
 fn use_skill(player_id: i32) -> card_sdk::Asked {
     let have = bandori_std::fire::get(player_id);
     if have < 1 {

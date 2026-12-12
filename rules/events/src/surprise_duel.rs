@@ -1,7 +1,7 @@
 //! `event:意外的对邦` -- 事件卡「意外的对邦」（中立事件 A19）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `意外的对邦`）:
-//! > 将此卡放置于场地中央，抽到的玩家的下2回合开始时放入事件弃牌。所有其他玩家的移动方向改为向抽到的玩家绝对距离最近的方向移动（如果距离一样则向正常方向移动）。
+//! > 将此卡放置于场地中央，抽到的玩家的下2回合开始时放入事件弃卡区。所有其他玩家的移动方向改为向抽到的玩家绝对距离最近的方向移动（如果距离一样则向正常方向移动）。
 
 use bandori_std::ctx::{self, trigger};
 use card_sdk::CardText;
@@ -35,7 +35,7 @@ pub const SURPRISE_DUEL: CardDef = CardDef::new(
             // sheet cell A19
             .derived(false));
 
-/// 规则书: 「将此卡放置于场地中央，抽到的玩家的下2回合开始时放入事件弃牌」
+/// 规则书: 「将此卡放置于场地中央，抽到的玩家的下2回合开始时放入事件弃卡区」
 /// -- keep the event and remember who drew it; the turn-start hook below counts
 /// their turns and files it away on the second.
 /// TODO(规则书): 「下2回合」 -- the start of their 2nd turn from now (implemented)
@@ -86,7 +86,7 @@ fn on_plan(_player_id: i32, mut v: PlanValue) -> PlanValue {
     v
 }
 
-/// 规则书: 「抽到的玩家的下2回合开始时放入事件弃牌」 -- count the drawer's own
+/// 规则书: 「抽到的玩家的下2回合开始时放入事件弃卡区」 -- count the drawer's own
 /// turn starts and expire on the second.
 fn on_turn_start(_player_id: i32) -> card_sdk::Asked {
     if trigger::player_id() != ctx::prop(DRAWER) {

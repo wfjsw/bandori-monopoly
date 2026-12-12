@@ -82,7 +82,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     }
 
     if r >= 26 {
-        // 规则书（2）: 「进入移动阶段并将本回合的[主要移动]改为[传送]到“bandori车站”
+        // 规则书（2）: 「进入移动阶段并将本回合的[主要移动]改为[传送]到“Bandori车站”
         // 并不[结算]」 -- one move: it is the turn's main move, it consumes it, and
         // 「不[结算]」 is the landing not resolving.
         // 规则书: the (1) draw and (3) discount do not need the main move, so
@@ -148,7 +148,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     }
 
     // 规则书（4）[手]: 「结果小于26则选择[获得]1000资金或进入移动阶段并将本回合的[主要移动]
-    // 改为[传送]到“bandori车站”并[结算]」
+    // 改为[传送]到“Bandori车站”并[结算]」
     if r < 26 {
         let pick = ctx::ask_choice(
             player_id,
@@ -167,7 +167,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
             // move spent by this activation as still free.
             if station >= 0 && rules_status::move_blocked(player_id).is_none() {
                 // 规则书（4）[手]: 「进入移动阶段并将本回合的[主要移动]改为[传送]到
-                // “bandori车站”并[结算]」 -- one move: the turn's main move, and it
+                // “Bandori车站”并[结算]」 -- one move: the turn's main move, and it
                 // settles on arrival (the default).
                 plan::set_kind(MoveKind::Teleport);
                 plan::set_teleport_to(station);

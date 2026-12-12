@@ -18,7 +18,7 @@ pub const SAKIKO_CUT: CardDef = CardDef::new(
     &[On::Play("", Some(cant_play), sakiko_cut)],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"斩断留恋，忘却一切"#)
-        .raw_name(r#"（丰川祥子）斩断留恋，忘却一切"#)
+        .raw_name(r#"[丰川祥子]斩断留恋，忘却一切"#)
         .tags(&[])
         .text(CardText::of(&[sec(r#""#, &[para(r#"抵押1张你拥有且未抵押的最贵地契，并弃置1张手牌；若无手牌，改为弃掉下一张抽到的卡。然后依次进行以下操作："#), steps(&[r#"立刻[传送]至任意可购买或已拥有的格子。"#, r#"进行[结算]。"#]), para(r#"此次[传送]作为你的[主要移动]。"#), para(r#"若此卡直接从抽卡区打出，你可不弃置手牌发动，或选择不发动此卡。"#)])]))
         // sheet cell J9

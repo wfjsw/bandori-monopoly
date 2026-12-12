@@ -24,7 +24,7 @@ pub const TAKI_EVEN_IF: CardDef = CardDef::new(
         counteract).counter_reason(key!("taki_even_if_when"))],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"即便比不上..."#)
-        .raw_name(r#"（椎名立希）即便比不上..."#)
+        .raw_name(r#"[椎名立希]即便比不上..."#)
         .tags(&[r#"反击"#])
         .text(CardText::para(r#"[反击]进入移动阶段后、[结算]前：可打出此卡，重新[投掷]1次。你可继续重新[投掷]，直至结果与本回合内你[投掷]过的所有结果都不同为止。"#))
         // sheet cell M16

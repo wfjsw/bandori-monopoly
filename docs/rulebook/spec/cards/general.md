@@ -9,6 +9,11 @@ Sources: live sheet (`docs/rulebook/cards.json`, keys `通用:*`) >
 `docs/rulebook/rulebook-doc.md`. `rulebook.txt` is not authoritative.
 TEST-FINDINGS §6 rulings unless superseded by newer sheet text.
 
+Upstream text source for this synchronization:
+`/home/monopoly/bangdream-monopoly/Docs/CharacterAndCardLibrary/GeneralCards.md`
+and `CiRCLESupportTeam.md` (origin/main `767a181f`). Quotes below follow those
+files; implementation observations remain local.
+
 Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 `rules/tests/tests/spec_card_general.rs` unless noted.
 
@@ -39,7 +44,7 @@ Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 
 * **ID:** `C-GEN-great-01`, `C-GEN-great-02`, `C-GEN-great-03`
 * **Source:** `cards.json#通用:GREAT`
-* **Quote:** 「依次进行以下操作：1. [移除]此卡；2. 将一张“PERFECT“加入抽卡区并洗切；3. [获得]2000资金。」
+* **Quote:** 「[手]：依次进行以下操作：1. [移除]此卡；2. 将一张“PERFECT”加入抽卡区并洗切；3. [获得]2000资金。」
 * **Trigger:** the [手] effect of this card.
 * **Condition:** the card is in the user's hand.
 * **Effect:**
@@ -59,7 +64,7 @@ Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 
 * **ID:** `C-GEN-perfect-01`, `C-GEN-perfect-02`, `C-GEN-perfect-03`
 * **Source:** `cards.json#通用:[衍生]PERFECT`
-* **Quote:** 「依次进行以下操作：1. [移除]此卡；2. 将一张“FEVER!“加入弃卡区；3. [获得]3000资金。」
+* **Quote:** 「[手]：依次进行以下操作：1. [移除]此卡；2. 将一张“FEVER!”加入弃卡区；3. [获得]3000资金。」
 * **Trigger:** the [手] effect of this card.
 * **Condition:** the card is in the user's hand (a [衍生] card -- it cannot be
   in the starting deck, but may be obtained by effect).
@@ -112,22 +117,21 @@ Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 
 * **ID:** `C-GEN-tsugu-01`, `C-GEN-tsugu-02`, `C-GEN-tsugu-03`, `C-GEN-tsugu-04`
 * **Source:** `cards.json#通用:@Tsugu ycm`
-* **Quote:** 「投掷3d10并根据结果依次进行以下操作：1. 结果至少为22则抽1张卡；2. 结果至少为26则进进入移动阶段并将本回合的[主要移动]改为[传送]到“bandori车站”并不[结算]，且可选择购买任意无主的[可购买格子]；3. 结果至少为28则本回合购买格子时[消耗]资金时降低1500（最低0）；4. 结果小于26则选择[获得]1000资金或进入移动阶段并将本回合的[主要移动]改为[传送]到“bandori车站”并[结算]。」
+* **Quote:** 「[手]：投掷3d10并根据结果依次进行以下操作：1. 结果至少为22则抽1张卡；2. 结果至少为26则进入移动阶段并将本回合的[主要移动]改为[传送]到“Bandori车站”并不[结算]，且可选择购买任意无主的[可购买格子]；3. 结果至少为28则本回合购买格子时[消耗]资金时降低1500（最低0）；4. 结果小于26则选择[获得]1000资金或进入移动阶段并将本回合的[主要移动]改为[传送]到“Bandori车站”并[结算]。」
 * **Trigger:** the [手] effect, after the 3d10 roll. The branches are applied
   「依次」 (in order) and may stack (≥28 also implies ≥26 and ≥22).
 * **Condition / Effect:**
   * **01** -- `sum ≥ 22`: draw exactly one card.
-  * **02** -- `sum ≥ 26`: the user is on 「bandori车站」 (board 「Bandori车站」,
+  * **02** -- `sum ≥ 26`: the user is on 「Bandori车站」 (board 「Bandori车站」,
     index 35); that tile did **not** [结算]; an optional buy of any unowned
     [可购买格子] is offered.
   * **03** -- `sum ≥ 28`: this turn, money spent buying a tile is reduced by
     1500, floored at 0.
   * **04** -- `sum < 26`: a binary choice -- (a) [获得]1000资金, or (b)
-    teleport to 「bandori车站」 **and** [结算]. Does not stack with (2).
+    teleport to 「Bandori车站」 **and** [结算]. Does not stack with (2).
 * **Frame:** money / card zones of the user, their position, board
   ownership/houses on a buy, and the turn-long buy modifier.
-* **Rulings & OPEN:** the sheet writes 「bandori车站」 (lowercase); the board
-  name is 「Bandori车站」. 「不[结算]」 means no ordinary landing settle (the
+* **Rulings & OPEN:** 「不[结算]」 means no ordinary landing settle (the
   card's own buy offer is separate). OPEN-GEN-tsugu-teleport-main (TEST-FINDINGS
   §6.1) records that a teleport-as-main-move's settle shape is still open;
   this contract only checks the printed 不[结算] / 并[结算] outcomes.
@@ -165,18 +169,120 @@ Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 
 * **ID:** `C-GEN-budokan-01`
 * **Source:** `cards.json#通用:登上武道馆`
-* **Quote:** 「将X设为2000÷“[使用者]以外的[存活]玩家数量”向上取整10，Y设为[存活]玩家数量减1。[指定][使用者]以外的所有玩家，被[指定]的玩家[支付][使用者]X资金。」
+* **Quote:** 「[手]：[使用者]以外的所有[存活]玩家[分摊]向[使用者][支付]2000资金；无法付款的玩家（包括处于[除外]状态的玩家）仍计入分摊，其付款条目在分摊后取消，其他玩家的份额不变。若没有其他[存活]玩家，则[使用者][获得]2000资金。」
 * **Trigger:** the [手] effect of this card.
 * **Condition:** `alive_others` = number of [存活] players other than the user.
-* **Effect:** `X = ceil_to_10(2000 / alive_others)` (2000/3 → 670); every
-  other [存活] player [支付]s the user X (a pure transfer).
+  Every one remains in the split, including [除外] players and players whose
+  payment entry is later cancelled.
+* **Effect:** the other [存活] players [分摊] a total 2000 payment to the user.
+  Entries that cannot pay are cancelled after splitting; the other shares are
+  not recalculated. If there is no other [存活] player, the user instead
+  [获得]s 2000.
 * **Frame:** only money among the players (plus the played card's zones);
-  `targeted` records the [指定] set.
-* **Rulings & OPEN:** `Y` is printed but never used by the effect body --
-  `OPEN-GEN-budokan-Y`. 「向上取整10」 is read as round **up** to a multiple
-  of 10.
+  `targeted` records the implementation's designation set.
+* **Rulings & OPEN:** the implementation treats [分摊] payers as designations
+  and rounds each ordinary share up to 10 (2000/3 → 670). The former X/Y
+  formula is superseded by the current quote; `OPEN-GEN-budokan-Y` remains a
+  legacy note for that former text.
 * **Executable:** `c_gen_budokan_01` / `c_gen_budokan_frame`; test
   `budokan_contract` (2..=5 players).
+
+---
+
+## C-GEN-circle-staff-01 / 02
+
+* **ID:** `C-GEN-circle-staff-01`, `C-GEN-circle-staff-02`
+* **Source:** `CiRCLESupportTeam.md#后勤人员的努力` +
+  `rules/skills/skill-groups/src/circle_staff.rs`
+* **Quote:**
+  「（1）自己的卡组只能加入“通用”卡。」
+  「（1）自己打出的“通用”卡生效时：可额外弃1张卡，使打出的那张卡的[手]效果中1个数字变为原本的2倍。将卡加入卡组的效果不适用。」
+* **Trigger / Condition / Effect:**
+  * **01** -- [自动]: deck construction admits only “通用” cards.
+  * **02** -- [主动]: when the user's “通用” card takes effect, the user may
+    discard one additional card and double one number in that card's [手]
+    effect. Effects that add a card to the deck are not doubled.
+* **Frame:** deck composition; the user's hand and the played card's number
+  context.
+* **Rulings & OPEN:** the current implementation consumes the armed number for
+  a deck insertion without doubling it (`ctx::n_deck`). The existing harness
+  does not construct the deck-composition case; that is an implementation
+  coverage limitation, not a new ruling.
+* **Executable:** `rules/tests/tests/general.rs` tests
+  `circle_band_doubles_a_number`, `circle_band_deck_rule_not_testable`.
+
+---
+
+## C-GEN-marina-skill-01
+
+* **ID:** `C-GEN-marina-skill-01`
+* **Source:** `CiRCLESupportTeam.md#月岛麻里奈 — 礼物还有好多好多哟` +
+  `rules/skills/skill-personas/src/marina.rs`
+* **Quote:**
+  「（1）其他玩家[经过]CiRCLE时：那名玩家可[支付]自己1次500资金。若如此做，依次进行以下操作：」
+  「1. 自己[投掷]1d10。」
+  「2. 若结果至少为6，那名玩家[获得]1200资金。」
+* **Trigger:** another player [经过]s CiRCLE.
+* **Condition / Effect:** the passer may [支付] the Marina player 500 once; if
+  they do, Marina [投掷]s 1d10 and, on a result of at least 6, the passer
+  [获得]s 1200.
+* **Frame:** the passer's and Marina's money; the roll's public outcome.
+* **Rulings & OPEN:** the existing transfer is all-or-nothing; a zero transfer
+  produces no roll or payout. 「1次」 is per pass, as in the current
+  implementation.
+* **Executable:** `rules/tests/tests/general.rs` tests
+  `marina_skill_offered_on_pass`, `marina_skill_roll_at_least_six_pays_1200`,
+  `marina_skill_roll_under_six_pays_nothing`.
+
+---
+
+## C-GEN-shifune-01 / 02 / 03 / 04 / 05 / 06
+
+* **ID:** `C-GEN-shifune-01`, `C-GEN-shifune-02`, `C-GEN-shifune-03`,
+  `C-GEN-shifune-04`, `C-GEN-shifune-05`, `C-GEN-shifune-06`
+* **Source:** `CiRCLESupportTeam.md#都筑诗船 — 尽力了吗` +
+  `rules/skills/skill-personas/src/shifune.rs`
+* **Quote:**
+  「（1）[火罐]：初始1，上限2。」
+  「（1）自己每次[经过]CiRCLE时：获得1个[火罐]。」
+  「（2）游戏开始时：自己获得“Space”格子。」
+  「（1）自己的运营阶段：可使用1个[火罐]，使自己与1名其他玩家获得一层[尽力了吗]状态。」
+  「[尽力了吗]状态：」
+  「1.下一次用于确定移动步数的[投掷]减少[投掷]1d6的结果。若该次确定移动步数的[投掷]结果不大于0，则视为在原地进行1次[结算]。进行确定移动步数的[投掷]后减少一层该状态并获得一层[尽力了]状态和1层[SPACE的考验]状态。」
+  「[尽力了]状态：」
+  「1.下一次用于确定移动步数的[投掷]增加[投掷]1d6的结果。进行确定移动步数的[投掷]后减少一层该状态并获得1层[SPACE的考验]状态。」
+  「[SPACE的考验]状态：」
+  「1. [结算]流程中，除购买地契外，[支付]或[消耗]的资金减半；」
+  「2. 若使用者以外的拥有该状态的玩家在进行确定移动步数的[投掷]后的[结算]中加盖房屋，使用者[获得]等于该层房屋原本造价的资金。」
+  「3. [结算后]减少1层。」
+* **Trigger / Condition / Effect:**
+  * **01** -- [资源]: the initial [火罐] count is 1 and its cap is 2.
+  * **02** -- [自动]（1）: each own [经过] of CiRCLE grants one [火罐].
+  * **03** -- [自动]（2）: at game start, the user owns the Space tile.
+  * **04** -- [主动]（1）: during the user's operations phase, spend one [火罐]
+    to give the user and one other player one layer of [尽力了吗].
+  * **05** -- [尽力了吗]: the next movement roll is reduced by 1d6; a result
+    not greater than 0 settles in place. After that roll, replace one layer of
+    [尽力了吗] with one [尽力了] and one [SPACE的考验]. [尽力了] instead adds
+    1d6 to the next movement roll, then leaves one [SPACE的考验].
+  * **06** -- [SPACE的考验]: during settlement, non-deed [支付] and [消耗]
+    amounts are halved. If another player holding the state builds a house
+    after their movement roll, the user gains that house's original cost.
+    After settlement, remove one layer.
+* **Frame:** the user's [火罐], Space ownership, paired players' movement
+  rolls, position and settlement, and money/house changes.
+* **Rulings & OPEN:** the existing implementation models the pair with
+  `skill.tukushiTry.*` and a two-roll countdown, using the first -1d6 and
+  second +1d6, a zero-result settle, the non-deed pay bend, and the build
+  reward. Its `SPELL` latch expires at turn end rather than creating three
+  literal named status objects; this is the current implementation model, not
+  a closure of the new text's timing. The construction reward remains
+  unscripted in the existing coverage.
+* **Executable:** `rules/tests/tests/general.rs` tests
+  `tsugu_skill_starts_with_one_fire`, `tsugu_skill_gains_fire_on_pass`,
+  `tsugu_skill_starts_with_space`, `tsugu_skill_spends_fire_and_pairs`,
+  `tsugu_skill_first_roll_minus_d6`, `tsugu_skill_zero_move_settles_in_place`,
+  `tsugu_skill_halves_settle_costs`.
 
 ---
 
@@ -186,7 +292,7 @@ Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 * **Source:** `cards.json#通用:[月岛麻里奈]今天也要加油工作喔` +
   `rulebook-doc.md:112`
 * **Quote:**
-  「[反击][使用者][经过]#1格子且#1格子受到其他效果影响时：[使用者]本次对#1格子的[经过]或[结算]正常进行而不受到其上的额外效果。」
+  「[手]：[反击][使用者][经过]#1格子且#1格子受到其他效果影响时：[使用者]本次对#1格子的[经过]或[结算]正常进行而不受到其上的额外效果。」
   「角色专属卡在卡名里会有角色名（例：[丸山彩] 憧憬的前方）。」
 * **Trigger / Condition / Effect:**
   * **exclusive** -- the card name carries 「[月岛麻里奈]」; a non-月岛 seat
@@ -209,8 +315,8 @@ Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 * **Source:** `cards.json#通用:[都筑诗船]Parking Space` +
   `rulebook-doc.md:112`
 * **Quote:**
-  「[手]：将此卡放置于“Space”格子上，将其上的房屋转移至其他你拥有的格子上（每个格子因此效果最多获得1层）。」
-  「[持续]：（1）此卡所在格子的[结算]改为回合结束后获得一层[停留]。（2）位于此卡所在格子上的玩家无法使用角色及乐队技能。」
+  「[手]：依次进行以下操作：1. 将此卡放置于“Space”格子上。2. 将该格子上的房屋转移至其他你拥有的格子上；每个格子因此效果最多获得1层房屋。」
+  「[持续]：（1）此卡所在格子的[结算]改为回合结束后获得1层[停留]。（2）位于此卡所在格子上的玩家无法使用角色及乐队技能。」
 * **Trigger / Condition / Effect:**
   * **exclusive** -- the name carries 「[都筑诗船]」; a non-都筑 seat cannot
     play it.
@@ -233,7 +339,7 @@ Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 
 * **ID:** `C-GEN-encore-01`
 * **Source:** `cards.json#通用:安可` + `rulebook-doc.md:100`
-* **Quote:** 「[反击][使用者]即将因任何原因受到[异常移动效果]影响时：无效此次[异常移动效果]和其导致的所有效果。」
+* **Quote:** 「[手]：[反击][使用者]即将因任何原因受到[异常移动效果]影响时：无效此次[异常移动效果]和其导致的所有效果。」
 * **Trigger:** a [反击] window opened because the user is about to receive an
   [异常移动效果].
 * **Condition:** the effect is one of the [异常移动效果] set
@@ -269,7 +375,7 @@ Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 
 * **ID:** `C-GEN-net-01`, `C-GEN-net-02`
 * **Source:** `cards.json#通用:网络链接异常`
-* **Quote:** 「[反击]1张手卡的[手]效果或事件卡的效果生效前：根据卡和效果的类型依次进行以下操作：1. 手卡的[手]效果且有[指定]目标则取消其对目标之一的[指定]；2. 手卡的[手]效果且没有[指定]目标则抵消其所有的效果；3. 事件卡的效果手牌则则抵消其所有的效果。」
+* **Quote:** 「[手]：[反击]1张手卡的[手]效果或事件卡的效果生效前：根据卡和效果的类型依次进行以下操作：1. 手卡的[手]效果且有[指定]目标则取消其对目标之一的[指定]；2. 手卡的[手]效果且没有[指定]目标则抵消其所有的效果；3. 事件卡的效果手牌则则抵消其所有的效果。」
 * **Trigger:** a [反击] window before a hand card's [手] effect (or an event
   card's effect) resolves.
 * **Condition / Effect:**
@@ -295,13 +401,14 @@ Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 * **Source:** `cards.json#通用:该清CP了` + TEST-FINDINGS §6 (2026-10-07)
 * **Quote:**
   「（1）[使用者]使用此卡后的下2回合开始时，此卡在格子上添加的[CP点]及其产物将在相邻的没有[CP点]的格子添加1个[CP点]。」
-  「[手]：在任意一个没有角色和[CP点]的格子上添加1个[CP点]并在自己[场上]添加6个[CP点]。在拥有[CP]点的格子上[结算]时移除格子上的个[CP点]和自己[场上]1个[CP点]，[获得]800资金。」
+  「[手]：在任意一个没有角色和[CP点]的格子上添加1个[CP点]并在自己[场地]添加6个[CP点]。在有[CP点]的格子[结算]时，使用该格1个[CP点]及自己[场地]上1个[CP点]，[获得]800资金。任一处不足1个时，不使用任一处资源，也不取得该笔资金。」
 * **Trigger / Condition / Effect:**
   * **01** -- [手]: one tile-mark [CP点] on a tile with no character and no
     [CP点]; six on-card [CP点] on this instance (`FieldCard::cp`).
   * **02** -- any player's [结算] on a tile carrying a [CP点]: one tile [CP点]
     and one on-card [CP点] (from the mark's `src` card) are spent; the
-    **settler** [获得]s 800.
+    **settler** [获得]s 800. If either store has fewer than 1, neither is
+    spent and no 800 is gained.
   * **03** -- each of the next two turn starts after the play: every extant
     mark of this card (「及其产物」) adds one [CP点] on an adjacent tile with
     no [CP点].
@@ -310,8 +417,7 @@ Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 * **Frame:** money / card zones / field / `mark:*`.
 * **Rulings & OPEN:** two kinds of [CP点] (TEST-FINDINGS §6, 2026-10-07):
   tile marks (`category = "cp"`, `owner = -1`, provenance `src`) and on-card
-  counters on the instance. 「自己[场上]」 is the card's own count. The
-  printed 「移除格子上的个[CP点]」 omits the numeral; read as **1**. The
+  counters on the instance. 「自己[场地]」 is the card's own count. The
   settler is the subject of the gain. Which neighbour is chosen when both are
   empty is unspecified -- `OPEN-GEN-clearcp-neighbour`. A [特] gate
   ("cannot be played while the special is pending") is a 2026-10-07 ruling
@@ -344,8 +450,8 @@ Clause IDs: `C-GEN-<slug>-<n>`. Executables live in
 * **OPEN-GEN-recruit-once** -- 「1回限定」 on `通用:10次招募（1回限定）` is
   not defined in the rulebook body; the card carries no [限] tag. The
   once-per-game gate is unspecified.
-* **OPEN-GEN-budokan-Y** -- `Y设为[存活]玩家数量减1` is printed and never
-  used by the effect body.
+* **OPEN-GEN-budokan-Y** -- legacy note for the former formula: `Y设为[存活]玩家数量减1`
+  was printed but never used. The current [分摊] text no longer defines `Y`.
 * **OPEN-GEN-parking-houses** -- excess Space houses beyond the +1-capacity
   of the user's other tiles: dropped? left on Space? unspecified.
 * **OPEN-GEN-net-event** -- branch 3 「事件卡的效果手牌则则抵消其所有的效果」

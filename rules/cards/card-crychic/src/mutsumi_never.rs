@@ -30,7 +30,7 @@ pub const MUTSUMI_NEVER: CardDef = CardDef::new(
     &[On::Play("", None, mutsumi_never)],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"从没有觉得..."#)
-        .raw_name(r#"（若叶睦）从没有觉得..."#)
+        .raw_name(r#"[若叶睦]从没有觉得..."#)
         .tags(&[])
         .text(CardText::of(&[sec(r#""#, &[items(&[it(r#"打出此卡时，[使用者]可以选择（2）或（3）效果之一发动。"#), it_sub(r#"使用乐队技能卡上的3个[奇迹水晶]；不足3个时，改为全部使用。然后依次进行以下操作："#, &[r#"立即执行乐队技能的[自动]（2）效果。"#, r#"弃1张卡。"#]), it_sub(r#"依次进行以下操作："#, &[r#"[移除]此卡，并向抽卡区加入1张“表演的本能”。"#, r#"将手牌与弃卡区的全部卡放入抽卡区，并洗切。"#, r#"抽2张卡。"#])]), para(r#"你本回合的移动以“CiRCLE”为起点，不触发起点地块效果。"#)])]))
         // sheet cell M12

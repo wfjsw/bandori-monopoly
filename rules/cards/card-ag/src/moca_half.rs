@@ -17,7 +17,7 @@ use card_sdk::{key, Action, CardDef, Filter, Msg, On, RollValue};
 
 const ID: &str = "AG:（摩卡）0.5倍速";
 
-/// 规则书(1): 「奇迹水晶为0时此卡放入弃牌堆」
+/// 规则书(1): 「奇迹水晶为0时此卡放入弃卡区」
 ///
 /// Listens to this card's own [`ActionKind::CounterChanged`] (name-filtered to
 /// `counter::CRYSTALS`) rather than being re-checked at the decay tick, so a
@@ -42,7 +42,7 @@ pub const MOCA_HALF: CardDef = CardDef::new(
         // only: the field hook walk visits every seat's field, so gate on actor.
         On::Action(Action::TurnEnd("actor == owner && card.placed", None, turn_end)),
 
-        // 规则书(1): 「奇迹水晶为0时此卡放入弃牌堆」 -- a printed discard, so the
+        // 规则书(1): 「奇迹水晶为0时此卡放入弃卡区」 -- a printed discard, so the
         // entry flashes like every sibling crystal-decay discard (the body logs).
         On::Action(Action::CounterChanged(
             CRYSTALS_CHANGED_PRE,
@@ -66,7 +66,7 @@ pub const MOCA_HALF: CardDef = CardDef::new(
 .props(&[(bandori_std::marker::TURNS_LEFT, 3)])
 .meta(&card_sdk::meta::CardMeta::new()
         .name(r#"0.5倍速"#)
-        .raw_name(r#"（青叶摩卡）0.5倍速"#)
+        .raw_name(r#"[青叶摩卡]0.5倍速"#)
         .tags(&[r#"手"#, r#"场地"#])
         .text(CardText::items(&[it(r#"将此卡放置在场上，并获得3个[奇迹水晶]。你的回合结束时，移除1个[奇迹水晶]。[奇迹水晶]为0时，将此卡放入弃卡区。"#), it(r#"此卡在场时，用于确定你的移动步数的[投掷]的最终结果除以2，向上取整；你的所有资金[支付]与[消耗]减半。"#)]))
         // sheet cell C7
@@ -92,7 +92,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
 }
 
 /// 规则书(1): 「你的回合结束时移除一个奇迹水晶」
-/// The 「奇迹水晶为0时此卡放入弃牌堆」 half is
+/// The 「奇迹水晶为0时此卡放入弃卡区」 half is
 /// [`on_crystals_changed`], not this tick.
 fn turn_end(_player_id: i32) -> card_sdk::Asked {
     // 「你的回合结束时」 -- the tick.
@@ -110,7 +110,7 @@ fn on_crystals_changed(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书(2): 「此卡在场时，你的移动掷骰的最终结算/2（向上取整）」 -- a pure
+/// 规则书(2): 「此卡在场时，用于确定你的移动步数的[投掷]的最终结果除以2（向上取整）」 -- a pure
 /// `DiceRollValue` body, so it always runs *after* every `DiceRollAdd` —
 /// 「最终结算」 (`docs/rulebook/spec/cards/ag.md` `C-AG-half-speed-03`):
 /// 7 − 2 = 5, then ceil(5/2) = **3**. That ordering is what settled the former

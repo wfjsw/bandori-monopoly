@@ -18,14 +18,14 @@ pub const KAORU_THIEF: CardDef = CardDef::new(
     &[
         On::Play("", Some(cant_play), play),
         On::Action(Action::TurnEnd("actor == owner && card.placed", None, turn_end)),
-        // 「你本回合的移动阶段可以选择在经过该玩家时使自己强制停下」 -- the offer is about the *marked* player.
-        // SETTLE-STAGES §4 M4: 「经过该玩家」 is the mover's step onto a tile that player
+        // 「你本回合的移动阶段，可以选择在[经过]那名玩家时使自己[强制停下]」 -- the offer is about the *marked* player.
+        // SETTLE-STAGES §4 M4: 「[经过]那名玩家」 is the mover's step onto a tile that player
         // stands on (行动阶段 12 [经过]) -- a mid-route `passTile`, NOT `passPlayer` (13
         // 「[重叠]」, end-tile only). Riding `passPlayer` made `move.remaining > 0` false
         // whenever the raise fired, so the mid-walk force-stop never engaged.
         On::Action(Action::PassTile("actor == owner && card.placed && move.is_main_move && move.remaining > 0 && card.counter('marked') != 0 && card.counter('turn') == turn_key", Some(marked_on_tile), pass_marked)),
-        // 规则书「所有在薰所在格子的人」: the gate is this filter's own condition -- no
-        // hook outside it decides who qualifies. 「所有…人」 excludes 薰 himself (ruling
+        // 规则书「所有位于薰所在格子的玩家」: the gate is this filter's own condition -- no
+        // hook outside it decides who qualifies. 「所有…玩家」 excludes 薰 himself (ruling
         // W3-KAORU-03 / C-Q48, 2026-11-20), so the unprinted `actor != owner` conjunct
         // stays -- his own main move keeps the plain d20 -- while `pos(actor) == owner.pos`
         // admits everyone else on the tile; `move.is_main_move` pins `actor` to the turn
@@ -36,7 +36,7 @@ pub const KAORU_THIEF: CardDef = CardDef::new(
         On::Action(Action::CounterChanged("actor == owner && card.placed && counter_is('crystals') && trigger_card == card.id && card.counter('crystals') == 0 && value <= 0", Some(crystals_changed_guard), on_crystals_changed)),
     ],
 )
-// 规则书「向一名玩家场上放置一个怪盗标记」: one named player, so the play has a
+// 规则书「向1名玩家的场上放置1个[怪盗标记]」: one named player, so the play has a
 // [指定] target and 网络链接异常 clause 1 applies (`ctx::target` in the body).
 // 规则书「充能3，衰减1」: the `⌛3` marker the client shows.
 .props(&[
@@ -45,14 +45,14 @@ pub const KAORU_THIEF: CardDef = CardDef::new(
 ])
 .meta(&card_sdk::meta::CardMeta::new()
         .name(r#"怪盗hello happy"#)
-        .raw_name(r#"（濑田薰）怪盗hello happy"#)
+        .raw_name(r#"[濑田薰]怪盗hello happy"#)
         .tags(&[])
         .text(CardText::of(&[sec(r#""#, &[para(r#"将此卡放置于场上（充能3，衰减1），并向1名玩家的场上放置1个[怪盗标记]。你本回合的移动阶段，可以选择在[经过]那名玩家时使自己[强制停下]，并进行[结算]。"#), para(r#"此卡在场上时，所有位于薰所在格子的玩家，如果可以移动，则其[主要移动]改为[投掷]1d2确定前后方向、[投掷]1d10确定距离，并进行[结算]。"#)])]))
         // sheet cell F5
         .fields(&[("group", r#"Hello, Happy World!"#), ("owner", r#"濑田薰"#)]));
 
 fn cant_play(player_id: i32) -> Option<Msg> {
-    // TODO(规则书)（向一名玩家场上放置一个怪盗标记）: the book says 「一名玩家」 and does not exclude the
+    // TODO(规则书)（向1名玩家的场上放置1个[怪盗标记]）: the book says 「1名玩家」 and does not exclude the
     // user's own field (spec: OPEN) -- we offer `others` only and refuse the play
     // outright when no other player is alive.
     if ctx::others(player_id).is_empty() {
@@ -138,7 +138,7 @@ fn turn_end(_player_id: i32) -> card_sdk::Asked {
 
 ///
 /// TODO(规则书): 「（充能3，衰减1）」 names the charge and the decay but never says what
-/// happens at 0, while every other crystal card spells out 「为0时 置入弃牌堆」. leaving a
+/// happens at 0, while every other crystal card spells out 「数量为0时，将此卡置入弃卡区」. leaving a
 /// spent card on the field. Residual guard -- the name is also
 /// `counter_is('crystals')` in the condition (kept here as well). Card identity is
 /// already in the CEL condition (`trigger_card == card.id`).
@@ -158,13 +158,13 @@ fn on_crystals_changed(player_id: i32) -> card_sdk::Asked {
 }
 
 fn roll_plan(_player_id: i32, v: PlanValue) -> PlanValue {
-    // 规则书: 「投掷1d2（前后）」 -- W3-KAORU-02: the direction is its **own**
+    // 规则书: 「[投掷]1d2确定前后方向」 -- W3-KAORU-02: the direction is its **own**
     // 1d2, cast by the host from the world RNG and recorded as
     // `PlanValue::direction_roll` (its own face, not the d6 `recorded_roll`
     // peek). The host aims the walk from the parity -- odd = reverse (C-Q47) --
     // and logs the face under the activation header
     // (`log.outcome.plan_direction`).
-    // 规则书: 「和1d10（距离）」 -- the distance face is *exactly* 1d10 (clear
+    // 规则书: 「[投掷]1d10确定距离」 -- the distance face is *exactly* 1d10 (clear
     // extra dice).
     PlanValue {
         direction: Some(Dice { count: 1, sides: 2 }),

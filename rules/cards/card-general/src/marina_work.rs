@@ -29,7 +29,7 @@ pub const MARINA_WORK: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"今天也要加油工作喔"#)
-        .raw_name(r#"（月岛麻里奈）今天也要加油工作喔"#)
+        .raw_name(r#"[月岛麻里奈]今天也要加油工作喔"#)
         .tags(&[r#"手"#, r#"反击"#])
         .text(CardText::of(&[sec(r#"[手]："#, &[para(r#"[反击][使用者][经过]#1格子且#1格子受到其他效果影响时：[使用者]本次对#1格子的[经过]或[结算]正常进行而不受到其上的额外效果。"#)])]))
         // sheet cell A14

@@ -1,7 +1,8 @@
 //! `skill:珠手知由:天才制作人`
 //!
 //! 规则书（skill sheet, 珠手知由）:
-//! > 加盖房屋时半价，如果你上回合进行过房屋加盖，本回合加盖房屋变为免费
+//! > [自动]：
+//! > （1）自己加盖房屋时：价格减半。如果自己上回合进行过房屋加盖，则本回合加盖房屋免费。
 //!
 //! Two prices for the same action, and the second supersedes the first: a
 //! standing half, and a whole free turn when the previous turn built. Both are

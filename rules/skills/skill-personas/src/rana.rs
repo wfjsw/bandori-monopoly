@@ -1,13 +1,23 @@
 //! `skill:要乐奈:投币式停车场的猫`
 //!
 //! 规则书（skill sheet, 要乐奈）:
-//! > （1）每次[经过]CiRCLE时获得一个[火罐]（初始3，上限3）
-//! > （2）可花费3个火罐传送至space代替本回合的移动，该次传送不可进行地契购买。在
-//! > space上结算时，若space已属于其他玩家，免除付款并抽1张卡；若自己为space的拥有者，
-//! > 则可选择将该次结算改为在space格子上添加一个"抹茶芭菲"，每个将使其收费增加500资金，
-//! > 其他人在space触发结算时可将自己拥有的一个"抹茶芭菲"转移到该格上以免除当次付款
-//! > （3）你与其他玩家重合时，获得其800资金并使那个玩家获得一个"抹茶芭菲"；拥有
-//! > "抹茶芭菲"的玩家经过任意"RiNG"时可使用一个"抹茶芭菲"获得400资金
+//! > [资源]：
+//! > （1）[火罐]：初始3，上限3。
+//! > [自动]：
+//! > （1）自己每次[经过][CiRCLE]时：获得1个[火罐]。
+//! > （2）自己在“Space”（43号格子）上[结算]时：依次进行以下操作：
+//! > 1. 如果“Space”属于其他玩家，则将本次[结算]流程中的基础[结算]改为自己[抽卡]1张。
+//! > 2. 如果自己为“Space”的拥有者，则可选择将此次将本次[结算]流程中的基础[结算]改为在该格子添加1层“使租金增加层数×500资金”的[抹茶芭菲状态]状态。
+//! > （3）其他玩家在“Space”[结算]时：则可选择将此次将本次[结算]流程中的基础[结算]改为使用的1个[抹茶芭菲资源]，此格子获得1层[抹茶芭菲状态]状态。
+//! > （4）自己与其他玩家[重叠]时：依次进行以下操作：
+//! > 1. 那名玩家[支付]自己800资金。
+//! > 2. 那名玩家获得1个[抹茶芭菲资源]。
+//! > （5）拥有[抹茶芭菲资源]的玩家[经过]任意RiNG时：可使用1个[抹茶芭菲资源]，[获得]400资金。
+//! > [主动]：
+//! > 自己的运营阶段中：可选择使用此卡的1个[奇迹水晶]，立刻进入移动阶段并将本回合的主要移动改为“正向移动1格”。
+//! > （1）自己的运营阶段可：可选择使用3个[火罐]，依次进行以下操作：
+//! > 1. 获得1层“基础[结算]不可进行地契购买，[结算]后减少1层”的[无法购买地契]状态。
+//! > 2. 立刻进入移动阶段并将本回合的主要移动改为“[传送]至“Space””。
 //!
 //! The 「抹茶芭菲」 is the tile-mark / player-counter split again: the board
 //! holds them on space, a player holds them as a counter, and 「每个将使其收费
@@ -110,7 +120,7 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每次[经过]CiRCLE时获得一个[火罐]」, and （3）「拥有"抹茶芭菲"的玩家经过
+/// [自动]（1）「每次[经过]CiRCLE时获得一个[火罐]」, and [自动]（5）「拥有"抹茶芭菲"的玩家经过
 /// 任意"RiNG"时可使用一个"抹茶芭菲"获得400资金」.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     let t = ctx::trigger::tile();
@@ -130,7 +140,7 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2） 「可花费3个火罐传送至space代替本回合的移动」.
+/// [主动]（1） 「可花费3个火罐传送至space代替本回合的移动」.
 fn can_use(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
@@ -141,7 +151,7 @@ fn can_use(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// （2）「传送至space代替本回合的移动，该次传送不可进行地契购买」.
+/// [主动]（1）「传送至space代替本回合的移动，该次传送不可进行地契购买」.
 fn use_skill(player_id: i32) -> card_sdk::Asked {
     let space = ctx::tile_named("Space");
     if space < 0 {
@@ -163,7 +173,7 @@ fn use_skill(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「若space已属于其他玩家，免除付款」 -- R4: a **payment-stage cancel**
+/// [自动]（2）「若space已属于其他玩家，免除付款」 -- R4: a **payment-stage cancel**
 /// (规则书 支付阶段 5 「取消支付」). Non-interactive owner-branch half (ABI v74
 /// FilterFlag): the settling player is the Space owner and the tile belongs to
 /// someone else, so the payment is dropped outright. `false` = cancel (the host
@@ -194,7 +204,7 @@ fn exempt_flag(player_id: i32, _value: i32) -> bool {
     false
 }
 
-/// （2）'s non-owner branch: 「其他人在space触发结算时可将自己拥有的一个"抹茶芭菲"
+/// [自动]（3）'s non-owner branch: 「其他人在space触发结算时可将自己拥有的一个"抹茶芭菲"
 /// 转移到该格上以免除当次付款」 -- the settling non-owner **may** (「可」) pay a
 /// held parfait instead of money. ABI v74 Pattern E: `ask_yes` + `move_units` +
 /// `set_cancelled` cannot live in a FilterFlag (which cannot prompt), so the
@@ -233,7 +243,7 @@ fn exempt_offer(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）'s two settle-stage halves (`SETTLE-STAGES.md` §9 R4).
+/// [自动]（2）'s two settle-stage halves (`SETTLE-STAGES.md` §9 R4).
 ///
 /// * 「若space已属于其他玩家，…并抽1张卡」 -- an entry in the settle's effect
 ///   list: the settle happens, the payment was already exempted above, and the
@@ -296,7 +306,7 @@ fn replace_body(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （3）「你与其他玩家重合时，获得其800资金并使那个玩家获得一个"抹茶芭菲"」.
+/// [自动]（4）「你与其他玩家重合时，获得其800资金并使那个玩家获得一个"抹茶芭菲"」.
 /// `passPlayer`'s `player_id`/`actor` is the mover (the owner, on this `MINE`
 /// condition); `target` is the other player already on the landing tile.
 fn on_overlap(player_id: i32) -> card_sdk::Asked {

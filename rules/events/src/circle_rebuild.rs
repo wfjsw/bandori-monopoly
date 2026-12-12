@@ -1,7 +1,7 @@
 //! `event:协助CiRCLE重建` -- 事件卡「协助CiRCLE重建」（中立事件 A8）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `协助CiRCLE重建`）:
-//! > 将此卡放置于场地中央，为其放置5个奇迹水晶，每次有人经过CiRCLE时移除一个，为0时放入事件弃牌，期间CiRCLE的[触发结算]改为选择获得2层[停留]或失去500资金（该改变[触发结算]的效果优先于其他任何改变[触发结算]的效果），CiRCLE原本的所有效果迁移至CiRCLE咖啡厅并覆盖其原本效果
+//! > 将此卡放置于场地中央，为其放置5个奇迹水晶，每次有人经过CiRCLE时移除一个，为0时放入事件弃卡区，期间CiRCLE的[结算]改为选择获得2层[停留]或失去500资金（该改变[结算]的效果优先于其他任何改变[结算]的效果），CiRCLE原本的所有效果迁移至CiRCLE咖啡厅并覆盖其原本效果。
 
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::text_slot;
@@ -19,7 +19,7 @@ pub const CIRCLE_REBUILD: CardDef = CardDef::new(
     "event:协助CiRCLE重建",
     &[
         On::Play("", None, play),
-        // 「每次有人经过CiRCLE时」 / 「CiRCLE的[触发结算]」 -- both hooks stay on
+        // 「每次有人经过CiRCLE时」 / 「CiRCLE的[结算]」 -- both hooks stay on
         // the physical CiRCLE square. What changed there is the settle body, so
         // that half needs the replacement; the [经过] half only counts crystals
         // and the migrated `tile:circle` Pass entry pays the reward on the cafe.
@@ -78,7 +78,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书: 「每次有人经过CiRCLE时移除一个，为0时放入事件弃牌」 -- one crystal
+/// 规则书: 「每次有人经过CiRCLE时移除一个，为0时放入事件弃卡区」 -- one crystal
 /// per [经过] of CiRCLE; the emptying files the event away.
 ///
 /// The [经过] reward needs no work here: the swap already moved
@@ -89,7 +89,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
 fn on_pass(_owner: i32) -> card_sdk::Asked {
     // 「移除一个」 -- `ctx::decay` burns one crystal of this instance.
     let left = ctx::remove_crystal()?;
-    // 「为0时放入事件弃牌」
+    // 「为0时放入事件弃卡区」
     if left <= 0 {
         expire(ID);
         ctx::log(
@@ -100,7 +100,7 @@ fn on_pass(_owner: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书: 「期间CiRCLE的[触发结算]改为选择获得2层[停留]或失去500资金」
+/// 规则书: 「期间CiRCLE的[结算]改为选择获得2层[停留]或失去500资金」
 /// -- replace the CiRCLE settle body with a two-way choice.
 /// 规则书: 「CiRCLE原本的所有效果迁移至CiRCLE咖啡厅并覆盖其原本效果」
 /// -- the cafe runs CiRCLE's original settle (「CiRCLE的[结算]是：抽取一张手卡」)
@@ -108,7 +108,7 @@ fn on_pass(_owner: i32) -> card_sdk::Asked {
 /// branch here. The cafe's own settle (draw a hand card, then draw an event)
 /// is overridden because its `tile:event` instance is swapped away onto
 /// CiRCLE, where this hook cancels it.
-/// TODO(规则书): 「该改变[触发结算]的效果优先于其他任何改变[触发结算]的效果」
+/// TODO(规则书): 「该改变[结算]的效果优先于其他任何改变[结算]的效果」
 /// -- the engine runs hook instances in placement order, not by priority, so a
 /// replacement that claims the body first still wins (the `cancelled` bail).
 fn on_settle_body(_owner: i32) -> card_sdk::Asked {

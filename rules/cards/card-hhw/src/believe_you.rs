@@ -44,8 +44,8 @@ pub const BELIEVE_YOU: CardDef = CardDef::new(
 );
 
 fn cant_play(player_id: i32) -> Option<Msg> {
-    // NEGATION-AUDIT V2 (settled): the **money** half is gone -- the 「消耗800资金」 is
-    // effect content, not an activation cost. 规则书: 「至少有另一张手牌时可发动」 -- a real [限] on
+    // NEGATION-AUDIT V2 (settled): the **money** half is gone -- the 「[消耗]800资金」 is
+    // effect content, not an activation cost. 规则书: 「至少还有1张其他手牌时」 -- a real [限] on
     // hand count, kept. The played copy is still in hand here (it leaves only after
     // `cant_play`), so drop exactly that one copy -- not every copy, which would
     // miscount a second copy of this same card as no other hand card.
@@ -62,7 +62,7 @@ fn cant_play(player_id: i32) -> Option<Msg> {
 
 fn play(player_id: i32) -> card_sdk::Asked {
     let paid = ctx::pay(player_id, 800, &Msg::new(key!("believe_you_pay")))?;
-    // TODO(规则书)（消耗800资金）: the book does not gate the rest on a full payment
+    // TODO(规则书)（[消耗]800资金）: the book does not gate the rest on a full payment
     // -- a short/cancelled 800 drops the whole effect (C-Q5 / CH-07 wasted flag).
     if paid < 800 {
         return Ok(());
@@ -80,7 +80,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
         player_id,
         &Msg::new(key!("believe_you_title")),
         &Msg::new(key!("believe_you_ask_who")),
-        // TODO(规则书)（选择一名玩家）: 「一名玩家」 does not say another player --
+        // TODO(规则书)（选择1名玩家）: 「1名玩家」 does not say another player --
         //   whether the user may choose themself is open (OPEN-HHW-BELIEVE-CHOOSER).
         &ctx::others(player_id),
     )?;
@@ -88,7 +88,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     keep_two(player_id)
 }
 
-/// 「选择一名玩家，使其从你的手牌中选择一张放入弃牌堆」 — the chosen rival
+/// 「选择1名玩家，由那名玩家从你的手牌中选择1张卡，放入弃卡区」 — the chosen rival
 /// picks one of the user's remaining hand cards into the discard.
 ///
 /// Split out of [`play`] for the same reason as [`keep_two`]: the discard
@@ -115,7 +115,7 @@ fn discard_one(player_id: i32, who: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 「然后从你的卡组中选择两张加入你的手牌，重洗你的抽牌堆」 — take two cards
+/// 「由那名玩家从你的卡组中选择2张卡，加入你的手牌。重洗你的抽卡区」 — take two cards
 /// out of the open inspection frame, then return the leftovers and reshuffle.
 ///
 /// Split out of [`play`] so the Kani keep proof drives the loop alone: the
@@ -143,7 +143,7 @@ fn keep_two(player_id: i32) -> card_sdk::Asked {
         }
     }
     // The leftovers go back in their revealed order, then the whole pile is
-    // reshuffled (重洗你的抽牌堆).
+    // reshuffled (重洗你的抽卡区).
     ctx::inspection_end(player_id, false);
     // `shuffle_into_deck` (both flags off) shuffles the pile in place and raises
     // `reshuffled` on commit; the old take/`DeckRandom` loop let an emptied deck

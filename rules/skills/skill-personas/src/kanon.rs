@@ -3,18 +3,17 @@
 //! 规则书（skill sheet, 松原花音）:
 //! > [自动]：
 //! > （1）游戏开始时：自己的起点为“弦卷豪宅”（30号格子）。
-//! > （2）自己的移动阶段：进行2次用于确定移动步数的[投掷]，将两次结果相减，作为
-//! > 自己的移动格数（若为负数则反向移动）。
+//! > （2）自己的移动阶段：进行2次用于确定移动步数的[投掷]，将两次结果相减，作为自己的移动格数（若为负数则反向移动）。
 //! > （3）如果自己在三个回合内没有领取[CiRCLE奖励]：获得[呼诶诶]状态。
 //! > [呼诶诶]状态：用于确定移动步数的[投掷]改为1d20+1d4。领取CiRCLE奖励后移除该状态。
 //!
-//! （1） is a starting square, which is a position write at game start.
+//! [自动]（1） is a starting square, which is a position write at game start.
 //!
-//! （2） 「将两次结果相减」 is a **signed** difference: a negative face walks
+//! [自动]（2） 「将两次结果相减」 is a **signed** difference: a negative face walks
 //! backwards (`plan::set_reverse`), so it is not `|a - b|`. `DiceRollAfter` is
 //! where the first face exists; a second roll and the difference replace it.
 //!
-//! （3） 「三个回合内没有领取[CiRCLE奖励]」 is a three-turn silence, tracked as a
+//! [自动]（3） 「三个回合内没有领取[CiRCLE奖励]」 is a three-turn silence, tracked as a
 //! counter a CiRCLE reward resets; when it reaches three the [呼诶诶] latch is
 //! gained (held until a reward, which clears both), and 「用于确定移动步数的
 //! [投掷]改为1d20+1d4」 is the dice table being rewritten while it holds.
@@ -33,17 +32,17 @@ const HEHE: &str = "skill.kanonLost.hehe";
 pub const KANON: CardDef = CardDef::new(
     "skill:松原花音:真正的迷子",
     &[
-        // （1） is a starting square: the before-match-start point decides start
+        // [自动]（1） is a starting square: the before-match-start point decides start
         // positions.
         On::Action(Action::DeckBeforeGame("", None, at_start)),
-        // （2） 「两次移动掷骰并将它们的结果相减」 -- a fixed face replaces the
+        // [自动]（2） 「进行2次用于确定移动步数的[投掷]，将两次结果相减」 -- a fixed face replaces the
         // dice, so there are not two faces to subtract.
         On::Action(Action::DiceRollAfter(
             "actor == owner && plan.fixed_roll == null",
             None,
             on_roll,
         )),
-        // （3） 「领取CiRCLE奖励后移除该状态」 -- the reward resets the counter
+        // [自动]（3） 「领取CiRCLE奖励后移除该状态」 -- the reward resets the counter
         // and spends the [呼诶诶] latch.
         On::Action(Actions::PassRewardAffected(
             "actor == owner && slot('skill.kanonLost.silent') >= 3",
@@ -51,7 +50,7 @@ pub const KANON: CardDef = CardDef::new(
             on_circle,
         ))
         .silent(),
-        // （3） the silence counts every own turn end; three of them latch.
+        // [自动]（3） the silence counts every own turn end; three of them latch.
         On::Action(Action::TurnEnd("actor == owner", None, at_turn_end)).silent(),
         // `state(seat, 'key')` is the reader for the plain player-state row the
         // latch is written to (`at_turn_end` / `on_circle` use `state::set`);
@@ -68,7 +67,7 @@ pub const KANON: CardDef = CardDef::new(
 )
 .rule();
 
-/// （1） 「游戏开始起点为#30弦卷豪宅」.
+/// [自动]（1） 「游戏开始时：自己的起点为“弦卷豪宅”（30号格子）」.
 fn at_start(player_id: i32) -> card_sdk::Asked {
     let t = ctx::tile_named("弦卷豪宅");
     if t >= 0 {
@@ -78,7 +77,7 @@ fn at_start(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2） 「进行两次移动掷骰并将它们的结果相减作为你的移动格数（若为负数则反向
+/// [自动]（2） 「进行2次用于确定移动步数的[投掷]，将两次结果相减，作为自己的移动格数（若为负数则反向
 /// 移动）」. Applicability is the entry's condition (a fixed face means no pair
 /// to subtract).
 fn on_roll(player_id: i32) -> card_sdk::Asked {
@@ -102,7 +101,7 @@ fn on_roll(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （3） 「领取CiRCLE奖励后移除该状态」 -- the reward resets the counter and
+/// [自动]（3） 「领取CiRCLE奖励后移除该状态」 -- the reward resets the counter and
 /// clears the latch.
 fn on_circle(player_id: i32) -> card_sdk::Asked {
     state::set(player_id, SILENT, 0);
@@ -110,7 +109,7 @@ fn on_circle(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （3） the silence counts up; at three turns it latches [呼诶诶].
+/// [自动]（3） the silence counts up; at three turns it latches [呼诶诶].
 fn at_turn_end(player_id: i32) -> card_sdk::Asked {
     let n = state::get(player_id, SILENT) + 1;
     state::set(player_id, SILENT, n);
@@ -120,7 +119,7 @@ fn at_turn_end(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （3） 「用于确定移动步数的[投掷]改为1d20+1d4」 -- the plan's dice table,
+/// [自动]（3） 「用于确定移动步数的[投掷]改为1d20+1d4」 -- the plan's dice table,
 /// rewritten while the latch holds. Pure: the base is `1d20` and the extra d4
 /// rides `add_base` (the wrapper appends it).
 fn on_plan(_player_id: i32, mut v: PlanValue) -> PlanValue {

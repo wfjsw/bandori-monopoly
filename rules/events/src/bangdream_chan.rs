@@ -1,7 +1,7 @@
 //! `event:元祖！邦多利酱` -- 事件卡「元祖！邦多利酱」（中立事件 A17）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `元祖！邦多利酱`）:
-//! > 将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃牌。所有玩家的回合免费时间变为5秒，且回合恢复时间变为0秒。
+//! > 将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃卡区。所有玩家的回合免费时间变为5秒，且回合恢复时间变为0秒。
 
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::prop;
@@ -37,7 +37,7 @@ fn always(_player_id: i32) -> bool {
     true
 }
 
-/// 规则书: 「将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃牌」
+/// 规则书: 「将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃卡区」
 /// -- keep the event and remember who drew it; the turn-start hook below counts
 /// their turns and files it away on the third.
 /// 规则书: 「所有玩家的回合免费时间变为5秒，且回合恢复时间变为0秒」
@@ -59,7 +59,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书: 「抽到的玩家的第3回合开始时放入事件弃牌」 -- the drawer is always
+/// 规则书: 「抽到的玩家的第3回合开始时放入事件弃卡区」 -- the drawer is always
 /// mid-turn when the card is drawn, so their current turn is already the 1st;
 /// the 3rd turn start is the **2nd** one after the draw.
 fn on_turn_start(_player_id: i32) -> card_sdk::Asked {

@@ -6,8 +6,7 @@
 //! > （1）此卡可作为[反击]使用。
 //!
 //! > （2）依次进行以下操作：
-//! > 1. 进行1次“Afterglow”式的移动，视为使用1次初始Afterglow角色的[主动]
-//! > （1）效果。
+//! > 1. 进行1次“Afterglow”式的移动，视为使用1次初始Afterglow角色的[主动]（1）效果。
 //! > 2. 将用于确定下一次移动步数的[投掷]变更为1d6。
 //!
 //! an Afterglow-style move plan (or reverse a move) plus next roll 1d6.
@@ -23,7 +22,7 @@ use card_sdk::{key, Action, CardDef, Declared, Filter, Msg, On, PlanValue};
 ///
 /// TODO(规则书)[judgement] OPEN-afterglow式移动
 /// (`docs/rulebook/spec/OPEN-QUESTIONS.md:224`): 「初始Afterglow角色」 is never named
-/// in the book, so which (2) is 「"afterglow"式的移动」 is still open. The two Himari
+/// in the book, so which [主动]（1） is 「"afterglow"式的移动」 is still open. The two Himari
 /// rows are the same skill -- the pick is the parity, not a second character.
 const PLANS: [&str; 4] = [
     "skill:美竹兰:叛逆的红挑染",
@@ -38,7 +37,7 @@ pub const DETOUR: CardDef = CardDef::new(
         On::Play(
             "",
             // Gate: only allow play if the move is not blocked, and some
-            // candidate (2) is activatable (docs/ACTIVATION.md §3 -- the
+            // candidate [主动]（1） is activatable (docs/ACTIVATION.md §3 -- the
             // card's own activation depends on the skill's gate).
             Some(|player_id| {
                 if let Some(reason) = rules_status::move_blocked(player_id) {
@@ -73,16 +72,16 @@ pub const DETOUR: CardDef = CardDef::new(
         // The body-top applicability check (`state::get(NEXT_ROLL) == 0`) is
         // the condition now: the routine runs -- and flashes -- only when the
         // counteraction armed it.
-        // > (2)进行一次 “afterglow”式的移动（视为使用一次初始Afterglow角色的
-        // > （2）效果），并将下一次的移动掷骰变更为1d6
+        // > [主动]（1）进行一次 “afterglow”式的移动（视为使用一次初始Afterglow角色的
+        // > [主动]（1）效果），并将下一次的移动掷骰变更为1d6
         On::Filter(Filter::DiceRollPlan("slot('detour_next_roll') != 0", None, next_roll)),
         // One-shot consume of the armed next-roll rewrite, on the roll that the
         // plan just built (`diceRollPlan` -> the roll -> `diceRollValue` ->
         // `diceRollAfter`).
-        // > (2)进行一次 “afterglow”式的移动（视为使用一次初始Afterglow角色的
-        // > （2）效果），并将下一次的移动掷骰变更为1d6
+        // > [主动]（1）进行一次 “afterglow”式的移动（视为使用一次初始Afterglow角色的
+        // > [主动]（1）效果），并将下一次的移动掷骰变更为1d6
         On::Action(Action::DiceRollAfter("slot('detour_next_roll') != 0", None, consume_next_roll)).silent(),
-        // 规则书: 「视为使用一次初始Afterglow角色的（2）效果」 -- the CiRCLE veto
+        // 规则书: 「视为使用一次初始Afterglow角色的[主动]（1）效果」 -- the CiRCLE veto
         // armed by the reverse plan ends with the turn.
         On::Schedule("clear_no_reward", "", None, clear_no_reward),
 
@@ -96,12 +95,12 @@ pub const DETOUR: CardDef = CardDef::new(
         // sheet cell C9
         .fields(&[("group", r#"Afterglow"#), ("owner", "")]));
 
-/// Does some candidate 「(2)」 press entry admit right now? This is the
+/// Does some candidate 「[主动]（1）」 press entry admit right now? This is the
 /// guard dependency the card's activation has on the skill's gate
-/// (docs/ACTIVATION.md §3): 「视为使用一次初始Afterglow角色的（2）效果」 can only
-/// fire when that (2) can fire.
+/// (docs/ACTIVATION.md §3): 「视为使用一次初始Afterglow角色的[主动]（1）效果」 can only
+/// fire when that [主动]（1） can fire.
 ///
-/// Note this makes detour require a fire pot -- the Afterglow (2) gates read
+/// Note this makes detour require a fire pot -- the Afterglow [主动]（1） gates read
 /// `state_key::CHARGE`. That is the dependency asked for, not an accident.
 fn some_plan_fires(player_id: i32) -> bool {
     PLANS
@@ -139,11 +138,11 @@ impl kani::Arbitrary for DetourPick {
     }
 }
 
-/// Activation-argument collector (docs/ACTIVATION.md §2): which 「(2)」 to arm.
+/// Activation-argument collector (docs/ACTIVATION.md §2): which 「[主动]（1）」 to arm.
 /// Options are exactly the candidates whose press entry admits -- the pick is
 /// made before the activation commits, so a decline is still real.
 fn pick_plan(player_id: i32) -> Declared<DetourPick> {
-    // The label set is fixed and matches `PLANS` order; a candidate whose (2)
+    // The label set is fixed and matches `PLANS` order; a candidate whose [主动]（1）
     // is not activatable is simply not offered. If none is, decline rather
     // than offering a pick that cannot work.
     let mut live: [bool; 4] = [false; 4];
@@ -189,8 +188,8 @@ const fn unused_body(_player_id: i32) -> card_sdk::Asked {
 }
 
 fn play_with_plan(player_id: i32, pick: DetourPick) -> card_sdk::Asked {
-    // TODO(规则书)[judgement] TODO(规则书)（视为使用一次初始Afterglow角色的（2） 规则书(2): 「进行一次
-    // "afterglow"式的移动（视为使用一次初始Afterglow角色的（2）效果）」 The pick was made at declaration
+    // TODO(规则书)[judgement] TODO(规则书)（视为使用一次初始Afterglow角色的[主动]（1） 规则书[主动]（1）: 「进行一次
+    // "afterglow"式的移动（视为使用一次初始Afterglow角色的[主动]（1）效果）」 The pick was made at declaration
     // time (`pick_plan`); `pick.plan` is a [`PLANS`] index.
     apply_plan(player_id, pick);
     // The counteraction path's `NextRollFx` half is separate (below).
@@ -202,7 +201,7 @@ fn play_with_plan(player_id: i32, pick: DetourPick) -> card_sdk::Asked {
     Ok(())
 }
 
-/// `pick` is a [`PLANS`] index. 规则书: 「视为使用一次初始Afterglow角色的（2）效果」
+/// `pick` is a [`PLANS`] index. 规则书: 「视为使用一次初始Afterglow角色的[主动]（1）效果」
 fn apply_plan(player_id: i32, pick: DetourPick) {
     match pick.plan {
         0 => {
@@ -214,12 +213,12 @@ fn apply_plan(player_id: i32, pick: DetourPick) {
             arm_no_reward(player_id);
         }
         2 => {
-            // 规则书: the (2) effect -- only 上/下 tiles until the roll is spent;
+            // 规则书: the [主动]（1） effect -- only 上/下 tiles until the roll is spent;
             // the walk reads the frame's parity each step.
             ctx::plan::set_parity(1);
         }
         3 => {
-            // 规则书: the (2) effect -- only 左/右 tiles. `0` canonicalizes to even.
+            // 规则书: the [主动]（1） effect -- only 左/右 tiles. `0` canonicalizes to even.
             ctx::plan::set_parity(0);
         }
         _ => {
@@ -245,7 +244,7 @@ fn counteract_with_plan(player_id: i32, pick: DetourPick) -> card_sdk::Asked {
     // This entire thing should splitted to a separate function to keep uniform to the
     // play handler.
 
-    // TODO(规则书)[judgement]: 规则书(2): 「进行一次 "afterglow"式的移动」 -- the pick was
+    // TODO(规则书)[judgement]: 规则书[主动]（1）: 「进行一次 "afterglow"式的移动」 -- the pick was
     // made at declaration time (`pick_plan`); `pick` is a [`PLANS`] index. The
     // counter path writes the same `ctx::plan::*` the play path does --
     // `diceRollResult` runs inside the move frame and before `walk`, so the walk
@@ -255,7 +254,7 @@ fn counteract_with_plan(player_id: i32, pick: DetourPick) -> card_sdk::Asked {
     // field instance to dispatch from: bind the def as a turn-scoped lingering
     // instance (`0` = this turn only, the latch is one-shot) instead.
     ctx::linger(player_id, 0);
-    // 规则书(2): 「并将下一次的移动掷骰变更为1d6」 -- armed here, consumed by the
+    // 规则书[主动]（1）: 「并将下一次的移动掷骰变更为1d6」 -- armed here, consumed by the
     // `DiceRollPlan` hook below when the next plan is being built. One-shot: the hook
     // clears it so it does not rewrite the roll after that.
 
@@ -275,7 +274,7 @@ const NEXT_ROLL: &str = "detour_next_roll";
 /// beside [`NEXT_ROLL`] and consumed with it.
 const REVERSE: &str = "detour_reverse";
 
-/// 规则书(2): 「下一次的移动掷骰变更为1d6」 -- `DiceRollPlan` is the moment the dice
+/// 规则书[主动]（1）: 「下一次的移动掷骰变更为1d6」 -- `DiceRollPlan` is the moment the dice
 /// plan is being built, so this is where the override belongs. Pure: only the
 /// dice reshape (and the reverse plan's direction flip). The one-shot latches
 /// are consumed by [`consume_next_roll`] on `DiceRollAfter`.
@@ -298,8 +297,8 @@ fn consume_next_roll(player_id: i32) -> card_sdk::Asked {
 }
 
 // TODO: Remove
-/// 规则书: 「视为使用一次初始Afterglow角色的（2）效果」 -- the reverse (2) carries
-/// 「向后移动经过CiRCLE时不获得CiRCLE奖励」. The veto is `prop::NO_REWARD` on
+/// 规则书: 「视为使用一次初始Afterglow角色的[主动]（1）效果」 -- the reverse [主动]（1） carries
+/// 「因该技能的效果反向移动[经过]CiRCLE时，不获得[CiRCLE奖励]」. The veto is `prop::NO_REWARD` on
 /// the CiRCLE tile's `tile:circle` instance (`docs/TILES.md`), not a walk-plan
 /// flag. This card is played from hand and leaves the field, so it cannot arm
 /// the prop in a per-pass hook: it arms it here and schedules

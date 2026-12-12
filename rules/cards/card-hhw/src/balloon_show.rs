@@ -30,7 +30,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     if n <= 0 {
         return Ok(());
     }
-    // 规则书: 「记录其结果」 -- every face is logged, and all four stay options below even
+    // 规则书: 「记录各次结果」 -- every face is logged, and all four stay options below even
     // when two add up to the same tile.
     let mut tiles: Vec<i32> = Vec::new();
     for _ in 0..4 {
@@ -41,7 +41,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
                 .player_id("who", player_id)
                 .i("n", r as i64),
         );
-        // 规则书: 「投掷4次3d20mod60并记录其结果」 -- sum mod 60 fixes the 序号
+        // 规则书: 「[投掷]4次3d20mod60，并记录各次结果」 -- sum mod 60 fixes the 序号
         // (a 60th face wraps to 序号 60); `n` is the fixed 60-tile board.
         let t = (r - 1).rem_euclid(n);
         tiles.push(t);

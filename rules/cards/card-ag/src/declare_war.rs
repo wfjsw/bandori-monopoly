@@ -31,7 +31,7 @@ pub const DECLARE_WAR: CardDef = CardDef::new(
         .fields(&[("group", r#"Afterglow"#), ("owner", "")]));
 
 fn can_counteract(player_id: i32) -> bool {
-    // 规则书[反击]: 「当你或你拥有的格子被其他玩家的卡效果影响时」
+    // 规则书[反击]: 「[使用者]或[使用者]拥有的格子被其他玩家的卡效果影响时」
     //
     // One condition on the *effect*, and it now reads as one: any effect another
     // player's card declared at me. `effect::hits` covers both because a payment

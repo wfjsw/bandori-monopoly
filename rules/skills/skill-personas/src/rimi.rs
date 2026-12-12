@@ -1,16 +1,21 @@
 //! `skill:牛込里美:里美的决心`
 //!
 //! 规则书（skill sheet, 牛込里美）:
-//! > （1）你的回合中[经过]任意Live House颜色格子后在回合结束时获得1个[火罐]
-//! > （初始1，上限3）
-//! > （2）运营阶段可选择使用3个[火罐]立刻进入移动阶段，[传送]至任意与你绝对距离
-//! > 最远的地产商并[结算]且可选择盖房。
+//! > [资源]：
+//! > （1）[火罐]：初始1，上限3。
+//! > [自动]：
+//! > （1）自己在自己的回合中[经过]任意Live House颜色格子后，于该回合结束时获得1个[火罐]。
+//! > [主动]：
+//! > （1）自己的运营阶段：可使用3个[火罐]，依次进行以下操作：
+//! > 1. 立刻进入移动阶段。
+//! > 2. [传送]至任意与自己[绝对距离]最远的[地产商]，并进行[结算]。
+//! > 3. 可选择盖房。
 //!
-//! （1） 「你的回合中[经过]…后在回合结束时」 -- the pass is remembered and the
+//! [自动]（1） 「你的回合中[经过]…后在回合结束时」 -- the pass is remembered and the
 //! pot pays at turn end, so the two halves are a latch and a payout. 「Live
 //! House颜色格子」 is `is_live_house_for`, which sees a recolour too.
 //!
-//! （2） 「与你绝对距离最远的地产商」 is the 地产商 (`kind=agent`) tile at the
+//! [主动]（1） 「与你绝对距离最远的地产商」 is the 地产商 (`kind=agent`) tile at the
 //! maximum absolute `dist` from where the player stands; 「并[结算]」 is the
 //! teleport resolving, and 「可选择盖房」 is the build offer that follows.
 
@@ -26,7 +31,7 @@ pub const RIMI: CardDef = CardDef::new(
         On::Play("", Some(can_use), use_skill),
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        // （1）「你的回合中[经过]任意Live House颜色格子」 -- `is_live_house_for`
+        // [自动]（1）「你的回合中[经过]任意Live House颜色格子」 -- `is_live_house_for`
         // is player-relative (sees a recolour too) and not in the condition
         // vocabulary, so it is the residual guard. `actor == owner` is the condition.
         On::Action(Action::Pass(
@@ -55,14 +60,14 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// Residual guard for （1） 「任意Live House颜色格子」 -- `is_live_house_for`
+/// Residual guard for [自动]（1） 「任意Live House颜色格子」 -- `is_live_house_for`
 /// stays here (not yet in the condition vocabulary; it is player-relative and
 /// sees a recolour too).
 fn on_pass_live_house(player_id: i32) -> bool {
     ctx::is_live_house_for(player_id, ctx::trigger::tile())
 }
 
-/// （1）「你的回合中[经过]任意Live House颜色格子」 -- latch only. The Live
+/// [自动]（1）「你的回合中[经过]任意Live House颜色格子」 -- latch only. The Live
 /// House check is the residual guard; 「你的回合中」 is a conditional effect
 /// (the latch is armed only on this player's own turn).
 fn on_pass(player_id: i32) -> card_sdk::Asked {
@@ -72,14 +77,14 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「后在回合结束时获得1个[火罐]」.
+/// [自动]（1）「后在回合结束时获得1个[火罐]」.
 fn at_turn_end(player_id: i32) -> card_sdk::Asked {
     state::set(player_id, PASSED, 0);
     bandori_std::fire::gain(player_id, 1, &Msg::new(key!("rimi_gain")))?;
     Ok(())
 }
 
-/// （2） 「可选择使用3个[火罐]」.
+/// [主动]（1） 「可选择使用3个[火罐]」.
 fn can_use(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
@@ -100,7 +105,7 @@ fn can_use(player_id: i32) -> Option<Msg> {
 /// tile) is the same rule `tsukushi_garden` uses for its landing marker.
 const TARGET: &str = "latch:skill.rimiResolve.target";
 
-/// （2）「[传送]至任意与你绝对距离最远的地产商并[结算]且可选择盖房」.
+/// [主动]（1）「[传送]至任意与你绝对距离最远的地产商并[结算]且可选择盖房」.
 /// 「地产商」 is the agent tile class (`kind=agent`), not the buyable set --
 /// 可购买格子 explicitly excludes 地产商 (rulebook 「[可购买格子]」).
 /// TODO(ABI): the farthest-tie loop is hand-rolled over `ctx::dist`; `ctx::nearest`

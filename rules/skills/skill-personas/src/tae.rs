@@ -1,17 +1,21 @@
 //! `skill:花园多惠:花园警察，出警！`
 //!
 //! 规则书（skill sheet, 花园多惠）:
-//! > （1）每次你领取[CiRCLE奖励]时投掷3d20，如果结果对应的格子不是"星空齿科"则在
-//! > 结果对应的格子放置一个[多惠兔子]；当你经过有[多惠兔子]的格子时[移除]该格子上
-//! > 的所有[多惠兔子]并获得等量的[火罐]（初始2，上限4）
-//! > （2）在其他玩家使用角色/团技能的[主]效果或使用手牌的[手]效果时你可以使用4个
-//! > [火罐]将其抵消，然后你获得500资金且被抵消的玩家获得2000资金
+//! > [资源]：
+//! > （1）[火罐]：初始2，上限4。
+//! > [自动]：
+//! > （1）每次自己领取[CiRCLE奖励]时：[投掷]3d20。如果结果对应的格子不是“星空齿科”，则在该格子放置1个[多惠标记]。自己[经过]有[多惠标记]的格子时，移除该格子上的所有[多惠标记]，并获得X个[火罐]；X为此次移除的格子状态[多惠标记]数量。
+//! > [主动]：
+//! > （1）其他玩家发动角色或乐队技能的[主动]效果，或使用手牌的[手]效果时：可使用4个[火罐]，依次进行以下操作：
+//! > 1. 抵消该效果。
+//! > 2. 自己[获得]500资金。
+//! > 3. 被抵消效果的玩家[获得]2000资金。
 //!
-//! （1）'s 「[多惠兔子]」 is a tile mark, which is what `place_mark_new` /
-//! `bump_mark` carry; 「[移除]该格子上的所有[多惠兔子]并获得等量的[火罐]」 is a
+//! [自动]（1）'s 「[多惠标记]」 is a tile mark, which is what `place_mark_new` /
+//! `bump_mark` carry; 「[移除]该格子上的所有[多惠标记]并获得等量的[火罐]」 is a
 //! count-and-clear on the pass.
 //!
-//! （2） 「将其抵消」 is a [反击]: the effect is named and then voided, which is
+//! [主动]（1） 「将其抵消」 is a [反击]: the effect is named and then voided, which is
 //! `trigger::set_cancelled`. 「使用角色/团技能的[主]效果或使用手牌的[手]效果」
 //! is the `card` chain for a hand play and `cardUsed` for a field-card press;
 //! the guard narrows both to the named effect classes ([手] tag / skill card).
@@ -23,7 +27,7 @@ use card_sdk::abi::{
 };
 use card_sdk::{key, Action, CardDef, Msg, On};
 
-/// The mark kind 「[多惠兔子]」.
+/// The mark kind 「[多惠标记]」 (engine key 「多惠兔子」).
 const RABBIT: &str = "多惠兔子";
 
 pub const TAE: CardDef = CardDef::new(
@@ -36,17 +40,17 @@ pub const TAE: CardDef = CardDef::new(
             None,
             on_circle,
         )),
-        // 「当你经过有[多惠兔子]的格子时」 -- a tile with rabbits is the hook's
+        // 「当你经过有[多惠标记]的格子时」 -- a tile with rabbits is the hook's
         // applicability (residual guard; `condition::MINE` already states the actor).
         On::Action(Action::Pass(
             card_sdk::condition::MINE,
             Some(on_pass_has_rabbits),
             on_pass,
         )),
-        // （2） 「在其他玩家使用角色/团技能的[主]效果或使用手牌的[手]效果时你可以使用4个
+        // [主动]（1） 「在其他玩家使用角色/团技能的[主]效果或使用手牌的[手]效果时你可以使用4个
         // [火罐]将其抵消」 -- a [反击] from the bound skill (always in play), so it
         // must be offered from the field (`COUNTERACT_FROM_FIELD`, the same shape
-        // as 冰川纱夜（2）'s move-length counteraction).
+        // as 冰川纱夜[主动]（1）'s move-length counteraction).
         On::Counteract(
             &[
                 ChainKind::Card,
@@ -76,8 +80,8 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每次你领取[CiRCLE奖励]时投掷3d20，如果结果对应的格子不是"星空齿科"
-/// 则在结果对应的格子放置一个[多惠兔子]」.
+/// [自动]（1）「每次你领取[CiRCLE奖励]时投掷3d20，如果结果对应的格子不是"星空齿科"
+/// 则在结果对应的格子放置一个[多惠标记]」.
 fn on_circle(player_id: i32) -> card_sdk::Asked {
     let n = ctx::roll(player_id, 3, 20, RollPurpose::Effect, roll_source::SKILL)?;
     let total = ctx::tile_count();
@@ -108,12 +112,12 @@ fn on_circle(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 「经过有[多惠兔子]的格子」 -- the applicability of the `Pass` hook.
+/// 「经过有[多惠标记]的格子」 -- the applicability of the `Pass` hook.
 fn on_pass_has_rabbits(_player_id: i32) -> bool {
     ctx::count_marks(ctx::trigger::tile(), &MarkFilter::any().kind(RABBIT)) > 0
 }
 
-/// （1）「当你经过有[多惠兔子]的格子时[移除]该格子上的所有[多惠兔子]并获得
+/// [自动]（1）「当你经过有[多惠标记]的格子时[移除]该格子上的所有[多惠标记]并获得
 /// 等量的[火罐]」.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     let t = ctx::trigger::tile();
@@ -123,7 +127,7 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2） 「你可以使用4个[火罐]将其抵消」 -- only against someone else's activation.
+/// [主动]（1） 「你可以使用4个[火罐]将其抵消」 -- only against someone else's activation.
 ///
 /// The clause names 「角色/团技能的[主]效果」 and 「手牌的[手]效果」, not every
 /// activation: a field-card press (`cardUsed`) counts only when the pressed
@@ -147,7 +151,7 @@ fn can_negate(player_id: i32) -> bool {
     }
 }
 
-/// （2）「将其抵消，然后你获得500资金且被抵消的玩家获得2000资金」.
+/// [主动]（1）「将其抵消，然后你获得500资金且被抵消的玩家获得2000资金」.
 ///
 /// The [反击] window's play-vs-skip *is* the 「你可以使用」 choice; declaring
 /// the counteraction spends the 4 [火罐] and voids the effect. No extra confirm.

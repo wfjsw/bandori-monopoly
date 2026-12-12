@@ -36,14 +36,14 @@ pub const INFINITE_POSSIBILITY: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"可能性为∞"#)
-        .raw_name(r#"（大和麻弥）可能性为∞"#)
+        .raw_name(r#"[大和麻弥]可能性为∞"#)
         .tags(&[r#"持续"#, r#"特"#])
         .text(CardText::of(&[sec(r#"[特]："#, &[para(r#"观看卡组并观看到此卡时将此卡展示给所有玩家并将其放置在自己[场地]（此效果优先于其他后续效果，比如观看卡组后将一张牌加入手牌）。"#)]), sec(r#"[持续]："#, &[items(&[it_sub(r#"[拥有者]进行抽卡动作后，根据此卡的[奇迹水晶]数量进行对应操作："#, &[r#"数量小于4：为此卡添加1个[奇迹水晶]。"#, r#"否则：移除此卡的[奇迹水晶]，并为[拥有者]的Pastel✽Palettes乐队卡添加1个[奇迹水晶]。"#]), it(r#"[共鸣]交换[拥有者]的抽卡区和弃卡区。"#)])])]))
         // sheet cell D17
         .fields(&[("group", r#"Pastel✽Palettes"#), ("owner", r#"大和麻弥"#)]));
 
-/// 规则书[特]: 「观看卡组并观看到此卡时将此卡展示给所有玩家并将其放置在自己[场上]
-/// （次效果优先于其他后续效果，比如观看卡组后将一张牌加入手牌）」 -- the turn-up
+/// 规则书[特]: 「观看卡组并观看到此卡时将此卡展示给所有玩家并将其放置在自己[场地]
+/// （此效果优先于其他后续效果，比如观看卡组后将一张牌加入手牌）」 -- the turn-up
 /// is what fires this, so the placement happens before the look continues: the
 /// card leaves the frame (it is no longer kingside the deck) and is shown on
 /// the way.

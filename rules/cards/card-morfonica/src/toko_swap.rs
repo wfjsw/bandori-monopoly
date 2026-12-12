@@ -19,8 +19,8 @@ pub const TOKO_SWAP: CardDef =
     // clause 1 applies.
     .props(&[(prop::DESIGNATES, 1)])
     .meta(&card_sdk::meta::CardMeta::new()
-        .name(r#""#)
-        .raw_name(r#"（桐谷透子）unnamed"#)
+        .name(r#"unnamed"#)
+        .raw_name(r#"[桐谷透子]unnamed"#)
         .tags(&[])
         .text(CardText::para(r#"选择一个自己被抵押的地契和任意玩家颜色相同的被抵押地契交换，地契+房屋价格更低的玩家向更高的玩家支付差价，互换后将你得到的地契免费赎回。"#))
         // sheet cell G8

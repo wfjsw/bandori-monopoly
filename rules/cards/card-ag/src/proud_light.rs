@@ -16,7 +16,7 @@ use card_sdk::{key, para, sec, steps, CardDef, Msg, On};
 
 pub const PROUD_LIGHT: CardDef = CardDef::new(
     "AG:刻入天穹傲岸的烈光",
-    // 规则书[反击]: 「当你经过一名角色时」 -- 行动阶段 12 [经过]
+    // 规则书[反击]: 「当你[经过]一名角色时」 -- 行动阶段 12 [经过]
     // (`SETTLE-STAGES.md` §4 M4), the step onto a tile a character stands on.
     // The walk's last step raises it too (移动终点触发[经过], before stage 13
     // raises [重叠]). `ChainKind::PassTile` is the [反击] key for one [经过]
@@ -46,7 +46,7 @@ fn best_price(player_id: i32) -> i32 {
 }
 
 fn can_counteract(player_id: i32) -> bool {
-    // 规则书[反击]: 「当你经过一名角色时」 -- the actor rel is the condition
+    // 规则书[反击]: 「当你[经过]一名角色时」 -- the actor rel is the condition
     // (`condition::MINE`); 「一名角色」 is a derived list (GUARDS.md §6) and stays here.
     let _ = player_id;
     // 「一名角色」 -- a player standing on the tile being entered.
@@ -67,7 +67,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
         .filter(|&o| o >= 0 && !ctx::player_out(o))
         .collect();
     for o in passed {
-        // 规则书[反击]: 「你从对方处获得等于对方最贵格子基础购买价格一半数额的资金」
+        // 规则书[反击]: 「对方[支付]你等于对方最贵格子基础购买价格一半的资金」
         let from_them = best_price(o) / 2;
         if from_them > 0 {
             ctx::transfer(
@@ -77,7 +77,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
                 &Msg::new(key!("proud_light_reason")),
             )?;
         }
-        // 规则书[反击]: 「之后对方从你处获得等于你最贵格子基础购买价格一半数额的资金」
+        // 规则书[反击]: 「你[支付]对方等于你最贵格子基础购买价格一半的资金」
         let from_us = best_price(player_id) / 2;
         if from_us > 0 && !ctx::player_out(o) {
             ctx::transfer(player_id, o, from_us, &Msg::new(key!("proud_light_reason")))?;

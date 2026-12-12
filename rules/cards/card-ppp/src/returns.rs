@@ -50,7 +50,7 @@ pub const RETURNS: CardDef = CardDef::new(
         // used to re-check the actor and the prefix and return early -- a flash
         // per non-通用 play by the owner.
         On::Action(Action::CardPlayed(card_sdk::condition::MINE, Some(on_played_is_general), on_played)),
-        // 规则书[持续]（2）: 「每回合开始时选择一个其他存活玩家的团卡」 -- the offer
+        // 规则书[持续]（2）: 「每回合开始时选择1个其他存活玩家的乐队技能卡」 -- the offer
         // exists only while Returns is placed and some other survivor has a
         // band card to borrow. Derived scans (pool + `is_placed`), residual.
         On::Action(Action::TurnStartBefore(card_sdk::condition::MINE, Some(choose_band_applies), choose_band)),

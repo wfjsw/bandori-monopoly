@@ -27,7 +27,7 @@ pub const DICE_CAST: CardDef = CardDef::new(
     "Mujica:骰子已经掷下",
     &[
         On::Play("", Some(cant_play), play),
-        // TODO(规则书)（「（此卡可以被反击） TODO(规则书)[judgement]: 规则书: 「（此卡可以被反击）」 -- the play window
+        // TODO(规则书)[judgement]: 规则书: 「此卡本身可以被[反击]」 -- the play window
         // stays open for counters before `cast` sets the lock (the lock is armed in the
         // body). Open as C-Q31 / CH-09.
         On::Counteract(
@@ -63,7 +63,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
 /// follow-up also reaches this entry (unguarded, see
 /// `a_played_cards_own_counteract_runs_once`); that is the same activation as
 /// `play` and must not re-cast -- and must not arm the no-counteract lock
-/// before the play's own [反击] window (「此卡可以被反击」).
+/// before the play's own [反击] window (「此卡本身可以被[反击]」).
 fn counteract(player_id: i32) -> card_sdk::Asked {
     if trigger::player_id() == player_id {
         return Ok(());

@@ -1,21 +1,23 @@
 //! `skill:仓田真白:向后全速前进`
 //!
 //! 规则书（skill sheet, 仓田真白）:
-//! > （1）[主动移动]时移动掷骰变为2d20
-//! > （2）反方向移动
+//! > [自动]：
+//! > （1）自己用于确定移动步数的[投掷]改为2d20
+//! > （2）自己进行移动前：使此次移动改为反向。
 //!
 //! Both halves shape the move as it is being planned, which is exactly
 //! [`On::RollPlan`]: the plan's dice table and its direction. (1) replaces the
-//! default 1d20, (2) reverses the walk. 「[主动移动]」 is the turn's main move,
-//! so a card-driven side move keeps its own dice.
+//! default 1d20, (2) reverses the walk. The implementation's main-move plan
+//! filter is narrower than the face's 「自己用于确定移动步数的[投掷]」 wording,
+//! so card-driven side moves keep their own dice.
 
 use card_sdk::abi::Dice;
 use card_sdk::{CardDef, Filter, On, PlanValue};
 
 pub const MASHIRO: CardDef = CardDef::new(
     "skill:仓田真白:向后全速前进",
-    // 「[主动移动]」 is the turn's main move, whose mover is `turn_player` --
-    // the body-top `turn_player != player_id` early-out is the condition now.
+    // The current plan filter is the turn's main move, whose mover is
+    // `turn_player`; the body-top early-out is the condition now.
     &[On::Filter(Filter::DiceRollPlan(
         "turn_player == owner",
         None,
@@ -24,7 +26,7 @@ pub const MASHIRO: CardDef = CardDef::new(
 )
 .rule();
 
-/// （1）「[主动移动]时移动掷骰变为2d20」, （2）「反方向移动」. Passive on
+/// [自动]（1）「自己用于确定移动步数的[投掷]改为2d20」, [自动]（2）「使此次移动改为反向」. Passive on
 /// every main move: the plan pass is bookkeeping, so the skill writes no
 /// log line and does not flash -- the walk's own line is the outcome.
 fn roll_plan(_player_id: i32, v: PlanValue) -> PlanValue {

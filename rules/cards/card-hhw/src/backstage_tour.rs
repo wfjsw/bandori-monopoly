@@ -47,7 +47,7 @@ fn cant_play(player_id: i32) -> Option<Msg> {
 }
 
 fn play(player_id: i32) -> card_sdk::Asked {
-    // TODO(规则书)（看牌堆顶2张牌）: the book names only the top 2 and not a short pile -- with
+    // TODO(规则书)（观看牌堆顶部2张卡）: the book names only the top 2 and not a short pile -- with
     // <2 we shuffle the whole discard in first (OPEN-HHW-SHORT-PILE).
     if ctx::deck_count(player_id) < 2 && ctx::discard_size(player_id) > 0 {
         let discard = ctx::cards_in(player_id, CardPile::Graveyard);
@@ -74,7 +74,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     let top: Vec<NameId> = ctx::cards_in(player_id, CardPile::Inspection);
     let mut keep: Vec<NameId> = Vec::new();
     for (i, id) in top.iter().enumerate() {
-        // 规则书: 「看牌堆顶2张牌，选择0~2张以任意顺序放回」 -- both peeked cards
+        // 规则书: 「观看牌堆顶部2张卡，选择其中0至2张卡，以任意顺序放回」 -- both peeked cards
         // are named in each ask, so the keep/flip decision is made with the pair
         // already known.
         let text = if top.len() == 2 {
@@ -93,7 +93,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
             keep.push(*id);
             continue;
         }
-        // 剩余的翻入弃牌堆 -- out of the frame first, so the flip lands in the
+        // 将剩余的卡翻入弃卡区 -- out of the frame first, so the flip lands in the
         // discard for good (a look holds the deck's refill, G11 I2).
         ctx::move_to_pile(
             player_id,

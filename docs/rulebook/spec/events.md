@@ -8,6 +8,11 @@ Sources: live sheet (`data/events.json`) > `docs/rulebook/rulebook-doc.md`
 vocabulary (one-shot / active / derived / permanent) is from `docs/EVENTS.md`
 only; every contract quotes the event's own `text`.
 
+Upstream text source for this synchronization:
+`/home/monopoly/bangdream-monopoly/Docs/CharacterAndCardLibrary/events.md`
+(origin/main `767a181f`). Quotes below follow that file; implementation
+observations remain local.
+
 Draw / filing rules come from `rulebook-doc.md` 基础[结算] 2 (lines 152–154):
 
 > · CiRCLE咖啡厅和流星堂的的[结算]是：抽取一张手卡，然后抽取一个事件卡。
@@ -42,7 +47,7 @@ A discrepancy is a plain failing test. No `#[ignore]`.
 * **Trigger:** a drawn event that does not stay in play.
 * **Condition:** the draw's settle has finished.
 * **Effect:** the id sits in `event_discard`, not in the deck or on the active
-  list (active events leave this leg until their own 「放入事件弃牌」; the
+  list (active events leave this leg until their own 「放入事件弃卡区」; the
   derived permanent one never enters it).
 * **Frame:** filing piles.
 * **Rulings & OPEN:** none.
@@ -69,7 +74,7 @@ A discrepancy is a plain failing test. No `#[ignore]`.
 ## 对邦 (one-shot)
 
 **Source:** `data/events.json#对邦`
-**Quote:** 「所有人立刻进行一次1d20骰子拼点，所有点数最高者从所有点数最低者获得胜出点数x50的钱（例：最高点数18，最低点数16，则需支付 (18-16)x50=100）」
+**Quote:** 「所有人立刻进行一次1d20骰子拼点，所有点数最高者从所有点数最低者获得胜出点数x50的钱（例：最高点数18，最低点数16，则需支付 (18-16)x50=100）。」
 
 ### E-duobang-01
 
@@ -97,7 +102,7 @@ A discrepancy is a plain failing test. No `#[ignore]`.
 ## 弦卷集团地产开发 (one-shot)
 
 **Source:** `data/events.json#弦卷集团地产开发`
-**Quote:** 「随机指定一个可购买格子（如果有）然后所有玩家进行竞价，出价最大的玩家支付选择数量的资金并获得该格子的地契」
+**Quote:** 「随机指定一个可购买格子（如果有）然后所有玩家进行竞价，出价最大的玩家支付选择数量的资金并获得该格子的地契。」
 
 ### E-estate-01
 
@@ -133,7 +138,7 @@ A discrepancy is a plain failing test. No `#[ignore]`.
 ## 很噜的感觉 (one-shot)
 
 **Source:** `data/events.json#很噜的感觉`
-**Quote:** 「所有玩家可选择[传送]至快餐店（不触发场地效果），如果选择[传送]需支付500资金并喊出“噜噜噜！”（只要玩家嗓子允许，必须喊出“噜噜噜！”）」
+**Quote:** 「所有玩家可选择[传送]至快餐店（不触发场地效果），如果选择[传送]需支付500资金并喊出“噜噜噜！”（只要玩家嗓子允许，必须喊出“噜噜噜！”）。」
 
 ### E-lulu-01
 
@@ -160,13 +165,14 @@ A discrepancy is a plain failing test. No `#[ignore]`.
 ## 前往哈比内尔王国旅游 (one-shot + timed [除外])
 
 **Source:** `data/events.json#前往哈比内尔王国旅游`
-**Quote:** 「每个玩家获得X层[除外]，每名玩家回合开始时移除1层[除外]，结束后传送到微笑号（不触发场地效果）X=1d2（每个玩家独立投掷1d2）」
+**Quote:** 「每个并获得X层[除外]，每名玩家回合开始时移除1层[除外]，结束后传送到微笑号（不触发场地效果）X=1d2（每个玩家独立投掷1d2）。」
 
 ### E-habinel-01
 
 * **ID:** `E-habinel-01`
 * **Trigger:** the event resolves.
-* **Condition:** each player independently rolls 1d2 for X.
+* **Condition:** the opening 「每个并」 remains incomplete; retain the existing
+  per-player reading, with each player independently rolling 1d2 for X.
 * **Effect:** each gains X layers of [除外].
 * **Frame:** `state:P*:exile` plus filing.
 * **Executable:** `habinel_grants_x_exile_per_player`.
@@ -200,7 +206,7 @@ A discrepancy is a plain failing test. No `#[ignore]`.
 ## 这只手我不会放开 (one-shot move)
 
 **Source:** `data/events.json#这只手我不会放开`
-**Quote:** 「所有玩家移动X，X=1d20-1d20+1d20，如果X是负数则向自身移动方向的反方向移动（每个玩家独立投掷三个1d20进行计算，不触发场地效果）」
+**Quote:** 「所有玩家移动X，X=1d20-1d20+1d20，如果X是负数则向自身移动方向的反方向移动（每个玩家独立投掷三个1d20进行计算，不触发场地效果）。」
 
 ### E-this-hand-01
 
@@ -232,7 +238,7 @@ A discrepancy is a plain failing test. No `#[ignore]`.
 ## PICO灵魂交换 (one-shot teleport)
 
 **Source:** `data/events.json#PICO灵魂交换`
-**Quote:** 「所有未[除外]玩家[传送]到行动顺序的下一位未[除外]玩家的位置（不触发场地效果，例：第一位行动的玩家[传送]到第二位行动的玩家的位置并以此类推，最后行动的玩家[传送]到第一位行动的玩家的位置）」
+**Quote:** 「所有未[除外]玩家[传送]到行动顺序的下一位未[除外]玩家的位置（不触发场地效果，例：第一位行动的玩家[传送]到第二位行动的玩家的位置并以此类推，最后行动的玩家[传送]到第一位行动的玩家的位置）。」
 
 ### E-pico-swap-01
 
@@ -254,7 +260,7 @@ A discrepancy is a plain failing test. No `#[ignore]`.
 ## 协助CiRCLE重建 (active)
 
 **Source:** `data/events.json#协助CiRCLE重建`
-**Quote:** 「将此卡放置于场地中央，为其放置5个奇迹水晶，每次有人经过CiRCLE时移除一个，为0时放入事件弃牌，期间CiRCLE的[触发结算]改为选择获得2层[停留]或失去500资金（该改变[触发结算]的效果优先于其他任何改变[触发结算]的效果），CiRCLE原本的所有效果迁移至CiRCLE咖啡厅并覆盖其原本效果」
+**Quote:** 「将此卡放置于场地中央，为其放置5个奇迹水晶，每次有人经过CiRCLE时移除一个，为0时放入事件弃卡区，期间CiRCLE的[结算]改为选择获得2层[停留]或失去500资金（该改变[结算]的效果优先于其他任何改变[结算]的效果），CiRCLE原本的所有效果迁移至CiRCLE咖啡厅并覆盖其原本效果。」
 
 ### E-circle-rebuild-01
 
@@ -274,18 +280,18 @@ A discrepancy is a plain failing test. No `#[ignore]`.
 
 * **ID:** `E-circle-rebuild-03`
 * **Trigger:** a player [经过] CiRCLE while the card is up.
-* **Effect:** one crystal is removed; at 0 the card is filed (「放入事件弃牌」).
+* **Effect:** one crystal is removed; at 0 the card is filed (「放入事件弃卡区」).
 * **Executable:** `circle_rebuild_counts_down_on_passes_then_discards`.
 
 ### E-circle-rebuild-04
 
 * **ID:** `E-circle-rebuild-04`
-* **Effect:** while up, CiRCLE's [触发结算] becomes a choice of 2 [停留] or
+* **Effect:** while up, CiRCLE's [结算] becomes a choice of 2 [停留] or
   lose 500.
-* **Rulings & OPEN:** OPEN-触发结算 ([触发结算] undefined in the book body).
-  The 优先权 claim (「优先于其他任何改变[触发结算]的效果」) is not testable
-  without a second replacement effect -- **cannot test** the priority, only
-  the replacement itself.
+* **Rulings & OPEN:** OPEN-触发结算 (legacy contract name; the current quote
+  uses [结算]). The 优先权 claim (「优先于其他任何改变[结算]的效果」) is not
+  testable without a second replacement effect -- **cannot test** the
+  priority, only the replacement itself.
 * **Executable:** `circle_rebuild_replaces_circle_settle`.
 
 ### E-circle-rebuild-05
@@ -315,7 +321,7 @@ A discrepancy is a plain failing test. No `#[ignore]`.
 ## 前场队还是后场队？ (one-shot money)
 
 **Source:** `data/events.json#前场队还是后场队？`
-**Quote:** 「所有玩家各投掷1d20，然后将站在格子序号1到30的玩家的投掷结果相加定位X且站在格子序号31到60的玩家的投掷结果相加定位Y；如果X=Y则所有玩家获得500资金，如果X>Y则站在格子序号1到30的玩家分摊获得1000资金，如果Y>X则站在格子序号31到60的玩家分摊获得1000资金」
+**Quote:** 「所有玩家各投掷1d20，然后将站在格子序号1到30的玩家的投掷结果相加定位X且站在格子序号31到60的玩家的投掷结果相加定位Y；如果X=Y则所有玩家获得500资金，如果X>Y则站在格子序号1到30的玩家分摊获得1000资金，如果Y>X则站在格子序号31到60的玩家分摊获得1000资金。」
 
 Board indices: 「#N格」 = index `N-1`, so X is tiles 0–29 and Y is 30–59.
 
@@ -338,7 +344,7 @@ Board indices: 「#N格」 = index `N-1`, so X is tiles 0–29 and Y is 30–59.
 ## EX任务挑战 (one-shot)
 
 **Source:** `data/events.json#EX任务挑战`
-**Quote:** 「抽出此卡的玩家投掷1d4并记录结果和26相加为X，然后所有玩家各自投掷3d20，结果至少为X的玩家可选择更换角色皮肤（技能相同）」
+**Quote:** 「抽出此卡的玩家投掷1d4并记录结果和26相加为X，然后所有玩家各自投掷3d20，结果至少为X的玩家可选择更换角色皮肤（技能相同）。」
 
 ### E-ex-quest-01
 
@@ -392,7 +398,7 @@ Board indices: 「#N格」 = index `N-1`, so X is tiles 0–29 and Y is 30–59.
 ## 飞鸟山之战 (one-shot + status spread)
 
 **Source:** `data/events.json#飞鸟山之战`
-**Quote:** 「所有玩家[传送]到飞鸟山公园。然后抽到此卡的玩家移动1d20，行动序列上在抽到此卡的玩家的上一位玩家获得2层回合开始时减少一层的[眩晕]，行动序列上在抽到此卡的玩家的下一位玩家在下个自己的回合结束前不可使用手牌，其余玩家获得1层在回合开始时移除的[除外]」
+**Quote:** 「所有玩家[传送]到飞鸟山公园。此后抽到此卡的玩家移动1d20，行动序列上在抽到此卡的玩家的上一位玩家获得2层回合开始时减少一层的[眩晕]，行动序列上在抽到此卡的玩家的下一位玩家在下个自己的回合结束前不可使用手牌，其余玩家获得1层在回合开始时移除的[除外]。」
 
 ### E-asukayama-01
 
@@ -469,7 +475,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 ## Kizuna Music (one-shot)
 
 **Source:** `data/events.json#Kizuna Music`
-**Quote:** 「触发此卡的玩家投掷X+1d20并所有玩家依次[传送]到投掷结果mod60所对应的格子并获得1层[除外]，X为所有玩家卡组里卡名为歌名的卡数量的总数」
+**Quote:** 「触发此卡的玩家投掷X+1d20并所有玩家依次[传送]到投掷结果mod60所对应的格子并获得1层[除外]，X为所有玩家卡组里卡名为歌名的卡数量的总数。」
 
 ### E-kizuna-01
 
@@ -486,7 +492,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 ## 冲榜 (derived one-shot)
 
 **Source:** `data/events.json#冲榜`
-**Quote:** 「所有人失去所有[火罐]并且投掷Xd20，X为失去的指示物数量加一，点数最高的人获得2000资金或抽一张卡，点数第二的人获得1500资金，点数第三的人获得1000资金，点数第四的人获得500资金（如果两个人点数相同则同时获得较高的 那一档，例：获得奖励名次为1，2，2，4）」
+**Quote:** 「所有人失去所有[火罐]并且投掷Xd20，X为失去的指示物数量加一，点数最高的人获得2000资金或抽一张卡，点数第二的人获得1500资金，点数第三的人获得1000资金，点数第四的人获得500资金（如果两个人点数相同则同时获得较高的 那一档，例：获得奖励名次为1，2，2，4）。」
 
 ### E-chart-rush-01
 
@@ -510,7 +516,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 ## 修复公告 (derived active)
 
 **Source:** `data/events.json#修复公告`
-**Quote:** 「前2个房屋造价为2000的格子和前1个房屋造价为1500的格子的加盖金额减半，且累计在上述格子上加盖后将此卡移除。」
+**Quote:** 「前2个房屋造价为2000的格子和前1个房屋造价为1500的格子的加盖金额减半，且累计在上述格子上加盖后被将此卡移除。」
 
 ### E-fix-note-01
 
@@ -534,7 +540,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 ## 幻觉来了 (active)
 
 **Source:** `data/events.json#幻觉来了`
-**Quote:** 「将此卡放置于场地中央，抽到的玩家的下回合开始时放入事件弃牌。任何玩家进行投掷前在行动顺序的上一名玩家代替进行此次投掷（所有影响投掷的效果服从于原本进行投掷的玩家所收影响）。」
+**Quote:** 「将此卡放置于场地中央，抽到的玩家的下回合开始时放入事件弃卡区。任何玩家进行投掷前在行动顺序的上一名玩家代替进行此次投掷（所有影响投掷的效果服从于原本进行投掷的玩家所收影响）。」
 
 ### E-hallucination-01
 
@@ -559,7 +565,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 ## 卡池BUG (active)
 
 **Source:** `data/events.json#卡池BUG`
-**Quote:** 「将此卡放置于场地中央并将一张“[衍生]修复公告”背面朝上放置于事件牌堆顶部，下次触发事件时将此卡放入事件弃牌。此卡在场时不可在造价1500及以上的格子上加盖房屋。」
+**Quote:** 「将此卡放置于场地中央并将一张“[衍生]修复公告”背面朝上放置于事件牌堆顶部，下次触发事件时将此卡放入事件弃卡区。此卡在场时不可在造价1500及以上的格子上加盖房屋。」
 
 ### E-pool-bug-01
 
@@ -584,7 +590,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 ## A！A！O！ (active)
 
 **Source:** `data/events.json#A！A！O！`
-**Quote:** 「将此卡放置于场地中央，抽到的玩家的下回合结束时放入事件弃牌。此卡在场时全场玩家不能使用卡牌的[手]效果。」
+**Quote:** 「将此卡放置于场地中央，抽到的玩家的下回合结束时放入事件弃卡区。此卡在场时全场玩家不能使用卡牌的[手]效果。」
 
 ### E-aao-01
 
@@ -604,7 +610,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 ## 麻里奈小姐的礼物箱 (active)
 
 **Source:** `data/events.json#麻里奈小姐的礼物箱`
-**Quote:** 「将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃牌。所有玩家[经过]CiRCLE时可[消耗]一次500资金，抽到的玩家投掷一次1d10（不受任何其他效果影响），如果投掷结果至少为6，那名玩家[获得]1200资金。」
+**Quote:** 「将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃卡区。所有玩家[经过]CiRCLE时可[消耗]一次500资金，抽到的玩家投掷一次1d10（不受任何其他效果影响），如果投掷结果至少为6，那名玩家[获得]1200资金。」
 
 ### E-marina-box-01
 
@@ -629,7 +635,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 ## 元祖！邦多利酱 (active)
 
 **Source:** `data/events.json#元祖！邦多利酱`
-**Quote:** 「将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃牌。所有玩家的回合免费时间变为5秒，且回合恢复时间变为0秒。」
+**Quote:** 「将此卡放置于场地中央，抽到的玩家的第3回合开始时放入事件弃卡区。所有玩家的回合免费时间变为5秒，且回合恢复时间变为0秒。」
 
 ### E-bangdream-chan-01
 
@@ -649,7 +655,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 ## 超燃甩头 (active, two-phase)
 
 **Source:** `data/events.json#超燃甩头`
-**Quote:** 「将此卡放置于场地中央，抽到的玩家的下回合结束前所有玩家的移动掷骰增加1d6，此后抽到的玩家的下回合结束前所有玩家的移动掷骰减少1d6，此后放入事件弃牌。」
+**Quote:** 「将此卡放置于场地中央，抽到的玩家的下回合结束前所有玩家的移动掷骰增加1d6，此后抽到的玩家的下回合结束前所有玩家的移动掷骰减少1d6，此后放入事件弃卡区。」
 
 ### E-heat-head-01
 
@@ -678,7 +684,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 ## 意外的对邦 (active)
 
 **Source:** `data/events.json#意外的对邦`
-**Quote:** 「将此卡放置于场地中央，抽到的玩家的下2回合开始时放入事件弃牌。所有其他玩家的移动方向改为向抽到的玩家绝对距离最近的方向移动（如果距离一样则向正常方向移动）。」
+**Quote:** 「将此卡放置于场地中央，抽到的玩家的下2回合开始时放入事件弃卡区。所有其他玩家的移动方向改为向抽到的玩家绝对距离最近的方向移动（如果距离一样则向正常方向移动）。」
 
 ### E-surprise-duel-01
 
@@ -784,7 +790,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 ## 让我来结束一切 (derived, permanent)
 
 **Source:** `data/events.json#让我来结束一切`
-**Quote:** 「触发事件的玩家从所有非衍生事件中选择3个移除，并将此卡永久放置于场上，此卡在场上则[衍生]让我来结束一切不会被[衍生]迷子的追逐放置在事件牌堆顶部」
+**Quote:** 「触发事件的玩家从所有非衍生事件中选择3个移除，并将此卡永久放置于场上，此卡在场上则[衍生]让我来结束一切不会被[衍生]迷子的追逐放置在事件牌堆顶部。」
 
 ### E-end-it-all-01
 
@@ -845,7 +851,7 @@ School tiles come from the table in `rules/events/src/school_time.rs` (fallback 
 * 很噜的感觉's shout (out of game).
 * EX任务挑战's skin change (cosmetic; skills unchanged).
 * 元祖！邦多利酱's host clocks (免费时间 / 恢复时间).
-* 协助CiRCLE重建's 优先权 claim (needs a second [触发结算] replacement).
+* 协助CiRCLE重建's 优先权 claim (needs a second [结算] replacement).
 * 发送熊饼表情's fire-pot refill (character-gated X / cap; skill text, not
   event text).
 

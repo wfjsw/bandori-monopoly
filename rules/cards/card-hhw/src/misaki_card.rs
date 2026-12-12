@@ -18,26 +18,26 @@ pub const MISAKI_CARD: CardDef = CardDef::new(
     "HHW:（美咲）",
     &[On::Counteract(
         &[ChainKind::DiceRollResult],
-        // 规则书[反击]: 「触发结算前可打出此卡」 -- the window is the
+        // 规则书[反击]: 「[结算]前：可打出此卡」 -- the window is the
         // `diceRollResult` timing, after the roll and before the settle.
-        // 「使用火罐进行移动掷骰后」 -- the fire recast stamps the transaction
+        // 「使用[火罐]进行用于确定移动步数的[投掷]后」 -- the fire recast stamps the transaction
         // with `roll_source::CHARGE` (the layer-keep die bank), which reaches
         // this Result window as `roll_source == 1`.
-        // 规则书: 「位于你的移动起点与预定移动终点之间」 -- `between(owner) > 0`
+        // 规则书: 「位于你的[移动起点]与预定[移动终点]之间」 -- `between(owner) > 0`
         // (there must be a rival to teleport to).
         "actor == owner && roll_source == 1 && between(owner) > 0",
         None,
         counteract).declares_negation().counter_reason(key!("misaki_card_when"))],
 ).meta(&card_sdk::meta::CardMeta::new()
-        .name(r#""#)
-        .raw_name(r#"（奥泽美咲）unnamed"#)
+        .name(r#"unnamed"#)
+        .raw_name(r#"[奥泽美咲]unnamed"#)
         .tags(&[r#"反击"#])
         .text(CardText::of(&[sec(r#""#, &[para(r#"[反击]使用[火罐]进行用于确定移动步数的[投掷]后、[结算]前：可打出此卡，使用所有[火罐]，依次进行以下操作："#), steps(&[r#"选择1名位于你的[移动起点]与预定[移动终点]之间的玩家，[传送]至那名玩家所在的格子，并进行[结算]。此次[传送]视为你的[主要移动]。"#, r#"那格及相邻2格上的所有其他玩家各[支付]你500资金。"#])])]))
         // sheet cell F15
         .fields(&[("group", r#"Hello, Happy World!"#), ("owner", r#"奥泽美咲"#)]));
 
 fn between(player_id: i32) -> Vec<i32> {
-    // 规则书: 「位于你的移动起点与预定移动终点之间」 -- the length is the move's
+    // 规则书: 「位于你的[移动起点]与预定[移动终点]之间」 -- the length is the move's
     // effective length (a start override already folded in) and the origin is
     // the move's own `from` tile.
     let roll = trigger::move_effective_steps().abs();
@@ -51,7 +51,7 @@ fn between(player_id: i32) -> Vec<i32> {
     for p in ctx::others(player_id) {
         let fwd = ctx::tile_forward(start, ctx::player_pos(p));
         let d = if backward { (n - fwd) % n } else { fwd };
-        // TODO(规则书)（预定移动终点）: 「之间」 may exclude the planned end --
+        // TODO(规则书)（预定[移动终点]）: 「之间」 may exclude the planned end --
         //   we include `d == roll` (the start, d == 0, is excluded), so the
         //   two ends are treated asymmetrically.
         if (1..=roll).contains(&d) {
@@ -74,9 +74,9 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     if fire > 0 {
         bandori_std::fire::spend(player_id, fire, &Msg::new(key!("misaki_card_pay")))?;
     }
-    // 规则书[反击]: 「传送至你选择的一名位于你的移动起点与预定移动终点之间的玩家所在的格子并触发结算」
+    // 规则书[反击]: 「[传送]至那名玩家所在的格子，并进行[结算]」
     let to = ctx::player_pos(who);
-    // 规则书: 「并触发结算（视为你的主要移动）」 -- the teleport replaces the
+    // 规则书: 「并进行[结算]。此次[传送]视为你的[主要移动]」 -- the teleport replaces the
     // rolled walk: cancel the in-flight walk (`set_cancelled`, the link only),
     // arm the teleport as the main move, and run it now.
     trigger::set_cancelled();

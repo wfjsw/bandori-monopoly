@@ -16,7 +16,7 @@ pub const UIKA_FEARLESS: CardDef = CardDef::new(
     &[On::Play("", None, uika_fearless)],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"我，无畏悲伤"#)
-        .raw_name(r#"（三角初华）我，无畏悲伤"#)
+        .raw_name(r#"[三角初华]我，无畏悲伤"#)
         .tags(&[])
         .text(CardText::of(&[sec(r#""#, &[para(r#"打出此卡时，若自从上一次[经过]CiRCLE后，你曾在任何[回忆地块]进行[结算]：可选择以下一个效果："#), para(r#"- 抽1张卡。"#), para(r#"- 将本回合用于确定你的移动步数的[投掷]结果，定义为1至6以内的任意数字。"#)])]))
         // sheet cell J8

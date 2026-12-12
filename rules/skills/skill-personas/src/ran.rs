@@ -1,30 +1,33 @@
 //! `skill:美竹兰:叛逆的红挑染`
 //!
 //! 规则书（skill sheet, 美竹兰）:
-//! > （1）每四回合没有使用Afterglow角色的（2）技能获得一个[火罐]（初始1，上限1）
-//! > （2）投掷移动步数前可使用一个[火罐]选择本次移动向后，并且向后移动[经过]
-//! > CiRCLE时不获得CiRCLE奖励。
+//! > [资源]：
+//! > （1）[火罐]：初始1，上限1。
+//! > [自动]：
+//! > （1）自己每四回合没有使用Afterglow角色的[主动]（1）技能时：获得1个[火罐]。
+//! > [主动]：
+//! > （1）自己进行用于确定本次移动步数的[投掷]前：可使用1个[火罐]，选择本次移动反向。因该技能的效果反向移动[经过]CiRCLE时，不获得[CiRCLE奖励]。
 //!
-//! （1） is shared by every Afterglow persona: 「每四回合没有使用Afterglow角色
-//! 的（2）技能获得一个[火罐]」 -- a pot every three turns in which *nobody* in
-//! the band pressed their (2). It is a band-wide counter, not this player's, so
-//! the latch lives on the band and every Afterglow skill reads it.
+//! [自动]（1） is shared by every Afterglow persona: a pot every four turns
+//! in which *nobody* in the band pressed their [主动]（1）. It is a band-wide
+//! counter, not this player's, so the latch lives on the band and every
+//! Afterglow skill reads it.
 //!
-//! （2） 「投掷移动步数前」 is `DiceRollPlan`, the moment the dice table is being
-//! built. 「选择本次移动向后」 is the plan's reverse; 「[经过]CiRCLE时不获得
-//! CiRCLE奖励」 is the plan's no-circle-reward flag.
+//! [主动]（1） 「自己进行用于确定本次移动步数的[投掷]前」 is `DiceRollPlan`, the moment the dice table is being
+//! built. 「选择本次移动反向」 is the plan's reverse; 「因该技能的效果反向移动[经过]CiRCLE时，不获得[CiRCLE奖励]」
+//! is the plan's no-circle-reward flag.
 
 use bandori_std::ctx::{self, plan, state};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
-/// The band-wide 「每四回合没有使用…（2）技能」 counter. Shared by every
+/// The band-wide 「每四回合没有使用…[主动]（1）技能」 counter. Shared by every
 /// Afterglow skill: a press anywhere in the band resets it.
 pub const REST_TURNS: &str = "skill.afterglow.restTurns";
 
 pub const RAN: CardDef = CardDef::new(
     "skill:美竹兰:叛逆的红挑染",
     &[
-        On::Play("", Some(can_use), use_skill).label("（2）"),
+        On::Play("", Some(can_use), use_skill).label("[主动]（1）"),
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
         On::Action(Action::TurnEnd("", Some(afterglow), tick)),
@@ -47,15 +50,15 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每四回合没有使用Afterglow角色的（2）技能获得一个[火罐]」.
+/// [自动]（1）「自己每四回合没有使用Afterglow角色的[主动]（1）技能时：获得1个[火罐]」.
 fn tick(player_id: i32) -> card_sdk::Asked {
-    // （2）'s 「向后移动[经过]CiRCLE时不获得CiRCLE奖励」 ends with the turn (the
+    // [主动]（1）'s 「反向移动[经过]CiRCLE时，不获得[CiRCLE奖励]」 ends with the turn (the
     // reward step consumes the prop if the move did pass CiRCLE).
     ctx::set_prop(card_sdk::abi::prop::NO_REWARD, 0);
     rest_tick(player_id)
 }
 
-/// （1）「每四回合没有使用Afterglow角色的（2）技能获得一个[火罐]」, run at each
+/// [自动]（1）「自己每四回合没有使用Afterglow角色的[主动]（1）技能时：获得1个[火罐]」, run at each
 /// Afterglow owner's turn end. Every outcome is logged: the count, the pot
 /// gained (the engine's own gain line), or the engine's cap-refused line.
 pub fn rest_tick(player_id: i32) -> card_sdk::Asked {
@@ -73,7 +76,7 @@ pub fn rest_tick(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2） 「可使用一个[火罐]」.
+/// [主动]（1） 「可使用一个[火罐]」.
 fn can_use(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
@@ -84,7 +87,7 @@ fn can_use(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// （2）「选择本次移动向后，并且向后移动[经过]CiRCLE时不获得CiRCLE奖励」.
+/// [主动]（1）「选择本次移动反向。因该技能的效果反向移动[经过]CiRCLE时，不获得[CiRCLE奖励]」.
 fn use_skill(player_id: i32) -> card_sdk::Asked {
     if !bandori_std::fire::spend_skill(player_id, 1, &Msg::new(key!("ran_spend")))? {
         return Ok(());
@@ -92,7 +95,7 @@ fn use_skill(player_id: i32) -> card_sdk::Asked {
     // A press of any Afterglow (2) resets the band's rest counter.
     state::set(player_id, REST_TURNS, 0);
     plan::set_reverse(true);
-    // （2）「向后移动[经过]CiRCLE时不获得CiRCLE奖励」 -- `prop::NO_REWARD` on this
+    // [主动]（1）「反向移动[经过]CiRCLE时，不获得[CiRCLE奖励]」 -- `prop::NO_REWARD` on this
     // instance (`docs/TILES.md`); `tick` disarms it at the turn end.
     ctx::set_prop(card_sdk::abi::prop::NO_REWARD, 1);
     ctx::log(player_id, &Msg::new(key!("ran_reverse")));

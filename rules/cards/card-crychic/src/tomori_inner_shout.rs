@@ -47,7 +47,7 @@ pub const TOMORI_INNER_SHOUT: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"内心的呐喊"#)
-        .raw_name(r#"（高松灯）内心的呐喊"#)
+        .raw_name(r#"[高松灯]内心的呐喊"#)
         .tags(&[])
         .text(CardText::items(&[it(r#"打出此卡时：你可重置1次“想要成为人类”所声明的X，不影响[奇迹水晶]，并获得两个X的差值×120的资金。"#), it(r#"此卡不会被你乐队技能的[自动]（2）效果[移除]。该效果发动时，展示此卡并将其洗入抽卡区。"#), it(r#"若你的乐队技能为“MyGO!!!!!”：打出此卡时，将此卡放置于你最早拥有的格子上。你位于此卡前后5格内时，可在时机合适时使用1个[火罐]，发动1次高松灯（MyGO!!!!!）的[主动]（1）技能。"#)]))
         // sheet cell M13

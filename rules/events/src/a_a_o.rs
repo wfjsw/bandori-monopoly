@@ -1,7 +1,7 @@
 //! `event:A！A！O！` -- 事件卡「A！A！O！」（中立事件 A15）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `A！A！O！`）:
-//! > 将此卡放置于场地中央，抽到的玩家的下回合结束时放入事件弃牌。此卡在场时全场玩家不能使用卡牌的[手]效果。
+//! > 将此卡放置于场地中央，抽到的玩家的下回合结束时放入事件弃卡区。此卡在场时全场玩家不能使用卡牌的[手]效果。
 
 use bandori_std::ctx;
 use card_sdk::CardText;
@@ -29,7 +29,7 @@ pub const A_A_O: CardDef = CardDef::new(
             // sheet cell A15
             .derived(false));
 
-/// TODO(规则书) 规则书: 「将此卡放置于场地中央，抽到的玩家的下回合结束时放入事件弃牌」 -- keep the event and schedule
+/// TODO(规则书) 规则书: 「将此卡放置于场地中央，抽到的玩家的下回合结束时放入事件弃卡区」 -- keep the event and schedule
 /// the drawer's next turn end (`AtEnd`). 规则书: 「此卡在场时全场玩家不能使用卡牌的[手]效果」 -- a global
 /// hand-effect veto over every player while the event is up. /TODO(engine): that
 /// veto has no ctx surface. Nothing is written to stand in for it -- no hook both
@@ -38,7 +38,7 @@ pub const A_A_O: CardDef = CardDef::new(
 fn play(player_id: i32) -> card_sdk::Asked {
     keep();
     ctx::set_prop(DRAWER, player_id);
-    // 「抽到的玩家的下回合结束时放入事件弃牌」 -- it expires at that turn end
+    // 「抽到的玩家的下回合结束时放入事件弃卡区」 -- it expires at that turn end
     // (the `⌛1` face marker is the static `TURNS_LEFT` prop).
     ctx::at_next_turn_end(player_id, "expire_at_end");
     ctx::log(
@@ -48,7 +48,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书: 「抽到的玩家的下回合结束时放入事件弃牌」.
+/// 规则书: 「抽到的玩家的下回合结束时放入事件弃卡区」.
 fn expire_at_end(_player_id: i32) -> card_sdk::Asked {
     expire(ID);
     Ok(())

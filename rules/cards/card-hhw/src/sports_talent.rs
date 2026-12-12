@@ -17,11 +17,11 @@ pub const SPORTS_TALENT: CardDef = CardDef::new(
     "HHW:运动的天赋",
     &[
         On::Play("", None, play),
-        // 规则书: 「每回合结束时失去一个」 -- every turn end, not only the
+        // 规则书: 「每回合结束时，失去此卡的1个[奇迹水晶]」 -- every turn end, not only the
         // owner's (the cell does not say 你的; same for every peer decay card).
         On::Action(Action::TurnEnd("card.placed", None, at_turn_end)),
-        // 规则书: 「每次掷骰获得一次资金」 -- every cast, on the field, whatever the
-        // purpose (「掷骰」 is not 「移动掷骰」; the move reroll below says so
+        // 规则书: 「每次[投掷]，获得1次资金」 -- every cast, on the field, whatever the
+        // purpose (「[投掷]」 is not 「用于确定移动步数的[投掷]」; the move reroll below says so
         // explicitly). `diceRollCast` fires once per throw (a fixed face raises
         // none), so a reroll pays again without the body having to know.
         On::Action(Action::DiceRollCast(
@@ -29,19 +29,19 @@ pub const SPORTS_TALENT: CardDef = CardDef::new(
             None,
             on_cast,
         )),
-        // 规则书: 「每次移动掷骰时，重骰移动掷骰直至结果至少为10为止」 -- the move
+        // 规则书: 「每次进行用于确定移动步数的[投掷]时，重新[投掷]，直至结果至少为10」 -- the move
         // roll's action event.
         On::Action(Action::DiceRollAfter("actor == owner && card.placed && move.is_main_move", None, on_roll_after)),
-        // 规则书: 「每次移动掷骰时，重骰移动掷骰直至结果至少为10为止」 -- the plan
+        // 规则书: 「每次进行用于确定移动步数的[投掷]时，重新[投掷]，直至结果至少为10」 -- the plan
         // stage, where the floor hook lives. The owner's own main move, with no
         // fixed face yet (`plan.fixed_roll`; `actor` is the mover).
-        // TODO(规则书)（每次移动掷骰时）: 规则书没写「你的」，每次移动掷骰都该
-        // 重骰 -- 我们只认掷骰者是此卡主人的主要移动掷骰.
+        // TODO(规则书)（每次进行用于确定移动步数的[投掷]时）: 规则书没写「你的」，每次用于确定移动步数的[投掷]都该
+        // 重新[投掷] -- 我们只认投掷者是此卡主人的主要移动[投掷].
         On::Filter(Filter::DiceRollPlan("card.placed && actor == owner && move.is_main_move && plan.fixed_roll == null", None, roll_plan)),
         On::Action(Action::CounterChanged("", Some(crystals_changed_guard), on_crystals_changed)),
     ],
 )
-// 规则书「3个奇迹水晶」: the `⌛3` marker the client shows.
+// 规则书「3个[奇迹水晶]」: the `⌛3` marker the client shows.
 .props(&[(bandori_std::marker::TURNS_LEFT, 3)])
 .meta(&card_sdk::meta::CardMeta::new()
         .name(r#"运动的天赋"#)
@@ -64,7 +64,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
         player_id,
         &Msg::new(key!("sports_talent_placed")).player_id("who", player_id),
     );
-    // 规则书: 「起始为700」 -- the ladder starts over for a fresh instance (the
+    // 规则书: 「起始金额为700」 -- the ladder starts over for a fresh instance (the
     // slot outlives the card, so without this a replayed copy resumes the old
     // step).
     ctx::set_slot(player_id, SLOT_NEXT, 700);
@@ -77,21 +77,21 @@ fn play(player_id: i32) -> card_sdk::Asked {
 /// `DecayOn` pinned it to the owner's turn; the cell does not say 你的 and every
 /// peer decay card ticks at every turn end, so `card.placed` alone is the condition.
 /// `R:Fire bird` reads the same phrase for every seat's turn end too. The
-/// 「为0时置入弃牌堆」 half is [`on_crystals_changed`].
+/// 「数量为0时，将此卡置入弃卡区」 half is [`on_crystals_changed`].
 fn at_turn_end(_player_id: i32) -> card_sdk::Asked {
-    // 「每回合结束时失去一个」 -- the tick.
+    // 「每回合结束时，失去此卡的1个[奇迹水晶]」 -- the tick.
     ctx::dec_turns_left();
     ctx::remove_crystal()?;
     Ok(())
 }
 
-/// 规则书: 「此卡位于场上时，每次掷骰获得一次资金」 -- one cast, one payout.
+/// 规则书: 「此卡在场上时，每次[投掷]，获得1次资金」 -- one cast, one payout.
 fn on_cast(player_id: i32) -> card_sdk::Asked {
     reward(player_id)?;
     Ok(())
 }
 
-/// 规则书: 「每次移动掷骰时，重骰移动掷骰直至结果至少为10为止」.
+/// 规则书: 「每次进行用于确定移动步数的[投掷]时，重新[投掷]，直至结果至少为10」.
 fn on_roll_after(player_id: i32) -> card_sdk::Asked {
     reroll_to_ten(player_id)?;
     Ok(())
@@ -126,7 +126,7 @@ fn roll_plan(_player_id: i32, v: PlanValue) -> PlanValue {
 /// restarted at the original main-move face and re-rolled without end.) The
 /// recast's face already carries the plan's `min_roll` floor (`run_direct_roll`
 /// floors what it hands back), so the re-entry sees 10 and stops even when the
-/// die comes up short — 「直至结果至少为10为止」.
+/// die comes up short — 「直至结果至少为10」.
 fn reroll_to_ten(player_id: i32) -> card_sdk::Asked {
     let x = trigger::move_roll().unwrap_or(trigger::value());
     if x < 10 && !ctx::player_out(player_id) {

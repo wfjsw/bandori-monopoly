@@ -36,7 +36,7 @@ fn targets(player_id: i32) -> Vec<i32> {
         if owner < 0 || owner == player_id || ctx::player_out(owner) {
             continue;
         }
-        // TODO(规则书)（向场上你以外的任意一名玩家的一个格子进行一次支付）: the book allows any tile -- we require it
+        // TODO(规则书)（向场上你以外任意1名玩家的1个格子进行1次[支付]）: the book allows any tile -- we require it
         // unmortgaged and with positive rent.
         if ctx::mortgaged_of(t) {
             continue;
@@ -58,7 +58,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
         return Ok(());
     }
     list.sort_by_key(|&t| ctx::rent_of(t));
-    // 规则书[反击]: 「向场上你以外的任意一名玩家的一个格子进行一次支付」
+    // 规则书[反击]: 「向场上你以外任意1名玩家的1个格子进行1次[支付]」
     let to_tile = ctx::ask_tile(
         player_id,
         &Msg::new(key!("dream_return_title")),
@@ -69,7 +69,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     if owner < 0 || owner == player_id {
         return Ok(());
     }
-    // TODO(规则书)（向场上你以外的任意一名玩家的一个格子进行一次支付）: The band skill 「传播笑容」 (1) is emulated by
+    // TODO(规则书)（向场上你以外任意1名玩家的1个格子进行1次[支付]）: The band skill 「传播笑容」 [主动]（1） is emulated by
     // hand here: a card `transfer` runs as `PayKind::Card`, not rent-shaped, so the
     // skill's hook cannot fire (ENG-CHARGE-RENT).
     let amount = ctx::rent_of(to_tile) * 2;
@@ -82,17 +82,17 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     if paid <= 0 {
         return Ok(());
     }
-    // TODO(规则书)（并为乐队技能卡上添加两个分别记录这两名玩家的奇迹水晶）: each crystal is supposed to record a
+    // TODO(规则书)（为乐队技能卡添加2个分别记录这两名玩家的[奇迹水晶]）: each crystal is supposed to record a
     // player -- ours is one pool and either name spends any of its crystals
     // (OPEN-HHW-RETURN-BOOK). The record/crystals are also written only after
-    // `transfer` returns, so the skill's (2) cannot consume them for this payment
+    // `transfer` returns, so the skill's [自动]（1） cannot consume them for this payment
     // and records a later outer value.
     ctx::add_group_crystals(player_id, 2, i32::MAX);
     // 「分别记录这两名玩家」 -- the band skill 「传播笑容」 keeps the record in
     // `skill.hhw.who` / `skill.hhw.who2`; this writes both.
     ctx::state::set(player_id, "skill.hhw.who", owner);
     ctx::state::set(player_id, "skill.hhw.who2", trigger::player_id());
-    // TODO(规则书)（你支付金额）: could be the base or the doubled figure -- we use the amount
+    // TODO(规则书)（你[支付]金额）: could be the base or the doubled figure -- we use the amount
     // actually paid (OPEN-HHW-RETURN-RELIEF).
     let relief = paid.min(trigger::value()).max(0);
     let left = (trigger::value() - relief).max(0);

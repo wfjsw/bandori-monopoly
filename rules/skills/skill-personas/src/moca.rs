@@ -1,15 +1,18 @@
 //! `skill:青叶摩卡:我行我素`
 //!
 //! 规则书（skill sheet, 青叶摩卡）:
-//! > （1）每四回合没有使用Afterglow角色的（2）技能获得一个[火罐]（初始1，上限1）
-//! > （2）当他人使用角色技能或打出手牌时，你可以消耗一个[火罐]传送到其所在格子
-//! > （不触发结算且该传送本身不引发其他被动效果（如玩家重叠））
+//! > [资源]：
+//! > （1）[火罐]：初始1，上限1。
+//! > [自动]：
+//! > （1）自己每四回合没有使用Afterglow角色的[主动]（1）技能时：获得1个[火罐]。
+//! > [主动]：
+//! > （1）其他玩家使用角色技能或打出手牌时：自己可使用1个[火罐]，[传送]到那名玩家所在的格子。此次[传送]不触发[结算]，且[传送]本身不引发其他被动效果（如玩家[重叠]）。
 //!
-//! （1） is the shared Afterglow rest counter (see [`super::ran`]).
+//! [自动]（1） is the shared Afterglow rest counter (see [`super::ran`]).
 //!
-//! （2） is a counteraction to *someone else's* act -- a skill press or a hand play --
-//! and the teleport it buys is inert: 「不触发结算」 and 「不引发其他被动效果
-//! （如玩家重叠）」. Both are the plan's own flags (`resolve: false`) plus the
+//! [主动]（1） is a counteraction to *some other player's* act -- a skill press or a hand play --
+//! and the teleport it buys is inert: 「此次[传送]不触发[结算]」 and 「[传送]本身不引发其他被动效果
+//! （如玩家[重叠]）」. Both are the plan's own flags (`resolve: false`) plus the
 //! fact that a plain position write raises nothing.
 //!
 //! Sheet 2026-10-17 drops the old 「该效果对每个玩家的被动技能和卡存在2次使用cd」
@@ -26,7 +29,7 @@ pub const MOCA: CardDef = CardDef::new(
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
         On::Action(Action::TurnEnd("", Some(afterglow), tick)),
-        // （2）「当他人使用角色技能或打出手牌时，你可以消耗一个[火罐]…」 -- the
+        // [主动]（1）「其他玩家使用角色技能或打出手牌时：自己可使用1个[火罐]…」 -- the
         // offer exists only for another seat, with a pot to spend. Fire is CEL.
         On::Action(Action::CardPlayed(
             "charge(owner) >= 1",
@@ -51,7 +54,7 @@ fn afterglow(player_id: i32) -> bool {
     ctx::trigger::player_id() == player_id && ctx::in_group(player_id, "Afterglow")
 }
 
-/// Residual guard for the （2） offer: the actor is another seat.
+/// Residual guard for the [主动]（1） offer: the actor is another seat.
 fn other_seat(player_id: i32) -> bool {
     let src = ctx::trigger::player_id();
     src >= 0 && src != player_id
@@ -63,24 +66,24 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每四回合没有使用Afterglow角色的（2）技能获得一个[火罐]」.
+/// [自动]（1）「自己每四回合没有使用Afterglow角色的[主动]（1）技能时：获得1个[火罐]」.
 fn tick(player_id: i32) -> card_sdk::Asked {
     super::ran::rest_tick(player_id)
 }
 
-/// （2） 「当他人…打出手牌时」.
+/// [主动]（1） 「其他玩家…打出手牌时」.
 fn on_card(player_id: i32) -> card_sdk::Asked {
     offer(player_id, ctx::trigger::player_id())?;
     Ok(())
 }
 
-/// （2） 「当他人使用角色技能时」.
+/// [主动]（1） 「其他玩家使用角色技能时」.
 fn on_skill(player_id: i32) -> card_sdk::Asked {
     offer(player_id, ctx::trigger::player_id())?;
     Ok(())
 }
 
-/// （2） 「你可以消耗一个[火罐]传送到其所在格子」.
+/// [主动]（1） 「自己可使用1个[火罐]，[传送]到那名玩家所在的格子」.
 /// Applicability is `charge(owner) >= 1` + `other_seat`.
 fn offer(player_id: i32, src: i32) -> card_sdk::Asked {
     if !ctx::ask_yes(

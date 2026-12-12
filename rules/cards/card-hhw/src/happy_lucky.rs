@@ -28,8 +28,8 @@ fn cant_play(player_id: i32) -> Option<Msg> {
 fn play(player_id: i32) -> card_sdk::Asked {
     let r = ctx::roll(player_id, 1, 4, RollPurpose::Effect, roll_source::CARD)?;
     let num = r.rem_euclid(4);
-    // 规则书: 「对应投掷结果1-4沿上，下，左，右其中之一的方向传送至直线距离最远的格子
-    // （例：在弦卷豪宅骰到4则传送到商店街）」 -- the drawn board's ray in that
+    // 规则书: 「对应结果1至4，沿上、下、左、右中的对应方向，[传送]至[直线距离]最远的格子。
+    // 例：在弦卷豪宅[投掷]出4时，[传送]到商店街」 -- the drawn board's ray in that
     // direction. The roll is 1/2/3/0 for 上/下/左/右; the axis code is
     // `(num + 3) % 4`. A ray with no tile falls back to standing still.
     let p = ctx::player_pos(player_id);

@@ -15,7 +15,7 @@ pub const TSUKUSHI_GARDEN: CardDef = CardDef::new(
     &[On::Play("", None, tsukushi_garden)],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"迷茫的庭园"#)
-        .raw_name(r#"（二叶筑紫）迷茫的庭园"#)
+        .raw_name(r#"[二叶筑紫]迷茫的庭园"#)
         .tags(&[])
         .text(CardText::para(r#"获得100资金。投掷1d6并根据结果传送到行动条上对应玩家前一格并视为主要移动（选中自己则前进一格，若玩家数量不足6则超出部分重新计算，ex：在五人局roll到6时，视为选中第一位玩家），可以选择是否触发结算。直到下个你的回合开始时，你无法被异常移动。"#))
         // sheet cell G16

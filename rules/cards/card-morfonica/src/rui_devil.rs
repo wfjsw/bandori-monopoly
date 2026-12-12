@@ -30,7 +30,7 @@ pub const RUI_DEVIL: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"正论恶魔"#)
-        .raw_name(r#"（八潮瑠唯）正论恶魔"#)
+        .raw_name(r#"[八潮瑠唯]正论恶魔"#)
         .tags(&[])
         .text(CardText::para(r#"向全场玩家支付100资金（该数值不可被任何效果影响），之后全场玩家向你支付300资金（可被影响）。在此卡结算过程中，每当你的技能被触发后，立即将x设置为5。"#))
         // sheet cell G15

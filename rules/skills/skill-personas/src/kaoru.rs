@@ -4,10 +4,8 @@
 //! > [资源]：
 //! > （1）[火罐]：初始0，上限7。
 //! > [自动]：
-//! > （1）自己每次[经过]或被[经过]时：若场上不存在[怪盗标记]，则获得1个[火罐]；
-//! > 若场上存在[怪盗标记]，则移除场上的1个[怪盗标记]。
-//! > （2）自己非[传送]的[主要移动]不会[经过]移动阶段开始时场上拥有[怪盗标记]的
-//! > 玩家所拥有的格子。
+//! > （1）自己每次[经过]或被[经过]时：若场上不存在[怪盗标记]，则获得1个[火罐]；若场上存在[怪盗标记]，则移除场上的1个[怪盗标记]。
+//! > （2）自己非[传送]的[主要移动]不会[经过]移动阶段开始时场上拥有[怪盗标记]的玩家所拥有的格子。
 //! > [主动]：
 //! > （1）自己的运营阶段：可使用7个[火罐]，依次进行以下操作：
 //! > 1. 在与自己[绝对距离]最近的1名玩家场上放置3个[怪盗标记]。
@@ -94,13 +92,13 @@ pub const KAORU: CardDef = CardDef::new(
     ],
 )
 .rule()
-// 「（上限7）」
+// [火罐]：初始0，上限7
 .props(&[
     (bandori_std::fire::FIRE_INITIAL, 0),
     (bandori_std::fire::FIRE_CAP, 7),
 ]);
 
-/// 「上限7」 -- the clause gives no initial, so it starts empty.
+/// [火罐]：初始0，上限7 -- the resource clause gives both values.
 /// The numbers ride this face's own `CardDef` (`.props(&[(bandori_std::fire::FIRE_INITIAL, 0), (bandori_std::fire::FIRE_CAP, 7)])` above) so
 /// the parenthetical has one source of truth.
 fn declare_cap(player_id: i32) -> card_sdk::Asked {
@@ -122,8 +120,8 @@ fn on_passed(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// [自动]（1） 「若场上不存在[怪盗标记]，获得1火罐；若场上存在[怪盗标记]，则移除场上的
-/// 一个[怪盗标记]」. The mark is a held counter on a player (「…玩家场上」),
+/// [自动]（1） 「若场上不存在[怪盗标记]，则获得1个[火罐]；若场上存在[怪盗标记]，则移除场上的
+/// 1个[怪盗标记]」. The mark is a held counter on a player (「…玩家场上」),
 /// the same plant `HHW:（薰）怪盗hello happy` makes.
 fn settle(player_id: i32) -> card_sdk::Asked {
     for p in 0..ctx::player_count() {
@@ -140,7 +138,7 @@ fn settle(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// [主动]（1） 「主要阶段可消耗7火罐」.
+/// [主动]（1） 「自己的运营阶段」.
 fn can_use(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
@@ -151,7 +149,7 @@ fn can_use(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// [主动]（1）「在绝对距离最近的一名玩家场上放置3个[怪盗标记]，并使你的本次移动以微笑号
+/// [主动]（1）「在与自己[绝对距离]最近的1名玩家场上放置3个[怪盗标记]」...「使此次移动以“微笑号”
 /// 为起点」.
 fn use_skill(player_id: i32) -> card_sdk::Asked {
     // 「绝对距离最近的一名玩家」 -- [`skill_candidates`] answers the whole tied

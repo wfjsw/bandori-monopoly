@@ -37,7 +37,7 @@ pub const ARISA_WAIT: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"等等等一下"#)
-        .raw_name(r#"（市谷有咲）等等等一下"#)
+        .raw_name(r#"[市谷有咲]等等等一下"#)
         .tags(&[r#"手"#, r#"持续"#])
         .text(CardText::of(&[sec(r#"[手]："#, &[para(r#"将此卡放置在[使用者]的[场地]。"#)]), sec(r#"[持续]："#, &[items(&[it(r#"任何非因为此卡导致的事件结算时为此卡添加1个[奇迹水晶]。"#), it(r#"事件触发时，若此卡至少拥有3个[奇迹水晶]：使用此卡的3个[奇迹水晶]，使那个事件在[拥有者]回合开始时结算。此后，额外抽取1个视为其他玩家在“流星堂”抽取的事件。"#)])])]))
         // sheet cell B16

@@ -16,8 +16,8 @@ pub const KOKORO_CIRCLE: CardDef = CardDef::new(
     "HHW:（kkr）前往笑容集结的地方！",
     &[
         On::Play("", None, play),
-        // 「若其他玩家在该格[触发结算]则向所有者支付6000资金，视为格子的收款」
-        // -- 行动阶段 15 (`SETTLE-STAGES.md` §4 M3): 「视为格子的收款」 is an
+        // 「其他玩家在该格子[结算]时：向所有者[支付]6000资金，视为该格子的收款」
+        // -- 行动阶段 15 (`SETTLE-STAGES.md` §4 M3): 「视为该格子的收款」 is an
         // entry in the tile's settle effect list, not an after-hook. A field
         // card that replaces the body skips this entry. `docs/TILES.md` names
         // the long-term home as a collect rule instance on CiRCLE; the
@@ -26,14 +26,14 @@ pub const KOKORO_CIRCLE: CardDef = CardDef::new(
     ],
 ).props(&[(card_sdk::abi::prop::EST_COST, 10000)]).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"前往笑容集结的地方！"#)
-        .raw_name(r#"（弦卷心）前往笑容集结的地方！"#)
+        .raw_name(r#"[弦卷心]前往笑容集结的地方！"#)
         .tags(&[])
         .text(CardText::of(&[sec(r#""#, &[para(r#"[支付]10000资金，视为买地花费，并将此卡置于CiRCLE上。"#), para(r#"其他玩家在该格子[结算]时：向所有者[支付]6000资金，视为该格子的收款。"#)])]))
         // sheet cell F7
         .fields(&[("group", r#"Hello, Happy World!"#), ("owner", r#"弦卷心"#)]));
 
 fn play(player_id: i32) -> card_sdk::Asked {
-    // 规则书: 「支付10000资金（视为买地花费）」 -- `kind(Buy)` is the 「买地」
+    // 规则书: 「[支付]10000资金，视为买地花费」 -- `kind(Buy)` is the 「买地」
     // stamp for the [支付] riders; mandatory is the builder default, so a short
     // payer still goes through the shortfall path.
     let receipt = ctx::PayCommand::new(
@@ -62,7 +62,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书: 「若其他玩家在该格[触发结算]则向所有者支付6000资金，视为格子的收款」
+/// 规则书: 「其他玩家在该格子[结算]时：向所有者[支付]6000资金，视为该格子的收款」
 /// -- a settle on the card's tile by anyone but the owner pays the owner 6,000 as
 /// the tile's collection (`PayKind::Rent` carrying the tile). `SETTLE-STAGES.md`
 /// §4 M3: an entry in the settle's effect list (行动阶段 15), so a body replace
@@ -90,12 +90,12 @@ fn settle_body(player_id: i32) -> card_sdk::Asked {
     if mover == player_id || mover < 0 || trigger::is_settle_redirect() {
         return Ok(());
     }
-    // TODO(规则书)（若其他玩家在该格[触发结算]则向所有者支付6000资金，视为格子的收款）:
+    // TODO(规则书)（其他玩家在该格子[结算]时：向所有者[支付]6000资金，视为该格子的收款）:
     //   the book prints no carve-out for a normal CiRCLE settle (the reward that
     //   already ran), yet the engine's settle-redirect tag skips the 6,000 there.
     //   The read lives on the trigger (BACKLOG ABI-02 closed by `is_settle_redirect`);
     //   a card redirect is the only shape that skips it.
-    // 规则书: 「向所有者支付6000资金，视为格子的收款」 -- `kind(Rent)` is the
+    // 规则书: 「向所有者[支付]6000资金，视为该格子的收款」 -- `kind(Rent)` is the
     // 收款 stamp and `tile(target)` carries CiRCLE, so `pay_is_rent`, the
     // tile-keyed riders and the *owner's* per-seat settle ledger all see it
     // (`charge_rent` cannot: CiRCLE is unowned and the 6,000 is fixed).

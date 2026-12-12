@@ -1,15 +1,18 @@
 //! `skill:鳰原令王那:梦幻可爱♪女仆`
 //!
 //! 规则书（skill sheet, 鳰原令王那）:
-//! > （1）游戏开始时如果场上有"Pastel✽Palettes"角色则额外获得1个正面[P✽P粉丝]
-//! > （2）你拥有格子上的房屋总数增加时可选择失去1PAREO标记（初始1，上限3），
-//! > 所有非自己的玩家分摊支付你"格子的房屋造价×格子上的房屋数"四分之一的资金
-//! > （所有你拥有的格子中取最高值）
+//! > [资源]：
+//! > （1）[PAREO标记]：初始1，上限3。
+//! > [自动]：
+//! > （1）游戏开始时，如果场上有Pastel✽Palettes角色：自己额外获得1个正面[P✽P粉丝]。
+//! > [主动]：
+//! > （1）自己拥有格子上的房屋总数增加时：可使用1个[PAREO标记]，所有其他玩家[分摊][支付]自己X资金。
+//! > X为自己拥有的所有格子中“格子的房屋造价×格子上的房屋数”的最高值的四分之一。
 //!
-//! （2）'s figure is 「格子的房屋造价×格子上的房屋数」 -- the build cost of one
-//! house times how many stand there -- and 「所有你拥有的格子中取最高值」 picks
-//! whichever of the player's deeds gives the largest such product before the
-//! quarter is taken. 「分摊支付」 is the split-pay the vocabulary already has.
+//! [主动]（1）'s figure is 「格子的房屋造价×格子上的房屋数」 -- the build cost
+//! of one house times how many stand there -- and 「最高值」 picks whichever of
+//! the player's deeds gives the largest such product before the quarter is taken.
+//! [分摊][支付] is the split-pay the vocabulary already has.
 
 use bandori_std::ctx;
 use card_sdk::{key, Action, CardDef, Msg, On};
@@ -21,7 +24,7 @@ pub const PAREO: CardDef = CardDef::new(
     "skill:鳰原令王那:梦幻可爱♪女仆",
     &[
         On::Action(Action::DeckAtGameStart("", None, at_start)),
-        // （2）「所有你拥有的格子中取最高值」 -- the offer exists only when some
+        // [主动]（1）「所有你拥有的格子中取最高值」 -- the offer exists only when some
         // deed carries a positive `build_cost × houses`. Derived scan, residual.
         On::Action(Action::HouseAdded(
             "actor == owner && tok('PAREO标记') >= 1",
@@ -34,11 +37,11 @@ pub const PAREO: CardDef = CardDef::new(
 )
 .rule();
 
-/// （1）「游戏开始时如果场上有"Pastel✽Palettes"角色则额外获得1个正面[P✽P粉丝]」,
-/// and （2）'s 「初始1」 -- the PAREO mark starts at 1 (cap 3).
+/// [自动]（1）「游戏开始时，如果场上有Pastel✽Palettes角色：自己额外获得1个正面[P✽P粉丝]」,
+/// and [资源]（1）'s initial 1 PAREO mark (cap 3).
 fn at_start(player_id: i32) -> card_sdk::Asked {
-    // 规则书（2）: 「失去1PAREO标记（初始1，上限3）」 -- the mark exists from
-    // match start, one deep. Written before the (1) loop so the early return
+    // 规则书[资源]（1）: 「[PAREO标记]：初始1，上限3」 -- the mark exists from
+    // match start, one deep. Written before the [自动]（1） loop so the early return
     // there cannot skip it.
     ctx::add_held_by_name(player_id, PAREO_MARK, 1, 3)?;
     for p in 0..ctx::player_count() {
@@ -50,13 +53,13 @@ fn at_start(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「你拥有格子上的房屋总数增加时可选择失去1PAREO标记」 -- `houseAdded`
+/// [主动]（1）「你拥有格子上的房屋总数增加时可选择失去1PAREO标记」 -- `houseAdded`
 /// is the moment a house commits.
 fn on_built(player_id: i32) -> card_sdk::Asked {
     offer(player_id)
 }
 
-/// （2）'s offer body: lose 1 PAREO mark, the others split-pay a quarter of the
+/// [主动]（1）'s offer body: lose 1 PAREO mark, the others split-pay a quarter of the
 /// largest `build_cost × houses` among the player's deeds. Largest `build_cost ×
 /// houses` over the player's deeds -- 「所有你拥有的格子 中取最高值」.
 fn best_house_product(player_id: i32) -> i32 {

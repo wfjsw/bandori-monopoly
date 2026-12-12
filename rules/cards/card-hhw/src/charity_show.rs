@@ -25,7 +25,7 @@ pub const CHARITY_SHOW: CardDef = CardDef::new(
     "HHW:爱心义演",
     &[
         On::Play("", None, play),
-        // 规则书: 「本回合中向其他玩家支付时你的付款减半（向上取整10）」 -- only payments to
+        // 规则书: 「你向其他玩家[支付]时，付款金额减半，向上取整10」 -- only payments to
         // other players, only on the armed turn (`charity.turn`). The turn-key
         // latch is an instance prop (residual).
         On::Filter(Filter::PaySplitMul(
@@ -33,10 +33,10 @@ pub const CHARITY_SHOW: CardDef = CardDef::new(
             Some(pay_applies),
             pay_mul,
         )),
-        // 规则书: 「你若进行掷骰移动，每初次经过一个属于你的格子，使你的总移动数+2」
+        // 规则书: 「你进行[投掷]移动时，每初次[经过]1个属于你的格子，使你的总移动数增加2」
         // -- a dice (main) walk step onto a tile that counts as yours, first
         // time this turn. `mine` / the first-pass marker are residual.
-        // 规则书: 「你若进行掷骰移动」 -- `move.rolled` is a dice move, forced or not.
+        // 规则书: 「你进行[投掷]移动时」 -- `move.rolled` is a dice move, forced or not.
         On::Action(Action::PassTile(
             "card.placed && actor == owner && move.kind != Teleport && move.rolled && tile.id >= 0",
             Some(pass_applies),
@@ -84,7 +84,7 @@ fn play(player_id: i32) -> card_sdk::Asked {
 }
 
 /// Your own land always is; CiRCLE counts when your `CardKokoroCircle` sits on it
-/// (rule: 「若弦卷心已将专属卡置于CiRCLE上，则 CiRCLE也算作属于弦卷心的格子」).
+/// (rule: 「若弦卷心已将专属卡置于CiRCLE上，CiRCLE也算作属于弦卷心的格子」).
 fn mine(player_id: i32, t: i32) -> bool {
     if ctx::tile_owner(t) == player_id {
         return true;
@@ -137,7 +137,7 @@ fn pass_applies(player_id: i32) -> bool {
         return false;
     }
     let key = alloc::format!("charity.seen.{t}");
-    // TODO(规则书)（每初次经过一个属于你的格子）: the spec reads 「初次」 once per
+    // TODO(规则书)（每初次[经过]1个属于你的格子）: the spec reads 「初次」 once per
     //   move, but the marker stores the turn key -- a tile passed earlier in
     //   the same turn never counts again.
     ctx::prop(&key) != ctx::turn_key()
@@ -154,7 +154,7 @@ fn pass_tile(player_id: i32) -> card_sdk::Asked {
             .player_id("who", player_id)
             .tile("tile", t),
     );
-    // 规则书: 「使你的总移动数+2」 -- the walk re-reads this relative field every
+    // 规则书: 「使你的总移动数增加2」 -- the walk re-reads this relative field every
     // step, so the +2 lands on the walk it was earned on.
     ctx::plan::add_extra_steps(2);
     Ok(())

@@ -33,7 +33,7 @@ pub const TSUGUMI_CAN: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"微小的『能做到』的事"#)
-        .raw_name(r#"（羽泽鸫）微小的『能做到』的事"#)
+        .raw_name(r#"[羽泽鸫]微小的『能做到』的事"#)
         .tags(&[r#"反击"#])
         .text(CardText::of(&[sec(r#""#, &[para(r#"打出此卡时，选择以下一个效果发动："#), items(&[it(r#"[反击]时机合适时：使任意结果只有数字区间的效果以理论最大值或最小值结算。除@Tsugu ycm以外，无法直接改变骰子点数。例如：可以对“Y.O.L.O”生效，但无法对“无论是何种颜色的夕阳”生效。"#), it(r#"视为打出1张@Tsugu ycm。"#)])])]))
         // sheet cell C16

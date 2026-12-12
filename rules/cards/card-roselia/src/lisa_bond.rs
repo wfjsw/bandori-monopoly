@@ -32,7 +32,7 @@ pub const LISA_BOND: CardDef = CardDef::new(
         counteract).counter_reason(key!("lisa_bond_when"))],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"必然的联系"#)
-        .raw_name(r#"（今井莉莎）必然的联系"#)
+        .raw_name(r#"[今井莉莎]必然的联系"#)
         .tags(&[r#"反击"#])
         .text(CardText::of(&[sec(r#""#, &[para(r#"[反击]你使用技能进行[传送]后：可打出此卡，[指定]1个与你位于同一格子的角色，并将此卡放在对方的游戏区。"#), para(r#"你对那名角色使用技能时，可以无视按[正向距离]选择最近角色的限制。你发动该效果后，将此卡放入弃卡区。"#)])]))
         // sheet cell E16
@@ -58,7 +58,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
             "R:必然的联系（莉莎）",
             &Msg::new(key!("lisa_bond_note")).player_id("who", player_id),
         );
-        // 规则书: 「你对对方使用技能将可以无视【距离最近】这一限制」 -- the
+        // 规则书: 「你对那名角色使用技能时，可以无视按[正向距离]选择最近角色的限制」 -- the
         // waiver rides the placed instance and dies with it. `-1` = the
         // placement failed, so there is nothing to grant on.
         if uid > 0 {

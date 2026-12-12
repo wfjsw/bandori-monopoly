@@ -1,11 +1,16 @@
 //! `skill:MyGO!!!!!:迷途之星`
 //!
 //! 规则书（band sheet, MyGO!!!!!）:
-//! > （1）开局时投掷3d20，并取出目作为你本局游戏的起始点 （2）若移动掷骰出目为16
-//! > 及以上，为此卡添加一个[奇迹水晶]（上限1）。你的回合中，可于移动掷骰前选择移动
-//! > 1格以替代移动掷骰并移除一个[奇迹水晶] （3）每次你的卡在未生效的情况下进入弃牌
-//! > 堆时，为此卡添加一个可超出上限的[奇迹水晶]（最多超出2个）；你的回合中，可移除
-//! > 此卡的两个[奇迹水晶]以抽一张卡。
+//! > [资源]：
+//! > （1）[奇迹水晶]：初始0，上限1。
+//! > （2）来自“迷途之星”[自动]（3）的临时[奇迹水晶]：初始0，上限2。
+//! > [自动]：
+//! > （1）游戏开始时：自己[投掷]3d20，以结果对应的格子作为本局游戏的起点。
+//! > （2）自己的移动[投掷]结果至少为16时：为此卡添加1个[奇迹水晶]。
+//! > （3）自己的卡在未生效的情况下进入弃卡区时：为此卡添加1个临时[奇迹水晶]。
+//! > [主动]：
+//! > （1）自己的运营阶段中：可选择使用此卡的1个[奇迹水晶]，立刻进入移动阶段并将本回合的主要移动改为“正向移动1格”。
+//! > （2）自己的运营阶段中：可选择使用此卡的2个[奇迹水晶]，自己[抽卡]1张。
 //!
 //! 「为此卡添加一个[奇迹水晶]」 is a *band-card* crystal -- `add_card_crystals`
 //! on this rule's own id -- not the player's counter.
@@ -109,8 +114,8 @@ fn on_discarded(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// Which press effects are available right now, in rulebook order: the
-/// (2) move-1 and the (3) draw-1. `ctx::is_placed` is true for the skill
+/// Which press effects are available right now, in rulebook order: [主动]（1）
+/// move-1 and [主动]（2） draw-1. `ctx::is_placed` is true for the skill
 /// press, so the instance's crystal pool is the one being spent.
 fn available(player_id: i32) -> [bool; 2] {
     if bandori_std::ctx::skill_blocked(player_id, "") || !is_my_turn(player_id) {
@@ -136,10 +141,11 @@ fn cant_play(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// One press = one effect. The rulebook's （2） and （3） are two independent
-/// 「可」 abilities (different windows and costs), so when both are available
-/// the player picks which this press activates; a single available option is
-/// taken without prompting. The player can press again for the other.
+/// One press = one effect. The rulebook's [主动]（1） and [主动]（2） are two
+/// independent 「可」 abilities (different windows and costs), so when both
+/// are available the player picks which this press activates; a single
+/// available option is taken without prompting. The player can press again
+/// for the other.
 fn press(player_id: i32) -> card_sdk::Asked {
     let avail = available(player_id);
     let step = avail[0];
@@ -169,8 +175,7 @@ fn press(player_id: i32) -> card_sdk::Asked {
     }
 }
 
-/// （2）「你的回合中，可于移动掷骰前选择移动1格以替代移动掷骰并移除一个[奇迹水晶]」.
-/// （2）「自己的运营阶段中：可选择使用此卡的1个[奇迹水晶]，立刻进入移动阶段并将本
+/// [主动]（1）「自己的运营阶段中：可选择使用此卡的1个[奇迹水晶]，立刻进入移动阶段并将本
 /// 回合的主要移动改为“正向移动1格”」.
 fn step_one(player_id: i32) -> card_sdk::Asked {
     if crate::cover_crystals(player_id) < 1 {
@@ -188,7 +193,7 @@ fn step_one(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （3）「你的回合中，可移除此卡的两个[奇迹水晶]以抽一张卡」.
+/// [主动]（2）「自己的运营阶段中：可选择使用此卡的2个[奇迹水晶]，自己[抽卡]1张」.
 fn draw_two(player_id: i32) -> card_sdk::Asked {
     if crate::cover_crystals(player_id) < 2 {
         return Ok(());

@@ -22,7 +22,7 @@ pub const RAN_AS_USUAL: CardDef = CardDef::new(
         // slot. Residual guard deleted. `abnormal_gate` raises the `effect` chain for
         // every landing, self-applied included (「包括你的技能」); only the separate `ImmuneAll`
         // check still skips `by == player_id`. Left in place (it narrows, never
-        // broadens) until the book rules on it. 规则书（1）: 「此卡可以当反击使用」
+        // broadens) until the book rules on it. 规则书（1）: 「此卡可作为[反击]使用」
         On::Counteract(
             &[ChainKind::Effect],
             "target == owner && effect.has(Abnormal) && slot('asUsualTurn') != turn_key",
@@ -35,7 +35,7 @@ pub const RAN_AS_USUAL: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"像往常一样"#)
-        .raw_name(r#"（美竹兰）像往常一样"#)
+        .raw_name(r#"[美竹兰]像往常一样"#)
         .tags(&[r#"手"#, r#"反击"#])
         .text(CardText::items(&[it(r#"此卡可作为[反击]使用。"#), it(r#"受到异常移动效果（包括你的技能）的回合结束前：回到起始地点，并取消所有受到的效果，不进行任何[结算]。"#)]))
         // sheet cell C6
@@ -82,7 +82,7 @@ fn at_end(player_id: i32) -> card_sdk::Asked {
         // the landing, it also swallows the reward, exactly as the turn-start
         // figure would have.
         ctx::teleport_as(player_id, start, false, false);
-        // 规则书（2）: 「取消所有受到的效果（不进行任何结算）」 -- money goes back
+        // 规则书（2）: 「取消所有受到的效果，不进行任何[结算]」 -- money goes back
         // to the turn-start figure as a raw move (no settle pipeline).
         let delta = snap.money - ctx::money_of(player_id);
         if delta != 0 {

@@ -36,29 +36,29 @@ const ID: &str = "HHW:笑容大游行";
 /// [`settle_body_guard`] to install the one-shot rule swap and by
 /// [`on_resolved`] to drop it again; dies with the move.
 const TAG_AS_AGENT: &str = "smile_as_agent";
-/// Card-instance latch set by (2) 「[触发结算]后可将…放置于[移动终点]」 when it
+/// Card-instance latch set by (2) 「[持续][结算]后：可将…放置于[移动终点]格子上」 when it
 /// drops the card onto the endpoint, so that same settle's `tileResolved` does
-/// not read as (3)'s 「在此卡放置的格子上[触发结算]后」. One-shot, same-settle
+/// not read as (3)'s 「在此卡放置的格子上[结算]后」. One-shot, same-settle
 /// only (no nested settle between set and read). Dies with the instance.
 const PROP_ARRIVED: &str = "smile_arrived";
 
 pub const SMILE_PARADE: CardDef = CardDef::new(
     "HHW:笑容大游行",
     &[
-        // （1）「当次移动的移动终点视为"弦卷集团"地产商」 and （3）「那格视为与
+        // （1）「当次移动的移动终点视为"弦卷集团"地产商」 and （3）「该格子视为与
         // "弦卷集团"格子交换位置」 share one `SettleBody` entry so (1) can
         // return early: the dispatcher runs every admitted entry of a kind, so
         // a separate (3) entry would swap a second time.
         On::Action(Action::SettleBody("tile.id >= 0", Some(settle_body_guard), settle_body)),
         // Drop (1)'s one-shot rule swap, consume (2)'s arrival latch, and
-        // (3）「任何玩家在此卡放置的格子上[触发结算]后此卡放入弃牌堆」.
+        // (3）「任何玩家在此卡放置的格子上[结算]后，将此卡放入弃卡区」.
         // `tileResolved` is the settle's terminal (SETTLE-STAGES §4 M5), after
         // the body and after (2)'s `settleAfter` move. (2) parks
         // `PROP_ARRIVED` when it drops the card onto the endpoint so this same
         // settle does not read as (3)'s discard; every real settle on the
         // card's slot does, owner and other players alike.
         On::Action(Action::TileResolved("card.placed", Some(resolve_guard), on_resolved)),
-        // 规则书（2）: 「[触发结算]后可将“弦卷集团”格子上的此卡放置于[移动终点]格子上」
+        // 规则书（2）: 「[持续][结算]后：可将“弦卷集团”格子上的此卡放置于[移动终点]格子上」
         // -- the offer exists only while this card sits on 弦卷集团 and the
         // settle is a real move's endpoint, a teleport's endpoint included. A
         // card-initiated settle (`settle_tile_at`) is not a move and has no
@@ -67,7 +67,7 @@ pub const SMILE_PARADE: CardDef = CardDef::new(
         // more it is this very settle, and 移动终点 is read off its tile, so
         // (2) is offered on it exactly as the book reads.
         On::Action(Action::SettleAfter("card.placed && tile.id >= 0", Some(settle_after_guard), move_after)),
-        // 规则书（1）[反击]: 「经过“弦卷集团”（#29格）时可将此卡放置在其上」
+        // 规则书（1）[反击]: 「[经过]“弦卷集团”（29号格子）时：可将此卡放置在该格子上」
         On::Counteract(
             &[ChainKind::PassTile],
             "actor == owner && tile.id == tile_named('弦卷集团') && move.kind != null",
@@ -103,7 +103,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
         ID,
         &Msg::new(key!("smile_parade_note")).tile("tile", group),
     );
-    // （3）「那格视为与"弦卷集团"格子交换位置」 -- one prop write. The binding
+    // （3）「该格子视为与"弦卷集团"格子交换位置」 -- one prop write. The binding
     // is instance-owned and anchored at the instance's slot, so (2)'s
     // `set_self_tile` carries it to the endpoint and the discard drops it
     // (设计 6.2).
@@ -124,10 +124,10 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
 }
 
 /// The printed tick is **unconditional**; only the zero-crystal discard names
-/// 「仍位于"弦卷集团"」. The 「奇迹水晶为0时若此卡仍位于"弦卷集团"则将其放入弃牌堆」 half is
+/// 「仍位于"弦卷集团"」. The 「此卡的[奇迹水晶]为0时，若此卡仍位于“弦卷集团”，将此卡放入弃卡区」 half is
 /// [`on_crystals_changed`].
 fn turn_end(_player_id: i32) -> card_sdk::Asked {
-    // 「你的每回合结束时移除一个」 -- the tick.
+    // 「你的每回合结束时，移除此卡的1个[奇迹水晶]」 -- the tick.
     ctx::dec_turns_left();
     ctx::remove_crystal()?;
     Ok(())
@@ -138,7 +138,7 @@ fn turn_end(_player_id: i32) -> card_sdk::Asked {
 /// 「仍位于」 is the physical square, not the displayed tile: （2） moves the
 /// card onto the [移动终点] and the swap rides along, so after （2） that square
 /// *displays* 弦卷集团 while the card has left the group's square. The
-/// qualifier exists exactly so （2）'s 「移除其上全部奇迹水晶」 does not discard;
+/// qualifier exists exactly so （2）'s 「移除此卡上的全部[奇迹水晶]」 does not discard;
 /// only a tick while the card still lies on the group's own square does.
 fn on_group() -> bool {
     let group = ctx::tile_named("弦卷集团");
@@ -198,14 +198,14 @@ fn settle_body(player_id: i32) -> card_sdk::Asked {
 
 /// Consume (1)'s one-shot binding and (2)'s arrival latch at `tileResolved`,
 /// and discard on a settle of the card's own tile.
-/// 规则书（3）: 「任何玩家在此卡放置的格子上[触发结算]后此卡放入弃牌堆」 --
+/// 规则书（3）: 「任何玩家在此卡放置的格子上[结算]后，将此卡放入弃卡区」 --
 /// 「任何玩家」 includes the owner.
 fn resolve_guard(_owner: i32) -> bool {
     // (1)'s settle terminal must run the body to drop the binding.
     if trigger::move_tag(TAG_AS_AGENT) != 0 {
         return true;
     }
-    // (2) 「[触发结算]后可将…放置于[移动终点]」 arrived during this settle's
+    // (2) 「[持续][结算]后：可将…放置于[移动终点]格子上」 arrived during this settle's
     // `settleAfter`. Enter `on_resolved` so the latch is cleared; do not
     // discard.
     if ctx::prop(PROP_ARRIVED) != 0 {
@@ -231,7 +231,7 @@ fn on_resolved(owner: i32) -> card_sdk::Asked {
         ctx::set_prop(PROP_ARRIVED, 0);
         return Ok(());
     }
-    // （3）「任何玩家在此卡放置的格子上[触发结算]后此卡放入弃牌堆」 --
+    // （3）「任何玩家在此卡放置的格子上[结算]后，将此卡放入弃卡区」 --
     // 「任何玩家」 includes the owner.
     let at = ctx::trigger::position();
     if at >= 0 && ctx::self_position() == at {
@@ -261,8 +261,8 @@ fn settle_after_guard(_owner: i32) -> bool {
     trigger::position() != ctx::self_position()
 }
 
-/// （2）「[触发结算]后可将"弦卷集团"格子上的此卡放置于[移动终点]格子上并移除其上
-/// 全部奇迹水晶」.
+/// （2）「[持续][结算]后：可将“弦卷集团”格子上的此卡放置于[移动终点]格子上，
+/// 并移除此卡上的全部[奇迹水晶]」.
 /// （2）: applicability is the entry's condition (`card.placed && card.tile ==
 /// tile_named('弦卷集团') && tile.id >= 0`) plus [`settle_after_guard`]; the
 /// ask is the 「可」 opt-in. `player_id` is the card owner (the field
@@ -280,7 +280,7 @@ fn move_after(player_id: i32) -> card_sdk::Asked {
     }
     let _ok = ctx::set_self_tile(to);
     // The card just arrived on this settle's tile. (3) 「任何玩家在此卡放置的格子上
-    // [触发结算]后」 is for a settle *on* the card's tile -- not the settle whose
+    // [结算]后」 is for a settle *on* the card's tile -- not the settle whose
     // `settleAfter` placed it here. Park a one-shot card-instance latch so this
     // settle's `tileResolved` consumes it instead of discarding; later settles
     // discard as (3) says, owner included.
@@ -289,7 +289,7 @@ fn move_after(player_id: i32) -> card_sdk::Asked {
     if n > 0 {
         ctx::add_crystals(-n, i32::MAX)?;
     }
-    // 「移除其上全部奇迹水晶」: the (1) countdown is spent with them, so the
+    // 「移除此卡上的全部[奇迹水晶]」: the (1) countdown is spent with them, so the
     // face's `⌛N` goes too.
     ctx::set_turns_left(0);
     ctx::log(
@@ -299,8 +299,8 @@ fn move_after(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-// （2）「[持续] [触发结算]后可将"弦卷集团"格子上的此卡放置于[移动终点]格子上
-// 并移除其上全部奇迹水晶」 -- a `settleAfter` press; `set_self_tile` is the
+// （2）「[持续][结算]后：可将“弦卷集团”格子上的此卡放置于[移动终点]格子上，
+// 并移除此卡上的全部[奇迹水晶]」 -- a `settleAfter` press; `set_self_tile` is the
 // move, and `place_card_on` is what put it on 弦卷集团 in the first place.
 // （3） is `settle_body` / `on_resolved` above: a two-way board position
 // exchange for the settle body/ownership/rent reads, then the discard.

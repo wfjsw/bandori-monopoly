@@ -1,23 +1,23 @@
 //! `skill:奥泽美咲:另一个我`
 //!
 //! 规则书（skill sheet, 奥泽美咲）:
-//! > （1）每次经过"弦卷集团"（#29）格子后获得2火罐（初始0，上限2），若你在传送时
-//! > CiRCLE位于你正向移动的移动起点和移动终点之间，则你下次经过"弦卷集团"前可将
-//! > "弦卷集团"格子额外视为CiRCLE。
-//! > （2）你的回合开始时，你可以消耗一个火罐，使你的移动掷骰额外获得一个1d10，
-//! > 且你的移动视为[传送]。
-//! > （3）使用火罐进行移动掷骰后，触发结算前，你可以消耗1火罐，获得一层在你的下
-//! > 回合开始前移除的[除外]。
+//! > [资源]：
+//! > （1）[火罐]：初始0，上限2。
+//! > [自动]：
+//! > （1）自己每次[经过]“弦卷集团”（#29）后：获得2个[火罐]。若自己[传送]时，CiRCLE位于自己正向移动的[移动起点]与[移动终点]之间，则在自己下次[经过]“弦卷集团”前，可将“弦卷集团”额外视为CiRCLE。
+//! > [主动]：
+//! > （1）自己的回合开始时：可使用1个[火罐]，使本次用于确定移动步数的[投掷]额外增加1d10，且此次移动改为[传送]到移动终点。
+//! > （2）自己使用[火罐]进行用于确定移动步数的[投掷]后、[结算]前：可使用1个[火罐]，获得1层在自己的下回合开始前移除的[除外]。
 //!
-//! （1）'s second half is a *standing re-classification* of one tile: 「弦卷集团」
+//! [自动]（1）'s second half is a *standing re-classification* of one tile: 「弦卷集团」
 //! counts as CiRCLE for this player until it is next passed. That is a per-player
 //! tile re-classification in spirit but the axis here is tile *kind*, not colour
 //! -- and the vocabulary has a colour override, not a kind one. See the TODO below.
 //!
-//! （2） 「你的移动视为[传送]」 is the plan's kind; 「额外获得一个1d10」 rides on
-//! the dice table.
+//! [主动]（1） 「此次移动改为[传送]到移动终点」 is the plan's kind; 「额外增加1d10」
+//! rides on the dice table.
 //!
-//! （3） 「获得一层在你的下回合开始前移除的[除外]」 is `give_exile` with
+//! [主动]（2） 「获得1层在自己的下回合开始前移除的[除外]」 is `give_exile` with
 //! `expires: TurnStart`.
 
 use bandori_std::ctx::{self, plan, state};
@@ -56,17 +56,17 @@ fn declare_cap(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「每次经过"弦卷集团"（#29）格子后获得2火罐」.
+/// [自动]（1）「自己每次[经过]“弦卷集团”（#29）后：获得2个[火罐]」.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     bandori_std::fire::gain(player_id, 2, &Msg::new(key!("misaki_gain")))?;
     state::set(player_id, GROUP, 0);
     Ok(())
 }
 
-/// （2）「你的回合开始时，你可以消耗一个火罐，使你的移动掷骰额外获得一个1d10，
-/// 且你的移动视为[传送]」.
+/// [主动]（1）「自己的回合开始时：可使用1个[火罐]，使本次用于确定移动步数的[投掷]额外增加1d10，
+/// 且此次移动改为[传送]到移动终点」.
 fn at_turn_start(player_id: i32) -> card_sdk::Asked {
-    // `charge(owner) >= 1` is the condition (「你可以消耗一个火罐」).
+    // `charge(owner) >= 1` is the condition (「可使用1个[火罐]」).
     if !ctx::ask_yes(
         player_id,
         &Msg::new(key!("misaki_title")),
@@ -83,7 +83,7 @@ fn at_turn_start(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （3） 「你可以消耗1火罐」.
+/// [主动]（2）「可使用1个[火罐]」.
 fn can_use_exile(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
@@ -94,7 +94,7 @@ fn can_use_exile(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// （3）「获得一层在你的下回合开始前移除的[除外]」 -- the exile wears off at the
+/// [主动]（2）「获得1层在自己的下回合开始前移除的[除外]」 -- the exile wears off at the
 /// next turn start, which is what `expires: TurnStart` says.
 fn use_exile(player_id: i32) -> card_sdk::Asked {
     if !bandori_std::fire::spend_skill(player_id, 1, &Msg::new(key!("misaki_spend")))? {
@@ -105,10 +105,10 @@ fn use_exile(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-// `GROUP` is the latch for （1）'s 「下次经过"弦卷集团"前可将"弦卷集团"格子额外视为
+// `GROUP` is the latch for [自动]（1）'s 「下次经过"弦卷集团"前可将"弦卷集团"格子额外视为
 // CiRCLE」. The vocabulary has a *colour* override but not a tile-*kind* one, so
 // the re-classification cannot be expressed yet.
-// TODO(规则书)[judgement]: （1）「下次经过"弦卷集团"前可将"弦卷集团"格子额外视为CiRCLE」 --
+// TODO(规则书)[judgement]: [自动]（1）「在自己下次[经过]“弦卷集团”前，可将“弦卷集团”额外视为CiRCLE」 --
 //   the clause under-specifies -- it needs a per-player tile-kind override (the
 //   colour override is the wrong axis), and what 「额外视为CiRCLE」 pays on top
 //   of the tile's own effect is not stated.

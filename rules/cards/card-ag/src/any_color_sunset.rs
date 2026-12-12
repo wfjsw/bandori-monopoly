@@ -39,11 +39,11 @@ fn play(player_id: i32) -> card_sdk::Asked {
     let raw = ctx::roll(player_id, 1, 6, RollPurpose::Effect, roll_source::CARD)?;
     let k = (raw - 1).rem_euclid(6) + 1;
     if k <= 5 {
-        // 规则书: 「若为1则…若为5则…」 (single-effect branch)
+        // 规则书: 「结果为1则…若为5则…」 (single-effect branch)
         apply(player_id, k)?;
         return Ok(());
     }
-    // 规则书: 「若为6则选择1-5中的3个效果触发」 -- one multi-select of 3 of the
+    // 规则书: 「结果为6：选择结果1至5对应效果中的3个效果触发」 -- one multi-select of 3 of the
     // five effects. Distinctness is the multiselect's own shape (a bitmask
     // cannot name the same effect twice).
     let options: [Msg; 5] = [
@@ -85,24 +85,24 @@ fn apply(player_id: i32, k: i32) -> card_sdk::Asked {
     // well as a log line, so the player sees which of the five landed.
     ctx::effect(player_id, &Msg::new(opt_key(k)));
     match k {
-        // 规则书: 「若为1则立刻获得1500资金」
+        // 规则书: 「结果为1：立刻获得1500资金」
         1 => {
             ctx::gain(player_id, 1500, &Msg::new(key!("any_color_sunset_reason")))?;
         }
-        // 规则书: 「若为2则从弃牌堆中选择一张牌放置到抽牌堆顶」
+        // 规则书: 「结果为2：从弃卡区中选择1张卡，放置到抽卡区顶部」
         2 => {
             // TODO: Rename discard => graveyard
             if let Some(id) = pick_from_graveyard(player_id, key!("any_color_sunset_deck_ask"))? {
                 ctx::add_to_dest(player_id, id.as_str(), ctx::Dest::DeckTop, false);
             }
         }
-        // 规则书: 「若为3则抽一张牌」
+        // 规则书: 「结果为3：抽1张卡」
         3 => {
             ctx::draw(player_id, 1)?;
         }
-        // 规则书: 「若为4则可选择补满火罐或者获得2000资金」
+        // 规则书: 「结果为4：选择补满[火罐]，或获得2000资金」
         4 => {
-            // 规则书: 「若为4则可选择补满火罐或者获得2000资金」 -- the ask is
+            // 规则书: 「结果为4：选择补满[火罐]，或获得2000资金」 -- the ask is
             // unconditional; filling an already-full pot is a no-op.
             let take_money = ctx::ask_choice(
                 player_id,
@@ -128,7 +128,7 @@ fn apply(player_id: i32, k: i32) -> card_sdk::Asked {
                 )?;
             }
         }
-        // 规则书: 「若为5则从弃牌堆中选择一张牌加入手牌」
+        // 规则书: 「结果为5：从弃卡区中选择1张卡，加入手牌」
         5 => {
             if let Some(id) = pick_from_graveyard(player_id, key!("any_color_sunset_hand_ask"))? {
                 ctx::add_to_dest(player_id, id.as_str(), ctx::Dest::Hand, false);
@@ -139,7 +139,7 @@ fn apply(player_id: i32, k: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书「从弃牌堆中选择一张牌」: the player picks one card out of their
+/// 规则书「从弃卡区中选择一张牌」: the player picks one card out of their
 /// discard pile, which is taken out of it. `None` (and a log line) when the
 /// discard is empty. The pick/take mechanism is [`ctx::pick_from_pile`]; this
 /// wrapper only binds this card's prompts.

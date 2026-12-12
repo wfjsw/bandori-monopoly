@@ -14,7 +14,7 @@ pub const SIGNPOST: CardDef = CardDef::new(
     // bankrupt seat pays nobody, so the callback must not run (or flash).
     &[
         On::Play("", Some(cant_play), play),
-        // TODO(规则书)（回合结束时[失去]1000资金）: the book is unconditional -- we
+        // TODO(规则书)（回合结束时[消耗]1000资金）: the book is unconditional -- we
         // skip the loss when the owner is out (benign: an out seat holds no
         // money to take).
         On::Schedule("at_end", "owner.out == 0", None, at_end),
@@ -31,7 +31,7 @@ pub const SIGNPOST: CardDef = CardDef::new(
         .fields(&[("group", r#"Poppin' Party"#), ("owner", "")]),
 );
 
-/// 规则书: 「本回合的主要移动设为移动60格子」 -- the card replaces the main move, so only while it
+/// 规则书: 「将本回合的[主要移动]设为移动60格」 -- the card replaces the main move, so only while it
 /// is still available.
 fn cant_play(player_id: i32) -> Option<Msg> {
     rules_status::move_blocked(player_id)

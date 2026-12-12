@@ -1,16 +1,25 @@
 //! `skill:Poppin' Party:星之鼓动`
 //!
 //! 规则书（band sheet, Poppin' Party）:
-//! > （1）[经过]第#1，#16，#31，#46号格子时获得一个星星贴纸，随后可使用2个星星贴纸
-//! > 为此卡添加1个[奇迹水晶]，随后可使用此卡的2个[奇迹水晶]抽1张卡或[获得]2000资金
-//! > （使用此卡[奇迹水晶]的效果为1回合1次）。（2）无法获取[CiRCLE奖励]（3）游戏开始
-//! > 时所有Poppin' Party角色视为同时拥有"星之鼓动山丘"，可正常抵押"星之鼓动山丘"，且
-//! > 非Poppin' Party角色对"星之鼓动山丘"的[结算]改为分摊支付给所有未抵押"星之鼓动
-//! > 山丘"的Poppin' Party角色。"星之鼓动山丘"不可被抵押双倍支付购买，只有全部
-//! > Poppin' Party角色破产后才可被正常购买。（4）不能通过[主要移动]的[结算]盖房。
+//! > [资源]：
+//! > （1）[星星贴纸]：初始0。
+//! > （2）[奇迹水晶]：初始0。
+//! > [自动]：
+//! > （1）自己[经过]1、16、31或46号格子时：获得1个[星星贴纸]。
+//! > （2）自己无法获取[CiRCLE奖励]。
+//! > （3）游戏开始时，所有Poppin' Party角色视为同时拥有“星之鼓动山丘”，并适用以下规则：
+//! > - Poppin' Party角色可正常抵押“星之鼓动山丘”；
+//! > - 非Poppin' Party角色对“星之鼓动山丘”的[结算]改为[分摊][支付]所有未抵押“星之鼓动山丘”的Poppin' Party角色；
+//! > - “星之鼓动山丘”不可通过抵押后的双倍[支付]购买，只有全部Poppin' Party角色[破产]后才可被正常购买。
+//! > （4）自己不能通过[主要移动]的[结算]盖房。
+//! > [主动]：
+//! > （1）自己[经过]1、16、31或46号格子，可依次进行以下操作：
+//! > 1. 使用2个[星星贴纸]，为此卡添加1个[奇迹水晶]；
+//! > 2. 使用此卡的2个[奇迹水晶]，选择自己[抽卡]1张或[获得]2000资金。此步骤每回合限1次。
+//! > 上述两个步骤均可选择不执行。
 //!
 //! 「星星贴纸」 is a player counter; 「为此卡添加1个[奇迹水晶]」 is a band-card
-//! crystal. （3） is the hill's ownership shared across the band.
+//! crystal. [自动]（3） is the hill's ownership shared across the band.
 
 use bandori_std::ctx::{self, state};
 use card_sdk::{key, Action, CardDef, Filter, GateValue, Msg, On};
@@ -35,11 +44,11 @@ pub const POPPIN: CardDef = CardDef::new(
             at_turn_start,
         ))
         .silent(),
-        // （3）「游戏开始时所有Poppin' Party角色视为同时拥有"星之鼓动山丘"」.
+        // [自动]（3）「游戏开始时所有Poppin' Party角色视为同时拥有"星之鼓动山丘"」.
         // A deed write is a visible outcome (`ctx::set_owner`), so the entry is
         // not `silent`.
         On::Action(Action::DeckAtGameStart("", None, grant_ownership)),
-        // （1）'s 「[经过]第#1，#16，#31，#46号格子时」 is the hook's applicability,
+        // [自动]（1）'s 「[经过]第#1，#16，#31，#46号格子时」 is the hook's applicability,
         // not its effect. The four spots are fixed tile ids, so the OR is the
         // condition (docs/GUARDS.md §0); a body that ran and immediately
         // returned still flashed -- one per step of every walk.
@@ -57,20 +66,19 @@ pub const POPPIN: CardDef = CardDef::new(
             before_settle,
         )),
         // One Play entry for both press effects (the engine dispatches only
-        // the first). 规则书（1） chains two independent 「随后可使用…」 actions
+        // the first). 规则书[主动]（1） chains two independent 「随后可使用…」 actions
         // (2 stickers -> 1 crystal, then 2 crystals -> draw 1 or +2000) rather
         // than one press with two modes, so each press activates one of them
         // and the player presses again for the other. The gate admits whenever
         // either is available; the body lists the available options and skips
         // the prompt when only one is. The 「或」 inside the crystal half is its
         // own sub-choice (draw 1 vs +2000).
-        // 规则书（`PPP:Returns` [持续]（3））: 「使用因此卡获得的团卡的主动效果时需要
-        // 支付1星星贴纸」 -- an activation **cost** (ENG-COST): the borrowed copy
+        // 规则书（`PPP:Returns` [持续]（3））: 「使用因此卡获得的乐队技能卡的[主动]效果时需要使用1个[星星贴纸]」 -- an activation **cost** (ENG-COST): the borrowed copy
         // needs 1 sticker, the owner's own band card is free. The host refuses a
         // short player and charges the sticker before the body; the body no
         // longer pays it itself.
         On::Play("", Some(cant_play), press).cost(STICKER, crate::copy_sticker_cost),
-        // （3）「星之鼓动山丘不可被抵押双倍支付购买，只有全部Poppin' Party角色
+        // [自动]（3）「星之鼓动山丘不可被抵押双倍支付购买，只有全部Poppin' Party角色
         // 破产后才可被正常购买」 -- a `BuyGate`, which the engine runs for **every**
         // [`BuyKind`] (Force included), so the lock covers 「抵押双倍支付购买」
         // too (`docs/PURCHASE.md`). The body-top tile check is the condition
@@ -87,7 +95,7 @@ pub const POPPIN: CardDef = CardDef::new(
 )
 .rule();
 
-/// （3）「游戏开始时所有Poppin' Party角色视为同时拥有"星之鼓动山丘"」 -- the
+/// [自动]（3）「游戏开始时所有Poppin' Party角色视为同时拥有"星之鼓动山丘"」 -- the
 /// hill gets a holder row at game start: this card's owner as the primary
 /// (the deed needs one for display / the ordinary rent path) and every band
 /// character as a co-holder, this one included. Deed eligibility reads
@@ -108,7 +116,7 @@ fn grant_ownership(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （3）'s purchase lock. The tile is the entry's condition; whether any
+/// [自动]（3）'s purchase lock. The tile is the entry's condition; whether any
 /// Poppin' Party character is still in the game is [`lock_hill_applies`].
 /// Pure: deny via `allowed: Some(false)`; the reason rides `GateValue.reason`.
 fn lock_hill(player_id: i32, mut g: GateValue) -> GateValue {
@@ -128,15 +136,15 @@ fn lock_hill_applies(_player_id: i32) -> bool {
     (0..ctx::player_count()).any(|p| ctx::in_group(p, "Poppin' Party") && !ctx::player_out(p))
 }
 
-/// `SettleBefore`'s applicability: the owner's own settle (the （2）/（4）
-/// re-arm), or a non-band settler on 星之鼓动山丘 (the （3） rent split). Pure
+/// `SettleBefore`'s applicability: the owner's own settle (the [自动]（2）/[自动]（4）
+/// re-arm), or a non-band settler on 星之鼓动山丘 (the [自动]（3） rent split). Pure
 /// reads only -- the same instant as the body (`run_hook` runs both on one
 /// store), so nothing here is resolution-time.
 fn before_settle_applies(player_id: i32) -> bool {
     let actor = ctx::trigger::player_id();
     if actor == player_id {
-        // Own settle: only a CiRCLE pass (the （2） veto re-arm) or a main-move
-        // settle (the （4） build veto). Anything else is a no-op body.
+        // Own settle: only a CiRCLE pass (the [自动]（2） veto re-arm) or a main-move
+        // settle (the [自动]（4） build veto). Anything else is a no-op body.
         return ctx::is_start(ctx::trigger::tile())
             || (ctx::trigger::move_is_main() && !returns_neutralises_skill4(player_id));
     }
@@ -159,7 +167,7 @@ fn before_settle_applies(player_id: i32) -> bool {
     })
 }
 
-/// PPP:Returns 「无效[拥有者]Poppin' Party团卡的（4）效果」 (ruling 2026-10-06)
+/// PPP:Returns 「无效[拥有者]Poppin' Party乐队卡的[自动]（4）效果」 (ruling 2026-10-06)
 /// -- while Returns sits on the owner's field, skill (4) does nothing. The
 /// probe is a direct field scan: a token would survive `Returns` leaving the
 /// field and silently keep the veto lifted.
@@ -169,12 +177,12 @@ fn returns_neutralises_skill4(player_id: i32) -> bool {
 
 fn at_turn_start(player_id: i32) -> card_sdk::Asked {
     state::set(player_id, USED, 0);
-    // （2）「无法获取[CiRCLE奖励]」 -- `prop::NO_REWARD` on this instance
+    // [自动]（2）「无法获取[CiRCLE奖励]」 -- `prop::NO_REWARD` on this instance
     // (`docs/TILES.md`), consulted by the CiRCLE-reward step off the passing
     // player's field. Set every turn start so the prop tracks the card's
     // presence (gone with the card).
     ctx::set_prop(card_sdk::abi::prop::NO_REWARD, 1);
-    // （4）「不能通过[主要移动]的[结算]盖房」 -- `prop::NO_BUILD` on this
+    // [自动]（4）「不能通过[主要移动]的[结算]盖房」 -- `prop::NO_BUILD` on this
     // instance (`docs/TILES.md`), read by `cant_build_on` off the owner's
     // field. Gone with the card. Neutralised by Returns' [持续]（1）.
     if !returns_neutralises_skill4(player_id) {
@@ -185,7 +193,7 @@ fn at_turn_start(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「[经过]第#1，#16，#31，#46号格子时获得一个星星贴纸」. The spots are
+/// [自动]（1）「[经过]第#1，#16，#31，#46号格子时获得一个星星贴纸」. The spots are
 /// the condition (`tile.id == 1 || …`) -- the body only hands the sticker out.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
     ctx::add_held_by_name(player_id, STICKER, 1, i32::MAX)?;
@@ -196,22 +204,22 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「无法获取[CiRCLE奖励]」, and （3）'s rent split. Applicability is
+/// [自动]（2）「无法获取[CiRCLE奖励]」, and [自动]（3）'s rent split. Applicability is
 /// [`before_settle_applies`]'s job: this side either re-arms the owner's
 /// vetoes or splits the hill's rent, and both are effects.
 fn before_settle(player_id: i32) -> card_sdk::Asked {
     if ctx::trigger::player_id() == player_id {
-        // （2） -- this player's own pass earns nothing. The veto is already
+        // [自动]（2） -- this player's own pass earns nothing. The veto is already
         // armed on this instance at the turn start; re-arm so a pass that
         // arrives before the first turn start of the match is covered too.
         if ctx::is_start(ctx::trigger::tile()) {
             ctx::set_prop(card_sdk::abi::prop::NO_REWARD, 1);
         }
-        // （4） -- the `NO_BUILD` placement on this instance is the effective
+        // [自动]（4） -- the `NO_BUILD` placement on this instance is the effective
         // main-move settle veto. Neutralised by Returns' [持续]（1） at turn start.
         return Ok(());
     }
-    // （3）「非Poppin' Party角色对"星之鼓动山丘"的[结算]改为分摊支付给所有
+    // [自动]（3）「非Poppin' Party角色对"星之鼓动山丘"的[结算]改为分摊支付给所有
     // 未抵押"星之鼓动山丘"的Poppin' Party角色」
     // 「所有未抵押"星之鼓动山丘"的Poppin' Party角色」 -- the split is per
     // holder's own mortgage stake and skips seats that have gone out.
@@ -283,8 +291,7 @@ fn cant_play(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
     }
-    // 规则书（`PPP:Returns` [持续]（3））: 「使用因此卡获得的团卡的主动效果时需要
-    // 支付1星星贴纸」 -- the tax is the entry's declared cost, charged by the
+    // 规则书（`PPP:Returns` [持续]（3））: 「使用因此卡获得的乐队技能卡的[主动]效果时需要使用1个[星星贴纸]」 -- the tax is the entry's declared cost, charged by the
     // host after this gate (a short player gets `err.cost_short` there). Budget
     // it out here too so the sticker option is not offered when the tax would
     // eat it.
@@ -304,7 +311,7 @@ fn cant_play(player_id: i32) -> Option<Msg> {
     Some(Msg::new(key!("poppin_no_crystal")))
 }
 
-/// One press = one effect. 规则书（1） chains 「随后可使用…随后可使用…」 -- two
+/// One press = one effect. 规则书[主动]（1） chains 「随后可使用…随后可使用…」 -- two
 /// independent optional actions, not one press with two modes -- so when both
 /// are available the player picks which this press activates; a single
 /// available option is taken without prompting. The player can press again
@@ -339,7 +346,7 @@ fn press(player_id: i32) -> card_sdk::Asked {
     }
 }
 
-/// （1）「随后可使用2个星星贴纸为此卡添加1个[奇迹水晶]」.
+/// [主动]（1）「随后可使用2个星星贴纸为此卡添加1个[奇迹水晶]」.
 fn to_crystal(player_id: i32) -> card_sdk::Asked {
     if ctx::held_count(player_id, STICKER) < 2 {
         return Ok(());
@@ -350,7 +357,7 @@ fn to_crystal(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （1）「随后可使用此卡的2个[奇迹水晶]抽1张卡或[获得]2000资金（…为1回合1次）」.
+/// [主动]（1）「随后可使用此卡的2个[奇迹水晶]抽1张卡或[获得]2000资金（…为1回合1次）」.
 fn cash(player_id: i32) -> card_sdk::Asked {
     if state::get(player_id, USED) != 0 {
         return Ok(());
@@ -371,7 +378,7 @@ fn cash(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-// （3）「所有Poppin' Party角色视为同时拥有"星之鼓动山丘"，可正常抵押"星之鼓动
+// [自动]（3）「所有Poppin' Party角色视为同时拥有"星之鼓动山丘"，可正常抵押"星之鼓动
 // 山丘"」 and 「"星之鼓动山丘"不可被抵押双倍支付购买，只有全部Poppin' Party角色
 // 破产后才可被正常购买」 -- shared ownership of one tile across every band member,
 // with a mortgage each and a purchase lock.
@@ -383,7 +390,7 @@ fn cash(player_id: i32) -> card_sdk::Asked {
 // tile body (`rules/tiles/src/property.rs`) makes those reads; this file
 // grants the row at game start, splits the rent to the un-mortgaged holders
 // and holds the buy lock.
-// （3）「"星之鼓动山丘"不可被抵押双倍支付购买，只有全部Poppin' Party角色破产后
+// [自动]（3）「"星之鼓动山丘"不可被抵押双倍支付购买，只有全部Poppin' Party角色破产后
 // 才可被正常购买」 -- a `buyBefore` lock: while any band member is still in the
 // game the hill cannot change hands at all, which covers both the double-pay path
 // and an ordinary buy.

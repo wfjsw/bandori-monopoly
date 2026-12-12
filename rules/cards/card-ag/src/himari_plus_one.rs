@@ -17,7 +17,7 @@ pub const HIMARI_PLUS_ONE: CardDef = CardDef::new(
     // G4: kind is the category (DiceRollBefore | DiceRollResult); actor ==
     // owner + a face under 6 is the condition. Residual guard deleted.
     &[On::Counteract(
-        // 规则书: 「【反击】当你的一次掷骰小于6时」 -- `DiceRollBefore` is a
+        // 规则书: 「[反击]你的一次[投掷]结果小于6时」 -- `DiceRollBefore` is a
         // card-driven roll, `DiceRollResult` the move roll; both carry the face
         // on `move.roll`.
         &[ChainKind::DiceRollBefore, ChainKind::DiceRollResult],
@@ -33,7 +33,7 @@ pub const HIMARI_PLUS_ONE: CardDef = CardDef::new(
 .meta(
     &card_sdk::meta::CardMeta::new()
         .name(r#"如果并非没问题"#)
-        .raw_name(r#"（上原绯玛丽）如果并非没问题"#)
+        .raw_name(r#"[上原绯玛丽]如果并非没问题"#)
         .tags(&[r#"反击"#])
         .text(CardText::para(r#"[反击]你的一次[投掷]结果小于6时：你可以打出此卡，使此次[投掷]结果增加1。"#))
         // sheet cell C15
@@ -41,7 +41,7 @@ pub const HIMARI_PLUS_ONE: CardDef = CardDef::new(
 );
 
 fn counteract(player_id: i32) -> card_sdk::Asked {
-    // 规则书: 「使结果+1」 -- the face rides `value` on a card-driven roll.
+    // 规则书: 「使此次[投掷]结果增加1」 -- the face rides `value` on a card-driven roll.
     let before = trigger::move_roll().unwrap_or_else(|| trigger::value().max(0));
     trigger::set_move_roll(before + 1);
     ctx::log(

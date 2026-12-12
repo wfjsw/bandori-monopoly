@@ -20,11 +20,11 @@ pub const SAME_SKY: CardDef = CardDef::new(
             Action::Drawn("trigger_card == card.id", None, counteract)
                 .counter_reason(key!("same_sky_when")),
         ),
-        // 规则书: 「（开局时抽到此卡洗回）」 -- the deal itself, while the copy is in
+        // 规则书: 「开局时抽到此卡，将此卡洗回」 -- the deal itself, while the copy is in
         // the opening hand.
         On::Action(Action::OpeningHandDealt("", None, return_at_opening)),
-        // 规则书: 「换牌后，若此卡在你的手牌中，则将此卡打出」 -- the mulligan
-        // redraw is an uncounted `handChanged` with cause `Mulligan`.
+        // Implementation behavior: the opening mulligan redraw is an uncounted
+        // `handChanged` with cause `Mulligan`; the card's formal body is silent about it.
         On::Action(Action::HandChanged("", None, after_mulligan)),
     ],
 )
@@ -48,7 +48,7 @@ pub const SAME_SKY: CardDef = CardDef::new(
 
 const ID: &str = "AG:朝同一片天空迈进";
 
-/// 规则书: 「（开局时抽到此卡洗回）」 -- the dealt copy goes back into the deck at
+/// 规则书: 「开局时抽到此卡，将此卡洗回」 -- the dealt copy goes back into the deck at
 /// the deal, before the mulligan asks.
 fn return_at_opening(player_id: i32) -> card_sdk::Asked {
     // Pull every copy out of the opening hand and shuffle it back into the deck.
@@ -65,9 +65,9 @@ fn return_at_opening(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书: 「换牌后，若此卡在你的手牌中，则将此卡打出」 -- only the mulligan
-/// redraw (cause `Mulligan`); the copy still in hand is played for real, through
-/// the play pipeline (`card` window, `cardPlayed`).
+/// Implementation behavior: only the opening mulligan redraw (cause `Mulligan`); the
+/// copy still in hand is played for real through the play pipeline (`card` window,
+/// `cardPlayed`). This is separate from the formal opening-draw rule.
 fn after_mulligan(player_id: i32) -> card_sdk::Asked {
     let is_mulligan = trigger::zone().is_some_and(|z| z.cause == ZoneChangeCause::Mulligan);
     if !is_mulligan {

@@ -21,7 +21,10 @@ C-Q6/MOVE-03, C-Q7/MOVE-05, C-Q36, C-Q38/EVENT-01 and C-Q48/W3-KAORU-03; the
 pile like any card) and re-verified the rest against master `2f1fe0ad`. The
 2026-12-06 sweep closed four C items (MONEY-02, MONEY-04, MONEY-08, SETTLE-07)
 against the current rulebook's 「资金变动处理顺序」 and 「无法收付款」 text. The
-2026-12-08 sweep re-verified the rest against master `bab44db2`.
+2026-12-08 sweep re-verified the rest against master `bab44db2`. The
+2026-12-11 CharacterAndCardLibrary sync closed C-Q11/SKILL-04 and
+C-Q30/CH-08 from the explicit [人偶模式] lifecycle, supplied the upstream
+`unnamed` body for LOW-03/C-Q41, and refreshed the other drifted quotations.
 
 Sources (re-counted 2026-12-08):
 - **261** `TODO(规则书)` tags in `rules/` + `crates/`. Some are convention
@@ -72,17 +75,6 @@ their sites carry a `TODO(规则书)` pointing at the C-Q id, and the verbatim
 questions are in the appendix.
 
 ---
-
-## SKILL-04 — 状态2 exit conditions missing (umiri; nyamu carved)
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: medium
-- **suggested batch**: skills: Mujica
-- **locations**
-  - `rules/skills/skill-personas/src/umiri.rs:340-350` (「直到状态2结束为止」 with no clause that ends it; the band skill's fire-pot drain is the engine's stand-in exit)
-  - `rules/skills/skill-personas/src/nyamu.rs:68-72,166-182` (no sheet exit; a `TurnEnd` hook now supplies the flip-back moment)
-  - contrast: 三角初华 fire-pot cap, 若叶睦 hand-size exit (those are stated)
-- **question**: C-Q11.
 
 ## TILE-06 — 江户川乐器店 / CiRCLE shared body
 - **kind**: rulebook divergence
@@ -183,20 +175,7 @@ questions are in the appendix.
   - `rules/tests/tests/mujica.rs:447-453` `saki_move_halves_a_forced_stop_and_pay` (green)
 - **question**: C-Q28.
 
-## CH-08 — welcome_mujica (1) 「若指定了不存在状态2的玩家则无效果」
-- **status**: open as a **ruling** only. The implementation reading is in place:
-  the switch is a **no-op unless the target's `skillState` is 1 or 2**
-  (`rules/cards/card-mujica/src/welcome_mujica.rs:68-70`) — a player who cannot
-  reach 状态2 is not toggled.
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: medium
-- **suggested batch**: skills: Mujica
-- **locations**
-  - `rules/cards/card-mujica/src/welcome_mujica.rs:68-73` (`TODO(规则书)`), the gate at `:68-70`
-- **question**: C-Q30.
-
-## CH-09 — dice_cast 「（此卡可以被反击）」
+## CH-09 — dice_cast 「此卡本身可以被[反击]」
 - **kind**: rulebook divergence
 - **class**: C
 - **severity**: medium
@@ -341,11 +320,14 @@ questions are in the appendix.
 - **questions**: C-Q40 (batch; the 弦卷地产 tie-break, old 40g, is closed — bids must
   clear the standing bid by ≥100, `crates/game-core/src/engine/mod.rs:2881`).
 
-## LOW-03 — `Mujica:#J11` has no rulebook entry
+## LOW-03 — `Mujica:#J11` is an upstream `unnamed` card
 - **kind**: rulebook gap
 - **class**: C
 - **severity**: low
 - **locations**: `rules/cards/card-mujica/src/j11.rs:123-126`
+- **current**: `CharacterAndCardLibrary/AveMujica.md` now supplies the body under
+  `unnamed`, matching the implementation; only the mapping to the `#J11` name
+  and the formal display name still need confirmation.
 - **question**: C-Q41.
 
 ## LOW-05 — sheet text-drift / typo leftovers
@@ -386,8 +368,8 @@ questions are in the appendix.
 - **severity**: low
 - **suggested batch**: skills: Mujica
 - **locations**: `rules/cards/card-mujica/src/nyamu_card.rs:45-67` (no in-source id tag survives)
-- **rulebook**: 「每当此卡将从正面翻至背面时可选择失去2个火罐」 — the clause
-  does not say what losing the 2 fire pots buys (the text is silent).
+- **rulebook**: 「每当此卡将从正面翻至背面时：可选择使用2个[火罐]」 — the clause
+  does not say what spending the 2 fire pots buys (the text is silent).
 
 ## AYA-LONG-01 — the 最低0 floor's scope
 - **kind**: rulebook gap
@@ -514,11 +496,8 @@ AG:（巴）商店街的救世主 「立刻支付常规收购价一半的价格�
 **C-Q10 (SETTLE-05, no_breakup R3).**
 Sumimi:no_breakup 「若传送并触发结算后未能使资金变为拥有相同数字，回到原处并取消所有受到的效果」: is 「触发结算后」 `settleAfter` or the `tileResolved` terminal? And does 「取消所有受到的效果」 undo money as well (「不进行任何结算」 scopes to the return)?
 
-**C-Q11 (SKILL-04, 状态2 exits).**
-For skills that say 「直到状态2结束为止」 with no clause that ends it (umiri, nyamu, mutsumi): what ends 状态2? Options: (a) never (permanent once named), (b) same exits as the Ave Mujica band skill (fire-pot 0 at turn end), (c) a per-skill exit you specify, (d) other.
-
-**C-Q12 (SKILL-05, CRYCHIC band (3) / (2) scope) — implemented; confirm only.**
-Both halves are implemented and pinned by the un-ignored `card_paths::mutsumi_never_2_*` tests: (3) cashes out on the (2)-driven removal, and (2) is narrowed to `BandCrychic`. Confirm if the wider 「乐队技能」 reading was wanted.
+**C-Q12 (SKILL-05, 睦卡 band-skill scope / CRYCHIC band (3) cash-out) — implemented; confirm only.**
+睦卡「[若叶睦]从没有觉得...」（2） says 「立即执行乐队技能的[自动]（2）效果」 without naming CRYCHIC. Confirm whether this means CRYCHIC《美好的往日幻影》（2） specifically, or whichever band skill the player currently holds. When CRYCHIC（2） removes its own band card, does its own（3） 「此卡[移除]时…X×500」 also cash out? Both halves are implemented and pinned by the un-ignored `card_paths::mutsumi_never_2_*` tests: the tests invoke the CRYCHIC band skill, and（3） cashes out on the（2）-driven removal.
 
 **C-Q13 (TILE-01, Anon link + mortgaged partner).**
 Does the Anon Tokyo link add half of a *mortgaged* partner tile's 收费?
@@ -563,11 +542,8 @@ Does 「until your next turn start」 end at the first turn start after, includi
 **C-Q28 (SETTLE-06, two halvings).**
 （香澄）大家我都喜欢哦 halves 「地租」 and 祥，移动 halves 「支付价格」. Do they stack to ¼, or does the 支付阶段 「支付减半/翻倍」 window apply once? Engine now: ¼ (different nouns).
 
-**C-Q30 (CH-08, welcome_mujica).**
-「若指定了不存在状态2的玩家则无效果」: does this gate the switch on the target already being in 状态2 (only 2→1), or rule out targets for whom 状态2 is unreachable? Engine now: the switch is a no-op unless the target's `skillState` is 1 or 2 — so a player who cannot reach 状态2 is not toggled.
-
 **C-Q31 (CH-09, dice_cast).**
-「（此卡可以被反击）」: must other [反击]s still answer this card's own play window before the lock is set? (The reverse-order counter play landed with G06; the ruling question remains.)
+「此卡本身可以被[反击]」: must other [反击]s still answer this card's own play window before the lock is set? (The reverse-order counter play landed with G06; the ruling question remains.)
 
 **C-Q32 (CH-10, ran_as_usual once-per-turn).**
 An unprinted once-per-turn gate applies to （兰）像往常一样 「此卡可以当反击使用」 that the passage does not name. Keep the limit (narrows), or drop it (text has no per-turn limit)? Engine now: kept.
@@ -588,15 +564,15 @@ A circle-tile case (remove every 育美标记 and gain 1,000 per mark 「经过�
 Batch of event ambiguities — please answer each:
 (40a) 余烬: does the spread repeat on later turn starts of the drawer, or one-shot? Does the event itself leave play when the copies are removed?
 (40b) 修复笔记: 「累计…加盖后将此卡移除」 — is that 3 builds (one per designated tile) or a single build anywhere on them?
-(40c) 羁绊音乐: 「卡组」 = the draw pile only, or the player's whole card pool?
+(40c) Kizuna Music: 「卡组」 = the draw pile only, or the player's whole card pool?
 (40d) 露露: a player who chose [传送] but holds under 500 — payment prompt / force debt, or does the choice fizzle?
 (40e) 惊喜决斗: 「下2回合」 = the turn after next (engine now), or a two-turn window that expires at the first start?
 (40f) 泪: 「同色地契」 = one colour in common, or the same single deed colour pair?
 (40g) 弦卷地产: ~~「出价最大」 tie-break~~ — closed: a bid must clear the standing bid by ≥100 (`crates/game-core/src/engine/mod.rs:2881`).
-(40h) 圆 rebuild: 「该改变[触发结算]的效果优先于其他任何改变[触发结算]的效果」 — real priority, or placement order (engine now)?
+(40h) 圆 rebuild: 「该改变[结算]的效果优先于其他任何改变[结算]的效果」 — real priority, or placement order (engine now)?
 
-**C-Q41 (LOW-03, Mujica #J11).**
-`Mujica:#J11` has no rulebook entry at all (the body follows the implementation alone). Please supply the clause, or confirm the implemented behaviour is the intended rule.
+**C-Q41 (LOW-03, Mujica #J11) — updated.**
+`CharacterAndCardLibrary/AveMujica.md` supplies the body under `unnamed`, matching the implementation, but does not name it `#J11`. Confirm that this `unnamed` entry is `Mujica:#J11`, and supply its formal display name (or keep `unnamed`).
 
 **C-Q43 (TILE-05 follow-up, Parking Space × 要乐奈 (2) body-replace order).**
 When 「通用:[都筑诗船]Parking Space」 is on Space and 「skill:要乐奈:投币式停车场的猫」（2） also fires on a settle at Space (both are 「将该次结算改为…」 settle-body replaces, `SETTLE-STAGES.md` §9 R4):
@@ -608,10 +584,10 @@ Engine now: first-to-claim (`trigger::cancelled()`); field hooks run in seat ord
 When a deed is co-owned (星之鼓动山丘 is 「所有Poppin' Party角色视为同时拥有」), does it count as 「[拥有者]拥有的格子」 for Tomorrow's Door (3)'s surcharge for **each** co-owner? Test `t22_hill_coownership` (`rules/tests/tests/cross_tiles.rs:1124`) is `#[ignore = "RULING: …"]`. Cross-ref `OPEN-door-hill` in `docs/rulebook/spec/OPEN-QUESTIONS.md`.
 
 **C-Q45 (春日影 draw-to-6 replaceable draws).**
-春日影's 「抽卡直到手牌为6张」 iterates. Is **each intermediate draw** a replaceable draw (so a draw-replacement effect can fire per card), or only the final one? Test `g29_maya_look_at_top_inside_the_draw_curve` (`rules/tests/tests/gap_res.rs:253`) is `#[ignore = "RULING: …"]` and asserts yes. Cross-ref `OPEN-春日影抽6`. Note the sheet-sync 2026-10-17 added 「且手牌不多于5张」 to the [特] moment, which changes when the curve can start.
+春日影's 「抽卡直到手牌为6张」 iterates. Is **each intermediate draw** a replaceable draw (so a draw-replacement effect can fire per card), or only the final one? Test `g29_maya_look_at_top_inside_the_draw_curve` (`rules/tests/tests/gap_res.rs:253`) is `#[ignore = "RULING: …"]` and asserts yes. Cross-ref `OPEN-春日影抽6`. The current [特] gate is 「总资产大于等于20000」; the earlier 「且手牌不多于5张」 no longer appears.
 
 **C-Q47 (1d2 polarity).**
-`HHW:（薰）怪盗hello happy`「投掷1d2（前后）」: for the direction die, is 前/后 **face 1 / face 2**, or **odd / even**? The port reads odd = reverse. The die-vs-d6-parity half closed as W3-KAORU-02 (ABI v124, `PlanValue.direction` + `direction_roll` roll a real 1d2), so only the polarity mapping is left.
+`HHW:（薰）怪盗hello happy`「[投掷]1d2确定前后方向」: for the direction die, is 前/后 **face 1 / face 2**, or **odd / even**? The port reads odd = reverse. The die-vs-d6-parity half closed as W3-KAORU-02 (ABI v124, `PlanValue.direction` + `direction_roll` roll a real 1d2), so only the polarity mapping is left.
 
 **C-Q51 (clear-cp-spread-window).** *(filed 2026-10-28; rows 1507; `rules/cards/card-general/src/clear_cp.rs`)*
 [使用者]使用此卡后的下2回合开始时
@@ -691,11 +667,11 @@ Current: `ctx::transfer` runs as PayKind::Card, so RENT_FACTOR, dice-rent and pa
 Decision needed: Is the payment a rent-shaped charge (RENT_FACTOR, dice rent, pay_is_rent) that the holder's band skill (2) can see, or a plain Card-kind transfer?
 
 **C-Q62 (tomori-two-x-diff).** *(filed 2026-10-28; rows 993; `rules/cards/card-crychic/src/tomori_inner_shout.rs`)*
-获得两个X差值*120的资金
+获得两个X的差值×120的资金
 
 Current: `diff * 120`; C-CRYCHIC-tomoricry-01 reads (|ΔX| * 2) * 120 and tracks OPEN-两个X差值.
 
-Decision needed: Does 「两个X差值*120」 pay |ΔX|*120, or (|ΔX|*2)*120 as the recorded reading C-CRYCHIC-tomoricry-01 has it?
+Decision needed: Does 「两个X的差值×120」 pay |ΔX|*120, or (|ΔX|*2)*120 as the recorded reading C-CRYCHIC-tomoricry-01 has it?
 
 **C-Q63 (vocal-pre-modifier-amount).** *(filed 2026-10-28; rows 22; `rules/cards/card-crychic/src/vocal_too_hard.rs`)*
 支付至少5000资金
@@ -733,7 +709,7 @@ Current: `for d in -2..=2` charges two tiles on each side plus the target tile.
 Decision needed: Does 「那格及相邻2格」 mean the target tile plus its two neighbours (3 tiles) or two tiles on each side of it (5 tiles)?
 
 **C-Q69 (mutsumi-removal-dest) — updated.** *(filed 2026-10-28; rows 101, 102, 1154; `rules/cards/card-crychic/src/mutsumi_never.rs`)*
-消耗乐队技能卡上的3个奇迹水晶（不足3个则改为全部消耗），立即执行乐队技能的（2）效果，然后弃一张卡。
+使用乐队技能卡上的3个[奇迹水晶]；不足3个时，改为全部使用。立即执行乐队技能的[自动]（2）效果，然后弃1张卡。
 
 Current: `Dest::Banished` at `:101`, logged as an unprinted 「被 [移除]」; only (3) prints 「此卡[移除]」.
 
@@ -817,11 +793,11 @@ Current: The engine re-applies `min_roll` after the diceRollResult window (`m.ro
 Decision needed: Does the mover's 结果为10以上 floor re-apply after Repaint cuts the roll (truncating X), or does the cut stand?
 
 **C-Q81 (storm-clause-readings).** *(filed 2026-10-28; rows 716, 1684, 1685; `rules/cards/card-ras/src/studio_storm.rs`)*
-在距此卡所在格子X个格子处[结算]时 / 对那个玩家进行一次相当于此卡所在格子普通[结算]的(4-X)/4倍价格的收费
+在距此卡所在格子X格处[结算]时 / 对那个玩家进行一次相当于此卡所在格子普通[结算]的(4-X)/4倍价格的收费
 
 Current: `ctx::dist` is the undirected ring minimum (`crates/game-rules/src/wasm_rules.rs:3365-3373`), `charge_rent` charges the house-level/dice figure, and a mortgaged tile returns 0 so the card discards and charges nothing.
 
-Decision needed: For 「在距此卡所在格子X个格子处」 and 「相当于普通[结算]的(4-X)/4倍价格的收费」: clockwise or undirected distance, base or house-level rent, and who (if anyone) is charged when the tile is mortgaged?
+Decision needed: For 「在距此卡所在格子X格处」 and 「相当于普通[结算]的(4-X)/4倍价格的收费」: clockwise or undirected distance, base or house-level rent, and who (if anyone) is charged when the tile is mortgaged?
 
 **C-Q82 (ringing-bloom-zero-value-pay).** *(filed 2026-10-28; rows 821; `rules/cards/card-roselia/src/ringing_bloom.rs`)*
 你的任意非RiNG格子收费后
@@ -831,7 +807,7 @@ Current: No trigger::value() check, so the card discards and pays 500×X althoug
 Decision needed: Does 「收费后」 require the tile to have collected something, or does a fully counteracted / blocked / reflected pay still fire the 500×X?
 
 **C-Q83 (sayo-cost-open).** *(filed 2026-10-28; rows 681, 1376; `rules/cards/card-roselia/src/sayo_play.rs`)*
-打出时视为使用一次此卡使用者的技能
+[反击]时机合适时打出此卡，视为使用1次此卡使用者的技能
 
 Current: The condition has no charge(owner) >= 6 and the body never spends 6 火罐, so the card grants +1/+2 at 0 pots; tests pin the free behaviour.
 
@@ -852,7 +828,7 @@ Current: the code commits to MoveAfter (stage 13) and the stage TODO stays.
 Decision needed: Which stage is 「使用技能进行传送后」 — MoveAfter (action stage 13), or a post-teleport point that the teleport's own landing precedes?
 
 **C-Q86 (nobreakup-predict-model).** *(filed 2026-10-28; rows 783, 1076; `rules/cards/card-sumimi/src/no_breakup.rs`)*
-进行一次可使你的资金变动为拥有相同数字的传送
+进行1次可使你的资金数额变为含有相同数字的[传送]
 
 Current: `predict` (`:91-102`) subtracts only table rent; purchase, build, force-buy, agent half-charge, event settle and dice rent are unmodelled, so legal destinations are omitted once any rent-repeat exists.
 
@@ -866,7 +842,7 @@ Current: A second copy returns at the top (`:76-78`) before recording SLOT_ORIG/
 Decision needed: When (1)'s [除外] grant is barred — a second copy already exiled, [不可阻挡], or a countered abnormal window — is the whole card void, or do the record, (2) and the pot payout still run?
 
 **C-Q88 (l12-per-pot-reading).** *(filed 2026-10-28; rows 1319; `rules/cards/card-sumimi/src/l12.rs`)*
-每当你消耗火罐时，为此卡添加一个[奇迹水晶]
+每当你使用[火罐]时，为此卡添加1个[奇迹水晶]
 
 Current: The comment grounded one crystal per pot in `t.value` without saying the clause itself does not state it.
 
@@ -886,6 +862,8 @@ Decision needed: Does 「上限1」 cap crystals per tile (a tile is an end of a
 One line each, so a source comment that cites the id still resolves. Outcome
 noted where it is known; all of these are closed in the tree.
 
+- **SKILL-04 / C-Q11** — closed by the 2026-12-11 `CharacterAndCardLibrary/AveMujica.md` text: [人偶模式] is the shared mode, the band's [自动]（3） exits it when fire pots reach 0 after turn end, and 若叶睦 additionally has the hand-size exit. Cited: `rules/skills/skill-personas/src/{umiri,nyamu}.rs`.
+- **CH-08 / C-Q30** — closed by the 2026-12-11 welcome text: 「不支持[人偶模式]」 tests mode capability, not whether the target is already in the mode; a supported target enters or exits. Cited: `rules/cards/card-mujica/src/welcome_mujica.rs`.
 - **HOST-03** — closed: the 行动阶段 3 「回合开始后」 and 6 「经营、出牌阶段后」 hooks fire in stage order, once, and not on a 眩晕-skipped turn (`host03_windows.rs`, `ab_small.rs`). Cited: `rules/tests/tests/host03_windows.rs`, `rules/tests/tests/ab_small.rs`, `rules/tests/tests/g09_tile_build_pass.rs`.
 - **MONEY-05** — closed (C-Q4 4a ruled): 「常规收购价」 is the force-buy figure `2 * (price + houses * house)`; 「一半」 cancels the 2, so the card pays land + houses. Cited: `rules/cards/card-ag/src/tomoe_savior.rs`, `rules/tests/tests/card_paths.rs`.
 - **MONEY-02** — closed (C-Q2 ruled 2026-12-06): a cancelled 分摊 entry keeps the pre-drop share for the others (no re-split); a halving multiplies the current leg and rounds up to 10 after the multiply. Cited: `rules/tests/tests/gap_money.rs`.

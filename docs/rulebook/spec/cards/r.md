@@ -25,13 +25,17 @@ prefix dropped).
 
 **Source:** `cards.json#R:Fire bird`
 
-> 支付1600资金将此卡放置在自己场地上并为其添加X（自选）个奇迹水晶，自己场地上存在此卡时，每回合结束时失去400资金并移除1个奇迹水晶，自己的所有格子收费变成1.5倍，奇迹水晶耗尽时将此卡放入弃牌堆
+> 支付1600资金，将此卡放置在自己的场地上，并为此卡添加X个[奇迹水晶]；X由自己选择。
+> 自己的场地上存在此卡时：
+> - 每回合结束时：失去400资金，并移除此卡的1个[奇迹水晶]。
+> - 自己的所有格子收费变为原本的1.5倍。
+> 此卡的[奇迹水晶]耗尽时，将此卡放入弃卡区。
 
 ### C-R-Fire bird-01 -- pay 1600, place, add X crystals
 
 * **ID:** `C-R-Fire bird-01`
 * **Source:** `cards.json#R:Fire bird`
-* **Quote:** 「支付1600资金将此卡放置在自己场地上并为其添加X（自选）个奇迹水晶」
+* **Quote:** 「支付1600资金，将此卡放置在自己的场地上，并为此卡添加X个[奇迹水晶]；X由自己选择。」
 * **Trigger:** the [手] play of this card.
 * **Condition:** the user has ≥1600 money and chooses some X.
 * **Effect:** user's money falls by exactly 1600; the card is on the user's
@@ -47,7 +51,7 @@ prefix dropped).
 
 * **ID:** `C-R-Fire bird-02`
 * **Source:** `cards.json#R:Fire bird`
-* **Quote:** 「自己场地上存在此卡时，每回合结束时失去400资金并移除1个奇迹水晶」
+* **Quote:** 「每回合结束时：失去400资金，并移除此卡的1个[奇迹水晶]。」
 * **Trigger:** a turn-end window while the card sits on its owner's field.
 * **Condition:** the placed instance holds ≥1 [奇迹水晶].
 * **Effect:** the owner loses exactly 400 and the instance loses exactly 1
@@ -61,7 +65,7 @@ prefix dropped).
 
 * **ID:** `C-R-Fire bird-03`
 * **Source:** `cards.json#R:Fire bird`
-* **Quote:** 「自己的所有格子收费变成1.5倍」
+* **Quote:** 「自己的所有格子收费变为原本的1.5倍。」
 * **Trigger:** a settle that pays rent to the card's owner.
 * **Condition:** the card is on the owner's field with ≥1 crystal.
 * **Effect:** the rent collected is 1.5× the unmodified rent.
@@ -75,7 +79,7 @@ prefix dropped).
 
 * **ID:** `C-R-Fire bird-04`
 * **Source:** `cards.json#R:Fire bird`
-* **Quote:** 「奇迹水晶耗尽时将此卡放入弃牌堆」
+* **Quote:** 「此卡的[奇迹水晶]耗尽时，将此卡放入弃卡区。」
 * **Trigger:** the instance's crystal count reaches 0.
 * **Condition:** the card was on the owner's field.
 * **Effect:** the card is in the owner's discard (and not on the field).
@@ -89,13 +93,19 @@ prefix dropped).
 
 **Source:** `cards.json#R:NFO`
 
-> 投掷1d6并在回合结束后获得一层[停留]。若投掷结果为1，获得1500资金；若结果为2，立刻移动到你前方最近一名玩家的前方一格并使其格子上的玩家分摊支付你1000资金，视为本回合的主要移动但不[触发结算]；若结果为3，将此卡置于场上，你下次付款时自动减免1000资金的消耗并将此卡置入弃牌堆；若结果为4，选择你弃牌堆中的一张满足打出条件的卡打出；若结果为5，为自己的角色卡添加6个奇迹水晶，你每次获得资金时，可消耗一个奇迹水晶使本次的额度提高300；若结果为6，依次获得结果1-5的全部效果。（若结果严格大于6，则从1开始重新计数）
+> [投掷]1d6，并在回合结束后获得1层[停留]。根据此次[投掷]结果进行对应操作；若结果严格大于6，从1开始重新计数。
+> - 结果为1：获得1500资金。
+> - 结果为2：立刻移动到你前方最近1名玩家的前方1格，并使其格子上的玩家[分摊][支付]你1000资金。此次移动视为本回合的[主要移动]，但不进行[结算]。
+> - 结果为3：将此卡置于场上。你下次付款时，自动减免1000资金的消耗，并将此卡置入弃卡区。
+> - 结果为4：选择你弃卡区中1张满足打出条件的卡，打出该卡。
+> - 结果为5：为自己的角色卡添加6个[奇迹水晶]。你每次获得资金时，可使用1个[奇迹水晶]，使此次金额增加300。
+> - 结果为6：依次获得结果1至5的全部效果。
 
 ### C-R-NFO-01 -- roll 1d6
 
 * **ID:** `C-R-NFO-01`
 * **Source:** `cards.json#R:NFO`
-* **Quote:** 「投掷1d6」
+* **Quote:** 「[投掷]1d6」
 * **Trigger:** the [手] play of this card.
 * **Condition:** --.
 * **Effect:** the window reports a 1d6 roll (face in 1..=6).
@@ -109,7 +119,7 @@ prefix dropped).
 
 * **ID:** `C-R-NFO-02`
 * **Source:** `cards.json#R:NFO`
-* **Quote:** 「并在回合结束后获得一层[停留]」
+* **Quote:** 「并在回合结束后获得1层[停留]」
 * **Trigger:** the play of this card.
 * **Condition:** --.
 * **Effect:** after the current turn ends the user wears 1 layer of [停留].
@@ -121,7 +131,7 @@ prefix dropped).
 
 * **ID:** `C-R-NFO-03`
 * **Source:** `cards.json#R:NFO`
-* **Quote:** 「若投掷结果为1，获得1500资金」
+* **Quote:** 「结果为1：获得1500资金。」
 * **Trigger:** the play, when the d6 face is 1 (or 7, 13, ... -- clause 09).
 * **Condition:** --.
 * **Effect:** the user gains exactly 1500.
@@ -133,7 +143,7 @@ prefix dropped).
 
 * **ID:** `C-R-NFO-04`
 * **Source:** `cards.json#R:NFO`
-* **Quote:** 「若结果为2，立刻移动到你前方最近一名玩家的前方一格并使其格子上的玩家分摊支付你1000资金，视为本回合的主要移动但不[触发结算]」
+* **Quote:** 「结果为2：立刻移动到你前方最近1名玩家的前方1格，并使其格子上的玩家[分摊][支付]你1000资金。此次移动视为本回合的[主要移动]，但不进行[结算]。」
 * **Trigger:** the play, face 2.
 * **Condition:** there is another player ahead on the path.
 * **Effect:** the user lands on the tile one ahead of that nearest player;
@@ -153,7 +163,7 @@ prefix dropped).
 
 * **ID:** `C-R-NFO-05`
 * **Source:** `cards.json#R:NFO`
-* **Quote:** 「若结果为3，将此卡置于场上，你下次付款时自动减免1000资金的消耗并将此卡置入弃牌堆」
+* **Quote:** 「结果为3：将此卡置于场上。你下次付款时，自动减免1000资金的消耗，并将此卡置入弃卡区。」
 * **Trigger:** the play, face 3.
 * **Condition:** --.
 * **Effect:** the card is on the user's field; the next payment the user makes
@@ -167,7 +177,7 @@ prefix dropped).
 
 * **ID:** `C-R-NFO-06`
 * **Source:** `cards.json#R:NFO`
-* **Quote:** 「若结果为4，选择你弃牌堆中的一张满足打出条件的卡打出」
+* **Quote:** 「结果为4：选择你弃卡区中1张满足打出条件的卡，打出该卡。」
 * **Trigger:** the play, face 4.
 * **Condition:** the discard holds at least one card that meets its play
   condition.
@@ -182,7 +192,7 @@ prefix dropped).
 
 * **ID:** `C-R-NFO-07`
 * **Source:** `cards.json#R:NFO`
-* **Quote:** 「若结果为5，为自己的角色卡添加6个奇迹水晶，你每次获得资金时，可消耗一个奇迹水晶使本次的额度提高300」
+* **Quote:** 「结果为5：为自己的角色卡添加6个[奇迹水晶]。你每次获得资金时，可使用1个[奇迹水晶]，使此次金额增加300。」
 * **Trigger:** the play, face 5; later, each time the user gains money.
 * **Condition:** --.
 * **Effect:** the character card carries +6 [奇迹水晶]; each later gain may
@@ -198,7 +208,7 @@ prefix dropped).
 
 * **ID:** `C-R-NFO-08`
 * **Source:** `cards.json#R:NFO`
-* **Quote:** 「若结果为6，依次获得结果1-5的全部效果。」
+* **Quote:** 「结果为6：依次获得结果1至5的全部效果。」
 * **Trigger:** the play, face 6.
 * **Condition:** --.
 * **Effect:** clauses 03-07 all run, in order 1→5.
@@ -211,7 +221,7 @@ prefix dropped).
 
 * **ID:** `C-R-NFO-09`
 * **Source:** `cards.json#R:NFO`
-* **Quote:** 「（若结果严格大于6，则从1开始重新计数）」
+* **Quote:** 「若结果严格大于6，从1开始重新计数。」
 * **Trigger:** the play, when the rolled face is strictly greater than 6.
 * **Condition:** --.
 * **Effect:** the face is reduced modulo the 1-6 cycle (7→1, 8→2, ...).
@@ -228,14 +238,17 @@ prefix dropped).
 
 **Source:** `cards.json#R:Sprechchor`
 
-> 在Livehouse地块开始回合时，可打出此卡并投掷1d20，获得1000+X*120的资金，X为本次掷骰出目
+> 在Live House格子开始回合时：可打出此卡，依次进行以下操作：
+> 1. [投掷]1d20。
+> 2. 获得1000+X×120资金；X为此次[投掷]结果。
 
 ### C-R-Sprechchor-01 -- timing gate
 
 * **ID:** `C-R-Sprechchor-01`
 * **Source:** `cards.json#R:Sprechchor`
-* **Quote:** 「在Livehouse地块开始回合时，可打出此卡」
-* **Trigger:** the start of the user's turn while standing on a Livehouse (RiNG) tile.
+* **Quote:** 「在Live House格子开始回合时：可打出此卡」
+* **Trigger:** the start of the user's turn while standing on a Live House
+  colour-group tile.
 * **Condition:** --.
 * **Effect:** the card may be played from hand (optional).
 * **Frame:** --.
@@ -246,7 +259,7 @@ prefix dropped).
 
 * **ID:** `C-R-Sprechchor-02`
 * **Source:** `cards.json#R:Sprechchor`
-* **Quote:** 「并投掷1d20，获得1000+X*120的资金，X为本次掷骰出目」
+* **Quote:** 「[投掷]1d20。获得1000+X×120资金；X为此次[投掷]结果。」
 * **Trigger:** the play (gate satisfied).
 * **Condition:** --.
 * **Effect:** a 1d20 is rolled and the user gains exactly `1000 + X*120`.
@@ -294,13 +307,13 @@ prefix dropped).
 
 **Source:** `cards.json#R:live前的准备`
 
-> [反击] 经过江户川乐器店时可打出此卡，使自己在江户川乐器店强制停下并触发结算
+> [反击][经过]“江户川乐器店”时：可打出此卡，使自己在“江户川乐器店”[强制停下]，并进行[结算]。
 
 ### C-R-live前的准备-01 -- [反击] while passing the store
 
 * **ID:** `C-R-live前的准备-01`
 * **Source:** `cards.json#R:live前的准备`
-* **Quote:** 「[反击] 经过江户川乐器店时可打出此卡」
+* **Quote:** 「[反击][经过]“江户川乐器店”时：可打出此卡」
 * **Trigger:** the user's path [经过]s tile 江户川乐器店 (index 30).
 * **Condition:** the card is in a [反击]-playable zone.
 * **Effect:** a [反击] window offers this card (optional).
@@ -313,7 +326,7 @@ prefix dropped).
 
 * **ID:** `C-R-live前的准备-02`
 * **Source:** `cards.json#R:live前的准备`
-* **Quote:** 「使自己在江户川乐器店强制停下并触发结算」
+* **Quote:** 「使自己在“江户川乐器店”[强制停下]，并进行[结算]。」
 * **Trigger:** the card is played in the window of clause 01.
 * **Condition:** --.
 * **Effect:** the user's piece is on 江户川乐器店 after the move and a settle
@@ -328,13 +341,14 @@ prefix dropped).
 
 **Source:** `cards.json#R:向着顶点`
 
-> 移动到下一个可被购买的livehouse格子，视为你的主要移动。若所有livehouse格子已被购买，可花费1.5倍价格为属于你的一个livehouse格子加盖一层房屋。
+> 移动到下一个可被购买的Live House格子，视为你的[主要移动]。
+> 若所有Live House格子均已被购买，可花费1.5倍价格，为属于你的1个Live House格子加盖1层房屋。
 
 ### C-R-向着顶点-01 -- move to the next buyable Livehouse
 
 * **ID:** `C-R-向着顶点-01`
 * **Source:** `cards.json#R:向着顶点`
-* **Quote:** 「移动到下一个可被购买的livehouse格子，视为你的主要移动。」
+* **Quote:** 「移动到下一个可被购买的Live House格子，视为你的[主要移动]。」
 * **Trigger:** the [手] play while some Livehouse tile is unowned.
 * **Condition:** at least one Livehouse tile has no owner.
 * **Effect:** the user lands on the next such tile clockwise from their
@@ -348,7 +362,7 @@ prefix dropped).
 
 * **ID:** `C-R-向着顶点-02`
 * **Source:** `cards.json#R:向着顶点`
-* **Quote:** 「若所有livehouse格子已被购买，可花费1.5倍价格为属于你的一个livehouse格子加盖一层房屋。」
+* **Quote:** 「若所有Live House格子均已被购买，可花费1.5倍价格，为属于你的1个Live House格子加盖1层房屋。」
 * **Trigger:** the [手] play while every Livehouse tile is owned.
 * **Condition:** the user owns at least one Livehouse tile.
 * **Effect:** the user may pay 1.5× that tile's one-house build price to add
@@ -366,13 +380,15 @@ prefix dropped).
 
 **Source:** `cards.json#R:学生会的检查`
 
-> 移动结束后前后三格内若存在你拥有地契的格子，[触发结算]前可打出，向抽牌堆中加入一张“觉悟”，本回合无法加盖房屋，但可支付那格一层房屋的建造价格一半将此卡放于那个格子上，使下一个经过且移动终点不在此各的你以外的玩家强制停下并触发结算。因此卡强制停下的玩家的结算地租价格为原价格一半。若此卡进入弃牌堆时结算获得的资金小于本卡原应拿到的资金或未结算则获得发动此卡消耗的资金。
+> 移动结束后，若前后3格内存在你拥有地契的格子：可在[结算]前打出此卡，向抽卡区加入1张“觉悟”。本回合无法加盖房屋，但可支付该格子1层房屋建造价格的一半，将此卡放在该格子上。
+> 下一个[经过]该格子、且[移动终点]不在该格子的其他玩家，在该格子[强制停下]并进行[结算]。因此卡[强制停下]的玩家，此次[结算]地租价格为原本的一半。
+> 此卡进入弃卡区时，若[结算]获得的资金小于本卡原应拿到的资金，或未进行[结算]：获得发动此卡消耗的资金。
 
 ### C-R-学生会的检查-01 -- gate: owned deed within ±3
 
 * **ID:** `C-R-学生会的检查-01`
 * **Source:** `cards.json#R:学生会的检查`
-* **Quote:** 「移动结束后前后三格内若存在你拥有地契的格子」
+* **Quote:** 「移动结束后，若前后3格内存在你拥有地契的格子」
 * **Trigger:** after the user's move ends.
 * **Condition:** some tile within 3 steps forward or backward of the landing
   tile is owned by the user.
@@ -387,7 +403,7 @@ prefix dropped).
 
 * **ID:** `C-R-学生会的检查-02`
 * **Source:** `cards.json#R:学生会的检查`
-* **Quote:** 「向抽牌堆中加入一张“觉悟”」
+* **Quote:** 「向抽卡区加入1张“觉悟”」
 * **Trigger:** the play of this card.
 * **Condition:** --.
 * **Effect:** the user's draw pile gains one `R:[衍生] 觉悟`.
@@ -411,7 +427,7 @@ prefix dropped).
 
 * **ID:** `C-R-学生会的检查-04`
 * **Source:** `cards.json#R:学生会的检查`
-* **Quote:** 「但可支付那格一层房屋的建造价格一半将此卡放于那个格子上」
+* **Quote:** 「但可支付该格子1层房屋建造价格的一半，将此卡放在该格子上。」
 * **Trigger:** the play of this card (optional part).
 * **Condition:** the gated tile is one the user owns and can pay for.
 * **Effect:** the user pays half of that tile's one-house build price and the
@@ -424,20 +440,20 @@ prefix dropped).
 
 * **ID:** `C-R-学生会的检查-05`
 * **Source:** `cards.json#R:学生会的检查`
-* **Quote:** 「使下一个经过且移动终点不在此各的你以外的玩家强制停下并触发结算」
+* **Quote:** 「下一个[经过]该格子、且[移动终点]不在该格子的其他玩家，在该格子[强制停下]并进行[结算]。」
 * **Trigger:** another player's path [经过]s the card's tile and their move
   end is not that tile.
 * **Condition:** that player is not the card's owner.
 * **Effect:** that player force-stops on the tile and settles.
 * **Frame:** the passer's `pos` and the settle.
-* **Rulings & OPEN:** 「此各」 is a typo for 「此格」. OPEN-触发结算.
+* **Rulings & OPEN:** OPEN-触发结算.
 * **Executable:** `student_council_force_stop` (scenario).
 
 ### C-R-学生会的检查-06 -- half rent for the stopped player
 
 * **ID:** `C-R-学生会的检查-06`
 * **Source:** `cards.json#R:学生会的检查`
-* **Quote:** 「因此卡强制停下的玩家的结算地租价格为原价格一半。」
+* **Quote:** 「因此卡[强制停下]的玩家，此次[结算]地租价格为原本的一半。」
 * **Trigger:** the settle of clause 05.
 * **Condition:** --.
 * **Effect:** the rent that player pays is half the original price.
@@ -449,7 +465,7 @@ prefix dropped).
 
 * **ID:** `C-R-学生会的检查-07`
 * **Source:** `cards.json#R:学生会的检查`
-* **Quote:** 「若此卡进入弃牌堆时结算获得的资金小于本卡原应拿到的资金或未结算则获得发动此卡消耗的资金。」
+* **Quote:** 「此卡进入弃卡区时，若[结算]获得的资金小于本卡原应拿到的资金，或未进行[结算]：获得发动此卡消耗的资金。」
 * **Trigger:** this card enters the discard.
 * **Condition:** the settle it set up paid less than 「本卡原应拿到的资金」,
   or never settled.
@@ -466,13 +482,14 @@ prefix dropped).
 
 **Source:** `cards.json#R:必然的联系（莉莎）`
 
-> 【反击】当你使用技能进行传送后，你可以打出此卡并指定一个和你在同一地块的角色，将此卡放在对方的游戏区，你对对方使用技能将可以无视【距离最近】这一限制。当你发动该效果后，此卡进入弃牌堆。
+> [反击]你使用技能进行[传送]后：可打出此卡，[指定]1个与你位于同一格子的角色，并将此卡放在对方的游戏区。
+> 你对那名角色使用技能时，可以无视按[正向距离]选择最近角色的限制。你发动该效果后，将此卡放入弃卡区。
 
 ### C-R-必然的联系-01 -- [反击] after a skill teleport
 
 * **ID:** `C-R-必然的联系-01`
 * **Source:** `cards.json#R:必然的联系（莉莎）`
-* **Quote:** 「【反击】当你使用技能进行传送后，你可以打出此卡」
+* **Quote:** 「[反击]你使用技能进行[传送]后：可打出此卡」
 * **Trigger:** the user has just [传送]ed via a skill.
 * **Condition:** the card is in a [反击]-playable zone.
 * **Effect:** a [反击] window offers this card (optional).
@@ -484,7 +501,7 @@ prefix dropped).
 
 * **ID:** `C-R-必然的联系-02`
 * **Source:** `cards.json#R:必然的联系（莉莎）`
-* **Quote:** 「并指定一个和你在同一地块的角色」
+* **Quote:** 「[指定]1个与你位于同一格子的角色」
 * **Trigger:** the play of this card.
 * **Condition:** some other character stands on the user's tile.
 * **Effect:** that character is designated.
@@ -496,7 +513,7 @@ prefix dropped).
 
 * **ID:** `C-R-必然的联系-03`
 * **Source:** `cards.json#R:必然的联系（莉莎）`
-* **Quote:** 「将此卡放在对方的游戏区，…当你发动该效果后，此卡进入弃牌堆。」
+* **Quote:** 「将此卡放在对方的游戏区。你发动该效果后，将此卡放入弃卡区。」
 * **Trigger:** the play of this card.
 * **Condition:** --.
 * **Effect:** the card is placed on the designated player's play area (field),
@@ -511,16 +528,16 @@ prefix dropped).
 
 * **ID:** `C-R-必然的联系-04`
 * **Source:** `cards.json#R:必然的联系（莉莎）`
-* **Quote:** 「你对对方使用技能将可以无视【距离最近】这一限制。」
+* **Quote:** 「你对那名角色使用技能时，可以无视按[正向距离]选择最近角色的限制。」
 * **Trigger:** after clause 03, while the effect is live.
 * **Condition:** the user targets the designated player with a skill that
   has a 【距离最近】 limit.
 * **Effect:** the limit is ignored.
 * **Frame:** --.
-* **Rulings & OPEN:** 「【距离最近】」 is only named, never defined as a
-  keyword; the one live user is 今井莉莎's own skill 2. Spec documents the
-  clause; asserting "limit ignored" needs a second skill text that names the
-  limit and is not in this unit.
+* **Rulings & OPEN:** 「按[正向距离]选择最近角色」 is only named, never
+  defined as a keyword; the one live user is 今井莉莎's own active effect.
+  Spec documents the clause; asserting "limit ignored" needs a second skill
+  text that names the limit and is not in this unit.
 * **Executable:** documented, not tested.
 
 ---
@@ -529,13 +546,15 @@ prefix dropped).
 
 **Source:** `cards.json#R:曲奇时间`
 
-> 将自己弃牌堆的卡全部返回抽牌堆并洗切，获得500*X资金，X为返回卡的总数。
+> 依次进行以下操作：
+> 1. 将自己弃卡区的全部卡返回抽卡区，并洗切。
+> 2. 获得500×X资金；X为上述操作返回的卡的总数。
 
 ### C-R-曲奇时间-01 -- discard → draw, shuffled
 
 * **ID:** `C-R-曲奇时间-01`
 * **Source:** `cards.json#R:曲奇时间`
-* **Quote:** 「将自己弃牌堆的卡全部返回抽牌堆并洗切」
+* **Quote:** 「将自己弃卡区的全部卡返回抽卡区，并洗切。」
 * **Trigger:** the [手] play of this card.
 * **Condition:** the discard is non-empty (a copy of this card leaving for
   the discard is not among 「弃牌堆的卡」 at play time).
@@ -549,7 +568,7 @@ prefix dropped).
 
 * **ID:** `C-R-曲奇时间-02`
 * **Source:** `cards.json#R:曲奇时间`
-* **Quote:** 「获得500*X资金，X为返回卡的总数。」
+* **Quote:** 「获得500×X资金；X为上述操作返回的卡的总数。」
 * **Trigger:** the same play.
 * **Condition:** X cards were returned.
 * **Effect:** the user gains exactly `500 * X`.
@@ -563,15 +582,15 @@ prefix dropped).
 
 **Source:** `cards.json#R:蓝玫瑰的骄傲`
 
-> 打出此卡时，
-> （1）若你拥有的Livehouse格子多于或等于你拥有的其他格子，获得相当于这些Livehouse格子地契价值20%的资金 。
-> （2）若严格少于，则传送至下一个未被购买的Livehouse格子；若此时已没有未被购买的Livehouse格子，则传送至“RiNG 4”（不触发结算），均视为你的主要移动。
+> 打出此卡时，根据你拥有的Live House格子数量与其他格子数量，进行对应操作：
+> （1）若Live House格子数量大于等于其他格子数量：获得等于这些Live House格子地契价值20%的资金。
+> （2）若Live House格子数量少于其他格子数量：[传送]至下一个未被购买的Live House格子。若已没有未被购买的Live House格子，改为[传送]至“RiNG 4”，不触发[结算]。两种情况均视为你的[主要移动]。
 
 ### C-R-蓝玫瑰的骄傲-01 -- (1) 20% of Livehouse deeds
 
 * **ID:** `C-R-蓝玫瑰的骄傲-01`
 * **Source:** `cards.json#R:蓝玫瑰的骄傲`
-* **Quote:** 「（1）若你拥有的Livehouse格子多于或等于你拥有的其他格子，获得相当于这些Livehouse格子地契价值20%的资金 。」
+* **Quote:** 「（1）若Live House格子数量大于等于其他格子数量：获得等于这些Live House格子地契价值20%的资金。」
 * **Trigger:** the [手] play, when `#(owned Livehouse) ≥ #(owned non-Livehouse)`.
 * **Condition:** -- (the cell adds no "at least one": with no deeds at all,
   0 ≥ 0 takes (1) and pays 0, it does not fall through to (2)).
@@ -587,7 +606,7 @@ prefix dropped).
 
 * **ID:** `C-R-蓝玫瑰的骄傲-02`
 * **Source:** `cards.json#R:蓝玫瑰的骄傲`
-* **Quote:** 「（2）若严格少于，则传送至下一个未被购买的Livehouse格子」
+* **Quote:** 「（2）若Live House格子数量少于其他格子数量：[传送]至下一个未被购买的Live House格子。」
 * **Trigger:** the play, when `#(owned Livehouse) < #(owned non-Livehouse)`
   and some Livehouse is unowned.
 * **Condition:** --.
@@ -601,7 +620,7 @@ prefix dropped).
 
 * **ID:** `C-R-蓝玫瑰的骄傲-03`
 * **Source:** `cards.json#R:蓝玫瑰的骄傲`
-* **Quote:** 「若此时已没有未被购买的Livehouse格子，则传送至“RiNG 4”（不触发结算），均视为你的主要移动。」
+* **Quote:** 「若已没有未被购买的Live House格子，改为[传送]至“RiNG 4”，不触发[结算]。两种情况均视为你的[主要移动]。」
 * **Trigger:** the play under (2) with every Livehouse owned.
 * **Condition:** --.
 * **Effect:** the user [传送]s to `RiNG 4`; no [触发结算]; main move.
@@ -615,14 +634,17 @@ prefix dropped).
 
 **Source:** `cards.json#R:轨迹`
 
-> [反击] [特]
-> （1）在场上有玩家破产时，展示此卡，你获得那名玩家的任意一张地契（自动免费赎回），并拆除那个对应格子的所有房屋。
+> [反击][特]
+> （1）场上有玩家[破产]时，依次进行以下操作：
+> 1. 展示此卡。
+> 2. 获得那名玩家的任意1张地契，自动免费赎回。
+> 3. 拆除该地契对应格子上的所有房屋。
 
 ### C-R-轨迹-01 -- on bankruptcy, reveal
 
 * **ID:** `C-R-轨迹-01`
 * **Source:** `cards.json#R:轨迹`
-* **Quote:** 「（1）在场上有玩家破产时，展示此卡」
+* **Quote:** 「（1）场上有玩家[破产]时，展示此卡。」
 * **Trigger:** some player goes [破产] while this card is held.
 * **Condition:** --.
 * **Effect:** the card is revealed (it is a [特]; the reveal is the trigger
@@ -636,7 +658,7 @@ prefix dropped).
 
 * **ID:** `C-R-轨迹-02`
 * **Source:** `cards.json#R:轨迹`
-* **Quote:** 「你获得那名玩家的任意一张地契（自动免费赎回）」
+* **Quote:** 「获得那名玩家的任意1张地契，自动免费赎回。」
 * **Trigger:** the same bankruptcy window.
 * **Condition:** the bankrupt player owned at least one deed.
 * **Effect:** the user chooses one of those deeds and owns it, unmortgaged,
@@ -650,7 +672,7 @@ prefix dropped).
 
 * **ID:** `C-R-轨迹-03`
 * **Source:** `cards.json#R:轨迹`
-* **Quote:** 「并拆除那个对应格子的所有房屋。」
+* **Quote:** 「拆除该地契对应格子上的所有房屋。」
 * **Trigger:** the same.
 * **Condition:** --.
 * **Effect:** that tile's house count is 0.
@@ -664,13 +686,13 @@ prefix dropped).
 
 **Source:** `cards.json#R:选择自己的舞台`
 
-> [反击] 受到[除外]以外的异常移动效果影响时可打出此卡，选择自己的本次移动（或无法移动的回合结束时）是否触发结算
+> [反击]受到[除外]以外的[异常移动效果]影响时：可打出此卡，选择自己的本次移动是否触发[结算]；若无法移动，则选择在该回合结束时是否触发[结算]。
 
 ### C-R-选择自己的舞台-01 -- [反击] vs an abnormal move
 
 * **ID:** `C-R-选择自己的舞台-01`
 * **Source:** `cards.json#R:选择自己的舞台`
-* **Quote:** 「[反击] 受到[除外]以外的异常移动效果影响时可打出此卡」
+* **Quote:** 「[反击]受到[除外]以外的[异常移动效果]影响时：可打出此卡」
 * **Trigger:** the user is hit by an [异常移动效果] other than [除外].
 * **Condition:** the card is in a [反击]-playable zone.
 * **Effect:** a [反击] window offers this card (optional).
@@ -682,7 +704,7 @@ prefix dropped).
 
 * **ID:** `C-R-选择自己的舞台-02`
 * **Source:** `cards.json#R:选择自己的舞台`
-* **Quote:** 「选择自己的本次移动（或无法移动的回合结束时）是否触发结算」
+* **Quote:** 「选择自己的本次移动是否触发[结算]；若无法移动，则选择在该回合结束时是否触发[结算]。」
 * **Trigger:** the play of this card.
 * **Condition:** --.
 * **Effect:** the user chooses yes/no for whether this move (or the turn end
@@ -697,13 +719,13 @@ prefix dropped).
 
 **Source:** `cards.json#R:（ykn）louder`
 
-> 每次打出此卡时使ring的价格基础乘数+5
+> 每次打出此卡时：使RiNG的价格基础乘数增加5。
 
 ### C-R-louder-01 -- ring price base multiplier +5
 
 * **ID:** `C-R-louder-01`
 * **Source:** `cards.json#R:（ykn）louder`
-* **Quote:** 「每次打出此卡时使ring的价格基础乘数+5」
+* **Quote:** 「每次打出此卡时：使RiNG的价格基础乘数增加5。」
 * **Trigger:** every [手] play of this card.
 * **Condition:** --.
 * **Effect:** the ring price base multiplier rises by exactly 5.
@@ -721,13 +743,13 @@ prefix dropped).
 
 **Source:** `cards.json#R:（亚子）黑暗大魔姬亚子`
 
-> （1）[反击] 当你即将向其他玩家支付资金时可打出此卡，使自己获得一层[眩晕]。若此卡从手牌以外的地方打出，你抽一张卡。
+> （1）[反击]你即将向其他玩家[支付]资金时：可打出此卡，使自己获得1层[眩晕]。若此卡从手牌以外的地方打出，你抽1张卡。
 
 ### C-R-黑暗大魔姬亚子-01 -- [反击] before a pay to another player
 
 * **ID:** `C-R-黑暗大魔姬亚子-01`
 * **Source:** `cards.json#R:（亚子）黑暗大魔姬亚子`
-* **Quote:** 「（1）[反击] 当你即将向其他玩家支付资金时可打出此卡」
+* **Quote:** 「（1）[反击]你即将向其他玩家[支付]资金时：可打出此卡」
 * **Trigger:** the user is about to [支付] another player.
 * **Condition:** the card is in a [反击]-playable zone.
 * **Effect:** a [反击] window offers this card (optional).
@@ -739,7 +761,7 @@ prefix dropped).
 
 * **ID:** `C-R-黑暗大魔姬亚子-02`
 * **Source:** `cards.json#R:（亚子）黑暗大魔姬亚子`
-* **Quote:** 「使自己获得一层[眩晕]」
+* **Quote:** 「使自己获得1层[眩晕]」
 * **Trigger:** the play of this card.
 * **Condition:** --.
 * **Effect:** the user gains exactly 1 layer of [眩晕].
@@ -753,7 +775,7 @@ prefix dropped).
 
 * **ID:** `C-R-黑暗大魔姬亚子-03`
 * **Source:** `cards.json#R:（亚子）黑暗大魔姬亚子`
-* **Quote:** 「若此卡从手牌以外的地方打出，你抽一张卡。」
+* **Quote:** 「若此卡从手牌以外的地方打出，你抽1张卡。」
 * **Trigger:** the same play, when the card did not come from hand.
 * **Condition:** the card was in a non-hand playable zone (field, etc.).
 * **Effect:** the user draws exactly 1 card.
@@ -767,15 +789,17 @@ prefix dropped).
 
 **Source:** `cards.json#R:（燐子）Ringing Bloom`
 
-> （1）将此卡放置于自身场上
-> （2）你的所有格子上的房屋数视为与你房屋数最多的格子等同，但受此效果影响获得额外房屋数的格子收费减半
-> （3）你的任意非RiNG格子收费后，此卡置入弃牌堆，然后你获得500*X资金，X为你收费格上的房屋数。
+> （1）将此卡放置于自身场上。
+> （2）你的所有格子上的房屋数视为与你房屋数最多的格子等同，但受此效果影响获得额外房屋数的格子收费减半。
+> （3）你的任意非RiNG格子收费后，依次进行以下操作：
+> 1. 将此卡置入弃卡区。
+> 2. 你获得500×X资金；X为你收费格子上的房屋数。
 
 ### C-R-Ringing Bloom-01 -- place on own field
 
 * **ID:** `C-R-Ringing Bloom-01`
 * **Source:** `cards.json#R:（燐子）Ringing Bloom`
-* **Quote:** 「（1）将此卡放置于自身场上」
+* **Quote:** 「（1）将此卡放置于自身场上。」
 * **Trigger:** the [手] play of this card.
 * **Condition:** --.
 * **Effect:** the card is on the user's field.
@@ -787,7 +811,7 @@ prefix dropped).
 
 * **ID:** `C-R-Ringing Bloom-02`
 * **Source:** `cards.json#R:（燐子）Ringing Bloom`
-* **Quote:** 「（2）你的所有格子上的房屋数视为与你房屋数最多的格子等同，但受此效果影响获得额外房屋数的格子收费减半」
+* **Quote:** 「（2）你的所有格子上的房屋数视为与你房屋数最多的格子等同，但受此效果影响获得额外房屋数的格子收费减半。」
 * **Trigger:** while the card is on the field.
 * **Condition:** the user owns tiles with differing house counts.
 * **Effect:** for rent purposes every owned tile's house count reads as the
@@ -802,7 +826,7 @@ prefix dropped).
 
 * **ID:** `C-R-Ringing Bloom-03`
 * **Source:** `cards.json#R:（燐子）Ringing Bloom`
-* **Quote:** 「（3）你的任意非RiNG格子收费后，此卡置入弃牌堆，然后你获得500*X资金，X为你收费格上的房屋数。」
+* **Quote:** 「（3）你的任意非RiNG格子收费后，将此卡置入弃卡区。你获得500×X资金；X为你收费格子上的房屋数。」
 * **Trigger:** the user's non-RiNG tile has just charged rent.
 * **Condition:** the card is on the field.
 * **Effect:** the card goes to the discard, then the user gains `500 * X`
@@ -820,13 +844,13 @@ prefix dropped).
 
 **Source:** `cards.json#R:（纱夜）弹奏弹奏弹奏，继续弹奏`
 
-> [反击] 时机合适时打出，打出时视为使用一次此卡使用者的技能。
+> [反击]时机合适时打出此卡，视为使用1次此卡[使用者]的技能。
 
 ### C-R-弹奏-01 -- [反击] 「时机合适时」
 
 * **ID:** `C-R-弹奏-01`
 * **Source:** `cards.json#R:（纱夜）弹奏弹奏弹奏，继续弹奏`
-* **Quote:** 「[反击] 时机合适时打出」
+* **Quote:** 「[反击]时机合适时打出此卡」
 * **Trigger:** a [反击] window the engine considers 「合适」.
 * **Condition:** the card is in a [反击]-playable zone.
 * **Effect:** the card may be played.
@@ -839,7 +863,7 @@ prefix dropped).
 
 * **ID:** `C-R-弹奏-02`
 * **Source:** `cards.json#R:（纱夜）弹奏弹奏弹奏，继续弹奏`
-* **Quote:** 「打出时视为使用一次此卡使用者的技能。」
+* **Quote:** 「视为使用1次此卡[使用者]的技能。」
 * **Trigger:** the play of this card.
 * **Condition:** the user has a bound character skill.
 * **Effect:** that skill is treated as used once (its press / activation runs
@@ -859,15 +883,20 @@ prefix dropped).
 
 **Source:** `characters.json#凑友希那`
 
-> （1）初始获得“RiNG 4”格子，从“RiNG 4”格子开始游戏，首次经过CiRCLE不获得经过奖励
-> （2）如果移动时[经过]了RiNG，可以在[经过]的第一个RiNG停止移动
-> （3）移动终点为任意“RiNG”时，获得一个火罐（上限1）。任何时刻当你不位于RiNG时，失去所有的火罐。当其他玩家移动[经过]您时，您可以选择使用一个[火罐]令该玩家强制停下并触发结算。
+> [资源]：
+> （1）[火罐]：初始0，上限1。
+> [自动]：
+> （1）自己初始获得“RiNG 4”格子，并从“RiNG 4”开始游戏。自己首次[经过]CiRCLE时，不获得[CiRCLE奖励]。
+> （2）自己的[移动终点]为任意RiNG时：获得1个[火罐]。自己不位于RiNG时，失去所有[火罐]。
+> [主动]：
+> （1）自己移动中[经过]首个任意RiNG格子时：可选择使自己停止移动。
+> （2）其他玩家移动[经过]自己时：可使用1个[火罐]，令那名玩家[强制停下]并[结算]。
 
 #### C-R-来练习吧-01 -- start: own RiNG 4, start there
 
 * **ID:** `C-R-来练习吧-01`
 * **Source:** `characters.json#凑友希那`
-* **Quote:** 「（1）初始获得“RiNG 4”格子，从“RiNG 4”格子开始游戏」
+* **Quote:** 「自己初始获得“RiNG 4”格子，并从“RiNG 4”开始游戏。」
 * **Trigger:** game start.
 * **Condition:** the seat is 凑友希那.
 * **Effect:** the seat owns `RiNG 4` and its piece starts there.
@@ -879,7 +908,7 @@ prefix dropped).
 
 * **ID:** `C-R-来练习吧-02`
 * **Source:** `characters.json#凑友希那`
-* **Quote:** 「首次经过CiRCLE不获得经过奖励」
+* **Quote:** 「自己首次[经过]CiRCLE时，不获得[CiRCLE奖励]。」
 * **Trigger:** the first [经过] of CiRCLE.
 * **Condition:** --.
 * **Effect:** no CiRCLE pass reward is granted.
@@ -892,7 +921,7 @@ prefix dropped).
 
 * **ID:** `C-R-来练习吧-03`
 * **Source:** `characters.json#凑友希那`
-* **Quote:** 「（2）如果移动时[经过]了RiNG，可以在[经过]的第一个RiNG停止移动」
+* **Quote:** 「自己移动中[经过]首个任意RiNG格子时：可选择使自己停止移动。」
 * **Trigger:** a move whose path [经过]s at least one RiNG.
 * **Condition:** --.
 * **Effect:** the user may stop on the first such RiNG (optional).
@@ -904,7 +933,7 @@ prefix dropped).
 
 * **ID:** `C-R-来练习吧-04`
 * **Source:** `characters.json#凑友希那`
-* **Quote:** 「（3）移动终点为任意“RiNG”时，获得一个火罐（上限1）。」
+* **Quote:** 「自己的[移动终点]为任意RiNG时：获得1个[火罐]。」
 * **Trigger:** a move whose end tile is a RiNG.
 * **Condition:** --.
 * **Effect:** the user gains 1 [火罐], never exceeding 1.
@@ -916,7 +945,7 @@ prefix dropped).
 
 * **ID:** `C-R-来练习吧-05`
 * **Source:** `characters.json#凑友希那`
-* **Quote:** 「任何时刻当你不位于RiNG时，失去所有的火罐。」
+* **Quote:** 「自己不位于RiNG时，失去所有[火罐]。」
 * **Trigger:** any state change that leaves the user off every RiNG.
 * **Condition:** the user held ≥1 [火罐].
 * **Effect:** the user's [火罐] count is 0.
@@ -928,7 +957,7 @@ prefix dropped).
 
 * **ID:** `C-R-来练习吧-06`
 * **Source:** `characters.json#凑友希那`
-* **Quote:** 「当其他玩家移动[经过]您时，您可以选择使用一个[火罐]令该玩家强制停下并触发结算。」
+* **Quote:** 「其他玩家移动[经过]自己时：可使用1个[火罐]，令那名玩家[强制停下]并[结算]。」
 * **Trigger:** another player's path [经过]s the user's tile.
 * **Condition:** the user holds ≥1 [火罐].
 * **Effect:** the user may spend 1 to force-stop that player here and settle
@@ -941,31 +970,37 @@ prefix dropped).
 
 **Source:** `characters.json#冰川纱夜`
 
-> （1）每次[经过]CiRCLE时获得2个[火罐]，每次被别的玩家[经过]时获得1个[火罐]（初始10，上限10）
-> （2）你可以消耗6个[火罐]将非[传送]的主要移动添加1或2格
-> （3）第一个玩家被淘汰，经过Circle时获得的火罐加1
+> [资源]：
+> （1）[火罐]：初始10，上限10。
+> [自动]：
+> （1）自己每次[经过]CiRCLE时：获得2个[火罐]。自己每次被其他玩家[经过]时，获得1个[火罐]。
+> （2）第一个玩家被淘汰后：自己[经过]CiRCLE时获得的[火罐]数量增加1。
+> [主动]：
+> （1）自己进行确定[主要移动]步数的[投掷]后：可使用6个[火罐]，将本次非[传送]的[主要移动]增加1格或2格。每回合限1次。
 
 #### C-R-踏上荆棘之路的觉悟-01 -- CiRCLE pass +2, being passed +1, cap 10
 
 * **ID:** `C-R-踏上荆棘之路的觉悟-01`
 * **Source:** `characters.json#冰川纱夜`
-* **Quote:** 「（1）每次[经过]CiRCLE时获得2个[火罐]，每次被别的玩家[经过]时获得1个[火罐]（初始10，上限10）」
+* **Quote:** 「自己每次[经过]CiRCLE时：获得2个[火罐]。自己每次被其他玩家[经过]时，获得1个[火罐]。」
 * **Trigger:** [经过] CiRCLE, or being [经过] by another player.
 * **Condition:** --.
-* **Effect:** +2 / +1 [火罐] respectively, never above 10; the start cap is
-  10.
+* **Effect:** +2 / +1 [火罐] respectively, never above 10; the initial stock
+  and cap are both 10.
 * **Frame:** the user's `fire` state.
-* **Rulings & OPEN:** 「初始10」 is the cap (the opening stock is the cap per
-  house style / the simple text); spec asserts the cap and the deltas.
+* **Rulings & OPEN:** 「初始10」 is the opening stock; the cap is also 10.
+  Spec asserts both the initial stock/cap and the deltas.
 * **Executable:** `sayo_fire_gain`.
 
 #### C-R-踏上荆棘之路的觉悟-02 -- spend 6 to add 1 or 2 steps
 
 * **ID:** `C-R-踏上荆棘之路的觉悟-02`
 * **Source:** `characters.json#冰川纱夜`
-* **Quote:** 「（2）你可以消耗6个[火罐]将非[传送]的主要移动添加1或2格」
-* **Trigger:** before / during a non-[传送] main move.
-* **Condition:** the user holds ≥6 [火罐].
+* **Quote:** 「自己进行确定[主要移动]步数的[投掷]后：可使用6个[火罐]，将本次非[传送]的[主要移动]增加1格或2格。每回合限1次。」
+* **Trigger:** after the roll that determines the steps of a non-[传送]
+  main move.
+* **Condition:** the user holds ≥6 [火罐] and has not used this active effect
+  this turn.
 * **Effect:** the user may spend exactly 6 to extend the move by exactly 1 or
   2 tiles (optional).
 * **Frame:** the user's `fire`, the move length.
@@ -976,7 +1011,7 @@ prefix dropped).
 
 * **ID:** `C-R-踏上荆棘之路的觉悟-03`
 * **Source:** `characters.json#冰川纱夜`
-* **Quote:** 「（3）第一个玩家被淘汰，经过Circle时获得的火罐加1」
+* **Quote:** 「第一个玩家被淘汰后：自己[经过]CiRCLE时获得的[火罐]数量增加1。」
 * **Trigger:** a CiRCLE [经过] after some player has been eliminated.
 * **Condition:** at least one player is out.
 * **Effect:** the CiRCLE-pass gain is 3 (2 + 1), not 2.
@@ -988,15 +1023,23 @@ prefix dropped).
 
 **Source:** `characters.json#今井莉莎`
 
-> （1）每次[经过]CiRCLE时获得1个[火罐]（初始2，上限2）
-> （2）移动阶段前，你可以消耗一个火罐，将此次移动变为传送到距离你正向距离最近的角色所在的格子，触发结算。本次传送触发结算前，你可以额外消耗一个火罐或使与你在同一个格子上的另一个角色获得一个可超过上限的临时火罐，若你这样做，此次传送不触发任何结算。
-> （3）你提供的临时火罐将会在两回合后失去，使用你提供的临时火罐需要支付你600资金（被冲榜类效果被动消耗无需支付）。
+> [资源]：
+> （1）[火罐]：初始2，上限2。
+> [自动]：
+> （1）自己每次[经过]CiRCLE时：获得1个[火罐]。
+> （2）自己提供的每个临时[火罐]，在提供后自己的第二次回合开始前失去。其他玩家使用自己提供的临时[火罐]时，需[支付]自己600资金；被“冲榜”类效果被动消耗时无需[支付]。
+> [主动]：
+> （1）自己的移动阶段前：可使用1个[火罐]，将此次移动改为[传送]到与自己[正向距离]最近的其他角色所在格子并[结算]（包括同格的其他角色；并列最近时由自己选择。同格[传送]不触发[经过]）。
+> 此次[传送]的[结算]前，自己可选择依次进行以下操作：
+> - 额外使用1个[火罐]。
+> - 使与自己位于同一格子的另一名角色获得1个可超过上限的临时[火罐]。
+> 若如此做，此次[传送]不触发任何[结算]。
 
 #### C-R-慈爱女神-01 -- CiRCLE pass +1, cap 2
 
 * **ID:** `C-R-慈爱女神-01`
 * **Source:** `characters.json#今井莉莎`
-* **Quote:** 「（1）每次[经过]CiRCLE时获得1个[火罐]（初始2，上限2）」
+* **Quote:** 「自己每次[经过]CiRCLE时：获得1个[火罐]。」
 * **Trigger:** [经过] CiRCLE.
 * **Condition:** --.
 * **Effect:** +1 [火罐], never above 2; cap 2.
@@ -1008,11 +1051,14 @@ prefix dropped).
 
 * **ID:** `C-R-慈爱女神-02`
 * **Source:** `characters.json#今井莉莎`
-* **Quote:** 「（2）移动阶段前，你可以消耗一个火罐，将此次移动变为传送到距离你正向距离最近的角色所在的格子，触发结算。」
+* **Quote:** 「自己的移动阶段前：可使用1个[火罐]，将此次移动改为[传送]到与自己[正向距离]最近的其他角色所在格子并[结算]（包括同格的其他角色；并列最近时由自己选择。同格[传送]不触发[经过]）。」
 * **Trigger:** before the main move.
-* **Condition:** the user holds ≥1 [火罐] and some character is ahead.
-* **Effect:** the user may spend 1 to [传送] to the nearest character ahead
-  (正向距离最近) and settle (optional).
+* **Condition:** the user holds ≥1 [火罐] and another character is at minimum
+  forward distance, including one on the same tile; the user chooses among
+  ties.
+* **Effect:** the user may spend 1 to [传送] to another character at minimum
+  forward distance, including a same-tile character (chosen among ties), and
+  settle (optional). A same-tile teleport does not trigger [经过].
 * **Frame:** the user's `fire`, `pos`.
 * **Rulings & OPEN:** 「正向距离最近」 is clockwise path distance.
 * **Executable:** `lisa_teleport`.
@@ -1021,13 +1067,13 @@ prefix dropped).
 
 * **ID:** `C-R-慈爱女神-03`
 * **Source:** `characters.json#今井莉莎`
-* **Quote:** 「本次传送触发结算前，你可以额外消耗一个火罐或使与你在同一个格子上的另一个角色获得一个可超过上限的临时火罐，若你这样做，此次传送不触发任何结算。」
+* **Quote:** 「此次[传送]的[结算]前，自己可选择依次进行以下操作：额外使用1个[火罐]。使与自己位于同一格子的另一名角色获得1个可超过上限的临时[火罐]。若如此做，此次[传送]不触发任何[结算]。」
 * **Trigger:** after the clause-02 teleport, before its settle.
-* **Condition:** the user holds ≥1 extra [火罐], or another character shares
-  the landing tile.
-* **Effect:** the user may spend 1 more [火罐] **or** give a co-located
-  character 1 temporary [火罐] (which may exceed the cap); then the teleport
-  does not settle.
+* **Condition:** the user holds ≥1 extra [火罐] **and** another character
+  shares the landing tile.
+* **Effect:** the user may spend 1 more [火罐] **and then** give a co-located
+  character 1 temporary [火罐] (which may exceed the cap); after those ordered
+  operations, the teleport does not settle.
 * **Frame:** `fire` on both players, the settle window.
 * **Rulings & OPEN:** OPEN-触发结算.
 * **Executable:** `lisa_cancel_settle` (scenario).
@@ -1036,7 +1082,7 @@ prefix dropped).
 
 * **ID:** `C-R-慈爱女神-04`
 * **Source:** `characters.json#今井莉莎`
-* **Quote:** 「（3）你提供的临时火罐将会在两回合后失去，使用你提供的临时火罐需要支付你600资金（被冲榜类效果被动消耗无需支付）。」
+* **Quote:** 「自己提供的每个临时[火罐]，在提供后自己的第二次回合开始前失去。其他玩家使用自己提供的临时[火罐]时，需[支付]自己600资金；被“冲榜”类效果被动消耗时无需[支付]。」
 * **Trigger:** two turns after the grant; whenever the holder spends one.
 * **Condition:** the [火罐] is a temp one this skill granted.
 * **Effect:** it expires after two turns; actively spending it pays 600 to
@@ -1050,15 +1096,20 @@ prefix dropped).
 
 **Source:** `characters.json#宇田川亚子`
 
-> （1）每次经过CiRCLE时，若选择抽卡，则可以看抽牌堆顶至多两张卡，选择其中1张加入手牌，剩余的卡放入弃牌堆或花费500资金将其背面朝上放置在自己场上。
-> （2）经过CiRCLE领取奖励时，若自己场上存在背面朝上的卡，则本次领取奖励被替换为将自己场上背面朝上的卡拿取至手中。
-> （3）若自己场上背面朝上放置的卡为[反击]卡，可在符合条件时将其直接打出。
+> [自动]：
+> （1）自己[经过]CiRCLE领取[CiRCLE奖励]时，如果自己的场上存在背面朝上的卡：此次领取奖励改为将自己场上背面朝上的卡加入自己手牌。
+> （2）自己场上背面朝上的卡为[反击]卡时，可在符合条件时直接打出该卡。
+> [主动]：
+> （1）自己[经过]CiRCLE并选择[抽卡]奖励时：可依次进行以下操作：
+> 1. 观看抽卡区顶部至多2张卡。
+> 2. 选择其中1张，加入自己手牌。
+> 3. 将剩余的卡放入弃卡区，或花费500资金，将其背面朝上放置在自己的场上。
 
 #### C-R-对帅气的憧憬-01 -- peek-2 draw replacement
 
 * **ID:** `C-R-对帅气的憧憬-01`
 * **Source:** `characters.json#宇田川亚子`
-* **Quote:** 「（1）每次经过CiRCLE时，若选择抽卡，则可以看抽牌堆顶至多两张卡，选择其中1张加入手牌，剩余的卡放入弃牌堆或花费500资金将其背面朝上放置在自己场上。」
+* **Quote:** 「自己[经过]CiRCLE并选择[抽卡]奖励时：观看抽卡区顶部至多2张卡。选择其中1张，加入自己手牌。将剩余的卡放入弃卡区，或花费500资金，将其背面朝上放置在自己的场上。」
 * **Trigger:** a CiRCLE pass where the user chooses the draw reward.
 * **Condition:** the draw pile is non-empty.
 * **Effect:** the user looks at the top ≤2, takes 1 into hand; the remainder
@@ -1071,7 +1122,7 @@ prefix dropped).
 
 * **ID:** `C-R-对帅气的憧憬-02`
 * **Source:** `characters.json#宇田川亚子`
-* **Quote:** 「（2）经过CiRCLE领取奖励时，若自己场上存在背面朝上的卡，则本次领取奖励被替换为将自己场上背面朝上的卡拿取至手中。」
+* **Quote:** 「自己[经过]CiRCLE领取[CiRCLE奖励]时，如果自己的场上存在背面朝上的卡：此次领取奖励改为将自己场上背面朝上的卡加入自己手牌。」
 * **Trigger:** a CiRCLE pass reward while a face-down card sits on the user's
   field.
 * **Condition:** --.
@@ -1084,7 +1135,7 @@ prefix dropped).
 
 * **ID:** `C-R-对帅气的憧憬-03`
 * **Source:** `characters.json#宇田川亚子`
-* **Quote:** 「（3）若自己场上背面朝上放置的卡为[反击]卡，可在符合条件时将其直接打出。」
+* **Quote:** 「自己场上背面朝上的卡为[反击]卡时，可在符合条件时直接打出该卡。」
 * **Trigger:** a [反击] window whose condition a face-down field [反击] card
   meets.
 * **Condition:** that card is face-down on the user's field.
@@ -1097,14 +1148,19 @@ prefix dropped).
 
 **Source:** `characters.json#白金燐子`
 
-> （1）每次[经过]CiRCLE时获得三个[火罐]（初始3，上限3）
-> （2）此技能可以正常使用或在[晕眩]状态下使用。你可以在移动掷骰前消耗X个火罐，使这回合移动掷骰的结果固定为X*6。本次移动不受异常移动效果影响。
+> [资源]：
+> （1）[火罐]：初始3，上限3。
+> [自动]：
+> （1）自己每次[经过]CiRCLE时：获得3个[火罐]。
+> [主动]：
+> （1）使用X个[火罐]，获得一层[霸体]状态，并立刻进入移动阶段，进行固定为X×6格的移动。此技能在正常状态或[眩晕]状态下均可使用。
+> [霸体]状态：不受[异常移动效果]影响，回合结束时移除该状态。
 
 #### C-R-即使1cm也要前进-01 -- CiRCLE pass +3, cap 3
 
 * **ID:** `C-R-即使1cm也要前进-01`
 * **Source:** `characters.json#白金燐子`
-* **Quote:** 「（1）每次[经过]CiRCLE时获得三个[火罐]（初始3，上限3）」
+* **Quote:** 「自己每次[经过]CiRCLE时：获得3个[火罐]。」
 * **Trigger:** [经过] CiRCLE.
 * **Condition:** --.
 * **Effect:** +3 [火罐], never above 3; cap 3.
@@ -1116,11 +1172,12 @@ prefix dropped).
 
 * **ID:** `C-R-即使1cm也要前进-02`
 * **Source:** `characters.json#白金燐子`
-* **Quote:** 「（2）此技能可以正常使用或在[晕眩]状态下使用。你可以在移动掷骰前消耗X个火罐，使这回合移动掷骰的结果固定为X*6。本次移动不受异常移动效果影响。」
-* **Trigger:** before the move roll (including while [晕眩]).
+* **Quote:** 「使用X个[火罐]，获得一层[霸体]状态，并立刻进入移动阶段，进行固定为X×6格的移动。此技能在正常状态或[眩晕]状态下均可使用。[霸体]状态：不受[异常移动效果]影响，回合结束时移除该状态。」
+* **Trigger:** this active effect before its move, including while [眩晕].
 * **Condition:** the user holds X ≥ 1 [火罐].
-* **Effect:** the user may spend exactly X to fix the roll at `X*6`; the
-  resulting move ignores [异常移动效果] (optional).
+* **Effect:** the user may spend exactly X to gain 1 layer of [霸体], enter
+  the move stage immediately, and move a fixed X×6 steps. The layer ignores
+  [异常移动效果] until it is removed at turn end (optional).
 * **Frame:** the user's `fire`, the move length, the roll.
 * **Rulings & OPEN:** which effects count as 异常 is G-STATUS's set.
 * **Executable:** `rinko_fix_roll`.
@@ -1131,14 +1188,15 @@ prefix dropped).
 
 **Source:** `bands.json#Roselia`
 
-> （1）本局游戏购买的第一个非Live House格子购买价格减半，在你拥有任意初始Live House格子前，那个格子对你视为Live House。
-> （2）购买任何Live House格子的地契时购买价格减半
+> [自动]：
+> （1）自己在本局游戏购买的第一个非Live House格子的购买价格减半。在自己拥有任意初始Live House格子前，该格子对自己视为Live House。
+> （2）自己购买任何Live House格子的地契时：购买价格减半。
 
 ### C-R-对音乐的纯粹-01 -- first non-Livehouse is half price
 
 * **ID:** `C-R-对音乐的纯粹-01`
 * **Source:** `bands.json#Roselia`
-* **Quote:** 「（1）本局游戏购买的第一个非Live House格子购买价格减半」
+* **Quote:** 「自己在本局游戏购买的第一个非Live House格子的购买价格减半。」
 * **Trigger:** the game's first purchase of a non-Livehouse deed.
 * **Condition:** the buyer has the Roselia band skill.
 * **Effect:** the buyer pays half the tile's purchase price.
@@ -1151,7 +1209,7 @@ prefix dropped).
 
 * **ID:** `C-R-对音乐的纯粹-02`
 * **Source:** `bands.json#Roselia`
-* **Quote:** 「在你拥有任意初始Live House格子前，那个格子对你视为Live House。」
+* **Quote:** 「在自己拥有任意初始Live House格子前，该格子对自己视为Live House。」
 * **Trigger:** while the player owns no Livehouse tile yet.
 * **Condition:** the clause-01 tile is owned.
 * **Effect:** that tile counts as a Livehouse for that player (until a real
@@ -1164,10 +1222,11 @@ prefix dropped).
   acquisitions and losses).
 * **Frame:** the Livehouse count the skill's own clauses and other
   Livehouse-gated effects read.
-* **Rulings & OPEN:** 「初始Live House格子」 is a real (RiNG) tile; the
-  「视为」 is a read, not a board-kind rewrite. Spec documents the clause;
-  a positive assertion needs an effect that keys off 「Livehouse」 counts and
-  is in this unit (`R:蓝玫瑰的骄傲` (1)) -- see the scenario.
+* **Rulings & OPEN:** 「初始Live House格子」 is a real (own-group Live
+  House) tile, not one recoloured by this skill; the 「视为」 is a read, not a
+  board-kind rewrite. Spec documents the clause; a positive assertion needs
+  an effect that keys off 「Livehouse」 counts and is in this unit
+  (`R:蓝玫瑰的骄傲` (1)) -- see the scenario.
 * **Executable:** not tested -- a positive assertion needs an effect that
   keys off 「Livehouse」 counts for that player; `R:蓝玫瑰的骄傲` (1) is the
   planned probe and is not written. OPEN-BAND-PRETEND.
@@ -1177,7 +1236,7 @@ prefix dropped).
 
 * **ID:** `C-R-对音乐的纯粹-03`
 * **Source:** `bands.json#Roselia`
-* **Quote:** 「（2）购买任何Live House格子的地契时购买价格减半」
+* **Quote:** 「自己购买任何Live House格子的地契时：购买价格减半。」
 * **Trigger:** any purchase of a Livehouse deed.
 * **Condition:** the buyer has the Roselia band skill.
 * **Effect:** the buyer pays half the tile's purchase price.
@@ -1203,7 +1262,7 @@ prefix dropped).
 | OPEN-R1 | Fire bird 1.5× stacking | TEST-FINDINGS §6 R-1. |
 | OPEN-ROUND10 | rounding of 1.5× and 20% | book does not say; integer cases pinned. |
 | OPEN-FIRE-X | Fire bird 「X（自选）」 range | no range in the text. |
-| OPEN-BAND-PRETEND | band (2) 「视为 Live House」 | no probe written. |
+| OPEN-BAND-PRETEND | band (1) 「视为 Live House」 | no probe written. |
 
 ---
 

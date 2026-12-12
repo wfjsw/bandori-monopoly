@@ -39,7 +39,7 @@ pub const EVE_BUSHIDO: CardDef = CardDef::new(
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"属于我的武士道！"#)
-        .raw_name(r#"（若宫伊芙）属于我的武士道！"#)
+        .raw_name(r#"[若宫伊芙]属于我的武士道！"#)
         .tags(&[r#"手"#, r#"持续"#])
         .text(CardText::of(&[sec(r#"[资源]："#, &[items(&[it(r#"此卡的[奇迹水晶]：上限3。"#)])]), sec(r#"[手]："#, &[para(r#"依次进行以下操作："#), steps(&[r#"将此卡放置在[使用者]场上。"#, r#"[投掷]12d4。"#, r#"获得此次[投掷]结果×60的资金。"#])]), sec(r#"[持续]："#, &[items(&[it(r#"[使用者]抽卡后为此卡添加1个[奇迹水晶]。"#), it_sub(r#"[结算]前如果此卡上有[奇迹水晶]且[拥有者]所在格子的地契主人为其他玩家则使用1个[奇迹水晶]并依次进行以下操作："#, &[r#"地契主人[投掷]1d6；"#, r#"[拥有者][投掷]3d4；"#, r#"投掷点数低的玩家[支付]投掷点数高的玩家[拥有者]所在格子的房屋数量加1×100（如果平局则双方互不支付），如果[共鸣]则[支付]金额改为“投掷点差”×50。"#])])])]))
         // sheet cell D20
@@ -54,7 +54,7 @@ fn eve_bushido(player_id: i32) -> card_sdk::Asked {
         &Msg::new(key!("eve_bushido_note")),
     );
     ctx::set_prop(USER_KEY, player_id + 1);
-    // 规则书[手]: 「并投掷12d4，获得投掷结果*60的资金」
+    // 规则书[手]: 「[投掷]12d4。获得此次[投掷]结果×60的资金」
     // `ctx::roll` honours a forced extreme (「以理论最大值或最小值结算」).
     let n = ctx::roll(player_id, 12, 4, RollPurpose::Effect, roll_source::CARD)?;
     ctx::gain(

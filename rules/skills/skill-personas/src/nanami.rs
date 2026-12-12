@@ -1,19 +1,19 @@
 //! `skill:广町七深:这是很普通的事吧？`
 //!
 //! 规则书（skill sheet, 广町七深）:
-//! > （1）每次[经过]CiRCLE时获得一个[火罐]（初始2，上限2）
-//! > （2）当有玩家在使用角色技能时，你可以支付一个火罐得到一个该角色的标记（当场上
-//! > 存活玩家数量大于等于3时：每种角色标记上限1，该技能对被动技能存在3回合CD）
-//! > （3）在时机合适时候，你可以使用手中的角色标记，视为使用该角色的技能（尽力补齐
-//! > 资源消耗，比如双[火罐]消耗技能和翻转[P✽P粉丝]）。
+//! > [自动]：
+//! > （1）自己每次[经过]CiRCLE时：获得1个[火罐]（初始2，上限2）。
+//! > [主动]：
+//! > （1）有玩家使用角色技能时：自己可使用1个[火罐]，获得1个记录该角色的[模仿标记]。场上[存活]玩家数量至少为3时，每种被模仿角色对应的[模仿标记]上限1，且此技能对[自动]技能存在3回合冷却。
+//! > （2）时机合适时：自己可使用持有的[模仿标记]，视为使用该标记记录的角色的技能。若该技能需要使用[火罐]，则使用自己拥有数量与所需数量中的较小值；其他所需资源（例如资金和翻转[P✽P粉丝]）仍须按该技能的要求使用。
 //!
-//! （2） 「该角色的标记」 is a counter named for the character whose skill is
-//! running -- which the `skillUsed` trigger carries as the skill's id, so the
-//! mark name is `模仿标记:<skill id>` (the 「模仿标记」 namespace NNM also spends).
-//! 「每种角色标记上限1」 is a per-kind cap, and
-//! 「该技能对被动技能存在3回合CD」 is a per-kind cooldown.
+//! [主动]（1） 「获得1个记录该角色的[模仿标记]」 is a counter named for the
+//! character whose skill is running -- which the `skillUsed` trigger carries as
+//! the skill's id, so the mark name is `模仿标记:<skill id>` (the 「模仿标记」
+//! namespace NNM also spends). 「每种被模仿角色对应的[模仿标记]上限1」 is a
+//! per-kind cap, and 「此技能对[自动]技能存在3回合冷却」 is a per-kind cooldown.
 //!
-//! （3） 「视为使用该角色的技能」 is `ctx::play_card(skill_id, player_id)?`, the
+//! [主动]（2） 「视为使用该角色的技能」 is `ctx::play_card(skill_id, player_id)?`, the
 //! same invocation haruhikage uses; the skill id is the mark name minus the
 //! `模仿标记:` prefix (or the legacy `角色标记:`: replays and saves still hold
 //! it, so every read accepts both).
@@ -55,7 +55,7 @@ fn held_marks(player_id: i32) -> alloc::vec::Vec<NameId> {
     names
 }
 
-/// Fire the named skill needs, for the （3） substitution. A **residual**: skills
+/// Fire the named skill needs, for the [主动]（2） substitution. A **residual**: skills
 /// charge fire inside their body and no cost metadata is declarable on a
 /// persona sheet (`On::Play.cost` exists for held tokens, but the faces here
 /// spend in-body), so the count is transcribed. `0` = the skill picks X within
@@ -109,13 +109,13 @@ pub const NANAMI: CardDef = CardDef::new(
         On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
         On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
         On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
-        // （2）'s applicability is the condition + residual: another player's
+        // [主动]（1）'s applicability is the condition + residual: another player's
         // skill use, a skill id on the trigger, a free pot, and (at 3+ alive)
         // no mark of that kind yet. The CD is a dynamic per-skill state key
         // (`skill.nanamiOrdinary.cd:<skill id>`), so it stays the residual
         // (docs/GUARDS.md §4.2). A reject runs no body and so posts no flash.
-        // The declared id is what 稍微努力了一下 (3) invokes for 「你的（2）技能」 --
-        // `entry::PRESS` would be this skill's first Play, which is (3).
+        // The declared id is what 稍微努力了一下 (3) invokes for 「你的[主动]（1）技能」 --
+        // `entry::PRESS` would be this skill's first Play, which is [主动]（2）.
         On::Action(Action::CardUsed(
             "actor != owner && trigger_card != 0 && charge(owner) >= 1",
             Some(on_skill_applies),
@@ -169,7 +169,7 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「当有玩家在使用角色技能时，你可以支付一个火罐得到一个该角色的标记」.
+/// [主动]（1）「当有玩家在使用角色技能时，你可以支付一个火罐得到一个该角色的标记」.
 /// `actor != owner && trigger_card != 0 && charge(owner) >= 1` plus
 /// [`on_skill_applies`] decide applicability; the body is the offer.
 fn on_skill(player_id: i32) -> card_sdk::Asked {
@@ -220,7 +220,7 @@ fn tick(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （3） 「你可以使用手中的角色标记，视为使用该角色的技能」.
+/// [主动]（2） 「你可以使用手中的角色标记，视为使用该角色的技能」.
 fn can_use(player_id: i32) -> Option<Msg> {
     if bandori_std::ctx::skill_blocked(player_id, "") {
         return Some(Msg::new(key!("skill_blocked")));
@@ -231,7 +231,7 @@ fn can_use(player_id: i32) -> Option<Msg> {
     None
 }
 
-/// （3）「视为使用该角色的技能」 -- `ctx::play_card` runs that skill's `On::Play`.
+/// [主动]（2）「视为使用该角色的技能」 -- `ctx::play_card` runs that skill's `On::Play`.
 fn use_skill(player_id: i32) -> card_sdk::Asked {
     let marks = held_marks(player_id);
     if marks.is_empty() {

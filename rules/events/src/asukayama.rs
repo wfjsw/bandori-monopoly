@@ -1,7 +1,7 @@
 //! `event:飞鸟山之战` -- 事件卡「飞鸟山之战」（中立事件 A12）.
 //!
 //! 事件文本（`CardMeta` beside the rule body, id `飞鸟山之战`）:
-//! > 所有玩家[传送]到飞鸟山公园。此后抽到此卡的玩家移动1d20，行动序列上在抽到此卡的玩家的上一位玩家获得2层回合开始时减少一层的[眩晕]，行动序列上在抽到此卡的玩家的下一位玩家在下个自己的回合结束前不可使用手牌，其余玩家获得1层在回合开始时移除的[除外]
+//! > 所有玩家[传送]到飞鸟山公园。此后抽到此卡的玩家移动1d20，行动序列上在抽到此卡的玩家的上一位玩家获得2层回合开始时减少一层的[眩晕]，行动序列上在抽到此卡的玩家的下一位玩家在下个自己的回合结束前不可使用手牌，其余玩家获得1层在回合开始时移除的[除外]。
 //!
 //! The no-hand clause is **this card's** property: `data/rules.txt` has no
 //! `noHand` glossary entry (TODO(规则书)). The event stays in play until the
@@ -53,7 +53,7 @@ pub const ASUKAYAMA: CardDef = CardDef::new(
 
 /// 规则书: 「所有玩家[传送]到飞鸟山公园」 -- everyone onto the park, no settle
 /// on the jump itself.
-/// 规则书: 「然后抽到此卡的玩家移动1d20」 -- the drawer walks the rolled face,
+/// 规则书: 「此后抽到此卡的玩家移动1d20」 -- the drawer walks the rolled face,
 /// and the walk is settle-free too (C-Q39): the event's movement as a whole is
 /// a jump plus a walk, neither of which resolves the landing. The walk still
 /// [pass]-resolves the tiles it travels (`settles` gates stages 14-15 only).
@@ -163,7 +163,7 @@ pub fn no_hand_fold(_owner: i32) -> card_sdk::Asked {
 }
 
 /// 规则书 「回合结束前」 -- the veto lapses at the holder's turn end (`1 -> 0`).
-/// That spends the event's whole clause, so it files itself (「放入事件弃牌」).
+/// That spends the event's whole clause, so it files itself (「放入事件弃卡区」).
 pub fn no_hand_clear(_owner: i32) -> card_sdk::Asked {
     let who = trigger::player_id();
     if who < 0 {

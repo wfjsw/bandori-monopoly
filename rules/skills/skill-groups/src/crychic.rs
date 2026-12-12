@@ -1,17 +1,29 @@
 //! `skill:CRYCHIC:美好的往日幻影`
 //!
 //! 规则书（band sheet, CRYCHIC）:
-//! > （1）你的手牌数没有上限，任何时刻拥有手牌数大于等于6时，你无法获得或失去资金，
-//! > 无法从手中打出任何牌且领取CiRCLE奖励时必须选择抽一张卡。（2）你的回合结束时，
-//! > 若你的抽牌堆与弃牌堆中都没有卡，移除此卡与你所有区域的所有"CRYCHIC"卡，将你
-//! > 剩余的所有手牌放入抽牌堆，并向抽牌堆中加入角色对应的自选"MyGO"或"Ave Mujica"
-//! > 卡至抽牌堆中总共有10张卡并洗切；获得角色对应的"MyGO"或"Ave Mujica"乐队技能卡，
-//! > 然后抽2张卡。（3）每当你的手牌数从4增加至5，为此卡放置一个奇迹水晶（上限10）；
-//! > 当此卡移除时，你获得X*500资金，X为此卡上的奇迹水晶数。
+//! > [资源]：
+//! > （1）此卡的[奇迹水晶]：上限10。
+//! > [自动]：
+//! > （1）自己的手牌数没有上限。任何时刻，自己的手牌数至少为6时，获得[黑刀之夜]状态。
+//! > 无法获得或失去资金，无法从手中打出任何卡，且领取[CiRCLE奖励]时必须选择[抽卡]1张。
+//! > （2）自己的回合结束时，若自己的抽卡区与弃卡区中均没有卡：依次进行以下操作：
+//! > 1. [移除]自己的[黑刀之夜]状态；
+//! > 2. [移除]此卡与自己所有区域的全部“CRYCHIC”卡；
+//! > 3. 将自己剩余的所有手牌放入抽卡区，并加入自己选择的、角色对应的“MyGO”或“Ave Mujica”
+//! > 卡，直至抽卡区共有10张卡，然后洗切；
+//! > 4. 获得角色对应的“MyGO”或“Ave Mujica”乐队技能卡，然后自己[抽卡]2张。
+//! > （3）自己的手牌数每次从4增加至5时：为此卡添加1个[奇迹水晶]。此卡[移除]时，自己
+//! > [获得]X×500资金；X为此卡上的[奇迹水晶]数量。
+//! > [黑刀之夜]状态：
+//! > 1. 无法获得或失去资金；
+//! > 2. 无法主动进行会直接[消耗]或[支付]资金的动作；
+//! > 3. 无法从手中打出任何卡；
+//! > 4. 领取[CiRCLE奖励]时必须选择[抽卡]1张；
+//! > 5. 手牌数量从大等于6变成小等于5时减少1层。
 //!
-//! （1）'s 「手牌数大于等于6」 is a standing claim: money cannot move and no card
-//! can be played from hand. （2） is the hand-emptying reshuffle that turns the
-//! player into a MyGO or Ave Mujica player. （3） is a crystal on a 4→5 crossing.
+//! [自动]（1）'s 「手牌数至少为6」 is a standing claim: money cannot move and no card
+//! can be played from hand. [自动]（2） is the hand-emptying reshuffle that turns the
+//! player into a MyGO or Ave Mujica player. [自动]（3） is a crystal on a 4→5 crossing.
 
 use bandori_std::ctx::{self, state};
 use bandori_std::kind::Actions;
@@ -21,7 +33,7 @@ use card_sdk::ctx::NameId;
 use card_sdk::{key, Action, CardDef, Filter, GateValue, Msg, On};
 
 const ID: &str = "skill:CRYCHIC:美好的往日幻影";
-/// Hand size last seen, so （3） can see a 4→5 crossing.
+/// Hand size last seen, so [自动]（3） can see a 4→5 crossing.
 const SEEN: &str = "skill.crychic.seen";
 
 pub const CRYCHIC: CardDef = CardDef::new(
@@ -33,11 +45,11 @@ pub const CRYCHIC: CardDef = CardDef::new(
             at_turn_start,
         ))
         .silent(),
-        // 规则书（3）: 「每当你的手牌数从4增加至5，为此卡放置一个奇迹水晶」 -- a
+        // 规则书[自动]（3）: 「自己的手牌数每次从4增加至5时：为此卡添加1个[奇迹水晶]」 -- a
         // **field** point: `Drawn` is the drawn card's own hook (the field walk is
         // skipped for it), so this placed skill has to ride `Drew`.
         On::Action(Action::Drew(card_sdk::condition::MINE, None, on_drawn)),
-        // （2） 「当此卡移除时」's empty-deck trigger: only when both piles are
+        // [自动]（2） 「自己的回合结束时，若自己的抽卡区与弃卡区中均没有卡」 -- only when both piles are
         // empty. The body used to re-check and return early -- a flash per
         // ordinary turn end. Pile sizes are derived scans (docs/GUARDS.md §4.2).
         On::Action(Action::TurnEndBefore(
@@ -55,7 +67,7 @@ pub const CRYCHIC: CardDef = CardDef::new(
             block_spend,
         )),
         On::Action(Actions::PassRewardAffected("", Some(in_lock), force_card)),
-        // （1）「任何时刻拥有手牌数大于等于6时…无法从手中打出任何牌」 -- a
+        // [自动]（1）「任何时刻，自己的手牌数至少为6时…无法从手中打出任何卡」 -- a
         // standing **play-only** lock. `PlayGate` (not `ActGate`: that one also
         // skips the whole turn at 开始阶段). The window's `hand(actor)` is the
         // seat's hand size.
@@ -86,19 +98,19 @@ fn refuse(_owner: i32, mut g: GateValue) -> GateValue {
     g
 }
 
-/// （1）「任何时刻拥有手牌数大于等于6时」.
+/// [自动]（1）「任何时刻，自己的手牌数至少为6时」.
 fn in_lock(player_id: i32) -> bool {
     ctx::hand_size(player_id) >= 6
 }
 
 fn at_turn_start(player_id: i32) -> card_sdk::Asked {
-    // （1）「你的手牌数没有上限」 -- the engine's hand cap is the `handLimit` key.
+    // [自动]（1）「自己的手牌数没有上限」 -- the engine's hand cap is the `handLimit` key.
     state::set(player_id, state_key::HAND_LIMIT, state_key::NO_HAND_LIMIT);
     state::set(player_id, SEEN, ctx::hand_size(player_id));
     Ok(())
 }
 
-/// （1）「你无法获得或失去资金」 -- a payment in **either direction for this
+/// [自动]（1）「无法获得或失去资金」 -- a payment in **either direction for this
 /// player** is voided. The lock is the skill owner's money only (`你`); a
 /// payment between two other players is untouched.
 fn lock_pay(player_id: i32, _value: i32) -> bool {
@@ -123,7 +135,7 @@ pub fn block_spend(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （3）「每当你的手牌数从4增加至5，为此卡放置一个奇迹水晶（上限10）」.
+/// [自动]（3）「自己的手牌数每次从4增加至5时：为此卡添加1个[奇迹水晶]」.
 fn on_drawn(player_id: i32) -> card_sdk::Asked {
     let before = state::get(player_id, SEEN);
     let now = ctx::hand_size(player_id);
@@ -135,19 +147,19 @@ fn on_drawn(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// （2）「你的回合结束时，若你的抽牌堆与弃牌堆中都没有卡…」.
-/// Residual guard for [`at_turn_end`]: both piles are empty (the 「当此卡
-/// 移除时」 precondition). Derived scan, not CEL (docs/GUARDS.md §4.2).
+/// [自动]（2）「自己的回合结束时，若自己的抽卡区与弃卡区中均没有卡…」.
+/// Residual guard for [`at_turn_end`]: both piles are empty (the [自动]（2）
+/// precondition). Derived scan, not CEL (docs/GUARDS.md §4.2).
 fn decks_empty(player_id: i32) -> bool {
     ctx::deck_count(player_id) == 0 && ctx::discard_size(player_id) == 0
 }
 
 fn at_turn_end(player_id: i32) -> card_sdk::Asked {
     ctx::log(player_id, &Msg::new(key!("crychic_empty")));
-    // 「当此卡移除时，你获得X*500资金」 -- X is this card's own crystals, so the
+    // 「此卡[移除]时，自己[获得]X×500资金」 -- X is this card's own crystals, so the
     // read must be the running instance's. Both entry paths give one: the
     // placed `TurnEndBefore` body, and `mutsumi_never`'s 「立即执行乐队技能的
-    // （2）效果」, whose `invoke_skill` makes the invoked card the running
+    // [自动]（2）效果」, whose `invoke_skill` makes the invoked card the running
     // instance (`enter_invoke`). `mutsumi_never_2_runs_the_band_skill_2` pins
     // the cash-out on that path.
     let x = ctx::crystals();
@@ -161,15 +173,15 @@ fn at_turn_end(player_id: i32) -> card_sdk::Asked {
         // 上的一个[奇迹水晶]代替」 -- 「此卡」 is the placed `Sumimi:#L11`.
         crate::spend_crystals(player_id, x)?;
     }
-    // 规则书（2）: 「移除此卡与你所有区域的所有"CRYCHIC"卡」 -- every zone.
+    // 规则书[自动]（2）: 「[移除]此卡与自己所有区域的全部“CRYCHIC”卡」 -- every zone.
     // 「移除」 is the out-of-game keyword (`apply_dest`'s Banished = "just
     // gone"), so the cards leave the game rather than land in a discard pile.
     // 「此卡」 is the band skill instance itself (`skill:CRYCHIC:美好的往日幻影`),
     // whose id does not start with `CRYCHIC:` -- it was skipped by the old
     // prefix sweep and stayed on the field beside the successor.
     //
-    // 「此卡不会被你乐队技能的（2）效果移除，乐队技能的（2）效果发动时展示此卡
-    // 并将其洗入抽牌堆」 (内心的呐喊 (2)) -- that card is **not** banished; when
+    // 「此卡不会被你乐队技能的[自动]（2）效果[移除]，该效果发动时，展示此卡
+    // 并将其洗入抽卡区」 (内心的呐喊 (2)) -- that card is **not** banished; when
     // this (2) fires it is shown and shuffled into the draw pile instead. Doing
     // it here (not on a separate empty-piles hook) is the text: the band (2)
     // effect is what moves the card, and by then the deck is already refilled.
@@ -232,13 +244,13 @@ fn at_turn_end(player_id: i32) -> card_sdk::Asked {
             }
         }
     }
-    // 「将你剩余的所有手牌放入抽牌堆」
+    // 「将自己剩余的所有手牌放入抽卡区」
     for c in ctx::cards_in(player_id, CardPile::Hand) {
         ctx::discard_from_hand(player_id, c.as_str());
     }
     ctx::sweep_to_deck(player_id);
-    // 「并向抽牌堆中加入角色对应的自选"MyGO"或"Ave Mujica"卡至抽牌堆中总共有
-    // 10张卡并洗切」, and 「获得角色对应的"MyGO"或"Ave Mujica"乐队技能卡」 --
+    // 「并加入自己选择的、角色对应的“MyGO”或“Ave Mujica”卡，直至抽卡区共有
+    // 10张卡，然后洗切」, and 「获得角色对应的“MyGO”或“Ave Mujica”乐队技能卡」 --
     // one pick names both.
     let mygo = ctx::ask_yes(
         player_id,
@@ -265,24 +277,24 @@ fn at_turn_end(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-// （1）「无法从手中打出任何牌且领取CiRCLE奖励时必须选择抽一张卡」 -- the play
+// [自动]（1）「无法从手中打出任何卡且领取[CiRCLE奖励]时必须选择[抽卡]1张」 -- the play
 // block and the forced draw are two more sides of the same standing claim.
-// TODO(规则书)（1）: 「无法从手中打出任何牌」 -- a play gate keyed on *this*
+// TODO(规则书)[自动]（1）: 「无法从手中打出任何卡」 -- a play gate keyed on *this*
 //   player's hand size, which is a global rule rather than one card's `cant_play`.
 //   The engine's play path consults the played card's own gate, not every placed
 //   card's.
-// （1）「领取CiRCLE奖励时必须选择抽一张卡」 -- `passRewardAffected` fires between the
+// [自动]（1）「领取[CiRCLE奖励]时必须选择[抽卡]1张」 -- `passRewardAffected` fires between the
 // pick and the payout, so the money half can be cancelled and replaced with the
 // draw the clause mandates.
-// （2）「移除此卡与你所有区域的所有"CRYCHIC"卡」 -- a zone-by-zone sweep that
+// [自动]（2）「[移除]此卡与自己所有区域的全部“CRYCHIC”卡」 -- a zone-by-zone sweep that
 // **banishes** (「移除」 = out of the game): `field_instances` + `unplace_at`
 // for the field (the band skill itself included -- its id is `skill:CRYCHIC:…`,
 // not `CRYCHIC:…`), `take_card` for the hand / deck / discard.
 // discard. 「内心的呐喊」 is exempt everywhere (its own (2)).
-// 「获得角色对应的"MyGO"或"Ave Mujica"乐队技能卡」 is the same pick the reshuffle
+// 「获得角色对应的“MyGO”或“Ave Mujica”乐队技能卡」 is the same pick the reshuffle
 // already offers -- the two band-skill ids are fixed, and the choice names which.
 
-/// （1）「领取CiRCLE奖励时必须选择抽一张卡」 -- the money option is replaced,
+/// [自动]（1）「领取[CiRCLE奖励]时必须选择[抽卡]1张」 -- the money option is replaced,
 /// for this player's own CiRCLE reward (`你`).
 fn force_card(player_id: i32) -> card_sdk::Asked {
     if ctx::trigger::value() != card_sdk::abi::REWARD_MONEY {
@@ -297,7 +309,7 @@ fn force_card(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 「立即执行乐队技能的（2）效果」 -- the (2) reshuffle is also a press, so a card
+/// 「立即执行乐队技能的[自动]（2）效果」 -- the (2) reshuffle is also a press, so a card
 /// can run it out of turn (`mutsumi_never` calls `ctx::invoke_skill` on the id
 /// `ctx::group_skill` names).
 fn can_transform(player_id: i32) -> Option<Msg> {
@@ -309,7 +321,7 @@ fn can_transform(player_id: i32) -> Option<Msg> {
 
 fn transform_now(player_id: i32) -> card_sdk::Asked {
     // No pile re-check: `can_transform` already gated the play on the same
-    // condition, and mutsumi's 「立即执行…（2）效果」 runs the effect
+    // condition, and mutsumi's 「立即执行…[自动]（2）效果」 runs the effect
     // unconditionally. Re-checking here would re-evaluate a guard inside a
     // re-run, where the world the previous pass left (the skill it removed is
     // in the discard by now) would fail it.

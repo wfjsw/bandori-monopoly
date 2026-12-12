@@ -1,12 +1,12 @@
 //! `skill:长崎素世（CRYCHIC）:雨中祈晴`
 //!
 //! 规则书（skill sheet, 长崎素世（CRYCHIC））:
-//! > 当其他玩家在属于你的格子上触发结算时，你可取消那次支付，使你下回合的主要移动
-//! > 变为传送至触发此技能的那格。
+//! > [主动]：
+//! > （1）其他玩家在自己拥有的格子上[结算]时：可取消那次[支付]，使自己的下回合[主要移动]改为[传送]至触发此技能的格子。
 //!
 //! One clause, two halves: the pay is voided, and the next main move is a
-//! teleport back to that tile. 「取消那次支付」 is the pay chain's own cancel
-//! (`set_pay_amount(0)`); 「下回合的主要移动变为传送至…」 is an armed one-shot
+//! teleport back to that tile. 「取消那次[支付]」 is the pay chain's own cancel
+//! (`set_pay_amount(0)`); 「下回合[主要移动]改为[传送]至…」 is an armed one-shot
 //! the next `DiceRollPlan` consumes -- the same shape as detour's 「下一次的移动掷骰
 //! 变更为1d6」.
 //!
@@ -23,7 +23,7 @@ use card_sdk::{key, Action, CardDef, Msg, On};
 /// The teleport is armed (0/1). Presence only -- the tile to teleport to rides
 /// in [`TILE`], so no value doubles as "nothing owed".
 const ARMED: &str = "skill.soyoCrychic.armed";
-/// The tile 「触发此技能的那格」 to teleport back to. Only read while [`ARMED`]
+/// The tile 「触发此技能的格子」 to teleport back to. Only read while [`ARMED`]
 /// is set; tile 0 is a real tile, not "nothing".
 const TILE: &str = "skill.soyoCrychic.tile";
 /// Set by a **borrower** (`CRYCHIC:春日影`) that has no own soyo row to answer
@@ -35,7 +35,7 @@ const BORROWED: &str = "skill.soyoCrychic.borrowed";
 pub const SOYO_CRYCHIC: CardDef = CardDef::new(
     "skill:长崎素世（CRYCHIC）:雨中祈晴",
     &[
-        // 「当其他玩家在属于你的格子上触发结算时，你可取消那次支付」 -- the
+        // [主动]（1）「其他玩家在自己拥有的格子上[结算]时：可取消那次[支付]」 -- the
         // body-top applicability checks are the condition now: another player
         // (`actor != owner`, not `MINE` -- the old `mine` guard was inverted
         // against the body and the rulebook), a tile we own, and a positive
@@ -49,7 +49,7 @@ pub const SOYO_CRYCHIC: CardDef = CardDef::new(
             None,
             on_pay,
         )),
-        // 「下回合的主要移动变为传送至…那格」 -- the owner's own plan consumes
+        // 「下回合[主要移动]改为[传送]至…」 -- the owner's own plan consumes
         // the armed one-shot (`actor == owner` on `DiceRollPlan`). The latch is a
         // CEL `slot` presence flag (`skill.soyoCrychic.armed` is in SLOT_NAMES),
         // so the condition alone decides and no residual guard remains.
@@ -78,7 +78,7 @@ pub const SOYO_CRYCHIC: CardDef = CardDef::new(
 )
 .rule();
 
-/// 「当其他玩家在属于你的格子上触发结算时，你可取消那次支付」.
+/// [主动]（1）「其他玩家在自己拥有的格子上[结算]时：可取消那次[支付]」.
 /// Applicability is the entry's condition (`actor != owner && tile.owner ==
 /// owner && value > 0`); the ask is the 「可」 opt-in.
 /// Rides `PaySplitChooseBefore` (v78): the prompt and the `set_pay_amount(0)` cancel
@@ -92,9 +92,9 @@ fn on_pay(player_id: i32) -> card_sdk::Asked {
     )? {
         return Ok(());
     }
-    // 「取消那次支付」
+    // 「取消那次[支付]」
     ctx::trigger::set_pay_amount(0);
-    // 「使你下回合的主要移动变为传送至触发此技能的那格」
+    // 「使自己的下回合[主要移动]改为[传送]至触发此技能的格子」
     state::set(player_id, TILE, t);
     state::set(player_id, ARMED, 1);
     ctx::log(
@@ -104,7 +104,7 @@ fn on_pay(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 「下回合的主要移动变为传送至…那格」 -- consumed by the next plan. The latch
+/// 「下回合[主要移动]改为[传送]至…」 -- consumed by the next plan. The latch
 /// is the entry's condition (`slot('skill.soyoCrychic.armed') != 0`). The plan
 /// is rewritten through `ctx::plan`, so a borrower's `invoke_entry` lands on
 /// the same plan the owner's own entry would. The one-shot latch clear is
