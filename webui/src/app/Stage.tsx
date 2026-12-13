@@ -143,7 +143,7 @@ function useSafeInsets(): Insets {
   return v;
 }
 
-function useStage(tall: boolean): StageBox {
+function useStage(tall: boolean, compactScene: boolean): StageBox {
   // Size against the fixed box (see `largeViewport` / `windowBox`). In an
   // installed app base.css keeps the root out of `position: fixed`, so that
   // box is the whole screen there.
@@ -213,7 +213,7 @@ function useStage(tall: boolean): StageBox {
     rotated,
     tall,
     coarse: window.matchMedia("(pointer: coarse)").matches,
-    compactForced: forcedCompact(),
+    compactForced: compactScene ? forcedCompact() : false,
   });
   // A scrolled document desyncs touches from the fixed stage (the mobile
   // touch fix); snap back to the origin wherever the scroll came from.
@@ -307,9 +307,9 @@ function Backdrop({ src, snap }: { src: string; snap: boolean }) {
   return <>{plate("a")}{plate("b")}</>;
 }
 
-export function Stage({ children, transitioning }: { children: ReactNode; transitioning: boolean }) {
+export function Stage({ children, transitioning, compactScene = true }: { children: ReactNode; transitioning: boolean; compactScene?: boolean }) {
   const tall = useStageFillValue();
-  const { scale, w, h, safe, compact, rotated } = useStage(tall);
+  const { scale, w, h, safe, compact, rotated } = useStage(tall, compactScene);
   const stageHeight = tall || compact ? h : STAGE_H;
   setStageRotated(rotated);
   setStageScale(scale);

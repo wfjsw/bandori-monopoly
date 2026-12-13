@@ -131,7 +131,7 @@ export function App() {
   // the stage is the component that died.
   return (
     <CrashBoundary>
-      <Stage transitioning={fading}>
+      <Stage transitioning={fading} compactScene={shown?.name !== "menu"}>
         {/* Inert under the switch overlay; `contents` keeps the absolute scene
             layer positioned by the stage and the fixed hosts unaffected. */}
         <div inert={switching || undefined} style={{ display: "contents" }}>
