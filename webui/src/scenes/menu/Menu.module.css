@@ -137,25 +137,28 @@
 }
 :global(:root[data-compact]) .midRow {
   flex: none;
+  align-self: center;
   gap: 16px;
-  height: 216px;
-  margin-top: 14px;
+  width: min(100%, 380px);
+  height: 260px;
+  margin-top: 12px;
 }
 :global(:root[data-compact]) .midLeft {
-  flex: 1.15 1 0;
+  flex: 255 1 0;
   min-width: 0;
   height: 100%;
-  gap: 14px;
+  gap: 18px;
 }
 :global(:root[data-compact]) .midLeft .story,
 :global(:root[data-compact]) .midLeft .solo {
-  flex: 1 1 0;
   width: auto;
   height: auto;
   min-height: 0;
 }
+:global(:root[data-compact]) .midLeft .story { flex: 175 1 0; }
+:global(:root[data-compact]) .midLeft .solo { flex: 170 1 0; }
 :global(:root[data-compact]) .midRow .online {
-  flex: 1 1 0;
+  flex: 262 1 0;
   width: auto;
   min-width: 0;
   height: 100%;
@@ -201,13 +204,13 @@
 :global(:root[data-compact]) .botRow {
   flex: none;
   gap: 16px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 :global(:root[data-compact]) .foot {
   flex: 1 1 0;
   width: auto;
   min-width: 0;
-  height: 120px;
+  height: 96px;
   gap: 6px;
   font-size: 18px;
   line-height: 1.25;
