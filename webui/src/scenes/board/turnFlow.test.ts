@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { movementControl, shouldFinishTurn } from "./turnFlow.ts";
 
-const controls = { auto: false, animating: false, readOnly: false, connected: true, modalOpen: false };
+const controls = { auto: false, presenting: false, readOnly: false, connected: true, modalOpen: false };
 const landed = {
   S: { phase: "play" as const, step: 4, busy: false, roller: 0, canRollHere: false, canEndHere: true },
   playerId: 0, myTurn: true, asking: false, out: false, overHand: false,
@@ -12,7 +12,7 @@ const landed = {
 test("landing decisions and animations finish before the turn advances", () => {
   assert.equal(shouldFinishTurn(landed, controls), true, "quiet settlement after the deed closes");
   assert.equal(shouldFinishTurn(landed, { ...controls, modalOpen: true }), false, "buy/build, leave, or inspection is open");
-  assert.equal(shouldFinishTurn(landed, { ...controls, animating: true }), false, "dice and movement are still playing");
+  assert.equal(shouldFinishTurn(landed, { ...controls, presenting: true }), false, "dice and movement are still playing");
   assert.equal(shouldFinishTurn({ ...landed, asking: true }, controls), false, "an engine prompt still needs an answer");
   assert.equal(shouldFinishTurn({ ...landed, S: { ...landed.S, busy: true } }, controls), false);
 });
@@ -38,6 +38,7 @@ test("[Stay] leaves OPS available for cards, with skip on the compact movement b
 test("normal and delegated dice use the correct engine permission", () => {
   const ops = { ...landed, S: { ...landed.S, step: 2, canEndHere: false, canRollHere: true } };
   assert.equal(movementControl(ops, controls), "roll");
+  assert.equal(movementControl(ops, { ...controls, presenting: true }), null, "a flash or unfinished walk still gates movement");
   assert.equal(movementControl({ ...ops, S: { ...ops.S, canRollHere: false } }, controls), null);
   assert.equal(movementControl({ ...ops, S: { ...ops.S, roller: 1 } }, controls), null, "wait for the delegated roller");
   assert.equal(movementControl({ ...ops, myTurn: false, S: { ...ops.S, canRollHere: false } }, controls), "roll", "roll for another seat");

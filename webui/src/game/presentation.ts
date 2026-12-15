@@ -32,14 +32,16 @@ export function usePresenting(): boolean {
 
 /**
  * Whether this render owes the server an anim-done ack for `seq`: online, a
- * seat (not a spectator), nothing left to present, the frame actually holding
- * the clock, and not already acked. The release frame bumps `seq` without a
- * hold, which is why the `clockPaused` gate stays here.
+ * seat (not a spectator), nothing left to present, the latest view actually
+ * presented, the frame actually holding the clock, and not already acked. The
+ * release frame bumps `seq` without a hold, which is why the `clockPaused`
+ * gate stays here. `viewCurrent` also prevents an old effect from acking a
+ * newer view before the board has presented it.
  */
 export function ackDue(o: {
-  online: boolean; spectator: boolean; presenting: boolean;
+  online: boolean; spectator: boolean; presenting: boolean; viewCurrent?: boolean;
   clockPaused: boolean; seq: number; acked: number;
 }): boolean {
-  if (!o.online || o.spectator || o.presenting || !o.clockPaused) return false;
+  if (!o.online || o.spectator || o.presenting || o.viewCurrent === false || !o.clockPaused) return false;
   return o.acked !== o.seq;
 }

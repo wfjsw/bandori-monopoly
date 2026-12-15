@@ -1030,6 +1030,45 @@ fn export_with_events_bundles_the_public_log() {
 // ---------------------------------------------------------------- persist
 
 #[test]
+fn presentation_lost_is_recorded_and_replayed() {
+    let members = vec![
+        member(1, false, BotMentality::Standard),
+        member(2, true, BotMentality::Standard),
+    ];
+    let mut rm = RecordedMatch::new(data(), rules(), setup(members, 31), MatchMode::Casual);
+    rm.quick_start();
+    let match_id = rm.inner().state().match_id;
+    assert!(rm.inner().state().clock_paused);
+    rm.presentation_lost(1, match_id);
+    assert!(!rm.inner().state().clock_paused);
+    let file = rm.export(stamp(), "x");
+    let mut replay = Replayer::new(data(), rules(), &file, true).unwrap();
+    while !replay.ended() {
+        replay.next_input();
+    }
+    assert!(!replay.status().diverged);
+    assert_eq!(replay.match_ref().save(), rm.inner().save());
+}
+
+#[test]
+fn a_newer_format_is_rejected_before_decoding_its_body() {
+    let members = vec![
+        member(1, false, BotMentality::Standard),
+        member(2, true, BotMentality::Standard),
+    ];
+    let mut rm = RecordedMatch::new(data(), rules(), setup(members, 31), MatchMode::Casual);
+    rm.quick_start();
+    rm.presentation_lost(1, rm.inner().state().match_id);
+    let mut file = rm.export(stamp(), "x");
+    file.header.engine.format = 6;
+    let json = serde_json::to_string(&file).unwrap();
+    assert!(matches!(
+        game_core::record::parse_record(&json),
+        Err(game_core::record::ReplayError::Format(_))
+    ));
+}
+
+#[test]
 fn recorder_json_round_trips_through_restore() {
     let members = vec![
         member(1, false, BotMentality::Standard),

@@ -161,3 +161,14 @@ test("the initial SSE open does not repeat the connect burst, but reconnect resy
   assert.equal(harness.clockCalls.length, BURST + 3, "reconnect keeps its three-sample resync");
   assert.equal(harness.closed, false);
 });
+
+test("commands are stamped only when a clock sample exists", async () => {
+  // Reuse the module instance loaded with the browser stubs above.
+  const { commandForSend } = await import("./session.ts?online-clock-test");
+  const cmd = { act: "roll" };
+  const clock = { hasSample: false, toServer: (local: number) => local + 1000 };
+  assert.equal(commandForSend(cmd, 40, clock), cmd, "no sample: preserve the original command");
+  clock.hasSample = true;
+  assert.deepEqual(commandForSend(cmd, 40, clock), { act: "roll", clientSentAt: 1040 });
+  assert.deepEqual(cmd, { act: "roll" }, "the queued intent is not mutated");
+});

@@ -143,6 +143,15 @@ fn acks_outside_the_order_phase_and_from_non_seats_are_ignored() {
 }
 
 #[test]
+fn a_last_disconnect_releases_the_order_wait() {
+    let mut m = new_match(2, 0, MatchMode::Casual);
+    assert!(m.order_ready(1));
+    assert!(m.presentation_lost(2, 0));
+    m.tick(0.5);
+    assert_ne!(phase(&m), "order");
+}
+
+#[test]
 fn a_save_keeps_the_acks_it_already_has() {
     let mut m = new_match(2, 0, MatchMode::Casual);
     let ids: Vec<i32> = m.state().players.iter().map(|p| p.member).collect();

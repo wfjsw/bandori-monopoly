@@ -301,7 +301,10 @@ impl CrossState for Store {
         record: &[u8],
     ) -> Result<(), StoreError> {
         match &self.archive {
-            Some(a) => a.save(meta, record).map(|_| ()).map_err(StoreError::Backend),
+            Some(a) => a
+                .save(meta, record)
+                .map(|_| ())
+                .map_err(StoreError::Backend),
             None => Ok(()),
         }
     }
@@ -455,6 +458,20 @@ impl CrossState for Store {
                 c.del::<_, ()>(k)?;
             }
             Ok(())
+        })
+    }
+
+    fn presence_stream_count(&self, room: &str, member: i32) -> Result<u32, StoreError> {
+        let keys = self.keys(&format!("{NS_PRES}{room}:{member}:"))?;
+        let idle = format!("{NS_PRES}{room}:{member}:idle");
+        self.call(|c| {
+            let mut n = 0u32;
+            for k in keys {
+                if k != idle && c.exists::<_, bool>(&k)? {
+                    n += 1;
+                }
+            }
+            Ok(n)
         })
     }
 

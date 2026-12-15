@@ -7,11 +7,12 @@ import { test } from "node:test";
 
 import { ackDue } from "./presentation.ts";
 
-const base = { online: true, spectator: false, presenting: false, clockPaused: true, seq: 7, acked: -1 };
+const base = { online: true, spectator: false, presenting: false, viewCurrent: true, clockPaused: true, seq: 7, acked: -1 };
 
 test("an ack is due once the presentation of a held frame ends", () => {
   assert.equal(ackDue(base), true);
   assert.equal(ackDue({ ...base, presenting: true }), false, "nothing while still presenting");
+  assert.equal(ackDue({ ...base, viewCurrent: false }), false, "an older view is not yet presented");
   assert.equal(ackDue({ ...base, acked: 7 }), false, "once per seq");
   assert.equal(ackDue({ ...base, acked: 6 }), true, "a newer seq is due again");
 });

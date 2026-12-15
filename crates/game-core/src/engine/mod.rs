@@ -241,6 +241,7 @@ const VOTE_SECONDS: f32 = 30.0;
 const VOTE_COOLDOWN: f32 = 30.0;
 /// Grace period for remote humans after a prompt times out (`TickAsk`).
 const REMOTE_GRACE: f32 = 1.5;
+const TURN_TIMEOUT_GRACE: f32 = 1.0;
 /// Minimum seconds left on an auction after a bid (`PlaceBid`).
 const AUCTION_EXTEND: f32 = 6.0;
 
@@ -262,11 +263,10 @@ enum Routine {
 /// `Some` names the presentation the table is still waiting on.
 ///
 /// It is closed by [`Match::arm_clock`] after a commit, held until every
-/// human seat it names acks `anim_done` for `seq` (or [`ANIM_HOLD_CAP`] seconds
-/// of ticks elapse), and opened again by the last ack / the cap. That is the
-/// acting seat on a turn surface, or every human seat the table is still
-/// waiting on for a prompt / end-match vote -- their clients are all animating
-/// the same commit. Only human seats are ever named; bots and Solo never hold.
+/// human seat in play acks `anim_done` for `seq` (or [`ANIM_HOLD_CAP`] seconds
+/// of ticks elapse), and opened again by the last ack / the cap. Every live
+/// human seat presents each commit, whether or not it is the actor or a
+/// prompted voter. Only human seats are ever named; bots and Solo never hold.
 ///
 /// Every clock consumer goes through [`Match::clock_running`] /
 /// [`Match::clock_running_for`] / [`Match::clock_paused_any`] -- no caller
@@ -388,6 +388,8 @@ struct Saved {
     #[serde(default)]
     legacy_clock: bool,
     timed_out: bool,
+    #[serde(default)]
+    timeout_grace: f32,
     vote: MatchVote,
     vote_seq: i32,
     vote_cooldown: f32,
@@ -399,6 +401,10 @@ struct Saved {
     /// Anim-ack clock hold. `None` when the clock is running.
     #[serde(default)]
     clock_hold: Option<ClockHold>,
+    /// Members whose last SSE stream closed; excluded from later holds until
+    /// they return. Member ids, not seat indexes.
+    #[serde(default)]
+    presentation_away: Vec<i32>,
 }
 
 /// Bumped whenever [`Saved`] changes shape (or needs a fold); anything older
@@ -468,7 +474,12 @@ struct Saved {
 /// carried with their `StateVar.max`) fold into the seat's held-token rows,
 /// bound to the persona-skill instance. A v22 save is accepted as a one-step
 /// migration source; every other older version is refused. No shape change.
-pub const SAVE_VERSION: u32 = 23;
+/// v24: the human turn timeout's 500 ms grace (`timeout_grace`) is persisted.
+/// v23 saves remain the one-step migration source; the missing grace defaults
+/// to zero.
+/// v25: members whose last SSE stream closed (`presentation_away`) are saved.
+/// v24 saves remain the one-step migration source; the list defaults empty.
+pub const SAVE_VERSION: u32 = 25;
 
 /// FIRE-TOKENS-1: fold a v22 save's dead fire state into the held-token store.
 /// The pre-re-home model kept 火罐 / temp pots as keyed state
@@ -539,6 +550,7 @@ pub struct Match {
     /// Per-seat 恢复时间 pool (drains second).
     base_time: Vec<f32>,
     timed_out: bool,
+    timeout_grace: f32,
     vote: MatchVote,
     vote_seq: i32,
     vote_cooldown: f32,
@@ -567,6 +579,11 @@ pub struct Match {
     /// so changing where it bumps is not a rules or replay break.
     seq: i32,
     clock_hold: Option<ClockHold>,
+    /// Simulation forks skip presentation ACKs; real online matches keep the
+    /// default false. This is runtime mode, not saved gameplay state.
+    simulation: bool,
+    /// Last-SSE-closed members excluded from subsequent presentation holds.
+    presentation_away: Vec<i32>,
     /// Set on every visible change; [`Self::take_changed`] drains it. Must
     /// move with [`Self::seq`] -- see the note there.
     changed: bool,
@@ -602,12 +619,14 @@ impl Match {
             clock: self.world.clock,
             legacy_clock: self.world.legacy_clock,
             timed_out: self.timed_out,
+            timeout_grace: self.timeout_grace,
             vote: self.vote.clone(),
             vote_seq: self.vote_seq,
             vote_cooldown: self.vote_cooldown,
             deferred: self.deferred.clone(),
             seq: self.seq,
             clock_hold: self.clock_hold.clone(),
+            presentation_away: self.presentation_away.clone(),
         };
         serde_json::to_string(&saved).expect("match state serializes")
     }
@@ -641,10 +660,9 @@ impl Match {
         rules: Arc<dyn CardRules>,
         s: Saved,
     ) -> Result<Self, Msg> {
-        // The current version, plus exactly the one before it as a one-step
-        // migration source (FIRE-TOKENS-1). Anything older is refused -- the
-        // archived engine bundle is what replays it.
-        if s.version != SAVE_VERSION && s.version != SAVE_VERSION - 1 {
+        // The current version plus the two preceding versions. v23 is the
+        // current master baseline; v24/v25 are one-step migrations.
+        if s.version < SAVE_VERSION - 2 || s.version > SAVE_VERSION {
             return Err(Msg::new("err.save_version"));
         }
         // `SAVE_VERSION` is current (or the one-step source above), so every
@@ -690,12 +708,15 @@ impl Match {
             bonus_time: s.bonus_time,
             base_time: s.base_time,
             timed_out: s.timed_out,
+            timeout_grace: s.timeout_grace,
             vote: s.vote,
             vote_seq: s.vote_seq,
             vote_cooldown: s.vote_cooldown,
             deferred: s.deferred,
             seq: s.seq,
             clock_hold: s.clock_hold,
+            simulation: false,
+            presentation_away: s.presentation_away,
             changed: true,
             provider: None,
             flushing_deferred: false,
@@ -946,12 +967,15 @@ impl Match {
                 vec![clock.base_time; n]
             },
             timed_out: false,
+            timeout_grace: 0.0,
             vote: MatchVote::default(),
             vote_seq: 0,
             vote_cooldown: 0.0,
             deferred: vec![],
             seq: 0,
             clock_hold: None,
+            simulation: false,
+            presentation_away: Vec::new(),
             changed: true,
             provider: None,
             flushing_deferred: false,
@@ -1089,7 +1113,7 @@ impl Match {
     }
 
     fn drive_seats(&self) -> Vec<i32> {
-        if self.mode == MatchMode::Solo || self.ended() {
+        if self.mode == MatchMode::Solo || self.ended() || self.clock_hold.is_some() {
             return Vec::new();
         }
         let st = &self.world.st;
@@ -1111,9 +1135,7 @@ impl Match {
                 .players
                 .iter()
                 .enumerate()
-                .filter(|(k, _)| {
-                    st.prompt.answers.get(*k).copied().unwrap_or(-1) < 0
-                })
+                .filter(|(k, _)| st.prompt.answers.get(*k).copied().unwrap_or(-1) < 0)
                 .filter_map(|(_, &s)| {
                     let i = s as usize;
                     let p = st.players.get(i)?;
@@ -1127,8 +1149,7 @@ impl Match {
         } else {
             st.turn.max(0) as usize
         };
-        let spent =
-            st.phase == "play" && self.clock_running() && self.pool_total(actor) <= 0.0;
+        let spent = st.phase == "play" && self.clock_running() && self.timed_out;
         let Some(p) = st.players.get(actor) else {
             return Vec::new();
         };
@@ -1758,16 +1779,29 @@ impl Match {
             bonus_time: self.bonus_time.clone(),
             base_time: self.base_time.clone(),
             timed_out: self.timed_out,
+            timeout_grace: self.timeout_grace,
             vote: self.vote.clone(),
             vote_seq: self.vote_seq,
             vote_cooldown: self.vote_cooldown,
             deferred: self.deferred.clone(),
             seq: self.seq,
             clock_hold: self.clock_hold.clone(),
+            simulation: self.simulation,
+            presentation_away: self.presentation_away.clone(),
             changed: self.changed,
             provider: None,
             flushing_deferred: false,
             prompt_log: Vec::new(),
+        }
+    }
+
+    /// Set runtime-only simulation mode. Simulation forks have no live human
+    /// presentation to ACK, so their clock must not wait ten seconds per commit.
+    /// Online matches never call this and retain the normal hold behavior.
+    pub fn set_simulation_mode(&mut self, simulation: bool) {
+        self.simulation = simulation;
+        if simulation {
+            self.clock_hold = None;
         }
     }
 
@@ -1948,7 +1982,10 @@ impl Match {
                                     });
                             }
                         }
-                        Signal::TurnBegan => self.timed_out = false,
+                        Signal::TurnBegan => {
+                            self.timed_out = false;
+                            self.timeout_grace = 0.0;
+                        }
                     }
                 }
                 // STACK-01: `flush_deferred` is the only drain. `execute` called
@@ -2093,6 +2130,44 @@ impl Match {
 
     // ---------------------------------------------------------------- clock
 
+    /// The last presentation stream for `member` closed. Mark the member away
+    /// so later commits do not wait another cap, and remove only that member
+    /// from the current hold. `match_id = 0` accepts a stream that never got a
+    /// first frame; an older match id is accepted, while a future match id is
+    /// a no-op. Returns whether the saved state changed.
+    pub fn presentation_lost(&mut self, member: i32, match_id: i32) -> bool {
+        if match_id != 0 && self.world.st.match_id < match_id {
+            return false;
+        }
+        if self.player_index(member).is_none() {
+            return false;
+        }
+        let mut changed = false;
+        if !self.presentation_away.contains(&member) {
+            self.presentation_away.push(member);
+            changed = true;
+        }
+        if let Some(hold) = &mut self.clock_hold {
+            let before = hold.members.len();
+            hold.members.retain(|m| *m != member);
+            if hold.members.len() != before {
+                changed = true;
+                if hold.members.is_empty() {
+                    self.clock_hold = None;
+                }
+            }
+        }
+        if self.world.st.phase == "order" && self.order_settled() && self.wait > ORDER_SETTLE {
+            self.wait = ORDER_SETTLE;
+            changed = true;
+        }
+        if changed {
+            self.changed = true;
+            self.seq += 1;
+        }
+        changed
+    }
+
     /// Feed an animation-done ack from seat `member` for state version `seq`.
     ///
     /// A matching ack (or one naming a newer seq -- the client is already
@@ -2131,18 +2206,17 @@ impl Match {
     /// that closes it; [`Self::anim_done`] and the tick cap are the only
     /// openers.
     ///
-    /// Every **human** seat whose presentation is now pending is waited on:
-    /// the pending human seats of an open prompt or end-match vote (their
-    /// clients are all animating the same commit), otherwise the acting seat.
-    /// Bots have no client to ack, and Solo never holds. The hold is keyed to
-    /// the just-bumped [`Self::seq`] so a stale ack is ignored. Not called from
+    /// Every live **human** seat in play waits on the just-bumped commit, not
+    /// only the actor or pending prompt / vote participants. Bots have no
+    /// client to ack, and Solo never holds. The hold is keyed to the current
+    /// [`Self::seq`] so a stale ack is ignored. Not called from
     /// [`Self::anim_done`] -- a hold release must not re-arm itself.
     ///
     /// A prompt can be raised before the first turn (`turn` is -1), so this
     /// cannot key on the turn seat alone; it arms once the new world (and
     /// pending prompt / vote) is in place.
     fn arm_clock(&mut self) {
-        if self.mode == MatchMode::Solo {
+        if self.simulation || self.mode == MatchMode::Solo {
             self.clock_hold = None;
             return;
         }
@@ -2151,42 +2225,18 @@ impl Match {
             self.clock_hold = None;
             return;
         }
-        let human = |seat: usize| {
-            st.players
-                .get(seat)
-                .filter(|p| !p.ai && !p.bot && !p.out())
-                .map(|p| p.member)
-        };
-        let mut members: Vec<i32> = Vec::new();
-        if let Some(p) = &self.pending {
-            for (k, &seat) in p.live.ask.view.players.iter().enumerate() {
-                if p.live.answers.get(k).copied().unwrap_or(0) >= 0 {
-                    continue;
-                }
-                if let Some(member) = human(seat as usize) {
-                    members.push(member);
-                }
-            }
-        } else if self.vote.id != 0 {
-            for (k, &seat) in self.vote.players.iter().enumerate() {
-                if self.vote.answers.get(k).copied().unwrap_or(0) >= 0 {
-                    continue;
-                }
-                if let Some(member) = human(seat as usize) {
-                    members.push(member);
-                }
-            }
-        } else if st.turn >= 0 {
-            let turn = st.turn as usize;
-            let actor = if st.step == stage::OPS && !st.skip_move && st.roller >= 0 {
-                st.roller as usize
-            } else {
-                turn
-            };
-            if let Some(member) = human(actor) {
-                members.push(member);
-            }
-        }
+        // Every live human client presents the same commit, even when it is
+        // not the actor or a prompted voter. Bots and departed seats have no
+        // client to ack and must not hold the table.
+        let members: Vec<i32> = st
+            .players
+            .iter()
+            .enumerate()
+            .filter(|(i, p)| {
+                !p.out() && !self.presentation_away.contains(&p.member) && !self.auto_player(*i)
+            })
+            .map(|(_, p)| p.member)
+            .collect();
         if members.is_empty() {
             self.clock_hold = None;
         } else {
@@ -2233,12 +2283,12 @@ impl Match {
     /// taken-over human, one deferred out for good) never presents anything
     /// and must not hold the table.
     fn order_settled(&self) -> bool {
-        self.world
-            .st
-            .players
-            .iter()
-            .enumerate()
-            .all(|(i, p)| self.order_ready[i] || p.bot || self.auto_player(i))
+        self.world.st.players.iter().enumerate().all(|(i, p)| {
+            self.order_ready[i]
+                || p.bot
+                || self.presentation_away.contains(&p.member)
+                || self.auto_player(i)
+        })
     }
 
     /// Leave the order roll: 正规 walks the ban backwards, 娱乐 opens the pick.
@@ -2261,6 +2311,19 @@ impl Match {
         if phase.is_empty() || phase == "ended" {
             return;
         }
+        if phase == "play" {
+            // Advance the hold budget before the clock/wait gate. A still-held
+            // presentation consumes no automatic progression, prompt pool, or
+            // vote window; a cap release continues through this same tick.
+            if self.clock_hold.as_mut().is_some_and(|h| h.advance(dt)) {
+                self.clock_hold = None;
+                self.changed = true;
+                self.seq += 1;
+            }
+            if self.clock_hold.is_some() {
+                return;
+            }
+        }
         if self.wait > 0.0 {
             self.wait -= dt;
         }
@@ -2273,16 +2336,6 @@ impl Match {
             }
             "ban" | "pick" | "deck" => self.tick_choice(dt),
             "play" => {
-                // Anim hold covers the whole play surface (prompts and wait
-                // beats included) so the acting seat never loses clock time
-                // to presentation. Tick-fed; 10s cap releases a stalled tab.
-                if self.clock_hold.as_mut().is_some_and(|h| h.advance(dt)) {
-                    // Cap reached (stalled / hidden tab): open the gate and
-                    // bump so the published `clockPaused` flips.
-                    self.clock_hold = None;
-                    self.changed = true;
-                    self.seq += 1;
-                }
                 self.tick_vote(dt);
                 if self.world.st.phase == "play" {
                     self.tick_play(dt);
@@ -2476,6 +2529,11 @@ impl Match {
                     self.base_time[turn] = (self.base_time[turn] - dt).max(0.0);
                 }
                 if self.base_time[turn] + self.bonus_time[turn] > 0.0 {
+                    self.timeout_grace = 0.0;
+                    return;
+                }
+                self.timeout_grace += dt;
+                if self.timeout_grace < TURN_TIMEOUT_GRACE {
                     return;
                 }
                 self.timed_out = true;
@@ -2542,7 +2600,10 @@ impl Match {
         let auto: Vec<bool> = players.iter().map(|&s| self.auto_player(s)).collect();
         // Anim-ack hold per pending seat. A held seat loses no time to the
         // presentation it is waiting for.
-        let held: Vec<bool> = players.iter().map(|&s| !self.clock_running_for(s)).collect();
+        let held: Vec<bool> = players
+            .iter()
+            .map(|&s| !self.clock_running_for(s))
+            .collect();
         // Prompt pool drain (post-settings ordinary prompts only). Each
         // pending seat spends its own pool; the anim-ack hold pauses
         // consumption for the held seat so presentation never costs clock.
@@ -2720,6 +2781,7 @@ impl Match {
             .player_index(member)
             .ok_or_else(|| Msg::new("err.not_in_match"))?;
         let s = &self.world.st.players[i];
+        let human = !s.ai && !s.bot;
         if s.out() && m.act != "leave" {
             return Err(Msg::new(if s.bankrupt {
                 "err.spectating"
@@ -2787,8 +2849,8 @@ impl Match {
                     self.begin_play();
                 }
             }
-            "answer" => return self.answer(i, m),
-            "vote" => return self.vote(i, m.value == 1),
+            "answer" => self.answer(i, m)?,
+            "vote" => self.vote(i, m.value == 1)?,
             "leave" => {
                 let member = self.world.st.players[i].member;
                 if phase != "play" {
@@ -2809,7 +2871,7 @@ impl Match {
             // `debug` only exists in debug builds; in release it falls through
             // to `err.unknown_act` like any unrecognized command.
             #[cfg(debug_assertions)]
-            "debug" => return self.debug_act(i, m),
+            "debug" => self.debug_act(i, m)?,
             "roll" | "buy" | "build" | "mortgage" | "redeem" | "play" | "discard" | "end" => {
                 if let Some(reason) = self.with_cx(|cx| cant_act(cx, i, m, busy)) {
                     return Err(reason);
@@ -2825,6 +2887,16 @@ impl Match {
                 self.start(Routine::Act(i, Box::new(m.clone())));
             }
             _ => return Err(Msg::new("err.unknown_act")),
+        }
+        if phase == "play" && human && m.network_ms.is_finite() {
+            // API clamps the measured delay; retain the cap here for direct
+            // engine calls and replayed records. The credit belongs to the
+            // same successful commit, so do not add a second seq/changed pair.
+            let credit = (m.network_ms / 1000.0).clamp(0.0, 1.0) as f32;
+            if credit > 0.0 {
+                self.bonus_time[i] =
+                    (self.bonus_time[i] + credit).min(self.world.clock.bonus_max());
+            }
         }
         Ok(())
     }
@@ -3218,12 +3290,27 @@ impl Match {
         let Some(i) = self.player_index(member) else {
             return;
         };
+        let away = if let Some(k) = self.presentation_away.iter().position(|m| *m == member) {
+            self.presentation_away.remove(k);
+            self.changed = true;
+            self.seq += 1;
+            true
+        } else {
+            false
+        };
         if self.pending.is_some() {
             self.deferred
                 .retain(|d| !matches!(d, Deferred::Left(s, _) if *s == i));
             self.deferred.push(Deferred::Back(i));
         } else {
             self.apply_back(i);
+        }
+        if away {
+            // `apply_back` is a no-op for an ordinary human (ai=false), so
+            // re-arm here as well: the current frame must include the
+            // returning member, not just the next commit. With ai=true or a
+            // deferred Back, the later apply_back will re-arm again safely.
+            self.arm_clock();
         }
     }
 

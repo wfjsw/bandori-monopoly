@@ -261,6 +261,11 @@ export function openStream(roomId: string, h: StreamHandlers): () => void {
   let lastId = "";
   let retry = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const reopen = (delay: number) => {
+    if (stopped) return;
+    clearTimeout(timer);
+    timer = setTimeout(connect, delay);
+  };
   const connect = () => {
     const q = `token=${encodeURIComponent(token)}` + (lastId ? `&lastEventId=${encodeURIComponent(lastId)}` : "");
     const src = new EventSource(gameUrl(`/api/rooms/${roomId}/stream?${q}`));
@@ -268,11 +273,18 @@ export function openStream(roomId: string, h: StreamHandlers): () => void {
     const on = <T>(name: string, f: (v: T) => void) =>
       src.addEventListener(name, (e) => {
         const m = e as MessageEvent;
-        if (m.lastEventId) lastId = m.lastEventId;
         try {
           f(JSON.parse(m.data));
+          // Advance the resume cursor only after the handler accepted the
+          // event. A failed walk continuation must be replayed on reconnect.
+          if (m.lastEventId) lastId = m.lastEventId;
         } catch (err) {
           console.error(name, err);
+          h.status(false);
+          // EventSource would otherwise continue with the next event and
+          // skip the failed one. Close it now so the cursor is retried.
+          src.close();
+          reopen(0);
         }
       });
     on<RoomInfo>("room", h.room);
@@ -290,7 +302,7 @@ export function openStream(roomId: string, h: StreamHandlers): () => void {
     src.onerror = () => {
       h.status(false);
       if (stopped || src.readyState !== EventSource.CLOSED) return;
-      timer = setTimeout(connect, Math.min(5000, 500 * 2 ** retry++));
+      reopen(Math.min(5000, 500 * 2 ** retry++));
     };
   };
   connect();

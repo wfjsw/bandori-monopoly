@@ -288,6 +288,19 @@ impl MatchHandle {
         log: impl FnOnce(&Out<T>) -> Input,
         f: impl FnOnce(&str, &Pool) -> Result<Out<T>, String>,
     ) -> Result<T, String> {
+        self.run_with(log, f, |_| Ok(true))
+    }
+
+    /// `run` with a final predicate evaluated under the match lock, after the
+    /// worker returns and before the blob is written. A false predicate drops
+    /// both the state write and the record input, which is useful for
+    /// transport races (a reconnect opened a stream during the worker call).
+    fn run_with<T>(
+        &self,
+        log: impl FnOnce(&Out<T>) -> Input,
+        f: impl FnOnce(&str, &Pool) -> Result<Out<T>, String>,
+        keep: impl FnOnce(&Out<T>) -> Result<bool, String>,
+    ) -> Result<T, String> {
         let key = match_key(&self.id);
         store::with_lock(
             self.store.as_ref(),
@@ -305,7 +318,11 @@ impl MatchHandle {
                     meta.gaps = true;
                 }
                 let before = self.snapshot()?;
-                let out = f(&before, &self.engine)?;
+                let mut out = f(&before, &self.engine)?;
+                if out.changed && !keep(&out)? {
+                    out.changed = false;
+                    out.recorded = false;
+                }
                 // Persist the in-flight marker only when the op actually
                 // writes: a crash inside a no-op (nothing stored yet) loses
                 // nothing and must not stamp `gaps` on the record.
@@ -427,6 +444,19 @@ impl MatchHandle {
         self.run(
             |_| Input::Back { m: member },
             |s, e| e.member_back(s, member),
+        )
+    }
+
+    pub fn presentation_lost(&self, member: i32, match_id: i32) -> Result<bool, String> {
+        self.run_with(
+            |_| Input::PresentationLost { m: member },
+            |s, e| e.presentation_lost(s, member, match_id),
+            |_| {
+                self.store
+                    .presence_stream_count(&self.id, member)
+                    .map(|n| n == 0)
+                    .map_err(|e| e.to_string())
+            },
         )
     }
 
@@ -1532,9 +1562,14 @@ impl Room {
 
     /// That stream closed. The `idle` key takes over for `presence_timeout`,
     /// so a member whose last stream just dropped is not reaped instantly.
-    pub fn stream_closed(&mut self, member: i32, stream: &str) {
+    /// Returns true only when no other active stream remains.
+    pub fn stream_closed(&mut self, member: i32, stream: &str) -> bool {
         let _ = self.store.presence_del(&self.info.id, member, stream);
         self.presence_touch(member, "idle", self.presence_timeout);
+        self.store
+            .presence_stream_count(&self.info.id, member)
+            .unwrap_or(1)
+            == 0
     }
 
     /// How long one SSE stream's key lives without a refresh. The pump

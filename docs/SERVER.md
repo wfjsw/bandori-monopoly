@@ -380,13 +380,21 @@ that is still animating late events does not lose clock time to the lag:
   Remaining = `deadline - (performance.now() + offset)`, repainted on each
   whole-second boundary.
 * **Anim gate (one owner).** The engine has exactly one stop switch for the
-  clock: `ClockHold`, closed only by `Match::arm_clock` after a commit whose
-  presentation a human still owes (their turn / events commit, or a prompt /
-  end-match vote they have not answered). It opens when the last named seat
-  acks -- or after 10 s of ticks (hidden tab / disconnected actor). Bots and
-  Solo never close it. Every clock consumer asks one predicate
-  (`clock_running` / `clock_running_for` / `clock_paused_any`); no drain site
-  inspects the `Option` itself, so drain and publication cannot disagree.
+  clock and automatic play progression: `ClockHold`, closed only by
+  `Match::arm_clock` after a play commit. Every live human seat (not only the
+  actor or a prompted voter) owes the same `seq` ACK, so all connected boards
+  present the same commit before the next automatic tick. While held, `wait`,
+  `tick_vote`, `tick_play`, prompt windows, pool drain and bot `drive` are
+  frozen. It opens when the last named seat acks -- or after 10 s of ticks
+  (hidden tab / disconnected actor). Closing the last SSE stream marks that
+  member `presentation_away` and releases their current hold without changing
+  the AI takeover timer; later commits skip that member until `member_back`
+  re-arms the current hold. Bots and Solo never close it. Every clock
+  consumer asks one predicate (`clock_running` / `clock_running_for` /
+  `clock_paused_any`); no drain site inspects the `Option` itself, so drain and
+  publication cannot disagree. A human pool also gets a bounded 1 s input
+  grace after exhaustion; a successful online action carries `clientSentAt`,
+  and the server derives up to 1 s of network credit into the same commit.
 * **Client contract.** The board's `Animator` owns the matching client-side
   predicate `presenting` (queue / running animation / a card face still up
   after its queue item returned / a walk still being published between engine

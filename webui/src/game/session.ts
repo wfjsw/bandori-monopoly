@@ -982,6 +982,11 @@ export async function resumeSolo(): Promise<SoloSession | null> {
 
 // ------------------------------------------------------------------ online
 
+/** Stamp the command at its actual send, not when a newer intent is queued. */
+export function commandForSend(cmd: Command, localNow: number, clock: Pick<typeof clockSync, "hasSample" | "toServer">): Command {
+  return clock.hasSample ? { ...cmd, clientSentAt: clock.toServer(localNow) } : cmd;
+}
+
 export class OnlineSession extends GameSession {
   readonly kind = "online";
   readonly id: string;
@@ -1114,7 +1119,7 @@ export class OnlineSession extends GameSession {
     this.sending = true;
     let r: Awaited<ReturnType<typeof api.act>>;
     try {
-      r = await api.act(this.id, cmd);
+      r = await api.act(this.id, commandForSend(cmd, performance.now(), clockSync));
     } finally {
       this.sending = false;
     }

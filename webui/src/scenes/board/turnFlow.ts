@@ -13,14 +13,14 @@ interface TurnView {
 
 interface Controls {
   auto: boolean;
-  animating: boolean;
+  presenting: boolean;
   readOnly: boolean;
   connected: boolean;
 }
 
 function quiet(m: TurnView, c: Controls): boolean {
   return m.S.phase === "play" && !m.out && !m.S.busy && !m.asking
-    && !c.auto && !c.animating && !c.readOnly && c.connected;
+    && !c.auto && !c.presenting && !c.readOnly && c.connected;
 }
 
 /** One small button: roll, or skip movement after playing OPS cards on [Stay].

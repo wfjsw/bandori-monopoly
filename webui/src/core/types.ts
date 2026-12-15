@@ -411,6 +411,8 @@ export interface FairPublic {
 export interface Command {
   act: string; persona?: string; card?: string; cards?: string[];
   value?: number; prompt?: number; target?: number;
+  /** Server-clock milliseconds when the online client actually sent this command. */
+  clientSentAt?: number;
   /** Replayable solo console operation. Rejected by the engine online. */
   debug?: string;
 }

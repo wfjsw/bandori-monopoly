@@ -42,7 +42,7 @@ import s from "./Board.module.css";
 /**
  * The match driver: opens the prompt / landing-deed popups and the results
  * once the animation queue has caught up, and auto-ends a settled turn. Runs
- * after every render on purpose -- `view`, `anim.animating` and the modal stack
+ * after every render on purpose -- `view`, `anim.presenting` and the modal stack
  * arrive from three different channels and either may land first. While 托管
  * is on the prompt modal is not opened at all (it would block the board) and
  * the landing deed is left alone -- the autopilot answers both. The exception
@@ -62,7 +62,7 @@ function useMatchDriver(opts: {
   const resultsShown = useRef(false);
   // Once per state version, when the Animator queue has drained: tell the
   // server the acting seat has caught up so its clock can start (or resume).
-  // Replay / solo have no server clock hold. Debounced by the animating flag
+  // Replay / solo have no server clock hold. Debounced by the presenting flag
   // itself -- we only fire on the false edge plus a fresh seq.
   //
   // `anim.presenting` is the single "still presenting" predicate: it covers
@@ -92,10 +92,12 @@ function useMatchDriver(opts: {
   // since releasing bumps `seq` -- would make every session post a no-op).
   const due = ackDue({
     online: sess.kind === "online", spectator, presenting,
+    viewCurrent: m?.v === sess.view,
     clockPaused: !!m?.S.clockPaused, seq: m?.S.seq ?? -1, acked: ackedSeq.current,
   });
   useEffect(() => {
-    if (!due || !m) return;
+    // The session may have advanced after this render but before its effect.
+    if (!due || !m || m.v !== sess.view) return;
     const seq = m.S.seq;
     ackedSeq.current = seq;
     clearTimeout(ackRetry.current);
@@ -116,7 +118,7 @@ function useMatchDriver(opts: {
     if (S.step !== 4) {
       autoEnd.current = -1;
     }
-    if (anim.animating) return;
+    if (anim.presenting) return;
     // 托管 answers by itself, except an auction left to the player (`autoBid`
     // off): that sheet still opens and the autopilot keeps to the other
     // surfaces. A read-only replay never opens it.
@@ -130,7 +132,7 @@ function useMatchDriver(opts: {
     // deed popup stays tile-click inspection (mortgage / redeem). No auto-open.
     const key = S.round * 100 + S.turn;
     if (autoEnd.current !== key && shouldFinishTurn(m, {
-      auto, animating: anim.animating, readOnly: sess.readOnly,
+      auto, presenting: anim.presenting, readOnly: sess.readOnly,
       connected: sess.connected, modalOpen: isModalOpen(),
     })) {
       autoEnd.current = key;
@@ -207,9 +209,9 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
   const tilePick = useMemo(() => {
     if (!m) return NO_TILES;
     const S = m.S;
-    if (auto || anim.animating || !waitingOn(S.prompt, m.playerId) || S.prompt.kind !== "tile") return NO_TILES;
+    if (auto || anim.presenting || !waitingOn(S.prompt, m.playerId) || S.prompt.kind !== "tile") return NO_TILES;
     return S.prompt.items.map(Number);
-  }, [m, auto, anim.animating]);
+  }, [m, auto, anim.presenting]);
   // A stable roll control, so `memo(Center)` skips the 500ms tick and the
   // animation-only re-renders. Everything it shows is derived inside; the
   // click reads the latest `control` through `rollClick` below.
@@ -218,7 +220,7 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
   const roll: RollControl | null = useMemo(() => {
     if (!m || sess.readOnly) return null;
     const S = m.S;
-    const control = movementControl(m, { auto, animating: anim.animating, readOnly: sess.readOnly, connected: sess.connected });
+    const control = movementControl(m, { auto, presenting: anim.presenting, readOnly: sess.readOnly, connected: sess.connected });
     const advance = control === "end";
     const names = namesOf(S);
     const cur = S.players[S.turn];
@@ -227,7 +229,7 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
     if (S.phase !== "play") hint = "";
     else if (m.out) hint = m.playerId < 0 ? tr("board.watching") : m.me.bankrupt ? tr("board.spectating") : tr("board.youLeft");
     else if (S.turn < 0) hint = m.asking ? tr("board.redrawAsk") : tr("board.startingSoon");
-    else if (S.busy || anim.animating) hint = tr("board.settling");
+    else if (S.busy || anim.presenting) hint = tr("board.settling");
     else if (S.roller === m.playerId && !m.myTurn && S.step === 2) hint = tr("board.rolledFor", { who: names.playerId(S.turn) });
     else if (m.myTurn && S.step === 2 && S.skipMove) hint = tr("board.stayHint");
     else if (advance) hint = tr("board.moved");
@@ -243,7 +245,7 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
       hint,
       onClick: onRoll,
     };
-  }, [m, auto, anim.animating, anim.rolling, anim.dice, sess.readOnly, sess.connected, onRoll]);
+  }, [m, auto, anim.presenting, anim.rolling, anim.dice, sess.readOnly, sess.connected, onRoll]);
 
   // The FX layer's size, and the log node the right column draws. Both are
   // hooks, so they sit above the `!m` return: a session that mounts before its
@@ -295,7 +297,7 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
   const leave = () => (sess.kind === "replay" || S.phase === "ended" || m.out ? exit() : showLeave(sess, exit));
   leaveRef.current = leave;
   // The die lives in the board's roll zone (Ring); replays hide it entirely.
-  const control = movementControl(m, { auto, animating: anim.animating, readOnly: sess.readOnly, connected: sess.connected });
+  const control = movementControl(m, { auto, presenting: anim.presenting, readOnly: sess.readOnly, connected: sess.connected });
   rollClick.current = () => {
     if (control) void act(sess, { act: control });
   };
@@ -355,7 +357,7 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
               clock={clock}
             />
           </div>
-          <Hand m={m} sess={sess} busy={anim.animating} pulse={anim.pulse} />
+          <Hand m={m} sess={sess} busy={anim.presenting} pulse={anim.pulse} />
           {/* Match-screen FX layer: the stage banner (new-turn announcement),
               the action banner and the card activation flash are detached from
               the map -- sized and placed by this column, never clipped or

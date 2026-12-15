@@ -124,8 +124,11 @@ pub trait CrossState: Send + Sync {
     /// room, expiring); this is the copy a deployment keeps. The default
     /// implementations accept the write and read as empty when an operator
     /// configured no archive (tests, a bare dev box).
-    fn archive_put(&self, meta: &crate::archive::ArchiveMeta, record: &[u8])
-        -> Result<(), StoreError>;
+    fn archive_put(
+        &self,
+        meta: &crate::archive::ArchiveMeta,
+        record: &[u8],
+    ) -> Result<(), StoreError>;
     /// Metadata for `room`, newest first.
     fn archive_list(&self, room: &str) -> Result<Vec<crate::archive::ArchiveMeta>, StoreError>;
     /// One archived match with its bytes.
@@ -195,6 +198,8 @@ pub trait CrossState: Send + Sync {
     fn presence_del(&self, room: &str, member: i32, stream: &str) -> Result<(), StoreError>;
     /// Every stream of `member` is gone (the member left the room).
     fn presence_clear(&self, room: &str, member: i32) -> Result<(), StoreError>;
+    /// How many live SSE streams are present, excluding the `idle` backstop.
+    fn presence_stream_count(&self, room: &str, member: i32) -> Result<u32, StoreError>;
     /// How many of `member`'s keys are still alive. `0` = gone for at least
     /// one full TTL.
     fn presence_count(&self, room: &str, member: i32) -> Result<u32, StoreError>;

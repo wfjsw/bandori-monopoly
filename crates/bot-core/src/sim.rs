@@ -187,8 +187,9 @@ impl Simulator for MatchSim {
                 p["ai"] = serde_json::Value::Bool(false);
             }
         }
-        let m = Match::restore_value(self.data.clone(), self.rules.clone(), saved)
+        let mut m = Match::restore_value(self.data.clone(), self.rules.clone(), saved)
             .map_err(|e| SimError::Act(format!("{:?}", e)))?;
+        m.set_simulation_mode(true);
         Ok(m)
     }
 

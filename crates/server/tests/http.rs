@@ -64,8 +64,7 @@ async fn spawn_tuned(
     time_scale: f32,
     tune: impl FnOnce(&mut Server),
 ) -> (String, Arc<Server>) {
-    let store: Arc<dyn server::store::CrossState> =
-        Arc::new(server::store::dummy::Store::new());
+    let store: Arc<dyn server::store::CrossState> = Arc::new(server::store::dummy::Store::new());
     spawn_with_store(presence_timeout, time_scale, store, tune).await
 }
 
@@ -651,9 +650,7 @@ async fn spectator_presence_never_hands_a_seat_to_the_ai() {
     let (_, state) = a.get(&format!("/api/rooms/{id}/state")).await;
     let players = state["match"]["state"]["players"].as_array().unwrap();
     assert!(
-        players
-            .iter()
-            .all(|p| p["ai"] != true || p["member"] != me),
+        players.iter().all(|p| p["ai"] != true || p["member"] != me),
         "spectator id never became a seat"
     );
     assert!(
@@ -805,6 +802,149 @@ async fn drive(
 }
 
 #[tokio::test]
+async fn dropping_stream_releases_the_current_human_hold() {
+    // Slow the game clock so the 10 s cap cannot mask a failed disconnect ACK.
+    let (base, server) = spawn_scaled(Duration::from_secs(20), 0.2).await;
+    let a = Client::new(&base, "Kasumi").await;
+    let made = a.ok("/api/rooms", json!({})).await;
+    let id = made["room"]["id"].as_str().unwrap().to_string();
+    a.ok(&format!("/api/rooms/{id}/bots"), json!({ "op": "add" }))
+        .await;
+    a.ok(&format!("/api/rooms/{id}/bots"), json!({ "op": "add" }))
+        .await;
+    let sse = a.stream(&id, None).await;
+    a.fair_nonce(&id).await;
+    a.ok(&format!("/api/rooms/{id}/start"), json!({ "force": true }))
+        .await;
+    let handle = {
+        let room = server.room(&id).unwrap();
+        let r = room.lock().unwrap();
+        r.game.as_ref().expect("match started").clone()
+    };
+    handle.quick_start().unwrap();
+    let (_, state) = a.get(&format!("/api/rooms/{id}/state")).await;
+    assert_eq!(state["match"]["state"]["clockPaused"], true);
+    drop(sse);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let (_, state) = a.get(&format!("/api/rooms/{id}/state")).await;
+        if state["match"]["state"]["clockPaused"] == false {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "disconnect did not release the hold"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+}
+
+#[tokio::test]
+async fn an_old_stream_close_does_not_release_a_new_stream_hold() {
+    let (base, server) = spawn_scaled(Duration::from_secs(20), 0.2).await;
+    let a = Client::new(&base, "Kasumi").await;
+    let made = a.ok("/api/rooms", json!({})).await;
+    let id = made["room"]["id"].as_str().unwrap().to_string();
+    let member = made["you"].as_i64().unwrap() as i32;
+    a.ok(&format!("/api/rooms/{id}/bots"), json!({ "op": "add" }))
+        .await;
+    a.ok(&format!("/api/rooms/{id}/bots"), json!({ "op": "add" }))
+        .await;
+    let old = a.stream(&id, None).await;
+    a.fair_nonce(&id).await;
+    a.ok(&format!("/api/rooms/{id}/start"), json!({ "force": true }))
+        .await;
+    let handle = {
+        let room = server.room(&id).unwrap();
+        let r = room.lock().unwrap();
+        r.game.as_ref().expect("match started").clone()
+    };
+    handle.quick_start().unwrap();
+    let new = a.stream(&id, None).await;
+    let (_, state) = a.get(&format!("/api/rooms/{id}/state")).await;
+    assert_eq!(state["match"]["state"]["clockPaused"], true);
+
+    drop(old);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let (_, state) = a.get(&format!("/api/rooms/{id}/state")).await;
+    assert_eq!(state["match"]["state"]["clockPaused"], true);
+    let saved: Value = serde_json::from_str(&handle.snapshot().unwrap()).unwrap();
+    assert!(saved["presentation_away"].as_array().unwrap().is_empty());
+
+    drop(new);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let (_, state) = a.get(&format!("/api/rooms/{id}/state")).await;
+        if state["match"]["state"]["clockPaused"] == false {
+            break;
+        }
+        assert!(Instant::now() < deadline, "the last stream did not release");
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let saved: Value = serde_json::from_str(&handle.snapshot().unwrap()).unwrap();
+    assert!(saved["presentation_away"]
+        .as_array()
+        .unwrap()
+        .contains(&Value::from(member)));
+}
+
+#[tokio::test]
+async fn last_close_and_reopen_are_ordered() {
+    let (base, server) = spawn_scaled(Duration::from_secs(20), 0.2).await;
+    let a = Client::new(&base, "Kasumi").await;
+    let made = a.ok("/api/rooms", json!({})).await;
+    let id = made["room"]["id"].as_str().unwrap().to_string();
+    a.ok(&format!("/api/rooms/{id}/bots"), json!({ "op": "add" }))
+        .await;
+    a.ok(&format!("/api/rooms/{id}/bots"), json!({ "op": "add" }))
+        .await;
+    let old = a.stream(&id, None).await;
+    a.fair_nonce(&id).await;
+    a.ok(&format!("/api/rooms/{id}/start"), json!({ "force": true }))
+        .await;
+    let handle = {
+        let room = server.room(&id).unwrap();
+        let r = room.lock().unwrap();
+        r.game.as_ref().expect("match started").clone()
+    };
+    handle.quick_start().unwrap();
+
+    // Start both operations under the same room lock. The close may acquire
+    // it first, but the reopen's member_back must still follow presentation_lost.
+    let room = server.room(&id).unwrap();
+    let gate = room.lock().unwrap();
+    let open_client = Client {
+        http: a.http.clone(),
+        base: a.base.clone(),
+        token: a.token.clone(),
+    };
+    let open_id = id.clone();
+    let close = tokio::spawn(async move { drop(old) });
+    let open = tokio::spawn(async move { open_client.stream(&open_id, None).await });
+    drop(gate);
+    let (closed, opened) = tokio::join!(close, open);
+    closed.unwrap();
+    let new = opened.unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let saved: Value = serde_json::from_str(&handle.snapshot().unwrap()).unwrap();
+        let (_, state) = a.get(&format!("/api/rooms/{id}/state")).await;
+        if saved["presentation_away"].as_array().unwrap().is_empty()
+            && state["match"]["state"]["clockPaused"] == true
+        {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "close/reopen left the wrong hold state"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    drop(new);
+}
+
+#[tokio::test]
 async fn a_match_over_http_and_sse() {
     let (base, _) = spawn(Duration::from_secs(20)).await;
     let d = data();
@@ -938,7 +1078,10 @@ async fn live_frames_carry_the_tile_quotes() {
         "quotes must be parallel to the board"
     );
     assert!(
-        quotes.iter().filter(|q| !q.is_null()).any(|q| q["kind"] == "buy"),
+        quotes
+            .iter()
+            .filter(|q| !q.is_null())
+            .any(|q| q["kind"] == "buy"),
         "an open land slot must quote its buy price: {quotes:?}"
     );
 
@@ -948,17 +1091,20 @@ async fn live_frames_carry_the_tile_quotes() {
     let mut later = None;
     let deadline = Instant::now() + Duration::from_secs(20);
     while Instant::now() < deadline {
-        let f = sse.next(Duration::from_secs(10)).await.expect("stream ended");
-        if f.event == "match"
-            && f.data["state"]["seq"].as_i64().unwrap_or(before) > before
-        {
+        let f = sse
+            .next(Duration::from_secs(10))
+            .await
+            .expect("stream ended");
+        if f.event == "match" && f.data["state"]["seq"].as_i64().unwrap_or(before) > before {
             later = Some(f);
             break;
         }
     }
     let later = later.expect("no later frame");
     let owners = later.data["state"]["owners"].as_array().expect("owners");
-    let quotes = later.data["tileQuotes"].as_array().expect("later frame lost the quotes");
+    let quotes = later.data["tileQuotes"]
+        .as_array()
+        .expect("later frame lost the quotes");
     for (t, q) in quotes.iter().enumerate() {
         let Some(q) = q.as_object() else { continue };
         let owned = owners.get(t).and_then(Value::as_i64).unwrap_or(-1) >= 0;
@@ -1440,6 +1586,7 @@ async fn the_record_endpoint_serves_the_last_finished_match() {
             Input::Finish => "finish",
             Input::Left { .. } => "left",
             Input::Back { .. } => "back",
+            Input::PresentationLost { .. } => "presentation_lost",
             Input::AnimDone { .. } => "anim_done",
             Input::OrderReady { .. } => "order_ready",
         })
@@ -1646,7 +1793,10 @@ async fn online_records_are_archived_and_outlive_the_store_copy() {
 
     // It is on disk: the sealed bytes and their sidecar.
     let room_dir = dir.join(&id);
-    assert!(room_dir.join(format!("{mid}.bdrec")).is_file(), "record file");
+    assert!(
+        room_dir.join(format!("{mid}.bdrec")).is_file(),
+        "record file"
+    );
     assert!(room_dir.join(format!("{mid}.json")).is_file(), "sidecar");
 
     // An outsider sees neither metadata nor bytes.
@@ -1664,11 +1814,12 @@ async fn online_records_are_archived_and_outlive_the_store_copy() {
     assert_eq!(s, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
     assert_eq!(headers["x-match-id"], mid.as_str());
     let file = game_core::record::decode_record(&body).expect("archived record decodes");
-    assert_eq!(file.header.origin, game_core::record::Origin::Online { room: id.clone() });
+    assert_eq!(
+        file.header.origin,
+        game_core::record::Origin::Online { room: id.clone() }
+    );
 
-    let (s, named, _) = a
-        .get_bytes(&format!("/api/rooms/{id}/records/{mid}"))
-        .await;
+    let (s, named, _) = a.get_bytes(&format!("/api/rooms/{id}/records/{mid}")).await;
     assert_eq!(s, StatusCode::OK);
     assert_eq!(named, body, "the named download is the same bytes");
 
@@ -1737,6 +1888,12 @@ async fn advanced_room(server: &Arc<Server>, who: &Client, bots: usize) -> Strin
         json!({ "act": "answer", "prompt": pid, "value": prompt["fallback"] }),
     )
     .await;
+    // Bots are deliberately stopped while the human's presentation is held.
+    // Acknowledge the answer commit before waiting for their drive probes.
+    let (_, state) = who.get(&format!("/api/rooms/{id}/state")).await;
+    let seq = state["match"]["state"]["seq"].as_i64().unwrap();
+    who.ok(&format!("/api/rooms/{id}/anim-done"), json!({ "seq": seq }))
+        .await;
     let until = Instant::now() + Duration::from_secs(3);
     while prompt_of(who, &id).await["id"].as_i64() != Some(0) && Instant::now() < until {
         tokio::time::sleep(Duration::from_millis(25)).await;
@@ -1746,6 +1903,24 @@ async fn advanced_room(server: &Arc<Server>, who: &Client, bots: usize) -> Strin
         Some(0),
         "the re-roll is answered"
     );
+    // Completing the prompt is another commit and therefore another hold.
+    // Wait for the opening routine to start a real turn; turn = -1 has no
+    // idle bot surface for a ponder probe.
+    let until = Instant::now() + Duration::from_secs(5);
+    loop {
+        let (_, state) = who.get(&format!("/api/rooms/{id}/state")).await;
+        if state["match"]["state"]["turn"].as_i64().unwrap_or(-1) >= 0 {
+            break;
+        }
+        assert!(Instant::now() < until, "the first turn never started");
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    // Release the turn-start hold before returning, or idle advanced seats
+    // never get pondered.
+    let (_, state) = who.get(&format!("/api/rooms/{id}/state")).await;
+    let seq = state["match"]["state"]["seq"].as_i64().unwrap();
+    who.ok(&format!("/api/rooms/{id}/anim-done"), json!({ "seq": seq }))
+        .await;
     id
 }
 
@@ -1997,6 +2172,7 @@ async fn ponder_is_sent_for_an_idle_advanced_seat_and_does_not_block_the_tick() 
         r.game.as_ref().unwrap().clone()
     };
     let before = handle.snapshot().unwrap();
+    let before_json: Value = serde_json::from_str(&before).unwrap();
 
     // Wait until a ponder has actually been sent, and grab a sample while one
     // is still in flight (the latency knob keeps it outstanding for 250 ms).
@@ -2026,8 +2202,11 @@ async fn ponder_is_sent_for_an_idle_advanced_seat_and_does_not_block_the_tick() 
     }
     assert!(
         saw_ponder,
-        "an idle advanced seat was pondered: {:?}",
-        bots.stats()
+        "an idle advanced seat was pondered: {:?}; turn={} drive={} hold={}",
+        bots.stats(),
+        before_json["world"]["st"]["turn"],
+        before_json["world"]["st"]["drive"],
+        before_json["clock_hold"]
     );
     let dt = health_while_pondering.expect("a health probe during a ponder");
     assert!(

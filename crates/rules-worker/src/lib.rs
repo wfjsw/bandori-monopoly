@@ -460,20 +460,26 @@ fn run(ctx: &Ctx, req: &Value, state: Option<&str>) -> Result<Value, String> {
         }
 
         // Mutating: a member dropped or returned mid-match.
-        "member_left" | "member_back" => {
+        "member_left" | "member_back" | "presentation_lost" => {
             let mut m = restore(ctx, state)?;
             let before = turn_key(&m);
             let member = req.get("member").and_then(Value::as_i64).unwrap_or(0) as i32;
-            if op == "member_left" {
+            let changed = if op == "member_left" {
                 let can_return = req
                     .get("canReturn")
                     .and_then(Value::as_bool)
                     .unwrap_or(true);
                 m.member_left(member, can_return);
+                true
+            } else if op == "presentation_lost" {
+                let match_id = req.get("matchId").and_then(Value::as_i64).unwrap_or(0) as i32;
+                m.presentation_lost(member, match_id)
             } else {
                 m.member_back(member);
-            }
-            let mut v = json!({"ok": true, "state": m.save(), "changed": true, "ended": m.ended()});
+                true
+            };
+            let mut v =
+                json!({"ok": true, "state": m.save(), "changed": changed, "ended": m.ended()});
             if let Some(ckpt) = checkpoint(&m, before) {
                 v["ckpt"] = ckpt;
             }

@@ -41,6 +41,8 @@ struct Cursor {
     /// The last poll could not build a view (worker not up yet, e.g. right
     /// after a restart): poll again soon instead of waiting for a change note.
     retry: bool,
+    /// A server view, not just the client's Last-Event-ID, confirmed match_id.
+    view_seen: bool,
 }
 
 fn parse_last_event_id(headers: &HeaderMap, query: Option<&str>) -> (i32, i32) {
@@ -65,6 +67,7 @@ fn parse_last_event_id(headers: &HeaderMap, query: Option<&str>) -> (i32, i32) {
 /// with **no room lock held** -- the worker round-trips inside must not take it.
 fn frames(info: &RoomInfo, m: Option<&MatchHandle>, member: i32, cur: &mut Cursor) -> Vec<Event> {
     let mut out = vec![];
+    cur.view_seen = false;
     let room = serde_json::to_string(info).unwrap_or_default();
     if room != cur.last_room {
         out.push(Event::default().event("room").data(&room));
@@ -88,6 +91,7 @@ fn frames(info: &RoomInfo, m: Option<&MatchHandle>, member: i32, cur: &mut Curso
             cur.last_event = 0;
             cur.last_seq = -1;
         }
+        cur.view_seen = true;
         for e in m.events(cur.last_event).unwrap_or_default() {
             let id = e.get("id").and_then(serde_json::Value::as_i64).unwrap_or(0) as i32;
             cur.last_event = id;
@@ -160,6 +164,7 @@ pub async fn stream(
             last_seq: -1,
             last_room: String::new(),
             retry: false,
+            view_seen: false,
         },
         id,
     ));
@@ -194,9 +199,9 @@ async fn pump(
                     // The room vanished from the store (dissolved elsewhere).
                     (r.info.clone(), None, r.dissolved.clone(), true)
                 } else {
-                    r.stream_opened(member, &stream_key); // refresh only
                     // `frame_handle`, not `match_handle`: a sealed match must
                     // still ship its `ended` frame after the room's reset.
+                    r.stream_opened(member, &stream_key); // refresh only
                     (r.info.clone(), r.frame_handle(), r.dissolved.clone(), false)
                 }
             };
@@ -263,5 +268,22 @@ async fn pump(
             }
         }
     }
-    room.lock().unwrap().stream_closed(member, &stream_key);
+    // Keep the room lock across the worker call: a reconnect's stream_opened
+    // and subsequent member_back cannot slip between the last close and lost.
+    // MatchHandle only takes the store/match locks, never this room mutex.
+    let mut r = room.lock().unwrap();
+    let last = r.stream_closed(member, &stream_key);
+    if last {
+        let m = r.match_handle();
+        if let Some(m) = m {
+            if let Err(e) =
+                m.presentation_lost(member, if cur.view_seen { cur.match_id } else { 0 })
+            {
+                if e != "match already sealed" {
+                    eprintln!("sse presentation_lost failed: {e}");
+                }
+            }
+            r.notify();
+        }
+    }
 }

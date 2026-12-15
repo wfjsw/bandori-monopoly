@@ -274,7 +274,10 @@ async fn a_match_started_on_a_can_be_acted_on_via_b() {
     let mut released = false;
     for _ in 0..40 {
         let (s, v) = host_on_b
-            .post(&format!("/api/rooms/{id}/anim-done"), json!({ "seq": seq(&handle) }))
+            .post(
+                &format!("/api/rooms/{id}/anim-done"),
+                json!({ "seq": seq(&handle) }),
+            )
             .await;
         assert_eq!(s, StatusCode::OK, "{v}");
         if v["released"] == true {
@@ -298,6 +301,64 @@ async fn a_match_started_on_a_can_be_acted_on_via_b() {
 
 /// Two ticker loops, one store: each match advances **once** per quantum, not
 /// once per process.
+#[tokio::test]
+async fn presentation_lost_rechecks_presence_before_writing() {
+    let store = dummy::Store::new();
+    let (base, sa, ta) = spawn(&store, |_| {}).await;
+    let host = Client::new(&base, "Host").await;
+    let created = host.ok("/api/rooms", json!({})).await;
+    let id = created["room"]["id"].as_str().unwrap().to_string();
+    let member = created["you"].as_i64().unwrap() as i32;
+    host.ok(&format!("/api/rooms/{id}/bots"), json!({ "op": "add" }))
+        .await;
+    host.ok(&format!("/api/rooms/{id}/bots"), json!({ "op": "add" }))
+        .await;
+    host.ok(
+        &format!("/api/rooms/{id}/nonce"),
+        json!({ "nonce": format!("{:064x}", 1) }),
+    )
+    .await;
+    host.ok(&format!("/api/rooms/{id}/start"), json!({ "force": true }))
+        .await;
+    let handle = {
+        let room = sa.room(&id).unwrap();
+        let r = room.lock().unwrap();
+        r.game.as_ref().unwrap().clone()
+    };
+    handle.quick_start().unwrap();
+    let saved: Value = serde_json::from_str(&handle.snapshot().unwrap()).unwrap();
+    let match_id = saved["world"]["st"]["matchId"].as_i64().unwrap() as i32;
+
+    // A stream opened on another process while the worker was in flight makes
+    // the away write stale; the match-lock predicate must discard it.
+    store
+        .presence_set(&id, member, "new-stream", 10_000)
+        .unwrap();
+    assert!(handle.presentation_lost(member, match_id).unwrap());
+    let saved: Value = serde_json::from_str(&handle.snapshot().unwrap()).unwrap();
+    assert!(saved["presentation_away"].as_array().unwrap().is_empty());
+    assert!(saved["clock_hold"].is_object());
+
+    store.presence_del(&id, member, "new-stream").unwrap();
+    assert!(handle.presentation_lost(member, match_id).unwrap());
+    let saved: Value = serde_json::from_str(&handle.snapshot().unwrap()).unwrap();
+    assert!(saved["presentation_away"]
+        .as_array()
+        .unwrap()
+        .contains(&Value::from(member)));
+    assert!(saved["clock_hold"].is_null());
+    let lines = store.record_log_get(&id).unwrap();
+    assert_eq!(
+        lines
+            .iter()
+            .filter(|l| l.contains("PresentationLost"))
+            .count(),
+        1,
+        "the discarded write has no replay input"
+    );
+    ta.abort();
+}
+
 #[tokio::test]
 async fn ticks_run_once_per_quantum_across_two_tickers() {
     let store = dummy::Store::new();
@@ -583,7 +644,11 @@ async fn a_refused_act_writes_no_state_but_is_recorded() {
         .await;
     assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
     assert_eq!(v["error"]["k"], "err.unknown_act", "{v}");
-    assert_eq!(store.match_get(&id).unwrap().unwrap(), before, "state untouched");
+    assert_eq!(
+        store.match_get(&id).unwrap().unwrap(),
+        before,
+        "state untouched"
+    );
 
     let lines = store.record_log_get(&id).unwrap();
     let refused = lines
@@ -591,5 +656,8 @@ async fn a_refused_act_writes_no_state_but_is_recorded() {
         .filter(|l| l.contains("\"Act\"") || l.contains("Act{"))
         .count();
     assert!(refused > 0, "the refusal is recorded: {lines:?}");
-    assert!(lines.iter().any(|l| l.contains("\"ok\":false")), "{lines:?}");
+    assert!(
+        lines.iter().any(|l| l.contains("\"ok\":false")),
+        "{lines:?}"
+    );
 }

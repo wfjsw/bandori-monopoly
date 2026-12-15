@@ -23,7 +23,6 @@ fn member(id: i32, bot: bool) -> RoomMember {
 }
 
 fn new_match(members: &[RoomMember], seed: u64, mode: MatchMode) -> Match {
-    
     Match::new(
         data(),
         Arc::new(StubRules),
@@ -415,6 +414,14 @@ fn answer_first(m: &mut Match, member: i32) {
     }
 }
 
+fn release_holds(m: &mut Match) {
+    let st = m.state();
+    let seq = st.seq;
+    for p in st.players.iter().filter(|p| !p.ai && !p.bot && !p.out()) {
+        let _ = m.anim_done(p.member, seq);
+    }
+}
+
 #[test]
 fn a_human_plays_a_turn_with_commands() {
     let members = [member(1, false), member(2, true), member(3, true)];
@@ -523,7 +530,9 @@ fn a_human_plays_a_turn_with_commands() {
     }
     if m.state().players[me as usize].hand as usize <= 5 {
         m.act(1, &NetMessage::act("end")).unwrap();
+        release_holds(&mut m);
         m.pump_tick(3.0);
+        release_holds(&mut m);
         m.pump_tick(3.0);
         assert_ne!(m.state().turn, me, "turn passed on");
     }
@@ -673,6 +682,7 @@ fn unanimous_vote_ends_the_match() {
         },
     )
     .unwrap();
+    release_holds(&mut m);
     assert_eq!(m.state().vote.id, 0);
     assert!(
         m.act(
@@ -689,8 +699,10 @@ fn unanimous_vote_ends_the_match() {
 
     for _ in 0..140 {
         m.pump_tick(0.25); // cool-down
+        release_holds(&mut m);
         answer_first(&mut m, 1);
         answer_first(&mut m, 2);
+        release_holds(&mut m);
     }
     m.act(
         1,

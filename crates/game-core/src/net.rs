@@ -79,6 +79,18 @@ pub struct NetMessage {
     /// `debug`: player index, -1 = the sender. `answer`: the original target
     /// player field (not currently used by the prompt handler).
     pub target: i32,
+    /// Client's `clockSync.toServer(performance.now())` stamp at send. The
+    /// server replaces `network_ms` with the measured one-way delay.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub client_sent_at: f64,
+    /// Server-derived input latency, milliseconds. Never trust a client value
+    /// when the API can measure it; zero means no usable stamp.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub network_ms: f64,
+}
+
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
 }
 
 impl Default for NetMessage {
@@ -92,6 +104,8 @@ impl Default for NetMessage {
             value: 0,
             prompt: 0,
             target: -1,
+            client_sent_at: 0.0,
+            network_ms: 0.0,
         }
     }
 }

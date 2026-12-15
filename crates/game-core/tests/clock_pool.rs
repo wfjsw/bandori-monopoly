@@ -131,11 +131,26 @@ fn to_human_ops(m: &mut Match, human: i32) -> i32 {
     human
 }
 
+/// Release every live human's current presentation hold. A non-final ack
+/// leaves the hold open, so use the original seq for the whole batch.
+fn release_holds(m: &mut Match, seq: i32) {
+    let humans: Vec<i32> = m
+        .state()
+        .players
+        .iter()
+        .filter(|p| !p.ai && !p.bot && !p.out())
+        .map(|p| p.member)
+        .collect();
+    for human in humans {
+        let _ = m.anim_done(human, seq);
+    }
+}
+
 /// Release the anim-ack hold (every `act` re-arms it) and burn off the
 /// START→OPS `wait`, so subsequent ticks actually consume the pool.
-fn release_hold_and_settle(m: &mut Match, member: i32) {
+fn release_hold_and_settle(mut m: &mut Match, member: i32) {
     let seq = m.state().seq;
-    let _ = m.anim_done(member, seq);
+    release_holds(&mut m, seq);
     // The 1.2 s START→OPS beat parks the clock; 2 s of ticks clears it and
     // then some, without draining much pool (the hold also eats the first
     // part if it re-armed).
@@ -145,7 +160,8 @@ fn release_hold_and_settle(m: &mut Match, member: i32) {
     // A later `act` (e.g. `give_play`) re-arms the hold against a new seq --
     // release again so the prompt / turn clock runs.
     let seq = m.state().seq;
-    let _ = m.anim_done(member, seq);
+    release_holds(&mut m, seq);
+    let _ = member;
 }
 
 /// A rules stub whose only effect is a prompt on play, so a test can watch a
@@ -288,6 +304,134 @@ fn base_drains_only_after_the_bonus_is_gone() {
     assert!(st.time_left > 0.0);
 }
 
+#[test]
+fn successful_play_action_credits_network_time_in_same_commit() {
+    let members = [member(1, false), member(2, true)];
+    let mut m = new_match(&members, 7, MatchMode::Casual);
+    to_human_ops(&mut m, 1);
+    let before = m.state();
+    let msg = NetMessage {
+        network_ms: 1_200.0,
+        ..NetMessage::act("roll")
+    };
+    m.act(1, &msg).unwrap();
+    let after = m.state();
+    assert!(after.seq > before.seq, "the successful action committed");
+    assert!(
+        (after.time_left - (before.time_left + 1.0)).abs() < 1e-4,
+        "network credit is capped at 1 s and shares the commit: {} -> {}",
+        before.time_left,
+        after.time_left
+    );
+    let restored = Match::restore(data(), Arc::new(StubRules), &m.save()).unwrap();
+    assert_eq!(restored.state().seq, after.seq);
+    assert_eq!(restored.state().time_left, after.time_left);
+}
+
+#[test]
+fn repeated_network_credit_stays_within_bonus_cap() {
+    let members = [member(1, false), member(2, true)];
+    let clock = ClockSettings {
+        bonus_time: 30.0,
+        ..Default::default()
+    };
+    let mut m = new_match_clock(&members, 7, MatchMode::Casual, clock, false);
+    to_human_ops(&mut m, 1);
+    for act in ["roll", "end"] {
+        m.act(
+            1,
+            &NetMessage {
+                network_ms: 1_200.0,
+                ..NetMessage::act(act)
+            },
+        )
+        .unwrap();
+        if act == "roll" {
+            answer_all(&mut m);
+        }
+        assert_eq!(
+            m.state().bonus_time,
+            30.0,
+            "credit stays at bonus_max after {act}"
+        );
+    }
+}
+
+#[test]
+fn v24_save_defaults_missing_presentation_away() {
+    let members = [member(1, false), member(2, true)];
+    let mut m = new_match(&members, 7, MatchMode::Casual);
+    to_human_ops(&mut m, 1);
+    let mut value: serde_json::Value = serde_json::from_str(&m.save()).unwrap();
+    value["version"] = serde_json::json!(24);
+    value.as_object_mut().unwrap().remove("presentation_away");
+    let restored = Match::restore(data(), Arc::new(StubRules), &value.to_string()).unwrap();
+    let saved: serde_json::Value = serde_json::from_str(&restored.save()).unwrap();
+    assert_eq!(saved["version"], 25);
+    assert_eq!(saved["presentation_away"], serde_json::json!([]));
+}
+
+#[test]
+fn v23_save_restores_with_new_presentation_defaults() {
+    let members = [member(1, false), member(2, true)];
+    let mut m = new_match(&members, 7, MatchMode::Casual);
+    to_human_ops(&mut m, 1);
+    let mut value: serde_json::Value = serde_json::from_str(&m.save()).unwrap();
+    value["version"] = serde_json::json!(23);
+    value.as_object_mut().unwrap().remove("presentation_away");
+    value.as_object_mut().unwrap().remove("timeout_grace");
+    let restored = Match::restore(data(), Arc::new(StubRules), &value.to_string()).unwrap();
+    let saved: serde_json::Value = serde_json::from_str(&restored.save()).unwrap();
+    assert_eq!(saved["version"], 25);
+    assert_eq!(saved["presentation_away"], serde_json::json!([]));
+    assert_eq!(saved["timeout_grace"], 0.0);
+}
+
+#[test]
+fn human_timeout_grace_delays_drive_and_survives_restore() {
+    let members = [member(1, false), member(2, true)];
+    let clock = ClockSettings {
+        base_time: 0.0,
+        bonus_time: 0.0,
+        base_refill: 0.0,
+        ..Default::default()
+    };
+    let mut m = new_match_clock(&members, 7, MatchMode::Casual, clock, false);
+    to_human_ops(&mut m, 1);
+    let seq = m.state().seq;
+    release_holds(&mut m, seq);
+    // Clear the wait, then spend the turn's ten-second refill without using
+    // the pump (which would immediately act on the drive list).
+    for _ in 0..20 {
+        m.tick(0.1);
+    }
+    for _ in 0..140 {
+        m.tick(0.1);
+        if m.state().time_left <= 0.0 {
+            break;
+        }
+    }
+    assert_eq!(m.state().time_left, 0.0);
+    assert!(
+        m.drive().is_empty(),
+        "the pool is empty but grace is active"
+    );
+    for _ in 0..3 {
+        m.tick(0.1);
+    }
+    assert!(m.drive().is_empty(), "1 s has not elapsed yet");
+    let saved = m.save();
+    let mut restored = Match::restore(data(), Arc::new(StubRules), &saved).unwrap();
+    restored.tick(0.7);
+    let seq = restored.state().seq;
+    release_holds(&mut restored, seq);
+    assert_eq!(
+        restored.drive(),
+        vec![1],
+        "timeout starts bot drive after grace and its presentation ack"
+    );
+}
+
 // ---------------------------------------------------------------- refill / cap
 
 #[test]
@@ -362,7 +506,7 @@ fn seat_pools_are_independent() {
     give_play(&mut m, 1, "TEST:prompt");
     assert_ne!(m.state().prompt.id, 0, "the prompt opened");
     let seq = m.state().seq;
-    let _ = m.anim_done(1, seq);
+    release_holds(&mut m, seq);
     let before = m.state();
     for _ in 0..10 {
         m.pump_tick(0.1);
@@ -393,7 +537,7 @@ fn a_prompt_consumes_the_answering_seats_pool() {
     assert_ne!(st.prompt.id, 0);
     // `give_play`'s `act` re-armed the hold; release it so the pool runs.
     let seq = st.seq;
-    let _ = m.anim_done(1, seq);
+    release_holds(&mut m, seq);
     let before = m.state();
     for _ in 0..10 {
         m.pump_tick(0.1);
@@ -435,7 +579,7 @@ fn prompt_timeout_falls_back_once_the_pool_is_spent() {
     give_play(&mut m, 1, "TEST:prompt");
     assert_ne!(m.state().prompt.id, 0);
     let seq = m.state().seq;
-    let _ = m.anim_done(1, seq);
+    release_holds(&mut m, seq);
     // ~13 s of ticks: 11 s pool + REMOTE_GRACE 1.5 s, then the fallback lands.
     for _ in 0..200 {
         m.pump_tick(0.1);
@@ -463,7 +607,7 @@ fn a_dedicated_window_prompt_does_not_drain_pools() {
     give_play(&mut m, 1, "TEST:prompt");
     assert_ne!(m.state().prompt.id, 0);
     let seq = m.state().seq;
-    let _ = m.anim_done(1, seq);
+    release_holds(&mut m, seq);
     let before = m.state();
     for _ in 0..10 {
         m.pump_tick(0.1);
@@ -601,7 +745,7 @@ fn legacy_prompts_do_not_drain_pools() {
     give_play(&mut m, 1, "TEST:prompt");
     assert_ne!(m.state().prompt.id, 0);
     let seq = m.state().seq;
-    let _ = m.anim_done(1, seq);
+    release_holds(&mut m, seq);
     let before = m.state();
     for _ in 0..10 {
         m.pump_tick(0.1);

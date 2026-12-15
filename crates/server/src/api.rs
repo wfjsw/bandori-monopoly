@@ -779,6 +779,21 @@ pub async fn order_ready(
     Ok(Json(serde_json::json!({ "ok": true, "ready": ready })))
 }
 
+/// A trusted input timestamp is a server-clock value. Missing, non-finite, or
+/// non-positive values produce no credit; future timestamps are untrusted and
+/// clamp to zero rather than subtracting pool time.
+fn measured_network_ms(client_sent_at: f64, now_ms: f64) -> f64 {
+    if !client_sent_at.is_finite() || client_sent_at <= 0.0 {
+        return 0.0;
+    }
+    let delay = now_ms - client_sent_at;
+    if delay.is_finite() {
+        delay.clamp(0.0, 1000.0)
+    } else {
+        0.0
+    }
+}
+
 /// `POST /api/rooms/{id}/act` -- a match command (`NetMessage` with `act` set).
 /// A refused command (400) writes no state -- the blob is byte-identical --
 /// but is recorded as `Input::Act { ok: false }`, which is what lets a replay
@@ -787,7 +802,7 @@ pub async fn act(
     State(s): S,
     Auth(sess): Auth,
     Path(id): Path<String>,
-    Json(msg): Json<NetMessage>,
+    Json(mut msg): Json<NetMessage>,
 ) -> ApiResult<Json<serde_json::Value>> {
     // Console cheats (`engine/debug.rs`) are compiled out of release builds,
     // so a release server refuses `debug` at the door with `err.unknown_act`:
@@ -803,7 +818,9 @@ pub async fn act(
         }
     }
     // Check the match out under the room lock, drop it, then run the command
-    // under the match lock.
+    // under the match lock. The network measurement is made before dispatch,
+    // not before the body checks, so it describes the input's arrival.
+    msg.network_ms = measured_network_ms(msg.client_sent_at, crate::clock::server_time_ms());
     let (m, me) = as_member(&s, &sess, &id, |r, me| {
         let m = r
             .match_handle()
@@ -823,7 +840,23 @@ pub async fn act(
     Ok(Json(serde_json::json!({ "ok": true })))
 }
 
-// ------------------------------------------------------------------ record
+#[cfg(test)]
+mod tests {
+    use super::measured_network_ms;
+
+    #[test]
+    fn network_delay_is_trusted_finite_and_capped() {
+        assert_eq!(measured_network_ms(0.0, 1_000.0), 0.0);
+        assert_eq!(measured_network_ms(-1.0, 1_000.0), 0.0);
+        assert_eq!(measured_network_ms(f64::NAN, 1_000.0), 0.0);
+        assert_eq!(measured_network_ms(f64::INFINITY, 1_000.0), 0.0);
+        assert_eq!(measured_network_ms(1_100.0, 1_000.0), 0.0);
+        assert_eq!(measured_network_ms(800.0, 1_000.0), 200.0);
+        assert_eq!(measured_network_ms(100.0, 1_000.0), 900.0);
+        assert_eq!(measured_network_ms(100.0, 1_500.0), 1_000.0);
+        assert_eq!(measured_network_ms(100.0, 1_500.0), 1_000.0);
+    }
+}
 
 /// The caller's member id in `room`: the session's own memory of the seat
 /// first (the room may already be dissolved), then the room's live token map.
@@ -859,7 +892,10 @@ fn download(id: &str, match_id: Option<&str>, bytes: Vec<u8>) -> Response {
     if let Some(m) = match_id {
         // The archived match is named back so a client can ask for the
         // neighbours (`GET .../records`).
-        b = b.header("x-match-id", HeaderValue::from_str(m).unwrap_or(HeaderValue::from_static("")));
+        b = b.header(
+            "x-match-id",
+            HeaderValue::from_str(m).unwrap_or(HeaderValue::from_static("")),
+        );
     }
     b.body(Body::from(bytes))
         .unwrap_or_else(|e| ApiError::bad(e.to_string().as_str()).into_response())
@@ -922,11 +958,7 @@ fn caller_record(
 /// The store's 24 h copy is used first; past it (or after the next match in
 /// the room replaced it) the durable archive serves the newest match the caller
 /// sat in.
-pub async fn record(
-    State(s): S,
-    Auth(sess): Auth,
-    Path(id): Path<String>,
-) -> ApiResult<Response> {
+pub async fn record(State(s): S, Auth(sess): Auth, Path(id): Path<String>) -> ApiResult<Response> {
     // `playing` is the store's flag (any instance may have started the match).
     let playing = s
         .store

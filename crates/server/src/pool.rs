@@ -474,7 +474,12 @@ impl Pool {
         let drive = v
             .get("drive")
             .and_then(Value::as_array)
-            .map(|a| a.iter().filter_map(Value::as_i64).map(|n| n as i32).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_i64)
+                    .map(|n| n as i32)
+                    .collect()
+            })
             .unwrap_or_default();
         Ok((
             Out {
@@ -553,6 +558,29 @@ impl Pool {
     pub fn member_back(&self, state: &str, member: i32) -> Result<Out<()>, String> {
         let v = self.call(json!({"op": "member_back", "state": state, "member": member}))?;
         Out::unit(v)
+    }
+
+    /// A last-SSE close, guarded by the stream's match id. No-op losses skip
+    /// both the blob write and record input.
+    pub fn presentation_lost(
+        &self,
+        state: &str,
+        member: i32,
+        match_id: i32,
+    ) -> Result<Out<bool>, String> {
+        let v = self.call(
+            json!({"op": "presentation_lost", "state": state, "member": member, "matchId": match_id}),
+        )?;
+        let (state, checkpoint, ended) = split(&v)?;
+        let changed = v.get("changed").and_then(Value::as_bool).unwrap_or(false);
+        Ok(Out {
+            state,
+            value: changed,
+            checkpoint,
+            ended,
+            changed,
+            recorded: changed,
+        })
     }
 
     /// One member's view frame. `need_extras` asks for the per-viewer
@@ -728,11 +756,10 @@ mod cache_tests {
             json!({"ok": true, "state": after, "stateHash": h, "stateLen": l + 1}),
         ];
         for response in responses {
-            let (_, cached) =
-                exchange_cached(None, json!({"op": "tick", "state": before}), |_| {
-                    Ok(response.clone())
-                })
-                .unwrap();
+            let (_, cached) = exchange_cached(None, json!({"op": "tick", "state": before}), |_| {
+                Ok(response.clone())
+            })
+            .unwrap();
             assert_eq!(cached, Some((h, l)), "response: {response}");
         }
     }

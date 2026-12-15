@@ -45,7 +45,9 @@ use crate::MatchMode;
 /// no such commands: its bots were engine-driven, so a replay turns `ai` back
 /// on for them ([`Replayer::machine_seats`]) and runs a host-installed policy
 /// for them ([`set_machine_pump`]).
-pub const RECORD_VERSION: u32 = 4;
+/// v5: presentation loss (`Input::PresentationLost`) and client latency
+/// (`NetMessage.clientSentAt` / `networkMs`) are part of the input schema.
+pub const RECORD_VERSION: u32 = 5;
 
 /// The host's machine-seat pump for a legacy (format < 4) replay.
 ///
@@ -382,7 +384,6 @@ pub struct MatchSetup {
     pub board: Option<Vec<crate::data::TileData>>,
 }
 
-
 /// How the recorded match was started.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Init {
@@ -415,6 +416,11 @@ pub enum Input {
         can_return: bool,
     },
     Back {
+        m: i32,
+    },
+    /// The member's last presentation stream closed. `match_id` is a transport
+    /// guard only; the input belongs to the record's current match.
+    PresentationLost {
         m: i32,
     },
     /// Animation-done ack from seat `m` for state version `seq`. Releases the
@@ -628,6 +634,13 @@ impl std::error::Error for ReplayError {}
 /// Parse and validate a `.bdrec` (or its plain-JSON form): magic, format
 /// version and the body `check`.
 pub fn parse_record(json: &str) -> Result<RecordFile, ReplayError> {
+    let header = parse_header(json)?;
+    if header.engine.format > RECORD_VERSION {
+        return Err(ReplayError::Format(format!(
+            "format {} is newer than supported {}",
+            header.engine.format, RECORD_VERSION
+        )));
+    }
     let f: RecordFile =
         serde_json::from_str(json).map_err(|e| ReplayError::Corrupt(e.to_string()))?;
     if f.magic != MAGIC {
@@ -990,6 +1003,10 @@ impl Recorder {
         self.inputs.push(Input::Back { m: member });
     }
 
+    pub fn push_presentation_lost(&mut self, member: i32) {
+        self.inputs.push(Input::PresentationLost { m: member });
+    }
+
     /// Animation-done ack: releases the acting seat's clock hold.
     pub fn push_anim_done(&mut self, member: i32, seq: i32) {
         self.inputs.push(Input::AnimDone { m: member, seq });
@@ -1210,6 +1227,15 @@ impl RecordedMatch {
             return;
         }
         self.rec.push_back(member);
+        self.after_input();
+    }
+
+    pub fn presentation_lost(&mut self, member: i32, match_id: i32) {
+        let changed = self.m.presentation_lost(member, match_id);
+        if self.rec_done || !changed {
+            return;
+        }
+        self.rec.push_presentation_lost(member);
         self.after_input();
     }
 
@@ -1662,6 +1688,9 @@ impl Replayer {
             Input::Finish => self.m.finish(),
             Input::Left { m, can_return } => self.m.member_left(m, can_return),
             Input::Back { m } => self.m.member_back(m),
+            Input::PresentationLost { m } => {
+                self.m.presentation_lost(m, 0);
+            }
             Input::AnimDone { m, seq } => {
                 self.m.anim_done(m, seq);
             }

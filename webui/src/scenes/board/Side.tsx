@@ -182,9 +182,10 @@ const SkillFace = memo(function SkillFace({ id, enabled, reason, text, on, usabl
  * never land here -- they have no activation and are read from the
  * character's skill text instead.
  */
-const SkillStack = memo(function SkillStack({ m, sess, peek, unpeek }: {
+const SkillStack = memo(function SkillStack({ m, sess, busy, peek, unpeek }: {
   m: Model;
   sess: GameSession;
+  busy: boolean;
   peek: (id: string, note: string, text?: string) => void;
   unpeek: () => void;
 }) {
@@ -196,6 +197,7 @@ const SkillStack = memo(function SkillStack({ m, sess, peek, unpeek }: {
   // A ref, not state -- it is a click latch with no visual, so it must not
   // repaint the stack (and defeat every face's memo) to do its job.
   const using = useRef(false);
+  const busyRef = useLatestRef(busy);
   const isUsing = useCallback(() => using.current, []);
   // First click selects (highlighted border); clicking the selected card opens
   // the detail popup -- same two-step as the hand and the field row. Clicking
@@ -208,7 +210,7 @@ const SkillStack = memo(function SkillStack({ m, sess, peek, unpeek }: {
   // its CardFace <img>s down is what flashes the skill art. An empty row
   // collapses to zero size and leaves no gap.
   const fire = useCallback(async (id: string) => {
-    if (using.current) return;
+    if (using.current || busyRef.current) return;
     using.current = true;
     try {
       await act(sess, { act: "skill", card: id });
@@ -220,7 +222,7 @@ const SkillStack = memo(function SkillStack({ m, sess, peek, unpeek }: {
     <div className={s.skillStack}>
       <div className={s.skillRow}>
         {slots.map((a) => {
-          const usable = a.enabled && !auto && !sess.readOnly && !sheet.open;
+          const usable = a.enabled && !busy && !auto && !sess.readOnly && !sheet.open;
           const marks = skillMarks(me, a.id);
           return (
             <div
@@ -519,7 +521,7 @@ export const Hand = memo(function Hand({ m, sess, busy, pulse }: { m: Model; ses
             ))}
           </div>
           {/* Pressable skills as a dense stack on the left of the fan. */}
-          <SkillStack m={m} sess={sess} peek={peekCard} unpeek={unpeek} />
+          <SkillStack m={m} sess={sess} busy={busy} peek={peekCard} unpeek={unpeek} />
           {/* Cards a skill has parked face down, as the matching stack on the
               right: they are still hand cards, so they stay with the hand. */}
           <FaceDownStack m={m} pulse={pulse} />

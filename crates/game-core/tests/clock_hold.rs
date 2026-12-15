@@ -5,7 +5,8 @@
 
 use std::sync::Arc;
 
-use game_core::engine::{Match, StubRules};
+use game_core::engine::{Ask, CardRules, Dest, Flow, Match, PlayCtx, StubRules, Trigger};
+use game_core::msg::Msg;
 use game_core::net::{NetMessage, RoomMember};
 use game_core::scoring::ScoreWeights;
 use game_core::state::stage;
@@ -32,6 +33,38 @@ fn new_match(members: &[RoomMember], seed: u64, mode: MatchMode) -> Match {
         mode,
         ScoreWeights::default(),
     )
+}
+
+struct WalkPromptRules;
+
+impl CardRules for WalkPromptRules {
+    fn ruleset_sha256(&self) -> Option<&str> {
+        Some("stub")
+    }
+
+    fn play(&self, _cx: &mut PlayCtx, _player_id: usize, _card: &str) -> Flow<Dest> {
+        Ok(Dest::Graveyard)
+    }
+
+    fn event(&self, _cx: &mut PlayCtx, _player_id: usize, _id: &str) -> Flow<bool> {
+        Ok(false)
+    }
+
+    fn counteract(&self, cx: &mut PlayCtx, t: &mut Trigger) -> Flow<()> {
+        if t.kind == "passBefore" {
+            let mut ask = Ask::choice(
+                vec![t.player_id as usize],
+                Msg::new("ask.mulligan.title"),
+                Msg::new("ask.mulligan.text"),
+                vec![Msg::new("ask.mulligan.keep"), Msg::new("ask.mulligan.redo")],
+                0,
+                30.0,
+            );
+            ask.use_pool = false;
+            cx.ask(ask)?;
+        }
+        Ok(())
+    }
 }
 
 fn answer_first(m: &mut Match, member: i32) {
@@ -89,6 +122,19 @@ fn to_human_ops(m: &mut Match, human: i32) -> i32 {
     human
 }
 
+fn release_holds(m: &mut Match, seq: i32) {
+    let humans: Vec<i32> = m
+        .state()
+        .players
+        .iter()
+        .filter(|p| !p.ai && !p.bot && !p.out())
+        .map(|p| p.member)
+        .collect();
+    for human in humans {
+        let _ = m.anim_done(human, seq);
+    }
+}
+
 #[test]
 fn the_clock_holds_until_the_acting_seat_acks_anim_done() {
     let members = [member(1, false), member(2, true), member(3, true)];
@@ -119,10 +165,11 @@ fn the_clock_holds_until_the_acting_seat_acks_anim_done() {
     assert_eq!(st.base_time, base, "held clock does not consume base");
     assert_eq!(st.bonus_time, bonus, "held clock does not consume bonus");
 
-    // A matching ack releases the hold; the clock runs again, bonus first.
+    // A matching ack releases the hold; the clock runs again, bonus first,
+    // after the START→OPS beat that was frozen during presentation.
     assert!(m.anim_done(me, seq), "matching ack releases");
     assert!(!m.state().clock_paused);
-    for _ in 0..10 {
+    for _ in 0..20 {
         m.pump_tick(0.1);
     }
     let st = m.state();
@@ -190,7 +237,9 @@ fn the_anim_hold_cap_releases_after_ten_seconds_of_ticks() {
     }
     assert!(m.state().clock_paused, "under the cap still holds");
     assert_eq!(m.state().time_left, total);
-    for _ in 0..5 {
+    // Cap consumed 10s of hold, then the extra ticks clear the wait and drain
+    // the clock.
+    for _ in 0..20 {
         m.pump_tick(0.1);
     }
     let st = m.state();
@@ -344,6 +393,163 @@ fn a_multi_human_prompt_waits_for_every_held_seat() {
     assert!(!m.state().clock_paused, "the last ack releases");
 }
 
+#[test]
+fn every_human_turn_commit_gates_ticks_and_bot_drive() {
+    let members = [member(1, false), member(2, false), member(3, true)];
+    let mut m = new_match(&members, 7, MatchMode::Casual);
+    m.quick_start();
+    to_play(&mut m, &[1, 2]);
+    let st = m.state();
+    assert!(st.clock_paused);
+    let seq = st.seq;
+    let (pool, step, turn) = (st.time_left, st.step, st.turn);
+    assert!(m.drive().is_empty(), "hold blocks the bot probe");
+    assert!(m.anim_done(1, seq), "the first human ack registers");
+    for _ in 0..10 {
+        m.pump_tick(0.1);
+    }
+    let after = m.state();
+    assert!(after.clock_paused, "the second human still holds");
+    assert_eq!(after.time_left, pool, "the held pool does not move");
+    assert_eq!(after.step, step, "no automatic stage advances");
+    assert_eq!(after.turn, turn, "no automatic turn advances");
+    assert!(m.drive().is_empty());
+    assert!(m.anim_done(2, seq), "the last human ack releases");
+    assert!(!m.state().clock_paused);
+}
+
+#[test]
+fn segmented_walk_gate_does_not_strand_the_next_segment() {
+    let members = [member(1, false), member(2, true)];
+    let mut m = Match::new(
+        data(),
+        Arc::new(WalkPromptRules),
+        &members,
+        7,
+        MatchMode::Casual,
+        ScoreWeights::default(),
+    );
+    to_human_ops(&mut m, 1);
+    let seq = m.state().seq;
+    release_holds(&mut m, seq);
+    for _ in 0..20 {
+        m.tick(0.1);
+    }
+    m.act(1, &NetMessage::act("roll")).unwrap();
+    let held = m.state();
+    assert_eq!(held.step, stage::MOVE, "the walk stopped at a prompt");
+    assert!(held.clock_paused);
+    assert!(
+        held.events.iter().any(|e| e.ahead > 0),
+        "the walk has more than one segment: {:?}",
+        held.events
+    );
+    let seq = held.seq;
+    let events = held.events.len();
+    for _ in 0..10 {
+        m.tick(0.1);
+    }
+    assert_eq!(m.state().seq, seq, "ticks stay gated during the walk");
+    assert_eq!(m.state().events.len(), events, "no new segment while held");
+    let mut resumed = false;
+    for _ in 0..20 {
+        answer_first(&mut m, 1);
+        if m.state().clock_paused {
+            let seq = m.state().seq;
+            release_holds(&mut m, seq);
+        }
+        m.pump_tick(0.1);
+        if m.state().events.len() > events {
+            resumed = true;
+            break;
+        }
+    }
+    assert!(resumed, "the next walk segment publishes after ack/resume");
+}
+
+#[test]
+fn simulation_mode_never_waits_for_human_presentation() {
+    let members = [member(1, false), member(2, true)];
+    let mut m = new_match(&members, 7, MatchMode::Casual);
+    to_human_ops(&mut m, 1);
+    m.set_simulation_mode(true);
+    assert!(!m.state().clock_paused);
+    m.act(1, &NetMessage::act("roll")).unwrap();
+    assert!(!m.state().clock_paused, "simulation commits need no ACK");
+}
+
+#[test]
+fn presentation_lost_persists_and_future_commits_skip_away() {
+    let members = [member(1, false), member(2, true)];
+    let mut m = new_match(&members, 7, MatchMode::Casual);
+    to_human_ops(&mut m, 1);
+    let seq = m.state().seq;
+    assert!(!m.presentation_lost(1, m.state().match_id + 1));
+    assert_eq!(m.state().seq, seq, "a foreign match is a no-op");
+    assert!(m.presentation_lost(1, 0));
+    assert!(!m.state().clock_paused);
+
+    let mut fork = m.fork();
+    fork.act(1, &NetMessage::act("roll")).unwrap();
+    assert!(!fork.state().clock_paused, "fork keeps the away list");
+    let mut restored = Match::restore(data(), Arc::new(StubRules), &m.save()).unwrap();
+    restored.act(1, &NetMessage::act("roll")).unwrap();
+    assert!(
+        !restored.state().clock_paused,
+        "later commits do not wait for the away member"
+    );
+    restored.member_back(1);
+    assert!(
+        restored.state().clock_paused,
+        "a sole hold is rebuilt immediately on reconnect"
+    );
+    answer_first(&mut restored, 1);
+    restored.act(1, &NetMessage::act("end")).unwrap();
+    assert!(
+        restored.state().clock_paused,
+        "return restores hold eligibility"
+    );
+}
+
+#[test]
+fn deferred_departure_does_not_hold_the_next_commit() {
+    let members = [member(1, false), member(2, false), member(3, true)];
+    let mut m = new_match(&members, 7, MatchMode::Casual);
+    m.quick_start();
+    to_mulligan(&mut m);
+    m.act(1, &NetMessage::act("leave")).unwrap();
+    answer_first(&mut m, 2);
+    answer_first(&mut m, 1);
+    let seq = m.state().seq;
+    assert!(m.state().clock_paused);
+    assert!(m.anim_done(2, seq), "the remaining human acks");
+    let saved: serde_json::Value = serde_json::from_str(&m.save()).unwrap();
+    assert!(
+        !m.state().clock_paused,
+        "hold={} prompt={} deferred={}",
+        saved["clock_hold"],
+        saved["world"]["st"]["prompt"],
+        saved["deferred"]
+    );
+}
+
+#[test]
+fn member_back_rejoins_an_existing_hold() {
+    let members = [member(1, false), member(2, false), member(3, true)];
+    let mut m = new_match(&members, 7, MatchMode::Casual);
+    m.quick_start();
+    to_play(&mut m, &[1, 2]);
+    assert!(m.state().clock_paused);
+    assert!(m.presentation_lost(1, 0));
+    assert!(m.state().clock_paused, "the other human still holds");
+    m.member_back(1);
+    let seq = m.state().seq;
+    assert!(m.anim_done(2, seq), "the other member acks");
+    assert!(m.state().clock_paused, "the returning member is held too");
+    assert!(m.anim_done(1, seq), "the returning member acks");
+    assert!(!m.state().clock_paused);
+}
+
 /// Play until an idle human turn surface (answering every prompt for `humans`).
 fn to_play(m: &mut Match, humans: &[i32]) {
     for _ in 0..2_000 {
@@ -368,14 +574,7 @@ fn the_vote_window_freezes_during_the_animation_wait() {
     // Clear whatever hold the live turn is under, then open the vote off-turn.
     if m.state().clock_paused {
         let seq = m.state().seq;
-        let holder = m
-            .state()
-            .players
-            .iter()
-            .find(|p| !p.bot && !p.ai)
-            .unwrap()
-            .member;
-        m.anim_done(holder, seq);
+        release_holds(&mut m, seq);
     }
     m.act(
         1,
@@ -402,10 +601,10 @@ fn the_vote_window_freezes_during_the_animation_wait() {
     assert!(st.vote.id != 0, "the held window did not run out");
     assert_eq!(st.vote.time_left, left, "the vote window stays frozen");
 
-    // The held voter's ack releases; the window runs again. (Bots keep acting
-    // during the ticks, re-keying the hold, so take the current seq.)
+    // The held voters' acks release the window; it runs again. (Bots keep
+    // acting during the ticks, so take the current seq.)
     let seq = st.seq;
-    assert!(m.anim_done(2, seq));
+    release_holds(&mut m, seq);
     assert!(!m.state().clock_paused);
     for _ in 0..10 {
         m.pump_tick(0.1);

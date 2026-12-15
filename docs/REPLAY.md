@@ -28,9 +28,10 @@ endpoint policy, and the deviations below.
 * **The engine is deterministic** given:
   * the start: either `seed` + members + mode + weights, or a `save()` snapshot;
   * the ordered public calls: `act`, `quick_start`, `finish`, `member_left`,
-    `member_back` and `anim_done` (the turn-clock anim hold -- see
+    `member_back`, `anim_done` (the turn-clock anim hold -- see
     `docs/SERVER.md` §Turn clock; only accepted acks are logged, a no-op ack
-    replays to the same nothing);
+    replays to the same nothing), and `presentation_lost` (the last live SSE
+    stream closed; `member_back` re-arms the returning member's hold);
   * the exact `tick(dt)` f32 sequence.
 * **Randomness and serialization:**
   * Both RNG streams (`World.rng` and `Match.live_rng`) are serialized.

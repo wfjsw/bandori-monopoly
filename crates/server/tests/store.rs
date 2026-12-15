@@ -107,9 +107,11 @@ fn presence_keys_expire_and_count() {
     s.presence_set("R", 1, "s2", 200).unwrap();
     s.presence_set("R", 2, "s1", 200).unwrap();
     assert_eq!(s.presence_count("R", 1).unwrap(), 3);
+    assert_eq!(s.presence_stream_count("R", 1).unwrap(), 2);
     assert_eq!(s.presence_count("R", 2).unwrap(), 1);
     s.presence_del("R", 1, "s1").unwrap();
     assert_eq!(s.presence_count("R", 1).unwrap(), 2);
+    assert_eq!(s.presence_stream_count("R", 1).unwrap(), 1);
     s.presence_clear("R", 1).unwrap();
     assert_eq!(s.presence_count("R", 1).unwrap(), 0);
     assert_eq!(
@@ -199,7 +201,7 @@ fn bot_seat_claims_are_cross_process() {
     assert!(claim_seat(&s, "b", "R", 2), "other seats are independent");
     release_seat(&s, "a", "R", 1, false);
     assert!(!claim_seat(&s, "b", "R", 1), "cooldown after release");
-    std::thread::sleep(Duration::from_millis(250));
+    std::thread::sleep(Duration::from_millis(450));
     assert!(claim_seat(&s, "b", "R", 1), "cooldown expired");
 }
 
@@ -293,6 +295,7 @@ fn redis_live_primitives() {
     s.presence_set("R", 1, "s1", 120).unwrap();
     s.presence_set("R", 1, "idle", 120).unwrap();
     assert_eq!(s.presence_count("R", 1).unwrap(), 2);
+    assert_eq!(s.presence_stream_count("R", 1).unwrap(), 1);
     s.presence_del("R", 1, "s1").unwrap();
     assert_eq!(s.presence_count("R", 1).unwrap(), 1);
     s.presence_clear("R", 1).unwrap();

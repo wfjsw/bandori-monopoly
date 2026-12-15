@@ -1,8 +1,7 @@
 //! Turn-clock deadlines and the NTP-style sync stamps that carry them.
 //!
-//! The server clock is **monotonic milliseconds since process start**, not
-//! wall time. Deadlines and ping T2/T3 stamps are expressed on that same
-//! clock, so a host wall-clock step cannot slide a live countdown. Clients
+//! The server clock is **UNIX epoch milliseconds**, shared by all processes.
+//! Deadlines and ping T2/T3 stamps are expressed on that same clock. Clients
 //! map their own `performance.now()` onto it (`webui/src/game/clockSync.ts`)
 //! and render `remaining = deadline - (performance.now() + offset)`.
 //!
@@ -10,8 +9,7 @@
 
 #![allow(clippy::field_reassign_with_default)]
 
-use std::sync::OnceLock;
-use std::time::Instant;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
@@ -22,16 +20,17 @@ use game_core::state::MatchState;
 /// the engine enforces; the server only publishes deadlines.
 pub const ANIM_HOLD_CAP_S: f32 = 10.0;
 
-static START: OnceLock<Instant> = OnceLock::new();
-
-/// Monotonic server clock, milliseconds since process start.
+/// UNIX epoch milliseconds, shared by every server process.
 ///
 /// Stamp T2 as late as possible (at receive) and T3 as early as possible
 /// (just before send) so the round-trip sample is not inflated by handler
 /// work. Deadlines are computed on this same clock.
 pub fn server_time_ms() -> f64 {
-    let start = START.get_or_init(Instant::now);
-    start.elapsed().as_secs_f64() * 1000.0
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs_f64()
+        * 1000.0
 }
 
 /// Absolute turn-clock deadlines for the acting seat, on [`server_time_ms`].
@@ -114,6 +113,25 @@ mod tests {
         p.ai = false;
         st.players = vec![p];
         st
+    }
+
+    #[test]
+    fn server_clock_uses_unix_epoch_milliseconds() {
+        let before = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs_f64()
+            * 1000.0;
+        let now = server_time_ms();
+        let after = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs_f64()
+            * 1000.0;
+        assert!(
+            now >= before && now <= after,
+            "{before} <= {now} <= {after}"
+        );
     }
 
     #[test]
