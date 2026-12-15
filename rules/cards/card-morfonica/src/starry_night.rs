@@ -48,7 +48,7 @@ pub const STARRY_NIGHT: CardDef = CardDef::new(
         .fields(&[("group", r#"Morfonica"#), ("owner", "")]));
 
 fn starry_night(player_id: i32) -> card_sdk::Asked {
-    // TODO(规则书)（支付X次1000的的资金）:
+    // 上游原文「支付X次1000的的资金」；此处按 X 次 1000 询问。
     let x = ctx::ask_number(
         player_id,
         &Msg::new(key!("starry_night_ask_title")),

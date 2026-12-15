@@ -28,7 +28,8 @@ C-Q30/CH-08 from the explicit [人偶模式] lifecycle, supplied the upstream
 The 2026-12-15 upstream comparison closed MOVE-08/C-Q22, MARKERS-LISA-01,
 LOY-RANDOM-02, LOY-MUTSUMI-01/C-Q69, LOY-SEEYOU-02, C-Q52, C-Q58 and the
 trainee_guide part of LOY-C-PILE. The second sweep closed C-Q84, C-Q44,
-C-Q40h, C-Q61, C-Q73, C-Q81 and C-Q28 with regression coverage.
+C-Q40h, C-Q61, C-Q73, C-Q81 and C-Q28 with regression coverage. The metadata
+cleanup corrected C-Q70, C-Q34 and DETOUR-01, and closed LOW-05.
 
 Sources (re-counted 2026-12-08):
 - **261** `TODO(规则书)` tags in `rules/` + `crates/`. Some are convention
@@ -135,18 +136,21 @@ questions are in the appendix.
 - **severity**: medium
 - **suggested batch**: draw/discard pipeline
 - **locations**: `crates/game-rules/src/wasm_rules.rs:7425-7432`
-- **current**: today yes. `drawOut` / 「受到抽卡效果」 may mean only draws
-  another effect forced.
+- **current**: `drawOut` records the causing player in `by_card`; the card's
+  `by != actor` guard excludes a self-caused out-of-turn draw. The rulebook
+  wording 「受到抽卡效果」 still needs a ruling.
 - **question**: C-Q70.
 
-## DETOUR-01 — 「"afterglow"式的移动」 under-specified; counter vs text
+## DETOUR-01 — 「"afterglow"式的移动」 under-specified; plan mapping
 - **kind**: rulebook divergence
 - **class**: C
 - **severity**: medium
 - **suggested batch**: events / AG cards
-- **locations**: `rules/cards/card-ag/src/detour.rs:24-28,248-252`
-- **rulebook**: 「初始Afterglow角色」 is never named; the counter logs 「羽泽鸫式」
-  while implementing 美竹兰 reverse.
+- **locations**: `rules/cards/card-ag/src/detour.rs:23-32,248-252`
+- **rulebook**: 「初始Afterglow角色」 is never named; `detour.rs` currently
+  selects four plan entries (美竹兰 / 宇田川巴 / 上原绯玛丽 / 上原绯玛丽), so
+  the mapping remains a ruling question. The old 「羽泽鸫式」 counter-log note
+  was stale; the current locale uses generic Afterglow wording.
 
 ## MOVE-02 — does a 「固定为X*6」 face still take later additions?
 - **kind**: rulebook divergence
@@ -199,17 +203,6 @@ questions are in the appendix.
   - `rules/events/src/circle_rebuild.rs:111-115` (priority vs placement order — B if we add priority; the tile-swap half closed as ABI-13)
 - **questions**: C-Q40 (batch; the 弦卷地产 tie-break, old 40g, is closed — bids must
   clear the standing bid by ≥100, `crates/game-core/src/engine/mod.rs:2881`).
-
-## LOW-05 — sheet text-drift / typo leftovers
-- TEST-FINDINGS (`:617-629`, "Still open, from the sheet text"): 丸山彩 / 上原绯玛丽 / 羽泽鸫 which column is
-  current; Pastel Palettes alternate band design is a draft. Sheet/metadata typos are
-  fixed; stale comments retain “PERFECT“ (great.rs:27) / “FEVER!“
-  (perfect.rs:30-32) / 星月夜 「支付X次1000的的资金」 (starry_night.rs:51). Also:
-  「流星堂的的[结算]」 (rules/tiles/src/event.rs:4) / 游击演出 escaped `\[特]`
-  (`docs/rulebook/spec/cards/ras.md:336`).
-- **kind**: rulebook divergence
-- **class**: C (sheet ownership)
-- **severity**: low
 
 ## STA-03 — `noHand` 2→1→0 dance is engine behaviour, not a quoted clause
 - **kind**: rulebook divergence
@@ -331,7 +324,7 @@ Does 「until your next turn start」 end at the first turn start after, includi
 An unprinted once-per-turn gate applies to （兰）像往常一样 「此卡可以当反击使用」 that the passage does not name. Keep the limit (narrows), or drop it (text has no per-turn limit)? Engine now: kept.
 
 **C-Q34 (CRYSTAL-05, 育美标记).**
-A circle-tile case (remove every 育美标记 and gain 1,000 per mark 「经过起点」) is implemented although the rulebook text does not carry it. Keep it?
+A circle-tile case (remove every 育美标记 and gain 1,000 per mark 「经过起点」) is held, not implemented: `hagumi_marks.rs` has generic `PassTile` handling but no dedicated CiRCLE branch, and the rulebook text does not carry it. Should the case be added?
 
 **C-Q35 (CRYSTAL-06, 薰 charge/decay).**
 「（充能3，衰减1）」 names the charge and the decay but never says what happens at 0 (every other crystal card says 「为0时置入弃牌堆」). Keep decay-out, or leave the spent card on the field?
@@ -459,7 +452,7 @@ Decision needed: Does 「那格及相邻2格」 mean the target tile plus its tw
 **C-Q70 (out-of-turn-self-caused-draw).** *(filed 2026-10-28; rows 1000, 55; `rules/cards/card-crychic/src/elegant_shout.rs`, `crates/game-rules/src/wasm_rules.rs`)*
 当你在回合外受到抽卡效果时打出
 
-Current: `if n > 0 && player_id >= 0 && player_id != cx.state().turn` (`crates/game-rules/src/wasm_rules.rs:7425-7432`) opens for every effect-caused out-of-turn draw, a self-caused one included, and the card answers it.
+Current: `drawOut` stamps `by_card = call.player_id()`; `elegant_shout`'s `by != actor` guard excludes self-caused out-of-turn draws.
 
 Decision needed: Does 「受到抽卡效果」 cover a draw the player causes themself during another player's turn, or only an externally caused draw?
 
@@ -553,6 +546,13 @@ Decision needed: Does 「上限1」 cap crystals per tile (a tile is an end of a
 
 One line each, so a source comment that cites the id still resolves. Outcome
 noted where it is known; all of these are closed in the tree.
+
+- **LOW-05** — closed: source-text annotations now distinguish upstream wording
+  from local comments; GREAT/PERFECT quote punctuation is normalized and the
+  already-normalized RAS markup note is updated. Cited:
+  `rules/cards/card-general/src/{great,perfect}.rs`,
+  `rules/cards/card-morfonica/src/starry_night.rs`, `rules/tiles/src/event.rs`,
+  `docs/rulebook/TEST-FINDINGS.md`.
 
 - **MOVE-08 / C-Q22** — ruled 2026-12-15: 「经过你」 is actual tile entry, not the later [重叠]; `PassTile` covers mid-route, endpoint and teleport, while 0-step does not pass. Cited: `rules/cards/card-crychic/src/want_to_grab.rs`, `rules/tests/tests/crychic.rs`.
 - **MARKERS-LISA-01** — closed by the upstream temporary-resource text: each grant expires at Lisa's second own turn start after it, active use pays 600 per pot, passive use and expiry are free. Cited: `rules/bandori-std/src/fire.rs`, `rules/skills/skill-personas/src/lisa.rs`, `rules/tests/tests/ab_skills.rs`.

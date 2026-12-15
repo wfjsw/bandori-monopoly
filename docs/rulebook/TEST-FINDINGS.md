@@ -618,11 +618,11 @@ rulings above.
 * The band tab's alternate Pastel✽Palettes 技能卡/角色卡/團卡 design: is it
   adopted or just a draft? NOT FOUND (clearly a draft; the live band skill
   is `团技能` `D7`).
-* Sheet quote marks and 星月夜 「的的」 are fixed in `cards.json` and `CardMeta`.
-  Stale source comments still carry 「PERFECT“ (`great.rs:27`), 「FEVER!“
-  (`perfect.rs:30-32`) and 星月夜 「支付X次1000的的资金」 (`starry_night.rs:51`).
-  The 游击演出 stray `\[特]` is different: the `\` is a sheet escape, not prose,
-  and the face keeps `[特]：`. Clean the stale comments if desired.
+* Sheet quote marks and 星月夜 「的的」 are source-text issues, not engine
+  behavior. GREAT/PERFECT comment quote punctuation is normalized;
+  `starry_night.rs` and `rules/tiles/src/event.rs` explicitly retain the
+  upstream wording. The 游击演出 `\[特]` was a sheet escape, not prose; the
+  current `ras.md` face uses `[特]：`.
 
 **Timing / order (CROSS-TESTS §G12 R-1..R-7 and the gap `RULING` tests):**
 
