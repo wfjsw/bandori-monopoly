@@ -67,10 +67,9 @@ fn taki_serious(player_id: i32) -> card_sdk::Asked {
         // settles there at a quarter price. `NextSettle` is consumed by the
         // `card_settle_at` right below, so later settles are untouched.
         ctx::plan::multiply_pay_factor(250, PayFactorScope::NextSettle);
-        // TODO(规则书)（进行一次[触发结算]）: 这个强制结算记为 `main = true`（当作
-        //   该回合的落点）-- 书只写[触发结算]；`main` 会改写 `landed` 并让
-        //   `move.is_main_move` 的结算体生效（与轮符雨的 `false` 不同）。
-        ctx::settle_tile_at(p, pick, true);
+        // 规则书[主要移动]: this card-forced settle has no movement, so it is
+        // not a main-move settle and must not rewrite landed or fire main hooks.
+        ctx::settle_tile_at(p, pick, false);
         ctx::log(
             player_id,
             &Msg::new(key!("taki_serious_settled"))

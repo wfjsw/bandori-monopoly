@@ -15,24 +15,18 @@
 //! The ladder body runs off `cards_in(Field)` for the placed-card count.
 
 use bandori_std::ctx;
-use card_sdk::{key, Action, CardDef, Msg, On};
+use card_sdk::{key, CardDef, Msg, On};
 use card_sdk::{para, sec, steps, CardText};
 use skill_groups::fans;
 
 const ID: &str = "PP:[衍生]魔法战队Pastel✽Ranger";
-/// Banked build-off layers 「下次盖房时减免2000（可溢出），盖房后减少1层」.
-const BUILD_OFF: &str = "ranger.buildOff";
 
 pub const RANGER: CardDef = CardDef::new(
     "PP:[衍生]魔法战队Pastel✽Ranger",
     &[
         On::Play("", Some(cant_play), ranger),
         // 规则书[手]4: 「下次盖房时减免2000（可溢出），盖房后减少1层」 -- the
-        // status lives on the player, so its build hooks must outlive the body;
-        // the card stands on the field as the listener (spec C-PP-ranger-01:
-        // 「场上你拥有的卡」 counts the Ranger itself once played).
-        On::Action(Action::BuildBefore(card_sdk::condition::MINE, None, before_build)),
-        On::Action(Action::BuildAfter(card_sdk::condition::MINE, None, after_build)).silent(),
+        // persistent status host owns the build hooks, so they outlive this card.
     ],
 )
 .props(&[(card_sdk::abi::prop::EST_COST, 2000)])
@@ -102,15 +96,12 @@ fn ranger(player_id: i32) -> card_sdk::Asked {
             &Msg::new(key!("ranger_reason")).i("n", n as i64),
         )?;
         // 规则书[手]4: 「下次盖房时减免2000（可溢出），盖房后减少1层」 -- bank
-        // one layer on the player (persistent across turns). `before_build`
-        // re-applies the stack on the build's turn value and `after_build` pops
-        // one layer; the engine refunds the 「可溢出」 excess past the cost.
-        // TODO(规则书)（下次盖房时减免2000（可溢出），盖房后减少1层）: two copies of
-        //   this card on the field both run the hooks, so one build pops two
-        //   banked layers; the book's per-layer status knows one pop per build.
-        ctx::state::add(player_id, BUILD_OFF, 1);
-        // The hooks ride this instance, so the card stays in play (it also
-        // counts for a later Ranger's 「场上你拥有的卡数量」).
+        // one layer on the player (persistent across turns). The shared status
+        // host applies one layer per amount and pops it after a committed build;
+        // the engine refunds the 「可溢出」 excess past the cost.
+        rules_status::build_off::add(player_id, 2000, 1);
+        // The card stays in play and counts for a later Ranger's
+        // 「场上你拥有的卡数量」.
         ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Play);
         ctx::place_card(
             player_id,
@@ -125,26 +116,6 @@ fn ranger(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 规则书[手]4: 「下次盖房时减免2000（可溢出）」 -- re-apply every banked layer
-/// to this build. The engine takes the discount off the cost and refunds the
-/// part past it (「可溢出」).
-fn before_build(player_id: i32) -> card_sdk::Asked {
-    let n = ctx::state::get(player_id, BUILD_OFF);
-    if n <= 0 {
-        return Ok(());
-    }
-    ctx::set_build_discount(2000 * n, 1);
-    Ok(())
-}
-
-/// 规则书[手]4: 「盖房后减少1层」 -- a build consumes one banked layer.
-fn after_build(player_id: i32) -> card_sdk::Asked {
-    if ctx::state::get(player_id, BUILD_OFF) > 0 {
-        ctx::state::add(player_id, BUILD_OFF, -1);
-    }
-    Ok(())
-}
-
 //
 
 //
@@ -154,16 +125,4 @@ fn after_build(player_id: i32) -> card_sdk::Asked {
 #[inline(always)]
 pub fn ranger_kani(player_id: i32) -> card_sdk::Asked {
     ranger(player_id)
-}
-
-#[cfg(kani)]
-#[inline(always)]
-pub fn before_build_kani(player_id: i32) -> card_sdk::Asked {
-    before_build(player_id)
-}
-
-#[cfg(kani)]
-#[inline(always)]
-pub fn after_build_kani(player_id: i32) -> card_sdk::Asked {
-    after_build(player_id)
 }

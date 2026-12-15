@@ -18,6 +18,7 @@
 //! | `status:stun` | `stun.rs` | 49 「[晕眩]」 |
 //! | `status:exile` | `exile.rs` | 50 「[除外]」 |
 //! | `status:unstoppable` | `unstoppable.rs` | 51 「[不可阻挡]」 |
+//! | `status:build_off` | `build_off.rs` | [盖房免除1000] / [盖房免除2000] |
 //!
 //! The `mark:cp` precedent (`rules/markers/src/cp.rs`, `docs/TILES.md`):
 //! cards never special-case a status. They call this crate's canonical API
@@ -54,11 +55,13 @@
 
 extern crate alloc;
 
+pub mod build_off;
 pub mod exile;
 pub mod stay;
 pub mod stun;
 pub mod unstoppable;
 
+pub use build_off::STATUS_BUILD_OFF;
 pub use exile::STATUS_EXILE;
 pub use stay::STATUS_STAY;
 pub use stun::STATUS_STUN;
@@ -72,6 +75,7 @@ pub static CARDS: &[card_sdk::CardDef] = &[
     STATUS_STUN,
     STATUS_EXILE,
     STATUS_UNSTOPPABLE,
+    STATUS_BUILD_OFF,
 ];
 
 // --------------------------------------------------------------- canonical API

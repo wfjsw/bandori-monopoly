@@ -24,6 +24,7 @@ const HANASAKI: usize = 9; // 花咲川女子学院
 const EDOGAWA: usize = 30; // 江户川乐器店 (also #31, a corner)
 const SPACE: usize = 42;
 const HILL: usize = 44; // 星之鼓动山丘
+const SHOPPING: usize = 1; // 购物中心, price 3000
 const RYUSEIDO: usize = 45; // 流星堂 (also #46, a corner)
 const YAMABUKI: usize = 48; // 山吹面包房
 const TOKYO_SOTO: usize = 23; // 东京外
@@ -324,6 +325,34 @@ fn returns_neutralises_ppp_band_skill_4() {
         u.houses(HILL),
         u.recent_keys(10)
     );
+}
+
+#[test]
+fn card_forced_settle_is_not_a_main_move_settle() {
+    let mut t = ppp_band_table();
+    t.own(0, &[SHOPPING]);
+    t.set_houses(SHOPPING, 0);
+    t.set_pos(0, SHOPPING);
+    let landed = t.m.world().st.landed;
+    t.give_play(0, "Mor:高贵的微蓝").unwrap();
+    let band = t
+        .field(0)
+        .into_iter()
+        .find(|f| f.card == "skill:Poppin' Party:星之鼓动")
+        .unwrap();
+    assert_eq!(
+        band.props.get("noBuild").copied(),
+        Some(0),
+        "non-main settle clears the veto; money={}",
+        t.money(0)
+    );
+    // PPP band (4) only bars a main-move settle. Noble Blue did not move, so
+    // its forced settle must still offer the build.
+    t.expect_prompt();
+    t.build(0).unwrap();
+    skip_all(&mut t);
+    assert_eq!(t.houses(SHOPPING), 1);
+    assert_eq!(t.m.world().st.landed, landed, "landed is not rewritten");
 }
 
 // Ruling 2026-10-06: skills (1)–(3) are unaffected. (1) still grants a star
@@ -670,6 +699,33 @@ fn random_star_sweeps_and_stacks_auction_card() {
         draw.last().map(String::as_str),
         Some("PPP:[衍生]拍卖撤下来了")
     );
+}
+
+#[test]
+fn random_star_offers_on_the_landing_step() {
+    let mut t = Table::vanilla(2);
+    t.place_raw(0, "PPP:仓库里的Random Star");
+    t.m.world_mut().set_held(0, STICKER, 2, -1, i32::MAX);
+    t.set_pos(0, RYUSEIDO - 2);
+    t.dice(&[2]);
+    t.roll(0).unwrap();
+    t.answer(0, 0).unwrap();
+    skip_all(&mut t);
+    assert_eq!(t.pos(0), RYUSEIDO);
+    assert_eq!(t.token(0, STICKER), 0, "the endpoint is [经过]");
+}
+
+#[test]
+fn random_star_offers_on_a_teleport_destination() {
+    let mut t = Table::vanilla(2);
+    t.place_raw(1, "PPP:仓库里的Random Star");
+    t.m.world_mut().set_held(1, STICKER, 2, -1, i32::MAX);
+    t.set_pos(1, RYUSEIDO - 3);
+    t.give_play(0, "TEST:teleporter").unwrap();
+    t.answer(1, 0).unwrap();
+    skip_all(&mut t);
+    assert_eq!(t.pos(1), RYUSEIDO);
+    assert_eq!(t.token(1, STICKER), 0, "a different-tile teleport is [经过]");
 }
 
 // 规则书: 「此卡加入手牌时将此卡放置在自身场上」 -- an uncounted entry (a

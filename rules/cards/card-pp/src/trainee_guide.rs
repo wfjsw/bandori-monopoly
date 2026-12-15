@@ -18,9 +18,9 @@
 //! > 2. 每个双色效果为将自己的所有反面[P✽P粉丝]变正。
 //!
 //! The crystal counter, the turn-end tick, the resonance marks and the
-//! (3) cash-in are live; the banked build discount it leaves behind has no
-//! listener once the card is filed away (see the TODO on `before_build`).
-//! The marks are this instance's `mono` / `dual` counters, so they die with it.
+//! (3) cash-in are live; the banked build discount is owned by the persistent
+//! `status:build_off` host, so it outlives this card. The marks are this
+//! instance's `mono` / `dual` counters, so they die with it.
 
 use bandori_std::ctx;
 use card_sdk::abi::prop;
@@ -33,8 +33,6 @@ const ID: &str = "PP:练习生解密指南";
 pub const TRAINEE_GUIDE: CardDef = CardDef::new(
     "PP:练习生解密指南",
     &[
-        On::Action(Action::BuildBefore(card_sdk::condition::MINE, None, before_build)),
-        On::Action(Action::BuildAfter(card_sdk::condition::MINE, None, after_build)).silent(),
         On::Play("", None, trainee_guide),
         // 规则书[持续]（2）: 「回合结束时添加1个[奇迹水晶]」 -- the tick only.
         On::Action(Action::TurnEnd("", Some(turn_end_guard), turn_end)),
@@ -157,7 +155,7 @@ fn cash_in(player_id: i32) -> card_sdk::Asked {
     let dual = ctx::counter("dual");
     // 1. 「每个单色效果为获得1层状态“下次盖房的价格减少1000（可溢出），盖房后减少1层”；」
     if mono > 0 {
-        ctx::state::add(player_id, "trainee_guide.buildOff", mono);
+        rules_status::build_off::add(player_id, 1000, mono);
         ctx::log(
             player_id,
             &Msg::new(key!("trainee_guide_build_off")).i("n", mono as i64),
@@ -185,45 +183,11 @@ fn cash_in(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-/// 「下次盖房的价格减少1000（可溢出），盖房后减少1层」 -- a stack of build
-/// discounts, one per mono mark.
-// TODO(规则书)（下次盖房的价格减少1000（可溢出），盖房后减少1层）: the layers are
-//   banked on the player, but `before_build` / `after_build` are hooks of *this
-//   instance* and (3) always files the card away -- so a banked layer never
-//   discounts a build. Needs a persistent builder listener, not the card instance.
-fn before_build(player_id: i32) -> card_sdk::Asked {
-    let n = ctx::state::get(player_id, "trainee_guide.buildOff");
-    if n <= 0 {
-        return Ok(());
-    }
-    ctx::set_build_discount(1000 * n, 1);
-    Ok(())
-}
-
-fn after_build(player_id: i32) -> card_sdk::Asked {
-    if ctx::state::get(player_id, "trainee_guide.buildOff") > 0 {
-        ctx::state::add(player_id, "trainee_guide.buildOff", -1);
-    }
-    Ok(())
-}
-
 //
 
 //
 
 // Kani-only direct-call exports (ppcost). Production builds omit these.
-#[cfg(kani)]
-#[inline(always)]
-pub fn before_build_kani(player_id: i32) -> card_sdk::Asked {
-    before_build(player_id)
-}
-
-#[cfg(kani)]
-#[inline(always)]
-pub fn after_build_kani(player_id: i32) -> card_sdk::Asked {
-    after_build(player_id)
-}
-
 #[cfg(kani)]
 #[inline(always)]
 pub fn trainee_guide_kani(player_id: i32) -> card_sdk::Asked {

@@ -1221,6 +1221,100 @@ fn guide_cash_in_fires_when_turn_end_crosses_5() {
     );
 }
 
+/// A pair of mono marks banks two layers. The card is already in the graveyard
+/// when the first build happens, so this also catches the old instance-hook
+/// listener bug. Tile 11 costs 500: one 1000 layer refunds 500 through the
+/// free-build fixture, while two layers used together would incorrectly refund
+/// 1500 on the first build.
+#[test]
+fn guide_build_layers_survive_discard_and_peel_one_per_build() {
+    let mut t = Table::vanilla(2);
+    set_fans(&mut t, 0, 12, 0); // 4 placement crystals; turn end crosses 5.
+    t.set_draw(0, &[]); // no extra colour-derived mark
+    t.give(0, &["PP:[衍生]共鸣", GUIDE]);
+    t.play(0, GUIDE).unwrap();
+    let mut mono_picks = 0;
+    while t.prompt().is_some() {
+        let p = t.expect_prompt();
+        if p.title.key().contains("resonance") {
+            let _ = t.answer(0, 0);
+        } else if p.title.key().contains("trainee_guide_mark") {
+            let _ = t.answer(0, 0); // mono
+            mono_picks += 1;
+        } else {
+            t.decline();
+        }
+    }
+    assert_eq!(mono_picks, 2, "the two resonance marks are both mono");
+    assert_eq!(t.counter_on_card(0, GUIDE, "mono"), Some(2));
+    t.dice(&[1]);
+    t.roll(0).unwrap();
+    drain(&mut t);
+    t.end(0).unwrap();
+    drain(&mut t);
+    assert!(!t.on_field(0, GUIDE), "cash-in filed the guide");
+    assert_eq!(t.state(0, "trainee_guide.buildOff"), 2);
+
+    t.own(0, &[11]);
+    t.begin_turn(0);
+    t.set_pos(0, 11);
+    let before = t.money(0);
+    t.give_play(0, "TEST:build_free").unwrap();
+    drain(&mut t);
+    assert_eq!(t.houses(11), 1);
+    assert_eq!(t.money(0), before + 500, "only one 1000 layer applies");
+    assert_eq!(t.state(0, "trainee_guide.buildOff"), 1, "one layer peels");
+
+    let before = t.money(0);
+    t.give_play(0, "TEST:build_free").unwrap();
+    drain(&mut t);
+    assert_eq!(t.houses(11), 2);
+    assert_eq!(t.money(0), before + 500, "the remaining layer applies");
+    assert_eq!(t.state(0, "trainee_guide.buildOff"), 0);
+}
+
+/// Different amounts compose, but repeated layers of one amount still count
+/// only once on a build. Keep both granting cards on the field so this test
+/// also exercises the old instance hooks when run against the old code.
+#[test]
+fn guide_and_ranger_build_discounts_compose_one_layer_each() {
+    let mut t = Table::vanilla(2);
+    t.own(0, &[11]);
+    t.place_raw(0, GUIDE);
+    t.place_raw(0, "PP:[衍生]魔法战队Pastel✽Ranger");
+    t.set_state(0, "trainee_guide.buildOff", 2);
+    t.set_state(0, "ranger.buildOff", 1);
+    t.set_pos(0, 11);
+    let before = t.money(0);
+    t.give_play(0, "TEST:build_free").unwrap();
+    drain(&mut t);
+    assert_eq!(t.houses(11), 1);
+    assert_eq!(
+        t.money(0),
+        before + 2_500,
+        "1000 + 2000 discount over the 500 build cost"
+    );
+    assert_eq!(t.state(0, "trainee_guide.buildOff"), 1);
+    assert_eq!(t.state(0, "ranger.buildOff"), 0);
+}
+
+/// BuildBefore is followed by BuildAfter only after the house commits. A
+/// BuildBefore veto therefore must not peel a banked layer.
+#[test]
+fn guide_cancelled_build_does_not_peel_layer() {
+    let mut t = Table::vanilla(2);
+    t.own(0, &[11]);
+    t.place_raw(0, GUIDE);
+    t.place_raw(0, "TEST:build_veto");
+    t.set_state(0, "trainee_guide.buildOff", 2);
+    t.set_pos(0, 11);
+    t.give_play(0, "TEST:build_free").unwrap();
+    drain(&mut t);
+    assert_eq!(t.houses(11), 0, "the build was vetoed");
+    assert_eq!(t.money(0), 10_000, "no payment on the cancelled build");
+    assert_eq!(t.state(0, "trainee_guide.buildOff"), 2);
+}
+
 // ============================================================ PP:[冰川日菜]会发出怎样的声音呢？
 
 const HINA_SOUND: &str = "PP:[冰川日菜]会发出怎样的声音呢？";

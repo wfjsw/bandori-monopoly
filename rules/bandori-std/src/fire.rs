@@ -33,7 +33,8 @@
 //!   counter** of the same instance, kernel-managed. Spend draws temp first
 //!   (MARKERS.md §10(2): it is the over-cap allowance). The provider rides
 //!   the grant: an active use pays it 600 per pot, a passive one does not,
-//!   and the pot is lost at the provider's second turn start (「两回合后失去」).
+//!   and each grant is lost at the provider's second own turn start after it
+//!   (「在提供后自己的第二次回合开始前失去」).
 //!
 //! 火罐 does not set any player gate -- it is a resource, not a status
 //! marker. The cap is the only bound.
@@ -372,7 +373,7 @@ pub fn spend_passive(player_id: i32, n: i32, reason: &Msg) -> Result<bool, Promp
 
 /// Who chose the spend. 「使用」 (active) is the player spending a pot;
 /// 「被动消耗」 (passive) is an effect taking it. Only the temp-pot 600
-/// (lisa （3）) distinguishes the two.
+/// (lisa （2）) distinguishes the two.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SpendKind {
     Active,
@@ -399,17 +400,21 @@ fn spend_from(
     }
     let from_temp = temp::get(player_id).min(n);
     let from_pool = n - from_temp;
+    // Capture this before spending: exhausting a stamped batch clears its stamp.
+    // Stamped batches leave before providerless pots, earliest expiry first.
+    let provider = temp::provider_of(player_id);
+    let from_provided = temp::provided(player_id).min(from_temp);
     // Temp first: the over-cap allowance is spent before the declared pool.
     // A cancelled temp `markerSpend` leaves the temp pots, so the pool must
     // then cover the whole cost.
     if from_temp > 0 && !temp::spend(player_id, from_temp, reason)? {
         return spend_pool(player_id, n, reason);
     }
-    // lisa （3）: 「使用你提供的临时火罐需要支付你600资金（被冲榜类效果被动
-    // 消耗无需支付）」 -- only an active use pays the provider, and only for
-    // the temp pots that actually left.
+    // lisa （2）: 「其他玩家使用自己提供的临时火罐时，需支付自己600资金；
+    // 被冲榜类效果被动消耗时无需支付」 -- only active use pays, and only for
+    // the stamped pots that actually left.
     if from_temp > 0 && kind == SpendKind::Active {
-        temp::pay_provider(player_id, from_temp)?;
+        temp::pay_provider(player_id, provider, from_provided)?;
     }
     if from_pool > 0 {
         return spend_pool(player_id, from_pool, reason);
@@ -502,32 +507,93 @@ pub mod regime {
 /// lisa's 「可超过上限的临时火罐」 -- a second declared counter of the same
 /// instance (MARKERS.md §7). Kernel-managed, not a free key.
 ///
-/// lisa （3）: 「你提供的临时火罐将会在两回合后失去，使用你提供的临时火罐需要
-/// 支付你600资金（被冲榜类效果被动消耗无需支付）」. The kernel keeps the
-/// **provenance** with the counter -- who provided the live temp pots and the
-/// `turn_key` at which they expire (the provider's second turn start after
-/// the grant) -- so [`super::spend_from`] can charge the provider
-/// ([`pay_provider`], active spends only) and [`expire_owned_by`] can drop
-/// them from the provider's `TurnStartBefore`.
+/// lisa （2）: 「自己提供的每个临时火罐，在提供后自己的第二次回合开始前失去。
+/// 其他玩家使用自己提供的临时火罐时，需支付自己600资金；被“冲榜”类效果被动
+/// 消耗时无需支付」. The kernel keeps the **provenance** with the counter: who
+/// provided each live batch and how many of the provider's own turn starts it
+/// has left. [`super::spend_from`] charges the provider (active spends only),
+/// and [`expire_owned_by`] ages each batch from the provider's `TurnStartBefore`.
 ///
-/// The provenance is one stamp per holder rather than one per pot: only
-/// lisa provides temp pots, and a later grant extends the stamp's expiry
-/// (`max`), so a batch from the same provider never expires early.
+/// Only lisa provides stamped pots, so a holder has one provider and at most
+/// two live batches: the earlier grant has one start left when the intervening
+/// grant is made with two. Providerless pots are the uncounted remainder of
+/// [`TEMP_KEY`]. Stamped batches are spent first, earliest expiry first; this
+/// keeps a partial spend from changing the later batch's expiry.
 pub mod temp {
     use super::*;
     use crate::ctx::state;
     use card_sdk::Msg;
 
-    /// Who provided the live temp pots, stored as `provider + 1` (0 = none).
+    /// Who provided the stamped batches, stored as `provider + 1` (0 = none).
     const PROVIDER: &str = "fire.tempProvider";
-    /// The provider's `turn_key` at which the live temp pots expire.
+    /// Provider turn starts remaining for the earlier batch.
     const EXPIRY: &str = "fire.tempExpiry";
+    /// Pots in the earlier batch. Zero with a provider and no later batch is
+    /// also the pre-count save representation: all held pots belonged to it.
+    const COUNT: &str = "fire.tempCount";
+    /// Provider turn starts remaining for the later, independently granted batch.
+    const NEXT_EXPIRY: &str = "fire.tempExpiryNext";
+    /// Pots in the later batch.
+    const NEXT_COUNT: &str = "fire.tempCountNext";
     /// 「使用你提供的临时火罐需要支付你600资金」 -- per pot.
     pub const COST: i32 = 600;
 
-    /// 「两回合后失去」 -- the expiry is two of the **provider's** turn
-    /// starts after the grant.
+    /// 「在提供后自己的第二次回合开始前失去」.
     const TURNS: i32 = 2;
+
+    fn clear_stamps(player_id: i32) {
+        state::set(player_id, PROVIDER, 0);
+        state::set(player_id, EXPIRY, 0);
+        state::set(player_id, COUNT, 0);
+        state::set(player_id, NEXT_EXPIRY, 0);
+        state::set(player_id, NEXT_COUNT, 0);
+    }
+
+    fn first_count(player_id: i32) -> i32 {
+        let count = state::get(player_id, COUNT);
+        if count == 0
+            && provider_of(player_id) >= 0
+            && state::get(player_id, EXPIRY) > 0
+            && state::get(player_id, NEXT_COUNT) == 0
+        {
+            get(player_id)
+        } else {
+            count
+        }
+    }
+
+    /// Compact the two batches and materialize the legacy one-stamp count.
+    /// Legacy expiries were the next provider start, hence one start left.
+    fn normalize(player_id: i32) {
+        if provider_of(player_id) < 0 || get(player_id) == 0 {
+            clear_stamps(player_id);
+            return;
+        }
+        let legacy = state::get(player_id, COUNT) == 0
+            && state::get(player_id, EXPIRY) > 0
+            && state::get(player_id, NEXT_COUNT) == 0;
+        let mut first = first_count(player_id);
+        let mut first_expiry = state::get(player_id, EXPIRY);
+        let mut second = state::get(player_id, NEXT_COUNT);
+        let mut second_expiry = state::get(player_id, NEXT_EXPIRY);
+        if legacy {
+            first_expiry = 1;
+        }
+        if first == 0 {
+            first = second;
+            first_expiry = second_expiry;
+            second = 0;
+            second_expiry = 0;
+        }
+        if first == 0 {
+            clear_stamps(player_id);
+            return;
+        }
+        state::set(player_id, COUNT, first);
+        state::set(player_id, EXPIRY, first_expiry);
+        state::set(player_id, NEXT_COUNT, second);
+        state::set(player_id, NEXT_EXPIRY, second_expiry);
+    }
 
     /// Temp pots held.
     pub fn get(player_id: i32) -> i32 {
@@ -549,7 +615,7 @@ pub mod temp {
     /// Grant `n` temp pots (「获得一个可超过上限的临时火罐」). These are the
     /// over-cap allowance: they do **not** count against the pool cap (I2 is
     /// about the declared pool). Returns how many landed under the temp
-    /// ceiling.
+    /// ceiling. A providerless grant has no expiry and charges nobody on use.
     pub fn grant(player_id: i32, n: i32) -> i32 {
         if n <= 0 || !writable(player_id) {
             return 0;
@@ -569,30 +635,54 @@ pub mod temp {
         got
     }
 
-    /// Who provided the live temp pots (`-1` = none / providerless).
+    /// Who provided the stamped batches (`-1` = none / providerless).
     pub fn provider_of(player_id: i32) -> i32 {
         state::get(player_id, PROVIDER) - 1
     }
 
+    /// Stamped pots held; the rest are providerless and never incur the 600.
+    pub fn provided(player_id: i32) -> i32 {
+        if provider_of(player_id) < 0 {
+            return 0;
+        }
+        (first_count(player_id) + state::get(player_id, NEXT_COUNT))
+            .min(get(player_id))
+            .max(0)
+    }
+
     /// [`grant`] with provenance: `provider_id` provided the pots, so their
-    /// use pays it (lisa （3）) and they expire 「两回合后」. The stamp's
-    /// expiry only ever moves later, so a second grant does not shorten the
-    /// first batch's remaining life.
+    /// active use pays it (lisa （2）) and they expire at that provider's second
+    /// own `TurnStartBefore` after the grant. Grants with the same expiry
+    /// coalesce; a later grant gets its own slot rather than extending the first.
     pub fn grant_from(provider_id: i32, player_id: i32, n: i32) -> i32 {
+        normalize(player_id);
         let got = grant(player_id, n);
-        if got > 0 {
-            state::set(player_id, PROVIDER, provider_id + 1);
-            let expiry = state::get(player_id, EXPIRY).max(ctx::turn_key() + TURNS);
-            state::set(player_id, EXPIRY, expiry);
+        if got == 0 {
+            return 0;
+        }
+        state::set(player_id, PROVIDER, provider_id + 1);
+        let first = state::get(player_id, COUNT);
+        let second = state::get(player_id, NEXT_COUNT);
+        if first == 0 {
+            state::set(player_id, COUNT, got);
+            state::set(player_id, EXPIRY, TURNS);
+        } else if state::get(player_id, EXPIRY) == TURNS {
+            state::set(player_id, COUNT, first + got);
+        } else if second == 0 {
+            state::set(player_id, NEXT_COUNT, got);
+            state::set(player_id, NEXT_EXPIRY, TURNS);
+        } else {
+            debug_assert_eq!(state::get(player_id, NEXT_EXPIRY), TURNS);
+            state::set(player_id, NEXT_COUNT, second + got);
         }
         got
     }
 
-    /// 「使用你提供的临时火罐需要支付你600资金」 -- the holder pays the
-    /// provider `COST` per temp pot taken. The caller (a spend) has already
-    /// ruled out the passive carve-out; a providerless row charges nobody.
-    pub fn pay_provider(player_id: i32, pots: i32) -> Result<(), Prompt> {
-        let provider = provider_of(player_id);
+    /// 「其他玩家使用自己提供的临时火罐时，需支付自己600资金」 -- the holder
+    /// pays the provider `COST` per stamped pot taken. The caller captures the
+    /// provider and stamped-pot amount before the spend clears exhausted stamps.
+    /// Passive spends and self-use are free; providerless pots charge nobody.
+    pub fn pay_provider(player_id: i32, provider: i32, pots: i32) -> Result<(), Prompt> {
         if pots <= 0 || provider < 0 || provider == player_id {
             return Ok(());
         }
@@ -608,39 +698,57 @@ pub mod temp {
         Ok(())
     }
 
-    /// 「你提供的临时火罐将会在两回合后失去」 -- the provider's
-    /// `TurnStartBefore` drops every stamp it owns whose expiry has come. The
-    /// pots are lost, not spent (no `markerSpend` window). Returns how many
-    /// holders were cleared.
+    /// Age every batch owned by `provider_id`; a batch with two starts left is
+    /// kept by the first one and dropped by the second. Expiry loses pots rather
+    /// than spending them: no `markerSpend`, no 600. Returns how many holders
+    /// had at least one batch expire.
     pub fn expire_owned_by(provider_id: i32) -> i32 {
+        // TurnStartBefore is global to the skill hook: only the provider's own
+        // turn starts age a grant, not the recipient's turns.
+        if ctx::turn_player() != provider_id {
+            return 0;
+        }
         let mut cleared = 0;
         for p in 0..ctx::player_count() {
-            if p == provider_id || provider_of(p) != provider_id {
+            if provider_of(p) != provider_id {
                 continue;
             }
-            if ctx::turn_key() < state::get(p, EXPIRY) {
-                continue;
-            }
+            normalize(p);
             let had = get(p);
-            if had > 0 {
-                set_row(p, TEMP_KEY, 0, -1);
+            let mut expired = 0;
+            for (count_key, expiry_key) in [(COUNT, EXPIRY), (NEXT_COUNT, NEXT_EXPIRY)] {
+                let count = state::get(p, count_key);
+                if count <= 0 {
+                    continue;
+                }
+                let expiry = state::get(p, expiry_key) - 1;
+                if expiry == 0 {
+                    expired += count;
+                    state::set(p, count_key, 0);
+                    state::set(p, expiry_key, 0);
+                } else {
+                    state::set(p, expiry_key, expiry);
+                }
             }
-            state::set(p, PROVIDER, 0);
-            state::set(p, EXPIRY, 0);
-            ctx::log(
-                p,
-                &Msg::new("log.fire_temp_expired")
-                    .player_id("who", p)
-                    .player_id("by", provider_id),
-            );
-            cleared += 1;
+            if expired > 0 {
+                set_row(p, TEMP_KEY, (had - expired).max(0), -1);
+                ctx::log(
+                    p,
+                    &Msg::new("log.fire_temp_expired")
+                        .player_id("who", p)
+                        .player_id("by", provider_id),
+                );
+                cleared += 1;
+            }
+            normalize(p);
         }
         cleared
     }
 
-    /// Spend `n` temp pots. Returns whether the full amount left. A temp pot is
-    /// a 火罐, so the spend also raises `markerSpent` (name [`TEMP_KEY`]) like
-    /// the pool does -- 「每当你消耗火罐时」 sees it.
+    /// Spend `n` temp pots. Returns whether the full amount left. Stamped
+    /// batches are consumed before providerless pots, earliest expiry first.
+    /// A temp pot is a 火罐, so the spend also raises `markerSpent` (name
+    /// [`TEMP_KEY`]) like the pool does -- 「每当你消耗火罐时」 sees it.
     pub fn spend(player_id: i32, n: i32, reason: &Msg) -> Result<bool, Prompt> {
         if n <= 0 {
             return Ok(true);
@@ -648,6 +756,24 @@ pub mod temp {
         if !writable(player_id) {
             return Ok(false);
         }
-        Ok(ctx::spend_marker(player_id, TEMP_KEY, n, reason)? != 0)
+        normalize(player_id);
+        if ctx::spend_marker(player_id, TEMP_KEY, n, reason)? == 0 {
+            return Ok(false);
+        }
+        let mut left = n;
+        for (count_key, expiry_key) in [(COUNT, EXPIRY), (NEXT_COUNT, NEXT_EXPIRY)] {
+            let count = state::get(player_id, count_key);
+            let used = count.min(left);
+            let remaining = count - used;
+            state::set(player_id, count_key, remaining);
+            if remaining == 0 {
+                // A real zero must not look like the legacy missing-count row
+                // when only providerless pots remain.
+                state::set(player_id, expiry_key, 0);
+            }
+            left -= used;
+        }
+        normalize(player_id);
+        Ok(true)
     }
 }

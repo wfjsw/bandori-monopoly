@@ -270,20 +270,26 @@ fn poppin_member_mortgage_is_per_stake() {
 }
 
 // =====================================================================
-// 4. 今井莉莎 （3）: 「你提供的临时火罐将会在两回合后失去，使用你提供的临时
-//    火罐需要支付你600资金（被冲榜类效果被动消耗无需支付）」
+// 4. 今井莉莎 （2）: 「自己提供的每个临时火罐，在提供后自己的第二次回合开始
+//    前失去。其他玩家使用自己提供的临时火罐时，需支付自己600资金；被“冲榜”
+//    类效果被动消耗时无需支付」
 // =====================================================================
 
-/// Press lisa's （2） to hand P1 a temp pot: both fire and the cancel answer.
-fn lisa_grants_temp(t: &mut Table) {
+/// Grant through lisa's active skill without advancing the turn first.
+fn lisa_grants_temp_on_current_turn(t: &mut Table) {
     t.set_fire(0, 2, 2);
-    t.begin_turn(0);
     t.set_pos(0, 10);
     t.set_pos(1, 20);
     t.skill(0, &t.skill_id(0, "慈爱女神")).unwrap();
     // 「你可额外消耗一个火罐…若你这样做」 -- answer yes.
     t.answer(0, 0).unwrap();
     drain(t);
+}
+
+/// Press lisa's active skill on her turn to hand P1 a temp pot.
+fn lisa_grants_temp(t: &mut Table) {
+    t.begin_turn(0);
+    lisa_grants_temp_on_current_turn(t);
 }
 
 #[test]
@@ -301,6 +307,8 @@ fn lisa_temp_pot_charges_its_provider_on_use() {
     assert_eq!(t.token(1, TEMP), 0, "the pot was the one spent");
     assert_eq!(t.money(1), 10_000 - 600, "the user pays");
     assert_eq!(t.money(0), 10_000 + 600, "the provider is paid");
+    assert_eq!(t.state(1, "fire.tempProvider"), 0, "no stale provider");
+    assert_eq!(t.state(1, "fire.tempExpiry"), 0, "no stale expiry");
     assert!(
         t.events_since(mark)
             .iter()
@@ -311,24 +319,120 @@ fn lisa_temp_pot_charges_its_provider_on_use() {
 }
 
 #[test]
+fn lisa_providerless_pot_stays_free_after_stamped_pot_is_spent() {
+    let mut t = Table::new(&["今井莉莎", "青叶摩卡"]);
+    t.clean();
+    lisa_grants_temp(&mut t);
+    // Arrange one providerless pot beside Lisa's one stamped pot. The kernel
+    // spends the stamped batch first; the remainder must lose its stamps.
+    let uid = t.m.world().persona_skill_uid(1);
+    t.m.world_mut().set_held(1, TEMP, 2, uid, i32::MAX);
+    t.begin_turn(1);
+    t.give_play(1, "TEST:spendFire").unwrap();
+    drain(&mut t);
+    assert_eq!(t.token(1, TEMP), 1, "the providerless pot remains");
+    for key in ["fire.tempProvider", "fire.tempExpiry", "fire.tempCount"] {
+        assert_eq!(t.state(1, key), 0, "exhausted stamp {key} is cleared");
+    }
+    t.give_play(1, "TEST:spendFire").unwrap();
+    drain(&mut t);
+    assert_eq!(t.token(1, TEMP), 0);
+    assert_eq!(t.money(1), 10_000 - 600, "only the stamped pot costs 600");
+    assert_eq!(t.money(0), 10_000 + 600, "the provider is paid only once");
+}
+
+#[test]
 fn lisa_temp_pot_expires_after_two_turns() {
     let mut t = Table::new(&["今井莉莎", "青叶摩卡"]);
     t.clean();
     lisa_grants_temp(&mut t);
     assert_eq!(t.token(1, TEMP), 1);
-    // The grant was on P0's turn; its expiry is two turn keys on. P1's turn
-    // does not drop it, P0's next turn start does.
+    // Only the provider's own starts count. The first keeps the pot; the
+    // second loses it (「在提供后自己的第二次回合开始前失去」).
     t.begin_turn(1);
-    assert_eq!(t.token(1, TEMP), 1, "still alive one turn later");
+    assert_eq!(t.token(1, TEMP), 1, "the recipient's turn does not age it");
     t.begin_turn(0);
-    assert_eq!(t.token(1, TEMP), 0, "「两回合后失去」");
-    assert_eq!(t.state(1, "fire.tempProvider"), 0, "the stamp is gone too");
+    assert_eq!(t.token(1, TEMP), 1, "the first Lisa turn start keeps it");
+    t.begin_turn(1);
+    assert_eq!(t.token(1, TEMP), 1, "another recipient turn is still free");
+    t.begin_turn(0);
+    assert_eq!(t.token(1, TEMP), 0, "the second Lisa turn start removes it");
+    for key in [
+        "fire.tempProvider",
+        "fire.tempExpiry",
+        "fire.tempCount",
+        "fire.tempExpiryNext",
+        "fire.tempCountNext",
+    ] {
+        assert_eq!(t.state(1, key), 0, "no stale stamp in {key}");
+    }
     assert!(
         t.recent_keys(12)
             .iter()
             .any(|k| k.ends_with("fire_temp_expired")),
         "{:?}",
         t.recent_keys(12)
+    );
+}
+
+#[test]
+fn lisa_intervening_grant_does_not_extend_the_first_batch() {
+    let mut t = Table::new(&["今井莉莎", "青叶摩卡"]);
+    t.clean();
+    lisa_grants_temp(&mut t);
+    t.begin_turn(0);
+    assert_eq!(t.token(1, TEMP), 1, "first grant survives the first start");
+    lisa_grants_temp_on_current_turn(&mut t);
+    assert_eq!(t.token(1, TEMP), 2, "the intervening grant is independent");
+    t.begin_turn(0);
+    assert_eq!(
+        t.token(1, TEMP),
+        1,
+        "the first grant expires at its second start, not the second grant's"
+    );
+    assert_eq!(t.state(1, "fire.tempProvider"), 1, "the second batch remains");
+    assert_eq!(t.state(1, "fire.tempCount"), 1, "only the second batch remains");
+    t.begin_turn(0);
+    assert_eq!(t.token(1, TEMP), 0, "the second grant has its own second start");
+    assert_eq!(t.state(1, "fire.tempProvider"), 0);
+}
+
+#[test]
+fn lisa_partial_spend_preserves_the_later_batch_expiry() {
+    let mut t = Table::new(&["今井莉莎", "青叶摩卡"]);
+    t.clean();
+    lisa_grants_temp(&mut t);
+    t.begin_turn(0);
+    lisa_grants_temp_on_current_turn(&mut t);
+    t.begin_turn(1);
+    t.give_play(1, "TEST:spendFire").unwrap();
+    drain(&mut t);
+    assert_eq!(t.token(1, TEMP), 1, "one pot was spent from the earlier batch");
+    t.begin_turn(0);
+    assert_eq!(t.token(1, TEMP), 1, "the later batch still has one start left");
+    t.begin_turn(0);
+    assert_eq!(t.token(1, TEMP), 0, "the later batch expires on its own schedule");
+    assert_eq!(t.state(1, "fire.tempProvider"), 0);
+}
+
+#[test]
+fn lisa_temp_pot_expiry_charges_no_provider_fee() {
+    let mut t = Table::new(&["今井莉莎", "青叶摩卡"]);
+    t.clean();
+    lisa_grants_temp(&mut t);
+    let (m0, m1) = (t.money(0), t.money(1));
+    let mark = t.mark();
+    t.begin_turn(0);
+    t.begin_turn(0);
+    assert_eq!(t.token(1, TEMP), 0);
+    assert_eq!(t.money(0), m0, "expiry is not a spend by the provider");
+    assert_eq!(t.money(1), m1, "expiry charges the holder nothing");
+    assert!(
+        !t.events_since(mark)
+            .iter()
+            .any(|e| pay_cause(e).is_some_and(|k| k.ends_with("fire_temp_pay"))),
+        "{:?}",
+        t.keys_since(mark)
     );
 }
 
@@ -340,7 +444,7 @@ fn lisa_temp_pot_is_free_on_a_passive_spend() {
     assert_eq!(t.token(1, TEMP), 1);
     // The grant's teleport consumed P0's main move; give it a fresh turn.
     t.begin_turn(0);
-    // 「被冲榜类效果被动消耗无需支付」: 冲榜 takes every pot, no 600.
+    // 「被“冲榜”类效果被动消耗时无需支付」: 冲榜 takes every pot, no 600.
     // Seat order rolls: P0 5, P1 10, P2 20 -- P0 is rank 3 (1000), P2 rank 1.
     let m0 = t.money(0);
     let mark = t.mark();

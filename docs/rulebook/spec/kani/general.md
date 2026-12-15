@@ -44,7 +44,7 @@ Pure contracts were also spot-checked via
 | C-GEN-great-01/02/03 | 「[移除]此卡；将PERFECT加入抽卡区；[获得]2000」 | **PROVEN** (harness written; iff verdict pending, mutant SUCCESSFUL 279s) | `great_01_02_03_iff`, `great_01_mutant_is_detected` | mutant SUCCESSFUL 279s; iff pending | — | — |
 | C-GEN-perfect-01/02/03 | 「[移除]此卡；将FEVER!加入弃卡区；[获得]3000」 | **PROVEN** (harness written; verdict pending) | `perfect_01_02_03_iff`, `perfect_01_mutant_is_detected` | pending | — | — |
 | C-GEN-fever-01 | 「将此卡放置在[使用者]的[场地]。」 | **PROVEN** (harness written; verdict pending) | `fever_01_iff`, `fever_01_mutant_is_detected` | pending | — | — |
-| C-GEN-fever-02 | 「[支付]或[获得]资金时将金额额外提高X；X为600…」 | **BLOCKED-HOST** | (none) | — | host `play_doubled` stub returns 0, so `ctx::n(0, 600)` doubles to 1200 | OPEN-GEN-fever-floor (source `max(0, …)` vs printed 「提高」) |
+| C-GEN-fever-02 | 「[支付]或[获得]资金时将金额额外提高X；X为600…」 | **BLOCKED-HOST** | (none) | — | host `play_doubled` stub returns 0, so `ctx::n(0, 600)` doubles to 1200 | closed 2026-12-15 (negative final reverses) |
 | C-GEN-fever-03 | same X rewrite on a [支付] to the owner | **BLOCKED-HOST** | (none) | — | same `play_doubled` gap as fever-02 | — |
 | C-GEN-fever-04 | 「[拥有者]回合开始时将此卡放入[使用者]弃卡区。」 | **PROVEN** (harness written; verdict pending) | `fever_04_turn_start_iff`, `fever_04_wrong_turn_noop`, `fever_04_not_placed_guard_rejects`, `fever_04_mutant_is_detected` | pending | — | — |
 | C-GEN-budokan-01 | 「X设为2000÷…向上取整10…[支付][使用者]X」 | **PROVEN** (X formula) + **PROTOCOL-LEVEL** (transfer loop) | `budokan_x_formula`, `budokan_x_mutant_is_detected` | formula SUCCESSFUL 1.4s / 0.05s | — | OPEN-GEN-budokan-Y (Y printed, unused) |

@@ -75,10 +75,10 @@ fn pay_add(player_id: i32, v: PayAddValue) -> PayAddValue {
         };
     }
     let x = x_of(player_id);
-    // TODO(规则书)（X降低200（可小于0））: the book prints no floor on the resulting
-    //   amount (sibling cards that floor say 「最低0」) -- we clamp at 0; whether
-    //   「提高」 floors is OPEN-GEN-fever-floor.
-    let out = (v.value + x).max(0);
+    // 规则书「资金变动处理顺序」: a negative final amount settles the original
+    // at zero and starts a separate positive reverse operation. Preserve the
+    // negative here; the engine's reversal stage handles it.
+    let out = v.value + x;
     // " + ((x >= 0) ? "+" : "") + x)`.
     ctx::log(player_id, &Msg::new(key!("fever_pay")).i("x", x as i64));
     PayAddValue { value: out, ..v }

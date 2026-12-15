@@ -490,6 +490,26 @@ fn tomoe_savior_self_arm_ignores_the_money_threshold() {
 // card goes away, a MyGO / Ave Mujica band skill arrives and two cards are
 // drawn.
 #[test]
+fn mutsumi_never_2_defaults_to_the_graveyard() {
+    let mut t = Table::vanilla(2);
+    t.set_character_raw(0, "若叶睦（CRYCHIC）");
+    t.set_draw(0, &["通用:GREAT"]);
+    t.set_hand(0, &["CRYCHIC:（睦）从没有觉得..."]);
+    t.play(0, "CRYCHIC:（睦）从没有觉得...").unwrap();
+    let k = t
+        .option("opt2")
+        .or_else(|| t.option("(2)"))
+        .unwrap_or_else(|| panic!("a (2)/(3) choice: {}", t.dump_prompt()));
+    answer_q(&mut t, 0, k).unwrap();
+    drain(&mut t);
+    assert!(
+        t.discard(0).contains(&"CRYCHIC:（睦）从没有觉得...".to_string()),
+        "(2) prints no [移除], so the played card uses the default graveyard: {:?}",
+        t.discard(0)
+    );
+}
+
+#[test]
 fn mutsumi_never_2_runs_the_band_skill_2() {
     let mut t = Table::new(&["若叶睦（CRYCHIC）", "长崎素世（CRYCHIC）"]);
     t.clean();
@@ -548,8 +568,8 @@ fn mutsumi_never_2_runs_the_band_skill_2() {
     );
     assert_eq!(
         t.discard(0).len(),
-        1,
-        "「然后弃一张卡」: {:?}",
+        2,
+        "「然后弃一张卡」 plus the played card's default graveyard: {:?}",
         t.discard(0)
     );
     assert!(
@@ -603,14 +623,18 @@ fn mutsumi_never_2_band_2_removes_the_crychic_cards() {
         "the CRYCHIC band card is [移除]ed: {:?}",
         t.field_ids(0)
     );
-    // 「与你所有区域的所有"CRYCHIC"卡」
+    // 「与你所有区域的所有"CRYCHIC"卡」 removes the other cards, while the
+    // played card itself uses (2)'s default graveyard destination.
     assert!(
-        !t.discard(0).iter().any(|c| c.starts_with("CRYCHIC:"))
-            && !t.draw_pile(0).iter().any(|c| c.starts_with("CRYCHIC:"))
+        t.discard(0).contains(&"CRYCHIC:（睦）从没有觉得...".to_string()),
+        "the played card defaults to the graveyard: {:?}",
+        t.discard(0)
+    );
+    assert!(
+        !t.draw_pile(0).iter().any(|c| c.starts_with("CRYCHIC:"))
             && !t.hand(0).iter().any(|c| c.starts_with("CRYCHIC:")),
-        "no CRYCHIC card left in any zone: h={:?} d={:?} dr={:?}",
+        "no other CRYCHIC card left in hand or draw: h={:?} dr={:?}",
         t.hand(0),
-        t.discard(0),
         t.draw_pile(0)
     );
 }

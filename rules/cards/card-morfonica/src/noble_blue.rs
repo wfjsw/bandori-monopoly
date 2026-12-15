@@ -42,10 +42,9 @@ fn noble_blue(player_id: i32) -> card_sdk::Asked {
         );
         return Ok(());
     }
-    // TODO(规则书)（立刻进行一次触发结算）[judgement] The player does not move; the tile they are
-    // on resolves again. OPEN-触发结算: 触发结算 is undefined -- settle-at-tile, and
-    // flagging the forced settle `main` though nothing moved, are our readings.
-    ctx::settle_tile_at(player_id, pos, true);
+    // 规则书[主要移动]: a card-forced settle without a movement is not a
+    // main-move settle; do not rewrite landed or fire main-only settle hooks.
+    ctx::settle_tile_at(player_id, pos, false);
     // 规则书2: 「在该地块上放置一个标记，有标记时此地块不能被指定」 -- the mark kind
     // is the gate: `target_tile` refuses any tile carrying `noTarget`.
     // `place_mark_new`: the old `add_mark` row-per-call semantics.

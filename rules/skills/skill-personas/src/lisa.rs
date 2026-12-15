@@ -21,12 +21,12 @@
 //! both suppresses that settle. Both halves are one press; the second is
 //! offered while the move is still being planned.
 //!
-//! [自动]（2） is the temporary pot: a counter on another player that expires after
-//! two of this seat's turns and whose *use* pays this seat 600. The kernel
-//! carries the provenance with the counter (`fire::temp`): the grant stamps
-//! this seat and an expiry, [`declare_cap`] drops the pot at the stamp, and
-//! `fire::spend` charges 600 per temp pot to the stamp's provider -- except
-//! on a passive spend (「被冲榜类效果被动消耗无需支付」), which is
+//! [自动]（2） is the temporary pot: a counter on another player that expires at
+//! this seat's second own `TurnStartBefore` after the grant and whose *use* pays
+//! this seat 600. The kernel carries the provenance with the counter
+//! (`fire::temp`): each grant has its own batch and countdown, [`declare_cap`]
+//! ages them, and `fire::spend` charges 600 per temp pot to the provider --
+//! except on a passive spend (「被“冲榜”类效果被动消耗时无需支付」), which is
 //! `fire::spend_passive`.
 
 use bandori_std::ctx::{self, plan};
@@ -50,8 +50,8 @@ pub const LISA: CardDef = CardDef::new(
     (bandori_std::fire::FIRE_CAP, 2),
 ]);
 
-/// 「初始2，上限2」, and [自动]（2）'s 「两回合后失去」 -- the provider's turn start
-/// is where the temp pots it handed out expire.
+/// 「初始2，上限2」, and [自动]（2）'s 「在提供后自己的第二次回合开始前失去」.
+/// Only this provider's `TurnStartBefore` ages its grants.
 fn declare_cap(player_id: i32) -> card_sdk::Asked {
     crate::fire_pot(player_id);
     bandori_std::fire::temp::expire_owned_by(player_id);
@@ -129,7 +129,7 @@ fn use_skill(player_id: i32) -> card_sdk::Asked {
     // 「使与你在同一个格子上的另一个角色获得一个可超过上限的临时火罐」
     // The temp pot is the kernel's second declared counter (`fire::temp`),
     // not a free key (MARKERS.md §7); `grant_from` stamps this seat as its
-    // provider so [自动]（2）'s 600-on-use and two-turn loss apply.
+    // provider so [自动]（2）'s 600-on-use and second-own-turn-start loss apply.
     let who = here[0];
     let got = bandori_std::fire::temp::grant_from(player_id, who, 1);
     // 效果适用 narrates the outcome: a grant that landed on the floor must not

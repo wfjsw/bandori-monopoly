@@ -94,11 +94,9 @@ fn branch_crystals(player_id: i32) -> card_sdk::Asked {
             &Msg::new(key!("log.discard_skipped")).player_id("who", player_id),
         );
     }
-    // TODO(规则书)（然后弃一张卡）: 规则书（2）:
-    // 「消耗乐队技能卡上的3个奇迹水晶（不足3个则改为全部消耗），立即执行乐队技能的（2）效果，然后弃一张卡。」 -- the cell prints no
-    // dest for the played card. (2) prints no [移除] for the played card -- we banish
-    // it, which logs an unprinted 「被 [移除]」.
-    ctx::set_dest(ctx::Dest::Banished, card_sdk::abi::ZoneChangeCause::Effect);
+    // 规则书「游戏流程」: used non-[持续] hand cards go to the graveyard by
+    // default. (2) prints no [移除]; only (3) explicitly banishes the card.
+    ctx::set_dest(ctx::Dest::Graveyard, card_sdk::abi::ZoneChangeCause::Effect);
     Ok(())
 }
 

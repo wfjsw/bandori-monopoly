@@ -78,11 +78,9 @@ fn see_you_tomorrow(player_id: i32, arg: i32) -> card_sdk::Asked {
     }
     let up = fans::up(player_id);
     let down = fans::down(player_id);
-    // TODO(规则书)（2）: 「[共鸣]无视此卡的[特]效果（1）」 says ignore, not that the
-    //   共鸣 is a mandatory cost -- we refuse the play instead of merely letting it
-    //   through, and the offer is short-circuited behind the (1) gate, so a player
-    //   who could already play can never pay it (and its +2 crystals). BACKLOG
-    //   LOY-SEEYOU-02.
+    // 规则书「共鸣」: the failed (1) gate still allows the attempt, but 共鸣
+    // must succeed or the activation declines and the card stays in hand. When
+    // (1) already holds, no 共鸣 is required (the explicit 明天见 exception).
     // 规则书[手]: 「将自己拥有的[P✽P粉丝]数量个反面[P✽P粉丝]变正」 -- X is the
     // total fan count (not the face-down count), so band clause （2） sees
     // `X > down` whenever the player also holds face-ups.

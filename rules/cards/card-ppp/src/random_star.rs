@@ -18,9 +18,9 @@ pub const RANDOM_STAR: CardDef = CardDef::new(
     "PPP:仓库里的Random Star",
     &[
         On::Play("", None, random_star),
-        // 规则书（2）: 「[经过]“流星堂”时：可使用2个[星星贴纸]」 -- the owner's
-        // still-walking (non-teleport) pass of 流星堂, with two stickers in hand.
-        On::Action(Action::PassTile("card.placed && actor == owner && tile.id == tile_named('流星堂') && move.remaining > 0 && move.kind != Teleport && tok('星星贴纸') >= 2", None, pass_tile)),
+        // 规则书[经过]: entering 流星堂 includes the move endpoint and a
+        // different-tile teleport; only 0-step and same-tile teleport skip it.
+        On::Action(Action::PassTile("card.placed && actor == owner && tile.id == tile_named('流星堂') && tok('星星贴纸') >= 2", None, pass_tile)),
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"仓库里的Random Star"#)
@@ -58,8 +58,7 @@ fn random_star(player_id: i32) -> card_sdk::Asked {
 
 fn pass_tile(player_id: i32) -> card_sdk::Asked {
     // `card.placed && actor == owner && tile.id == tile_named('流星堂') &&
-    // move.remaining > 0 && move.kind != Teleport && tok('星星贴纸') >= 2` is
-    // the condition (the ask itself is the effect).
+    // tok('星星贴纸') >= 2` is the condition (the ask itself is the effect).
     let ryuseido = ctx::tile_named("流星堂");
     if !ctx::ask_yes(
         player_id,

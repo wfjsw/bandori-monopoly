@@ -33,12 +33,13 @@ pub const WANT_TO_GRAB: CardDef = CardDef::new(
     "CRYCHIC:想要抓住...",
     &[
         On::Play("", None, want_to_grab),
-        // TODO(规则书) R5 (`SETTLE-STAGES.md` §9): 「当第一位其他玩家经过你」 is 经过 (行动阶段 12, a
-        // mid-route pass of my tile) or 重叠 (`passPlayer`, the end-tile overlap)? 规则书（2）:
-        // 「当第一位其他玩家经过你」
-        On::Action(
-            Action::PassPlayer("actor != owner && target == owner", None, on_pass),
-        )
+        // 规则书[经过]: entering the owner's tile, including a move endpoint or
+        // a different-tile teleport. [重叠] is a later, complete-chain event.
+        On::Action(Action::PassTile(
+            "actor != owner && tile.id == owner.pos",
+            None,
+            on_pass,
+        ))
         .silent(),
         // 规则书（2）: 「在那名玩家[触发结算]前」
         On::Action(Action::SettleBefore("", None, grab)),
@@ -77,7 +78,8 @@ fn want_to_grab(player_id: i32) -> card_sdk::Asked {
 /// 规则书（2）: 「当第一位其他玩家经过你」 -- remember the *first* passer only;
 /// a latched passer (or `FIRED`) keeps a later one out.
 fn on_pass(player_id: i32) -> card_sdk::Asked {
-    // `actor != owner && target == owner` is the condition (another player, my tile).
+    // `actor != owner && tile.id == owner.pos` is the condition: another player
+    // actually entered the tile the owner currently occupies.
     // The latch keeps its own `NEVER` = unset sentinel, because a missing slot
     // reads 0 and 0 is also seat 0's id.
     if ctx::state::get(player_id, PASSER) != NEVER {

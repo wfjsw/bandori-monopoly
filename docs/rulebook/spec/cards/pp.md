@@ -228,8 +228,8 @@ accepted (OPEN-共鸣).
 * **Source:** `cards.json#PP:[衍生]明天见`
 * **Quote:** 「（2）[共鸣]无视此卡的[特]效果（1）。」
 * **Trigger:** [共鸣] accepted while playing this card.
-* **Effect:** the gate (1) is ignored.
-* **Executable:** *not scripted* (OPEN-共鸣); the gate itself is `seeyou_gate`.
+* **Effect:** when (1) fails, a successful [共鸣] is mandatory for the bypass; otherwise the activation declines and the card stays in hand. No [共鸣] is required when (1) already holds (upstream RULEBOOK 「共鸣」's explicit 明天见 exception).
+* **Executable:** `seeyou_echo_ignores_gate`, `seeyou_declined_echo_keeps_card_in_hand`, `seeyou_gate_holds_plays_free`.
 
 * **ID:** `C-PP-seeyou-03`
 * **Source:** `cards.json#PP:[衍生]明天见`
@@ -567,8 +567,8 @@ accepted (OPEN-共鸣).
 * **Source:** `cards.json#PP:练习生解密指南`
 * **Quote:** 「（3）此卡拥有至少5个[奇迹水晶]时根据此卡上的标记进行以下操作随后进入弃卡区：1. 每个单色效果为获得1层[盖房免除1000]；2. 每个双色效果为将自己的所有反面[P✽P粉丝]变正。」
 * **Trigger:** crystals reach >= 5.
-* **Effect:** apply each mark, then the card goes to the discard.
-* **Executable:** *cannot test* (depends on OPEN-mark).
+* **Effect:** each mono mark grants one player [盖房免除1000] layer. One layer per distinct amount applies per build, different amounts compose, and applied layers peel only after an actual build.
+* **Executable:** `guide_build_layers_survive_discard_and_peel_one_per_build`, `guide_and_ranger_build_discounts_compose_one_layer_each`, `guide_cancelled_build_does_not_peel_layer`.
 
 ---
 

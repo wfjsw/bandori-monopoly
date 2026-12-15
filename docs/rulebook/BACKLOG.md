@@ -25,6 +25,9 @@ against the current rulebook's 「资金变动处理顺序」 and 「无法收�
 2026-12-11 CharacterAndCardLibrary sync closed C-Q11/SKILL-04 and
 C-Q30/CH-08 from the explicit [人偶模式] lifecycle, supplied the upstream
 `unnamed` body for LOW-03/C-Q41, and refreshed the other drifted quotations.
+The 2026-12-15 upstream comparison closed MOVE-08/C-Q22, MARKERS-LISA-01,
+LOY-RANDOM-02, LOY-MUTSUMI-01/C-Q69, LOY-SEEYOU-02, C-Q52, C-Q58 and the
+trainee_guide part of LOY-C-PILE.
 
 Sources (re-counted 2026-12-08):
 - **261** `TODO(规则书)` tags in `rules/` + `crates/`. Some are convention
@@ -86,16 +89,6 @@ questions are in the appendix.
   - `crates/game-rules/src/wasm_rules.rs:7657-7668` (generic card payments use `PayKind::Card`; `Card` and `Loss` are eligible for scaling)
 - **question**: C-Q17.
 
-## MOVE-08 — want_to_grab (2) 「经过你」 = passTile vs passPlayer (R5)
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: medium
-- **suggested batch**: settle stages
-- **locations**
-  - `rules/cards/card-crychic/src/want_to_grab.rs:37-42` (R5; left as `PassPlayer`)
-  - `docs/rulebook/SETTLE-STAGES.md` §9 R5 (`:477-478`, Pending)
-- **question**: C-Q22.
-
 ## LINGER-10 — 「本回合」 linger in an extra turn / another player's turn
 - **kind**: rulebook divergence
 - **class**: C
@@ -144,20 +137,6 @@ questions are in the appendix.
 - **severity**: medium
 - **locations**: `rules/cards/card-morfonica/src/starry_night.rs:27,49,167` — narrowed
   to the main move's free roll; forced-move rolls never see the rider. Text says 「每次」.
-
-## MARKERS-LISA-01 — temp-pot 600-cost and two-turn expiry under-specified
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: medium
-- **suggested batch**: skills: Roselia / fire kernel
-- **locations**: `rules/bandori-std/src/fire.rs:516-530` (`temp` module),
-  `rules/skills/skill-personas/src/lisa.rs:125-130`
-- **rulebook**: （3）「你提供的临时火罐将会在两回合后失去，使用你提供的临时火罐
-  需要支付你600资金」 — the spend path has to know a pot's *provenance* to charge
-  the provider, and 「被冲榜类效果被动消耗无需支付」 carves out a class of
-  spends the engine does not tag. The counter itself is real
-  (`fire::temp`, spendable temp-first per MARKERS.md §10(2)); the 600-cost and
-  the two-turn expiry stay open. In-source `TODO(规则书)[judgement]`.
 
 ## LOY-STORM-01 — 「普通[结算]」 of a mortgaged tile has no 收费 recipient
 - **kind**: rulebook divergence
@@ -337,7 +316,7 @@ questions are in the appendix.
   resolved).
 - **question**: C-Q87.
 
-## LOY-C-PILE — three small C readings that need a ruling; do not guess
+## LOY-C-PILE — two small C readings that need a ruling; do not guess
 - **kind**: rulebook divergence (batched)
 - **class**: C
 - **severity**: low
@@ -348,30 +327,6 @@ questions are in the appendix.
   card's owner (`rules/cards/card-mygo/src/anon_tokyo.rs:26,179`); the printed clause keys on the tile
   being linked. The closed LOY-ANON-01 kept `place_mark_pair` place-or-refuse
   on both link ends; whether a tile may sit in two links at all is C-Q89.
-- `PP:练习生解密指南` build-off layers — `set_build_discount(1000*n, 1)` +
-  peel-1 gives −3000 total at n=2; neither pure reading of the quoted status
-  「下次盖房的价格减少1000（可溢出），盖房后减少1层」 (`rules/cards/card-pp/src/trainee_guide.rs:194-205`).
-
-## LOY-SEEYOU-02 — `PP:[衍生]明天见`: is `[共鸣]` a mandatory cost of the bypass or merely an ignore?
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: low
-- Pool reading is what the code intends (`rules/cards/card-pp/src/see_you_tomorrow.rs:81-83`).
-
-## LOY-MUTSUMI-01 — `CRYCHIC:（睦）从没有觉得...`
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: low
-- (2)'s `set_dest(Banished)` is an unprinted `[移除]` (`rules/cards/card-crychic/src/mutsumi_never.rs:97-101`);
-  only (3) prints 「此卡[移除]」.
-- **question**: C-Q69.
-
-## LOY-RANDOM-02 — `PPP:仓库里的Random Star`
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: low
-- (2) offer suppressed on landing step and teleports (`rules/cards/card-ppp/src/random_star.rs:18-24`:
-  `move.remaining > 0 && move.kind != Teleport`).
 
 ---
 
@@ -385,9 +340,6 @@ Two residues only: soyo's 「其他颜色」 (does the extra half apply on a sam
 
 **C-Q17 (MONEY-06, 「支付」 reach).**
 Does 「支付」 (and the 支付阶段 shaping / counters) also reach a non-settlement loss a card forces outside a settle? (Engine now: `Card` and `Loss` are eligible for scaling; `Buy`, `Build`, `ForceBuy` and `Gain` return unscaled.)
-
-**C-Q22 (MOVE-08, want_to_grab R5).**
-CRYCHIC:想要抓住... (2) 「当第一位其他玩家经过你」: is that 经过 (mid-route pass of my tile, 行动阶段 12) or 重叠 (`passPlayer`, end-tile overlap)? Text says 「经过」; the engine currently uses `PassPlayer`.
 
 **C-Q26b (SETTLE-04 residual, 线香花火 / extra turn).**
 Does 「until your next turn start」 end at the first turn start after, including an extra turn's? (R-7.) Q26a (the last-crystal removal does *not* grant an extra turn) was ruled 2026-10-13.
@@ -439,13 +391,6 @@ When a deed is co-owned (星之鼓动山丘 is 「所有Poppin' Party角色视�
 **C-Q47 (1d2 polarity).**
 `HHW:（薰）怪盗hello happy`「[投掷]1d2确定前后方向」: for the direction die, is 前/后 **face 1 / face 2**, or **odd / even**? The port reads odd = reverse. The die-vs-d6-parity half closed as W3-KAORU-02 (ABI v124, `PlanValue.direction` + `direction_roll` roll a real 1d2), so only the polarity mapping is left.
 
-**C-Q52 (fever-floor).** *(filed 2026-10-28; rows 932; `rules/cards/card-general/src/fever.rs`)*
-X降低200（可小于0）
-
-Current: (v.value + x).max(0) with no marker
-
-Decision needed: When X is negative, may the boosted amount go negative (making the owner pay the difference), or is it floored at 0 as the code does — the cell only says X may be below 0 and prints no floor on the result?
-
 **C-Q53 (marina-window-guard) — updated.** *(filed 2026-10-28; rows 881, 882; `rules/cards/card-general/src/marina_work.rs`)*
 [经过]#1格子且#1格子受到其他效果影响时
 
@@ -480,13 +425,6 @@ Decision needed: Who receives 「支付由此卡获得的资金」 — the bank,
 Current: The grant adds [不可阻挡], which also bypasses the [停留] move gate and refuses new [晕眩]/[除外] layers.
 
 Decision needed: Does the granted [不可阻挡] status's extra halves (ignoring [停留], refusing new [晕眩]/[除外]) fall under 「无法被异常移动」, or must the grant be narrowed to the abnormal-move half?
-
-**C-Q58 (forced-settle-main-flag).** *(filed 2026-10-28; rows 1269, 565; `rules/cards/card-morfonica/src/noble_blue.rs`, `rules/cards/card-mygo/src/taki_serious.rs`)*
-立刻进行一次触发结算 / 进行一次[触发结算]
-
-Current: Both call `ctx::settle_tile_at(..., true)`: noble_blue.rs:48 and taki_serious.rs:73. main=true writes `st.landed` and `move.is_main_move`, so main-only settle hooks (e.g. 「不能通过主要移动的结算盖房」) fire for a settle where the player never moved.
-
-Decision needed: Is a card-forced 「触发结算」 a main move settle (main=true, overwriting 落地 and firing main-only settle hooks), or a plain settle?
 
 **C-Q59 (believe-chooser-self).** *(filed 2026-10-28; rows 1201; `rules/cards/card-hhw/src/believe_you.rs`)*
 选择一名玩家
@@ -550,13 +488,6 @@ Decision needed: Does 「位于你的移动起点与预定移动终点之间」 
 Current: `for d in -2..=2` charges two tiles on each side plus the target tile.
 
 Decision needed: Does 「那格及相邻2格」 mean the target tile plus its two neighbours (3 tiles) or two tiles on each side of it (5 tiles)?
-
-**C-Q69 (mutsumi-removal-dest) — updated.** *(filed 2026-10-28; rows 101, 102, 1154; `rules/cards/card-crychic/src/mutsumi_never.rs`)*
-使用乐队技能卡上的3个[奇迹水晶]；不足3个时，改为全部使用。立即执行乐队技能的[自动]（2）效果，然后弃1张卡。
-
-Current: `Dest::Banished` at `:101`, logged as an unprinted 「被 [移除]」; only (3) prints 「此卡[移除]」.
-
-Decision needed: Does (2) banish the played card (an unprinted [移除]) or use the default graveyard dest that only (3) prints?
 
 **C-Q70 (out-of-turn-self-caused-draw).** *(filed 2026-10-28; rows 1000, 55; `rules/cards/card-crychic/src/elegant_shout.rs`, `crates/game-rules/src/wasm_rules.rs`)*
 当你在回合外受到抽卡效果时打出
@@ -677,6 +608,14 @@ Decision needed: Does 「上限1」 cap crystals per tile (a tile is an end of a
 One line each, so a source comment that cites the id still resolves. Outcome
 noted where it is known; all of these are closed in the tree.
 
+- **MOVE-08 / C-Q22** — ruled 2026-12-15: 「经过你」 is actual tile entry, not the later [重叠]; `PassTile` covers mid-route, endpoint and teleport, while 0-step does not pass. Cited: `rules/cards/card-crychic/src/want_to_grab.rs`, `rules/tests/tests/crychic.rs`.
+- **MARKERS-LISA-01** — closed by the upstream temporary-resource text: each grant expires at Lisa's second own turn start after it, active use pays 600 per pot, passive use and expiry are free. Cited: `rules/bandori-std/src/fire.rs`, `rules/skills/skill-personas/src/lisa.rs`, `rules/tests/tests/ab_skills.rs`.
+- **LOY-RANDOM-02** — closed: 流星堂 [经过] includes the move endpoint and a different-tile teleport. Cited: `rules/cards/card-ppp/src/random_star.rs`, `rules/tests/tests/ppp.rs`.
+- **LOY-MUTSUMI-01 / C-Q69** — closed: (2) prints no [移除], so the default graveyard applies; (3) still banishes. Cited: `rules/cards/card-crychic/src/mutsumi_never.rs`, `rules/tests/tests/card_paths.rs`.
+- **LOY-SEEYOU-02** — closed by the explicit 明天见 共鸣 exception: a failed fan gate requires a successful 共鸣, otherwise the activation declines and the card stays in hand. Cited: `rules/cards/card-pp/src/see_you_tomorrow.rs`, `rules/tests/tests/pp.rs`.
+- **C-Q52** — closed: a negative final gain is zeroed and reversed by the ordinary money pipeline; the card must not clamp it early. Cited: `rules/cards/card-general/src/fever.rs`, `rules/tests/tests/general.rs`.
+- **C-Q58** — closed: a card-forced settle without a movement is not a main-move settle. Cited: `rules/cards/card-morfonica/src/noble_blue.rs`, `rules/cards/card-mygo/src/taki_serious.rs`, `rules/skills/skill-groups/src/poppin.rs`, `rules/tests/tests/{ppp,mygo}.rs`.
+- **LOY-C-PILE (trainee_guide)** — closed: [盖房免除X] is a player status, one layer per distinct amount applies per build and peels only after actual construction. Cited: `rules/cards/card-pp/src/trainee_guide.rs`, `rules/status`, `rules/tests/tests/pp.rs`.
 - **SKILL-04 / C-Q11** — closed by the 2026-12-11 `CharacterAndCardLibrary/AveMujica.md` text: [人偶模式] is the shared mode, the band's [自动]（3） exits it when fire pots reach 0 after turn end, and 若叶睦 additionally has the hand-size exit. Cited: `rules/skills/skill-personas/src/{umiri,nyamu}.rs`.
 - **CH-08 / C-Q30** — closed by the 2026-12-11 welcome text: 「不支持[人偶模式]」 tests mode capability, not whether the target is already in the mode; a supported target enters or exits. Cited: `rules/cards/card-mujica/src/welcome_mujica.rs`.
 - **HOST-03** — closed: the 行动阶段 3 「回合开始后」 and 6 「经营、出牌阶段后」 hooks fire in stage order, once, and not on a 眩晕-skipped turn (`host03_windows.rs`, `ab_small.rs`). Cited: `rules/tests/tests/host03_windows.rs`, `rules/tests/tests/ab_small.rs`, `rules/tests/tests/g09_tile_build_pass.rs`.

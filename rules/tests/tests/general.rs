@@ -513,7 +513,24 @@ fn fever_x_counts_face_down_field_cards() {
     );
 }
 
-/// 规则书（2）: 「[拥有者]回合开始时将此卡放入[使用者]弃卡区」 -- the **user's**
+#[test]
+fn fever_negative_final_gain_becomes_a_reverse_loss() {
+    let mut t = Table::vanilla(2);
+    // FEVER! itself is the 14th field card: X = 600 - 14 * 200 = -2200,
+    // so the 2000 reward ends at -200. The original gain is zero and a
+    // separate 200 loss is charged; the old clamp dropped that reverse leg.
+    for _ in 0..13 {
+        t.place_raw(0, "通用:GREAT");
+    }
+    t.give_play(0, "通用:[衍生]FEVER!").unwrap();
+    t.set_pos(0, 55);
+    t.dice(&[6]);
+    t.roll(0).unwrap();
+    skip_all(&mut t);
+    assert_eq!(t.money(0), 9_800, "negative final amount reverses");
+}
+
+/// 规则书（2）[持续]: 「[拥有者]回合开始时将此卡放入[使用者]弃卡区」 -- the **user's**
 /// discard. Give the user a real deck so `to_discard`'s empty-draw reshuffle does
 /// not lift the card straight back into the draw pile.
 #[test]

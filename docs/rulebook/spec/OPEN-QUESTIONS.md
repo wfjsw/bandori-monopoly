@@ -372,7 +372,7 @@ Grouped by band. Shared concepts (触发结算 / 分摊 / 场上 / 强制停下 
 | OPEN id | description | depends on | suggested question |
 |---|---|---|---|
 | **OPEN-GEN-recruit-once** | 「1回限定」 not in body | C-GEN-recruit-01 | Is the once-per-game limit enforced by the engine play gate? |
-| **OPEN-GEN-fever-floor** | source `max(0, …)` vs printed 「提高」 | C-GEN-fever-02 | Does 「提高X」 ever floor at 0, or can it go negative? |
+| ~~**OPEN-GEN-fever-floor**~~ | closed 2026-12-15: the final amount may be negative; zero the original and reverse it under the money pipeline | C-GEN-fever-02 | — |
 | **OPEN-GEN-budokan-Y** | Y printed, unused | C-GEN-budokan-01 | Is Y a leftover / does it modify X? |
 | **OPEN-GEN-marina-extra** | 「正常进行而不受到其上的额外效果」 | C-GEN-marina-01 | Which extra effects are suppressed? |
 | **OPEN-GEN-parking-houses** | excess houses | C-GEN-parking-01 | What happens to houses beyond the transfer cap? |

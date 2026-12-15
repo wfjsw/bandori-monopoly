@@ -143,10 +143,9 @@ fn lock_hill_applies(_player_id: i32) -> bool {
 fn before_settle_applies(player_id: i32) -> bool {
     let actor = ctx::trigger::player_id();
     if actor == player_id {
-        // Own settle: only a CiRCLE pass (the [自动]（2） veto re-arm) or a main-move
-        // settle (the [自动]（4） build veto). Anything else is a no-op body.
-        return ctx::is_start(ctx::trigger::tile())
-            || (ctx::trigger::move_is_main() && !returns_neutralises_skill4(player_id));
+        // Every own settle rewrites the main-only veto; a non-main settle must
+        // clear the value armed at turn start.
+        return true;
     }
     let hill = ctx::tile_named("星之鼓动山丘");
     if hill < 0 || ctx::trigger::tile() != hill {
@@ -182,14 +181,10 @@ fn at_turn_start(player_id: i32) -> card_sdk::Asked {
     // player's field. Set every turn start so the prop tracks the card's
     // presence (gone with the card).
     ctx::set_prop(card_sdk::abi::prop::NO_REWARD, 1);
-    // [自动]（4）「不能通过[主要移动]的[结算]盖房」 -- `prop::NO_BUILD` on this
-    // instance (`docs/TILES.md`), read by `cant_build_on` off the owner's
-    // field. Gone with the card. Neutralised by Returns' [持续]（1）.
-    if !returns_neutralises_skill4(player_id) {
-        ctx::set_prop(card_sdk::abi::prop::NO_BUILD, 1);
-    } else {
-        ctx::set_prop(card_sdk::abi::prop::NO_BUILD, 0);
-    }
+    // [自动]（4）「不能通过[主要移动]的[结算]盖房」 -- armed by the
+    // settle's own before hook, not unconditionally at turn start: a forced
+    // settle has no after_walk/SettleBefore path and must stay unblocked.
+    ctx::set_prop(card_sdk::abi::prop::NO_BUILD, 0);
     Ok(())
 }
 
@@ -216,7 +211,9 @@ fn before_settle(player_id: i32) -> card_sdk::Asked {
             ctx::set_prop(card_sdk::abi::prop::NO_REWARD, 1);
         }
         // [自动]（4） -- the `NO_BUILD` placement on this instance is the effective
-        // main-move settle veto. Neutralised by Returns' [持续]（1） at turn start.
+        // main-move settle veto. Clear it for a card-forced non-main settle too.
+        let main = ctx::trigger::move_is_main() && !returns_neutralises_skill4(player_id);
+        ctx::set_prop(card_sdk::abi::prop::NO_BUILD, if main { 1 } else { 0 });
         return Ok(());
     }
     // [自动]（3）「非Poppin' Party角色对"星之鼓动山丘"的[结算]改为分摊支付给所有

@@ -475,9 +475,7 @@ G04 changes no stage order. Two notes:
   The text uses 「免除付款」 for one branch and 「将该次结算改为」 for the other —
   **Ruled (user 2026-10-07):** 「免除付款」 is a payment-stage cancel (`payCombinedCancel`); 「将该次结算改为」 is a settleBody replace. Implemented in `rana.rs`.
 * **R5 — `want_to_grab` 「当第一位其他玩家经过你」**: 经过 (passTile, first passer mid-move) or 重叠 (passPlayer)?
-  **Pending.** Left as-is with a `TODO(规则书) R5` marker. The force-move is 「在那名玩家[触发结算]前」, which only
-  exists if that move settles — so a mid-move 经过 reading is the one that can force-stop before the
-  settle.
+  **Ruled 2026-12-15: 经过.** The rulebook defines [经过] by actual tile entry, including the endpoint and a different-tile teleport; [重叠] is the later complete-chain event. Implemented as `PassTile`; `crychic.rs` covers mid-route, endpoint, teleport and 0-step cases.
 
 ---
 

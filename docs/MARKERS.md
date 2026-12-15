@@ -177,7 +177,9 @@ Guests, all through the kernel: hand cards (`Sumimi:一人两个甜甜圈`,
 
 lisa's 「可超过上限的临时火罐」 (`skill:今井莉莎:慈爱女神`) is a **second
 declared counter** of the same instance (`fire.temp` -- a second `tokens` row
-of that instance), not a free key.
+of that instance), not a free key. Each grant expires independently at lisa's
+second own turn start after it; active use by another player pays lisa 600 per
+pot, while passive consumption and expiry are free.
 
 ### P✽P粉丝 -- kind-owned host
 
@@ -253,7 +255,7 @@ the second, clause （2） is per band instance.
 
 1. This doc; exceptions filed as BACKLOG tickets (nyamu's undefined
    「失去2个火罐」 benefit stays `TODO(规则书)`; lisa's temp-pot 600-cost /
-   two-turn expiry stays `TODO(规则书)[judgement]`).
+   second-own-turn-start expiry is implemented and tested).
 2. **Fire**: kernel in `rules/bandori-std/src/fire.rs` (`declare`/`redeclare`/
    `overlay`/`end_overlay`, `gain`/`spend`/`adjust_cap` with actuals, `temp`
    as a second declared counter, `regime::{fill_to_cap, drain, burn_all}`).

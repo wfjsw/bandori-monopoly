@@ -647,6 +647,69 @@ fn want_to_grab_gives_stay() {
     );
 }
 
+fn arm_grab(t: &mut Table, owner_pos: usize) {
+    t.place_raw(0, "CRYCHIC:想要抓住...");
+    t.set_state(0, "want_to_grab_passer", -1);
+    t.set_pos(0, owner_pos);
+}
+
+#[test]
+fn want_to_grab_triggers_on_a_mid_route_pass() {
+    let mut t = Table::vanilla(2);
+    arm_grab(&mut t, 10);
+    t.begin_turn(1);
+    t.set_pos(1, 7);
+    t.dice(&[5]); // 7 -> 12, entering tile 10 without ending there.
+    t.roll(1).unwrap();
+    drain(&mut t);
+    assert_eq!(t.pos(1), 12);
+    assert_eq!(t.pos(0), 11, "the grab moved the owner before settlement");
+    assert_eq!(t.state(0, "want_to_grab_passer"), -2);
+}
+
+#[test]
+fn want_to_grab_triggers_on_the_move_endpoint() {
+    let mut t = Table::vanilla(2);
+    arm_grab(&mut t, 10);
+    t.begin_turn(1);
+    t.set_pos(1, 7);
+    t.dice(&[3]);
+    t.roll(1).unwrap();
+    drain(&mut t);
+    assert_eq!(t.pos(1), 10);
+    assert_eq!(t.pos(0), 11, "the endpoint is also [经过]");
+    assert_eq!(t.state(0, "want_to_grab_passer"), -2);
+}
+
+#[test]
+fn want_to_grab_triggers_on_a_teleport_destination() {
+    let mut t = Table::vanilla(2);
+    arm_grab(&mut t, 10);
+    t.set_pos(1, 7);
+    t.give_play(0, "TEST:teleporter").unwrap();
+    drain(&mut t);
+    assert_eq!(t.pos(1), 10);
+    assert_eq!(
+        t.state(0, "want_to_grab_passer"),
+        1,
+        "a different-tile teleport records the passer"
+    );
+}
+
+#[test]
+fn want_to_grab_zero_step_does_not_trigger() {
+    let mut t = Table::vanilla(2);
+    arm_grab(&mut t, 10);
+    t.place_raw(1, "PP:不要背负期待");
+    t.set_pos(1, 10);
+    t.begin_turn(1);
+    t.dice(&[1]); // 1 - 2 = 0 steps.
+    t.roll(1).unwrap();
+    drain(&mut t);
+    assert_eq!(t.pos(1), 10);
+    assert_eq!(t.state(0, "want_to_grab_passer"), -1);
+}
+
 /// G04 item 1: 规则书（3）「你在回合开始时立即选择并[传送]至一个与自身所在格
 /// 正上，正下，正左，正右直线距离最近的格子…并[触发结算]，视为你的主要移动」.
 /// The offer is one nearest tile per axis; the pick teleports and settles, and
