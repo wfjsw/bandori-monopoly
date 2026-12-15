@@ -757,7 +757,10 @@ master** -- the deploy branch is disposable, so nothing is merged and no merge
 conflict exists: the archive is parked, the reset happens, and the parked
 entries are unioned back. It then builds, seals, and commits the archive block
 itself; nothing is pushed from it. Its `data/engine-archive` is the working
-store -- keep it complete.
+store -- keep it complete. `build-production.mjs` imports missing files from
+the primary checkout's `data/engine-archive` and `data/engine-cache` before
+sealing. Existing local files and the local archive index are not overwritten;
+when merging entries created elsewhere, keep the primary store complete too.
 
 Two generated inputs are gitignored and must be present in the worktree once
 (a fresh worktree has neither): `cd webui && npm ci`, and the asset-pipe output

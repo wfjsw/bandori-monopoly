@@ -8,15 +8,17 @@
 //   2. build-glue      -> webui/src/wasm
 //   3. build-bot-glue  -> webui/public/assets/engine/bot-glue
 //   4. webui build     (NODE_ENV=production) -> webui/dist
-//   5. archive-engine  seal this engine into data/engine-archive, copy every
+//   5. sync stores    -> import missing archive bytes from the primary worktree
+//   6. archive-engine  seal this engine into data/engine-archive, copy every
 //                      stored bundle into webui/dist/assets/engine
-//   6. archive-engine --check   (fails the build on a missing / bad bundle)
-//   7. cargo build --release    server, bot-service, rules-worker
+//   7. archive-engine --check   (fails the build on a missing / bad bundle)
+//   8. cargo build --release    server, bot-service, rules-worker
 //
 // Everything is written under the checkout this script lives in; run it from
 // a worktree, never from the tree a dev server is serving. CARGO_TARGET_DIR is
 // dropped (build-ruleset would stage stale card wasm with it set).
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,11 +36,32 @@ function step(name, cmd, args, cwd = ROOT) {
   }
 }
 
+function syncPrimaryArchiveStore() {
+  const listing = execFileSync("git", ["worktree", "list", "--porcelain"], {
+    cwd: ROOT,
+    env,
+    encoding: "utf8",
+  });
+  const primary = listing.split("\n").find((line) => line.startsWith("worktree "))?.slice("worktree ".length);
+  if (!primary || primary === ROOT) return;
+  for (const name of ["engine-archive", "engine-cache"]) {
+    const source = join(primary, "data", name);
+    if (!existsSync(source)) continue;
+    const destination = join(ROOT, "data", name);
+    mkdirSync(destination, { recursive: true });
+    // Never replace local bytes or the store index: the current worktree's
+    // archive manifest remains authoritative. Existing corruption is still
+    // caught by archive-engine --check rather than hidden by the import.
+    step(`sync primary ${name}`, "rsync", ["-a", "--ignore-existing", `${source}/`, `${destination}/`]);
+  }
+}
+
 const node = process.execPath;
 step("ruleset", node, ["tools/build-ruleset.mjs"]);
 step("glue", node, ["tools/build-glue.mjs"]);
 step("bot glue", node, ["tools/build-bot-glue.mjs"]);
 step("webui", "npm", ["run", "build"], join(ROOT, "webui"));
+syncPrimaryArchiveStore();
 step("archive engine", node, ["tools/archive-engine.mjs"]);
 step("verify archive", node, ["tools/archive-engine.mjs", "--check"]);
 if (!skipServer) {
