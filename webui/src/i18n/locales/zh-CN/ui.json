@@ -479,6 +479,7 @@
   "live2d.missing": "暂无立绘",
   "live2d.renderFailed": "无法启动模型渲染",
   "lobby.build": "规则版本",
+  "lobby.buildLatest": "最新",
   "lobby.buildName": "规则：{{name}}",
   "lobby.create": "创建",
   "lobby.createRoom": "创建房间",

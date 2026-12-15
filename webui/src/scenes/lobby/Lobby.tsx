@@ -140,10 +140,10 @@ export function Lobby() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<LobbyFilter>("all");
   const [code, setCode] = useState("");
-  const { build, buildName } = useServer();
+  const { build } = useServer();
   useRoomList(setStatus, setRooms, setError);
 
-  // The builds this server offers (older servers 404 the route: no chip row).
+  // The builds this server offers (older servers 404 the route: no selector).
   useEffect(() => {
     let alive = true;
     void api.builds().then((r) => {
@@ -158,15 +158,13 @@ export function Lobby() {
     };
   }, []);
 
-  const defaultBuild = builds.find((b) => b.default)?.id ?? knownDefaultBuild;
-  const selectedBuild = build || defaultBuild;
-  const selectedName = builds.find((b) => b.id === selectedBuild)?.name ?? buildName;
-  const pickBuild = (name: string) => {
-    const b = builds.find((x) => x.name === name);
-    if (!b || b.id === selectedBuild) return;
-    // The client's roster / tables follow the selected build; load its data
-    // in place and let the scene remount.
-    void switchSource({ build: b.id, buildName: b.name }).catch(() => {});
+  const pickBuild = (id: string) => {
+    if (id === build) return;
+    const b = builds.find((x) => x.id === id);
+    if (id && !b) return;
+    // The empty id keeps following the server's default build. An explicit id
+    // pins that build even when it is currently the default.
+    void switchSource({ build: b?.id ?? null, buildName: b?.name ?? "" }).catch(() => {});
   };
 
   const shown = rooms.filter((r) => filter === "all" || (filter === "ranked" ? r.ranked : filter === "casual" ? !r.ranked : joinable(r)));
@@ -193,7 +191,10 @@ export function Lobby() {
               {builds.length > 0 && (
                 <div className={s.filters}>
                   <span className={s.listLabel}><Icon name="swap_horiz" />{tr("lobby.build")}</span>
-                  <Chips items={builds.map((b) => b.name)} on={selectedName} onPick={pickBuild} className={s.chips} />
+                  <select className={s.buildSelect} value={build} aria-label={tr("lobby.build")} onChange={(e) => pickBuild(e.target.value)}>
+                    <option value="">{tr("lobby.buildLatest")}</option>
+                    {builds.map((b) => <option key={b.id} value={b.id} title={b.description || b.name}>{b.name}</option>)}
+                  </select>
                 </div>
               )}
               {error ? <Empty title={tr("lobby.offlineTitle")} text={error} />
