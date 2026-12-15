@@ -1,7 +1,45 @@
 {
  "version": 1,
- "current": "fd2c71c78b2e99803c39d431ff925c7b7e3ae89aaa0e19e17300829e1adf0c6d",
+ "current": "8b71aa28e46c7985cdd664b4f95ea7d836a138de2f2d6ffd6408d2ab5be829b6",
  "bundles": [
+  {
+   "id": "8b71aa28e46c7985cdd664b4f95ea7d836a138de2f2d6ffd6408d2ab5be829b6",
+   "created": "2026-12-15T06:02:06.240Z",
+   "glueSha256": "c068f0334828c32a4b00d2e86c1385fcff10d492df67ea58cc3519e15797bc51",
+   "bytes": 7648196,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 125,
+    "ruleset_sha256": "a5c5707eff05d7e124ebfb0cb473ca88d8ca0cd404d40069f024dc4911230976",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "8b71aa28e46c7985cdd664b4f95ea7d836a138de2f2d6ffd6408d2ab5be829b6"
+   },
+   "key": "4|23|125|a5c5707eff05d7e124ebfb0cb473ca88d8ca0cd404d40069f024dc4911230976|",
+   "source_id": "d78f9f399f8f85f2e0f78417cd19d1bed8da5d41ee99599e1e5b3071c4b5d967",
+   "ref": "refs/8b71aa28e46c7985cdd664b4f95ea7d836a138de2f2d6ffd6408d2ab5be829b6.bdrec",
+   "ref_sha256": "b3d850f4bbd7716059b2b950ae5312c9a2a0d6c218e10681357475821f9ec48f",
+   "commit": "6c88dab56e3a6767dc527a0de94039d6b3fe3ef9",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "8b71aa28e46c7985cdd664b4f95ea7d836a138de2f2d6ffd6408d2ab5be829b6/bundle.json": "d303e6d3d2d5bc97c76a04eeb79c3ee6bc90f5ef6fd1864a86b00a7800b144e8",
+    "8b71aa28e46c7985cdd664b4f95ea7d836a138de2f2d6ffd6408d2ab5be829b6/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "8b71aa28e46c7985cdd664b4f95ea7d836a138de2f2d6ffd6408d2ab5be829b6/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "8b71aa28e46c7985cdd664b4f95ea7d836a138de2f2d6ffd6408d2ab5be829b6/glue.js": "86645aaba8e526446824a5c1d63baafb87c658fda728669b4aba8813ba9edbac",
+    "8b71aa28e46c7985cdd664b4f95ea7d836a138de2f2d6ffd6408d2ab5be829b6/glue_bg.wasm": "e51532b49f744fb8846e7c073f50096e6bcaf2b82392e8154c3700446737065e",
+    "8b71aa28e46c7985cdd664b4f95ea7d836a138de2f2d6ffd6408d2ab5be829b6/rules/conds-b91f9a4f38e47ee5ee503092b902df43471f8eea5d1d1dee77638547071ec927.bin": "b91f9a4f38e47ee5ee503092b902df43471f8eea5d1d1dee77638547071ec927",
+    "8b71aa28e46c7985cdd664b4f95ea7d836a138de2f2d6ffd6408d2ab5be829b6/rules/index.json": "28ca4d86c33847245b4ea7a414fb5165207a263d35665873c5085e63b1ac1028",
+    "modules/02cfb6a1c6697cc043d8ecdf5c99156242e9b6ea84779f8e1b322a2272102f51.wasm": "02cfb6a1c6697cc043d8ecdf5c99156242e9b6ea84779f8e1b322a2272102f51"
+   }
+  },
   {
    "id": "fd2c71c78b2e99803c39d431ff925c7b7e3ae89aaa0e19e17300829e1adf0c6d",
    "created": "2026-12-15T05:43:46.414Z",
