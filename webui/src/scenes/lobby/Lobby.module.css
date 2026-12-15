@@ -8,6 +8,7 @@
 .listLabel { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 22px 0 14px; border-radius: 19px; background: var(--pink); color: #fff; font-size: 17px; font-weight: 700; }
 .listLabel i { width: 22px; height: 22px; }
 .chips button { height: 34px; font-size: 15px; }
+.buildSelect { min-width: 180px; max-width: 360px; height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06); font-size: 17px; font-weight: 700; cursor: pointer; }
 .empty { margin: auto; width: 734px; height: 250px; border-radius: 16px; background: rgba(246, 242, 243, 0.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
 .empty img { width: 150px; filter: brightness(0) saturate(100%) invert(46%) sepia(60%) saturate(1800%) hue-rotate(318deg); opacity: 0.85; }
 .empty b { font-size: 26px; }
@@ -55,6 +56,7 @@
 :global(:root[data-compact]) .listLabel { height: 32px; padding: 0 14px 0 10px; font-size: 14px; }
 :global(:root[data-compact]) .listLabel i { width: 18px; height: 18px; }
 :global(:root[data-compact]) .chips button { height: 32px; padding: 0 12px; font-size: 13px; }
+:global(:root[data-compact]) .buildSelect { min-width: 140px; height: 32px; font-size: 13px; }
 :global(:root[data-compact]) .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 :global(:root[data-compact]) .card { min-width: 0; padding: 10px 12px; gap: 6px; border-left-width: 6px; }
 :global(:root[data-compact]) .cardHead { gap: 6px; font-size: 16px; }

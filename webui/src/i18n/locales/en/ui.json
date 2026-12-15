@@ -481,6 +481,7 @@
   "live2d.missing": "No stand art",
   "live2d.renderFailed": "Cannot start model rendering",
   "lobby.build": "Rules",
+  "lobby.buildLatest": "Latest",
   "lobby.buildName": "Rules: {{name}}",
   "lobby.create": "Create",
   "lobby.createRoom": "Create room",
