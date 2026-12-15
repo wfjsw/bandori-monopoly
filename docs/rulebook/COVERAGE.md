@@ -1137,7 +1137,7 @@ movement and counters first.
 |---|---|---|---|
 | 1 | `AG:即使夕阳落山#5` | money / multi-target pay | the X formula and the house demolition are only shallowly tested; the payment itself is unasserted. A wrong divisor silently changes every 4-player game. |
 | 2 | `通用:网络链接异常#2` | money / cancel-one | green; the multi-target drop-one path now cancels exactly one designation (`net_cancels_one_target_not_all`, `c05`). |
-| 3 | `Mujica:祥，移动#3` | money / multiply | halved settlement pay is implemented and green; the two-halving stack is still open (C-Q28). |
+|| 3 | `Mujica:祥，移动#3` | money / multiply | halved settlement pay is implemented and green; the two-halving stack is closed (C-Q28). |
 | 4 | `Mor:秘密与青春的虹彩#2` | money / multiply | the 1.5x case settles at 0. Grade data is missing, so the pair is also an untestable-grade hole. |
 | 5 | `Sumimi:现在她是Sumimi的小初啦#2` | money / replace-loss | the whole point of the card (gain the tile charge) is untested; only the in-hand presence is. |
 | 6 | `HHW:运动的天赋#2` | money / flat-add + decay | the per-roll money ladder (700 down to 100) is untested; a wrong floor breaks every HHW game. |

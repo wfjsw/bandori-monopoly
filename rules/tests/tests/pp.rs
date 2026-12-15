@@ -2445,6 +2445,28 @@ fn chiasa_exclusive_places_and_splits_2000() {
     assert_eq!(t.money(0), 12_000);
 }
 
+#[test]
+fn chisato_designation_cancel_stops_current_split_not_later_reshuffle() {
+    let mut t = Table::vanilla(4);
+    t.place_raw(0, "PP:[白鹭千圣]微笑的铁假面");
+    t.give(2, &["通用:网络链接异常"]);
+    t.give(0, &["通用:登上武道馆"]);
+    t.play(0, "通用:登上武道馆").unwrap();
+    assert!(
+        t.counteract_offered("通用:网络链接异常"),
+        "the current split can be countered: {}",
+        t.dump_prompt()
+    );
+    t.counteract(2, "通用:网络链接异常").unwrap();
+    drain(&mut t);
+    // P2 is cancelled only for the 2000 split. The played card then refills
+    // P0's empty deck, and the mask's separate 500 split must designate P2 anew.
+    assert_eq!(t.money(1), 9_160, "P1 pays both shares");
+    assert_eq!(t.money(2), 9_830, "P2 pays only the reshuffle share");
+    assert_eq!(t.money(3), 9_160, "P3 pays both shares");
+    assert_eq!(t.money(0), 11_850, "the cancelled 670 leg is the only missing income");
+}
+
 /// 规则书: 「（2）每回合开始时必须进行1次投掷1d4…获得以下角色的（2）技能」(冰川日菜)
 #[test]
 fn hina_skill_2_borrows_skill() {

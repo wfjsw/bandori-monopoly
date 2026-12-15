@@ -323,7 +323,7 @@ Grouped by band. Shared concepts (触发结算 / 分摊 / 场上 / 强制停下 
 | OPEN id | description | depends on | suggested question |
 |---|---|---|---|
 | **OPEN-wait-causality** | 「非因为此卡导致的事件」 | wait-aoki-01 | — |
-| **OPEN-door-hill** | co-owned hill as 「[拥有者]拥有的格子」 | door-03 (TEST-FINDINGS §6.6) | Does a co-owned tile count as owned by each co-owner? |
+| ~~**OPEN-door-hill**~~ | closed 2026-12-15: every co-owner is an owner for Tomorrow's Door (3) | door-03 (TEST-FINDINGS §6.6) | — |
 | **OPEN-3d20-slot** | 3d20 slot semantics | band / random-star | — |
 | **OPEN-status-name** | status name keys | several | — |
 | **OPEN-immunity** | 「不受任何其他效果影响」 | several | — |

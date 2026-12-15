@@ -102,10 +102,9 @@ fn settle_body(player_id: i32) -> card_sdk::Asked {
         ctx::player_pos(trigger::player_id())
     };
     // 规则书（2）: 「此效果只有在X至少为1且小等于此卡[奇迹水晶]数量时可发动」
-    // TODO(规则书)（在距此卡所在格子X个格子处[结算]时）: the metric is open
-    //   (OPEN-storm-distance; the spec note says clockwise) -- `ctx::dist` is the
-    //   undirected ring minimum, not the clockwise distance.
-    let x = ctx::dist(a, ctx::position_of_tile(tile));
+    // 规则书（2）: 「在距此卡所在格子X个格子处[结算]时」 -- [绝对距离] is
+    // the index difference, not the undirected ring minimum.
+    let x = (a - ctx::position_of_tile(tile)).abs();
     let crystals = ctx::crystals();
     if x < 1 || x > crystals {
         return Ok(());
@@ -128,9 +127,7 @@ fn settle_body(player_id: i32) -> card_sdk::Asked {
     // (`table_rent` / houses / the dice-rent roll) and scales it at
     // `scale_settle_payment` -- `250 * (4-X)` milli-units is ×(4-X)/4.
     //
-    // TODO(规则书)[ruling]: on a **mortgaged** tile 「普通[结算]」 is a forced-buy
-    // offer, not a rent, so there is no obvious 收费 recipient. Class C.
-    // `charge_rent` refuses that case (returns 0) rather than guessing.
+    // The mortgaged branch uses the forced-buy figure rather than `charge_rent`.
     // TODO(规则书)（相当于此卡所在格子普通[结算]的(4-X)/4倍价格的收费）:
     //   「普通[结算]的价格」 is open (OPEN-storm-price: base rent vs house-level) --
     //   `charge_rent` uses the tile's house-level / dice rent figure.
@@ -138,7 +135,23 @@ fn settle_body(player_id: i32) -> card_sdk::Asked {
     if owner < 0 {
         return Ok(());
     }
-    let _ = ctx::charge_rent(trigger::player_id(), tile, 250 * (4 - x))?;
+    // A mortgaged tile's ordinary settle is a forced-buy offer, so the
+    // corresponding charge is the force-buy figure rather than rent.
+    if ctx::mortgaged_of(tile) {
+        let force_price = 2 * (ctx::tile_price(tile) + ctx::houses_of(tile) * ctx::build_cost(tile));
+        let amount = force_price * (4 - x) / 4;
+        let _ = ctx::PayCommand::new(
+            trigger::player_id(),
+            owner,
+            amount,
+            &Msg::new(key!("studio_storm_charge")),
+        )
+        .kind(card_sdk::abi::PayKind::ForceBuy)
+        .fixed()
+        .send()?;
+    } else {
+        let _ = ctx::charge_rent(trigger::player_id(), tile, 250 * (4 - x))?;
+    }
     Ok(())
 }
 

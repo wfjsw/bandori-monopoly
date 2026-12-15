@@ -27,13 +27,14 @@ C-Q30/CH-08 from the explicit [人偶模式] lifecycle, supplied the upstream
 `unnamed` body for LOW-03/C-Q41, and refreshed the other drifted quotations.
 The 2026-12-15 upstream comparison closed MOVE-08/C-Q22, MARKERS-LISA-01,
 LOY-RANDOM-02, LOY-MUTSUMI-01/C-Q69, LOY-SEEYOU-02, C-Q52, C-Q58 and the
-trainee_guide part of LOY-C-PILE.
+trainee_guide part of LOY-C-PILE. The second sweep closed C-Q84, C-Q44,
+C-Q40h, C-Q61, C-Q73, C-Q81 and C-Q28 with regression coverage.
 
 Sources (re-counted 2026-12-08):
 - **261** `TODO(规则书)` tags in `rules/` + `crates/`. Some are convention
   markers (a module doc naming the policy, not a gap); the convention-marker
   list is at the end.
-- **5** live `#[ignore = "RULING: …"]` rulebook tests in
+- **4** live `#[ignore = "RULING: …"]` rulebook tests in
   `rules/tests/tests/*.rs` (C-Q13, C-Q44, C-Q24, C-Q18, C-Q45), the one G04
   plan-stage ignore (`g03_rolls.rs`), and 2 meta `q4_unintended` tooling
   ignores. Zero live
@@ -97,16 +98,6 @@ questions are in the appendix.
 - **locations**: `crates/game-core/src/engine/play.rs:885-887`
 - **current**: linger effects last exactly one turn (ruling 10).
 
-## SETTLE-06 — two halvings on one settle (香澄 + 祥，移动)
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: medium
-- **suggested batch**: payment pipeline
-- **locations**
-  - TEST-FINDINGS §6 item 4 (engine pins ¼)
-  - `rules/tests/tests/mujica.rs:447-453` `saki_move_halves_a_forced_stop_and_pay` (green)
-- **question**: C-Q28.
-
 ## CH-09 — dice_cast 「此卡本身可以被[反击]」
 - **kind**: rulebook divergence
 - **class**: C
@@ -137,17 +128,6 @@ questions are in the appendix.
 - **severity**: medium
 - **locations**: `rules/cards/card-morfonica/src/starry_night.rs:27,49,167` — narrowed
   to the main move's free roll; forced-move rolls never see the rider. Text says 「每次」.
-
-## LOY-STORM-01 — 「普通[结算]」 of a mortgaged tile has no 收费 recipient
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: medium
-- **rule text**: sheet 2026-10-06 新卡组卡 H8 「…对那个玩家进行一次相当于此卡所在
-  格子普通[结算]的(4-X)/4倍价格的**收费**」.
-- **locations**: `rules/cards/card-ras/src/studio_storm.rs:134-136` charges a one-shot
-  「收费」 (`ctx::charge_rent`); a mortgaged tile's 「普通[结算]」 is a forced-buy
-  offer and `crates/game-core/src/engine/play.rs:3399-3405,3419-3425` returns 0, so there is
-  no recipient and it charges nothing (`TODO(规则书)[ruling]`). Needs a ruling.
 
 ## DRAW-OUT-01 — 「受到抽卡效果」 includes self-caused out-of-turn draws?
 - **kind**: rulebook divergence
@@ -344,9 +324,6 @@ Does 「支付」 (and the 支付阶段 shaping / counters) also reach a non-set
 **C-Q26b (SETTLE-04 residual, 线香花火 / extra turn).**
 Does 「until your next turn start」 end at the first turn start after, including an extra turn's? (R-7.) Q26a (the last-crystal removal does *not* grant an extra turn) was ruled 2026-10-13.
 
-**C-Q28 (SETTLE-06, two halvings).**
-（香澄）大家我都喜欢哦 halves 「地租」 and 祥，移动 halves 「支付价格」. Do they stack to ¼, or does the 支付阶段 「支付减半/翻倍」 window apply once? Engine now: ¼ (different nouns).
-
 **C-Q31 (CH-09, dice_cast).**
 「此卡本身可以被[反击]」: must other [反击]s still answer this card's own play window before the lock is set? (The reverse-order counter play landed with G06; the ruling question remains.)
 
@@ -374,16 +351,13 @@ Batch of event ambiguities — please answer each:
 (40e) 惊喜决斗: 「下2回合」 = the turn after next (engine now), or a two-turn window that expires at the first start?
 (40f) 泪: 「同色地契」 = one colour in common, or the same single deed colour pair?
 (40g) 弦卷地产: ~~「出价最大」 tie-break~~ — closed: a bid must clear the standing bid by ≥100 (`crates/game-core/src/engine/mod.rs:2881`).
-(40h) 圆 rebuild: 「该改变[结算]的效果优先于其他任何改变[结算]的效果」 — real priority, or placement order (engine now)?
+(40h) 圆 rebuild: ~~「该改变[结算]的效果优先于其他任何改变[结算]的效果」 — real priority, or placement order~~ — closed: real priority.
 
 **C-Q43 (TILE-05 follow-up, Parking Space × 要乐奈 (2) body-replace order).**
 When 「通用:[都筑诗船]Parking Space」 is on Space and 「skill:要乐奈:投币式停车场的猫」（2） also fires on a settle at Space (both are 「将该次结算改为…」 settle-body replaces, `SETTLE-STAGES.md` §9 R4):
 (a) if Rana owns Space, which replace wins — Parking Space's 停留 or Rana's 抹茶芭菲?
 (b) if a third party owns Space, does Parking Space's body-replace also swallow Rana's 「免除付款并抽1张卡」 draw, or does the draw still happen as a skill effect outside the replaced body?
 Engine now: first-to-claim (`trigger::cancelled()`); field hooks run in seat order, so Parking Space (P0) would win over Rana (P1). The CROSS-TESTS T24 path is unowned Space and does not need this answer.
-
-**C-Q44 (TILE-01 follow-up, co-owned hill as 「[拥有者]拥有的格子」).**
-When a deed is co-owned (星之鼓动山丘 is 「所有Poppin' Party角色视为同时拥有」), does it count as 「[拥有者]拥有的格子」 for Tomorrow's Door (3)'s surcharge for **each** co-owner? Test `t22_hill_coownership` (`rules/tests/tests/cross_tiles.rs:1124`) is `#[ignore = "RULING: …"]`. Cross-ref `OPEN-door-hill` in `docs/rulebook/spec/OPEN-QUESTIONS.md`.
 
 **C-Q45 (春日影 draw-to-6 replaceable draws).**
 春日影's 「抽卡直到手牌为6张」 iterates. Is **each intermediate draw** a replaceable draw (so a draw-replacement effect can fire per card), or only the final one? Test `g29_maya_look_at_top_inside_the_draw_curve` (`rules/tests/tests/gap_res.rs:253`) is `#[ignore = "RULING: …"]` and asserts yes. Cross-ref `OPEN-春日影抽6`. The current [特] gate is 「总资产大于等于20000」; the earlier 「且手牌不多于5张」 no longer appears.
@@ -439,13 +413,6 @@ Decision needed: Does 「选择一名玩家」 include the user as a legal choos
 Current: The seen marker holds the turn key, so a tile passed earlier never counts on a later dice move of the same turn.
 
 Decision needed: Is 「初次经过」 once per tile per move or once per tile per turn?
-
-**C-Q61 (dream-rent-shape).** *(filed 2026-10-28; rows 125, 126, 1097; `rules/cards/card-hhw/src/dream_return.rs`)*
-向场上你以外的任意一名玩家的一个格子进行一次支付
-
-Current: `ctx::transfer` runs as PayKind::Card, so RENT_FACTOR, dice-rent and pay_is_rent are lost; crystals and the record are written after the payment, so the skill's (2) can never see it.
-
-Decision needed: Is the payment a rent-shaped charge (RENT_FACTOR, dice rent, pay_is_rent) that the holder's band skill (2) can see, or a plain Card-kind transfer?
 
 **C-Q62 (tomori-two-x-diff).** *(filed 2026-10-28; rows 993; `rules/cards/card-crychic/src/tomori_inner_shout.rs`)*
 获得两个X的差值×120的资金
@@ -510,13 +477,6 @@ Current: On::Play("", None, aya_longing); empty graveyard returns after placing 
 
 Decision needed: Is a non-empty discard a legality condition that blocks the play, or does the play legally resolve with only its placement half?
 
-**C-Q73 (chisato-stale-designation-cancel).** *(filed 2026-10-28; rows 1402; `rules/cards/card-pp/src/chisato_mask.rs`)*
-（1）[拥有者]的弃卡区洗入抽卡区时其他玩家[分摊][支付][拥有者]500资金。
-
-Current: split_pay consults designation_cancelled unconditionally; the flag clears only at the next hand play.
-
-Decision needed: Does a designation cancel from the current play also skip a later reshuffle's 500 分摊, or only the split inside that play?
-
 **C-Q75 (hey-kids-fee-scope).** *(filed 2026-10-28; rows 755, 1476, 760; `rules/cards/card-ras/src/hey_kids.rs`, `docs/rulebook/COVERAGE.md`)*
 随后，你失去“转移后各格房屋造价总和－获得房屋数量×500”的资金。
 
@@ -545,13 +505,6 @@ Current: The engine re-applies `min_roll` after the diceRollResult window (`m.ro
 
 Decision needed: Does the mover's 结果为10以上 floor re-apply after Repaint cuts the roll (truncating X), or does the cut stand?
 
-**C-Q81 (storm-clause-readings).** *(filed 2026-10-28; rows 716, 1684, 1685; `rules/cards/card-ras/src/studio_storm.rs`)*
-在距此卡所在格子X格处[结算]时 / 对那个玩家进行一次相当于此卡所在格子普通[结算]的(4-X)/4倍价格的收费
-
-Current: `ctx::dist` is the undirected ring minimum (`crates/game-rules/src/wasm_rules.rs:3365-3373`), `charge_rent` charges the house-level/dice figure, and a mortgaged tile returns 0 so the card discards and charges nothing.
-
-Decision needed: For 「在距此卡所在格子X格处」 and 「相当于普通[结算]的(4-X)/4倍价格的收费」: clockwise or undirected distance, base or house-level rent, and who (if anyone) is charged when the tile is mortgaged?
-
 **C-Q82 (ringing-bloom-zero-value-pay).** *(filed 2026-10-28; rows 821; `rules/cards/card-roselia/src/ringing_bloom.rs`)*
 你的任意非RiNG格子收费后
 
@@ -565,13 +518,6 @@ Decision needed: Does 「收费后」 require the tile to have collected somethi
 Current: The condition has no charge(owner) >= 6 and the body never spends 6 火罐, so the card grants +1/+2 at 0 pots; tests pin the free behaviour.
 
 Decision needed: Does 「视为使用一次技能」 pay the skill's cost (its ≥6 火罐 gate and 6-pot spend), or is the use free?
-
-**C-Q84 (debut-lock-waives-payee).** *(filed 2026-10-28; rows 51, 1001; `crates/game-core/src/engine/play.rs`)*
-打出此卡后，本回合内你的资金不会下降（除拍卖与写明不受资金变动效果影响的情况外）
-
-Current: money_inner returns Paid { paid: true, ..default } at the money_locked branch before the split windows, log_money, the payee credit at the transfer stage and the pay/paid raises -- the payer is spared and the payee is skipped.
-
-Decision needed: Does the money lock spare only the user's debit while the payee still receives (and the pay events fire), or does it void the whole transfer?
 
 **C-Q85 (lisa-bond-stage-ambiguity).** *(filed 2026-10-28; rows 694; `rules/cards/card-roselia/src/lisa_bond.rs`)*
 当你使用技能进行传送后
@@ -616,6 +562,13 @@ noted where it is known; all of these are closed in the tree.
 - **C-Q52** — closed: a negative final gain is zeroed and reversed by the ordinary money pipeline; the card must not clamp it early. Cited: `rules/cards/card-general/src/fever.rs`, `rules/tests/tests/general.rs`.
 - **C-Q58** — closed: a card-forced settle without a movement is not a main-move settle. Cited: `rules/cards/card-morfonica/src/noble_blue.rs`, `rules/cards/card-mygo/src/taki_serious.rs`, `rules/skills/skill-groups/src/poppin.rs`, `rules/tests/tests/{ppp,mygo}.rs`.
 - **LOY-C-PILE (trainee_guide)** — closed: [盖房免除X] is a player status, one layer per distinct amount applies per build and peels only after actual construction. Cited: `rules/cards/card-pp/src/trainee_guide.rs`, `rules/status`, `rules/tests/tests/pp.rs`.
+- **C-Q84** — closed: money lock protects the payer's balance only; the payee still receives and the payment events run. Cited: `crates/game-core/src/engine/play.rs`, `rules/tests/tests/crychic.rs`.
+- **C-Q44** — closed: every co-owner is an owner for Tomorrow's Door (3); each gets the surcharge on its own rent leg. Cited: `rules/cards/card-ppp/src/tomorrows_door.rs`, `rules/tests/tests/cross_tiles.rs`.
+- **C-Q40h** — closed: 协助CiRCLE重建's changed settle has real priority over other changed-settle effects. Cited: `rules/events/src/circle_rebuild.rs`, `rules/tests/tests/events.rs`.
+- **C-Q61** — closed: 梦幻的回礼 uses a rent-shaped payment and records both players/crystals before it resolves. Cited: `rules/cards/card-hhw/src/dream_return.rs`, `rules/tests/tests/hhw.rs`.
+- **C-Q73** — closed: designation cancellation is operation-scoped, not a turn-wide latch. Cited: `crates/game-core/src/engine/play.rs`, `crates/game-rules/src/wasm_rules.rs`, `rules/tests/tests/pp.rs`.
+- **LOY-STORM-01 / C-Q81** — closed: distance is absolute index difference; a mortgaged tile charges its forced-buy figure. Cited: `rules/cards/card-ras/src/studio_storm.rs`, `rules/tests/tests/ras.rs`.
+- **SETTLE-06 / C-Q28** — closed: 香澄's rent half and 祥，移动's payment half compose to ¼. Cited: `rules/tests/tests/mujica.rs`.
 - **SKILL-04 / C-Q11** — closed by the 2026-12-11 `CharacterAndCardLibrary/AveMujica.md` text: [人偶模式] is the shared mode, the band's [自动]（3） exits it when fire pots reach 0 after turn end, and 若叶睦 additionally has the hand-size exit. Cited: `rules/skills/skill-personas/src/{umiri,nyamu}.rs`.
 - **CH-08 / C-Q30** — closed by the 2026-12-11 welcome text: 「不支持[人偶模式]」 tests mode capability, not whether the target is already in the mode; a supported target enters or exits. Cited: `rules/cards/card-mujica/src/welcome_mujica.rs`.
 - **HOST-03** — closed: the 行动阶段 3 「回合开始后」 and 6 「经营、出牌阶段后」 hooks fire in stage order, once, and not on a 眩晕-skipped turn (`host03_windows.rs`, `ab_small.rs`). Cited: `rules/tests/tests/host03_windows.rs`, `rules/tests/tests/ab_small.rs`, `rules/tests/tests/g09_tile_build_pass.rs`.

@@ -1120,20 +1120,34 @@ fn t21_riki_plus_anon_link() {
 // =====================================================================
 
 // 规则书: PPP band (3): 「非Poppin' Party角色对星之鼓动山丘的[结算]改为分摊支付给所有未抵押的PPP角色」.
-// RULING: whether 44 counts as P0's owned tile for Tomorrow's Door's surcharge.
-#[ignore = "RULING: whether the co-owned 星之鼓动山丘 counts as 「[拥有者]拥有的格子」 for Tomorrow's Door (3) surcharge"]
 #[test]
 fn t22_hill_coownership() {
     let mut t = Table::new(&["户山香澄", "花园多惠", "青叶摩卡"]);
     t.clean();
     t.begin_turn(2);
     let t44 = tile("星之鼓动山丘");
+    t.own(0, &[t44]);
+    t.co_own(0, &[t44]);
+    t.co_own(1, &[t44]);
+    t.set_houses(t44, 1);
     t.place_raw(0, "PPP:Tomorrow's Door");
+    t.place_raw(1, "PPP:Tomorrow's Door");
+    let (m0, m1, p2) = (t.money(0), t.money(1), t.money(2));
     t.set_pos(2, t44 - 1);
     t.dice(&[1]);
     t.roll(2).unwrap();
     drain(&mut t);
-    let r = rent(t44, 0);
+    let r = rent(t44, 1);
+    assert!(r > 0, "the hill has a real rent leg");
+    let share = r / 2;
+    assert_eq!(t.money(0), m0 + share + 100, "primary co-owner surcharge");
+    assert_eq!(t.money(1), m1 + share + 100, "other co-owner surcharge");
+    assert_eq!(t.money(2), p2 - r - 200, "both surcharges are paid");
+    assert_eq!(
+        t.money(0) + t.money(1) + t.money(2),
+        m0 + m1 + p2,
+        "rent and surcharges are transfers, not new money"
+    );
 }
 
 // =====================================================================

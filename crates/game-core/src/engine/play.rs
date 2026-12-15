@@ -4675,12 +4675,11 @@ impl PlayCtx<'_> {
         }
         // The payer's money cannot drop this turn (`money_locked`): the payment
         // still **completes** at loss 0, so a buy / build / acquisition goes
-        // through for free instead of being treated as unpaid.
-        // TODO(规则书)（打出此卡后，本回合内你的资金不会下降）: the book stops only
-        // 你 from losing money -- whether the payee still receives it (and the
-        // gain counters tick) is an open ruling (CROSS-TESTS S4); we waive the
-        // whole transfer, so the payee gets nothing.
-        if let Some(f) = p.from.filter(|&f| self.w.money_locked(f as i32)) {
+        // through for free instead of being treated as unpaid. The lock protects
+        // only the payer's balance: the payee still receives the transfer, and
+        // the ordinary payment / gain windows and counters still run.
+        let locked = p.from.filter(|&f| self.w.money_locked(f as i32));
+        if let Some(f) = locked {
             self.w.log(
                 "text",
                 f as i32,
@@ -4688,10 +4687,6 @@ impl PlayCtx<'_> {
                     .player_id("who", f)
                     .n("amount", p.amount),
             );
-            return Ok(Paid {
-                paid: true,
-                ..Paid::default()
-            });
         }
         if p.kind != PayKind::ForceBuy {
             // The payer is gated by `can_pay` (the ruleset's pay gate).
@@ -5293,7 +5288,11 @@ impl PlayCtx<'_> {
                 return Ok(Paid::default());
             }
         }
-        let mut loss = if p.from.is_some() { amount } else { 0 };
+        let mut loss = if p.from.is_some() && locked.is_none() {
+            amount
+        } else {
+            0
+        };
         if let Some(f) = p.from {
             if self.w.st.players[f].money < loss {
                 if p.must {
@@ -5333,8 +5332,15 @@ impl PlayCtx<'_> {
             // payer; a cancelled or shaved-to-0 leg passes 0 here.
             self.w.bump_loss(f as i32, loss);
         }
-        // The payee is credited what the payer actually paid.
-        let gain = if p.from.is_some() { loss } else { amount };
+        // The payee is credited what the payer actually paid, except under a
+        // money lock: the payer's loss is zero while the transfer still lands.
+        let gain = if locked.is_some() {
+            amount
+        } else if p.from.is_some() {
+            loss
+        } else {
+            amount
+        };
         if let Some(t) = to {
             if !self.out(t) {
                 // 「当前回合内你每获得过一次资金」 -- one count per settled credit,
@@ -5344,13 +5350,16 @@ impl PlayCtx<'_> {
             }
         }
         self.log_money(&p, to, loss, gain);
+        // The settled amount is the payee's gain. For a locked payer this is
+        // the transfer amount even though the payer's loss is zero.
+        let moved = gain;
         // 「本回合的[结算]向其他玩家支付了至少1000资金」 (RAS:游击演出) -- every
         // payment that leaves the payer for another player while a [触发结算]
         // is open counts, whatever its kind (a card's 「收费」, a forced buy,
         // the settle's own rent). A payment outside any settle does not.
         // A `PayeeHalf` main leg committed `to = None` but still paid a settle.
         if self.settle_open() > 0
-            && loss > 0
+            && moved > 0
             && p.from.is_some()
             && (p.to.is_some() || p.partner.is_some())
             && p.to != p.from
@@ -5362,8 +5371,7 @@ impl PlayCtx<'_> {
             }
         }
         // `payAfter` (hook) -- every settled payment, then the `paid` counteraction
-        // window only when the payer lost money.
-        let moved = if p.from.is_some() { loss } else { gain };
+        // window when a settled amount moved.
         // The settle's own record of a rent payment that reached its owner on
         // its tile (design G10 §6.1). The payment's own `tile` (rent states
         // it) and the final payee are the test -- `settle_tile()` alone is the
@@ -6755,6 +6763,10 @@ impl PlayCtx<'_> {
         } else {
             rules.play(self, i, id)?
         };
+        // A designation cancel belongs to the play's body, not to its pile
+        // maintenance: clear it before the played card can refill the deck and
+        // raise a separate `reshuffled` money operation.
+        self.w.turn.cancelled_designations.clear();
         // A placed skill card stays where it was just put: the row is the card,
         // whether or not its body ran (a negation negates the body, not the
         // placement). Every other card lands on the `Dest` its body named.

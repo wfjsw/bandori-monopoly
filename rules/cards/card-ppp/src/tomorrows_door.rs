@@ -28,17 +28,16 @@ pub const TOMORROWS_DOOR: CardDef = CardDef::new(
         // 支付[拥有者]星之鼓动山丘上房子数量×100的资金」 -- the surcharge joins the
         // rent payment at `paySplitAdd` (before `paySplitMul`), so a 「支付减半」
         // scaler sees the shaped total.
-        // 「在[拥有者]拥有的格子或梦开始的地方[结算]时」 keys on the **settle**
-        // (`settle.owner` / `settle.tile`), not on the payment's shape, so a
-        // rent-shaped 收费 outside a settle no longer collects it; 梦开始的地方
-        // is the unowned half of the clause.
-        On::Filter(Filter::PaySplitAdd("card.placed && actor != owner && (settle.owner == owner || settle.tile == tile_named('梦开始的地方'))", Some(pay_add_guard), pay_add)),
+        // 「在[拥有者]拥有的格子或梦开始的地方[结算]时」 is checked by the
+        // guard against owns_tile, including every co-owner, and the actual
+        // payee for each leg. A rent-shaped 收费 outside a settle does not collect it.
+        On::Filter(Filter::PaySplitAdd("card.placed && actor != owner && (settle.owner >= 0 || settle.tile == tile_named('梦开始的地方'))", Some(pay_add_guard), pay_add)),
         // （3）「…[结算]时额外支付」 -- the settle's effect list entry for the
         // shapes no rent payment carries (梦开始的地方, a mortgaged owner tile,
         // a replaced body). A committed rent payment is `settle_paid`, which
         // makes the two halves mutually exclusive.
         On::Action(Action::SettleAfter(
-            "card.placed && actor != owner && tile.id >= 0 && (settle.owner == owner || settle.tile == tile_named('梦开始的地方'))",
+            "card.placed && actor != owner && tile.id >= 0",
             Some(tax_due_guard),
             settle_after,
         )),
@@ -129,12 +128,18 @@ fn pass_tile(_player_id: i32) -> card_sdk::Asked {
 /// payment a rent on the owner's own tile by someone else, and there must be a
 /// surcharge to add. `TriggerKind::PaySplitAdd` is the category's job -- not
 /// re-checked here (docs/GUARDS.md).
-fn pay_add_guard(_player_id: i32) -> bool {
-    // 规则书: 「[拥有者]以外的玩家在[拥有者]拥有的格子或梦开始的地方[结算]时额外支付
-    // [拥有者]星之鼓动山丘上房子数量×100的资金」
-    // `card.placed && actor != owner && (settle.owner == owner ||
-    // settle.tile == tile_named('梦开始的地方'))` is the condition. Still
-    // travelling / player_out / tax_due are residuals.
+fn pay_add_guard(player_id: i32) -> bool {
+    // `settle.owner` is only the primary owner. Use owns_tile so every
+    // co-owner is covered, but apply this Door only to the leg paid to it.
+    let tile = trigger::settle_tile();
+    let owned = ctx::owns_tile(tile, player_id);
+    if !owned && tile != ctx::tile_named("梦开始的地方") {
+        return false;
+    }
+    if owned && trigger::target() != player_id {
+        return false;
+    }
+    // Still travelling / player_out / tax_due are residuals.
     if !in_play_area() && ctx::prop(PROP_STEP) < ROUTE.len() as i32 {
         return false;
     }
@@ -184,9 +189,13 @@ fn pay_add(player_id: i32, v: PayAddValue) -> PayAddValue {
 /// committed rent payment carries the surcharge through `pay_add`, while a
 /// dream tile, a mortgaged owner tile, a replaced body and a cancelled rent
 /// are all not `paid` and charge here.
-fn tax_due_guard(_player_id: i32) -> bool {
-    // `card.placed && actor != owner && tile.id >= 0 && (settle.owner == owner
-    // || settle.tile == tile_named('梦开始的地方'))` is the condition;
+fn tax_due_guard(player_id: i32) -> bool {
+    // `settle.owner` is only the primary owner; every co-owner gets this
+    // settle-after half when the rent leg was not already committed.
+    let tile = trigger::tile();
+    if !ctx::owns_tile(tile, player_id) && tile != ctx::tile_named("梦开始的地方") {
+        return false;
+    }
     // player_out / tax_due / still-travelling are residuals.
     if !in_play_area() && ctx::prop(PROP_STEP) < ROUTE.len() as i32 {
         return false;

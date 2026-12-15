@@ -444,11 +444,9 @@ fn saki_move_halves_a_door_surcharge_rent() {
 // Under the shaped-payment ruling, 祥，移动 halves the value other effects
 // left, so the stacked quarter is the text-faithful reading.
 //
-// RULING note (not an ignore -- the engine implements this and the test is
-// green): the stacking rule itself (two 「减半」 on one settle multiply to ¼,
-// vs. the 支付阶段 「支付减半/翻倍」 window applying only once) is not spelled
-// out in the rulebook. The different-noun reading above is what is pinned
-// here; challenge it as a ruling if the window is meant to fire once.
+// Ruled 2026-12-15: the two clauses compose. （香澄） shapes 地租 and 祥，移动
+// then shapes the payment price; the ordinary multiplier pipeline applies both,
+// so the result is ¼. The test is green and is no longer a ruling question.
 #[test]
 fn saki_move_halves_a_forced_stop_and_pay() {
     let mut t = Table::vanilla(3);

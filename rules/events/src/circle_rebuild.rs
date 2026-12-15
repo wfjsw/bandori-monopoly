@@ -23,8 +23,8 @@ pub const CIRCLE_REBUILD: CardDef = CardDef::new(
         // the physical CiRCLE square. What changed there is the settle body, so
         // that half needs the replacement; the [经过] half only counts crystals
         // and the migrated `tile:circle` Pass entry pays the reward on the cafe.
-        // The settle's `cancelled` bail stays a residual guard (not in the CEL
-        // schema).
+        // The settle's `cancelled` bail stays a residual guard for a negated
+        // settle declaration (not in the CEL schema).
         // Deed-popup text (`docs/TILES.md` 「Tile text」): these replace
         // `tile:circle`'s two texts while the event is up -- the settle becomes
         // the rebuild choice and the [经过] reward is suppressed on CiRCLE (it
@@ -33,9 +33,11 @@ pub const CIRCLE_REBUILD: CardDef = CardDef::new(
         // event expires its instance disappears and the base texts win again.
         On::Action(Action::PassTile("tile_is(tile.id, \"circle\")", None, on_pass))
             .texts(&[(text_slot::PASS, "CiRCLE", "")]),
-        // SettleBody speaks for the [结算] half. Only CiRCLE: on the cafe the
-        // swapped-in `tile:circle` body (CiRCLE's original settle) runs.
-        On::Action(Action::SettleBody("tile_is(tile.id, \"circle\")", Some(settle_applies), on_settle_body))
+        // Settle is the earlier declaration link. Claiming it here, rather than
+        // at SettleBody, gives this replacement the card's printed priority:
+        // every SettleBody replacement (including a hand counteraction) comes
+        // later, regardless of instance registration or placement order.
+        On::Action(Action::Settle("tile_is(tile.id, \"circle\")", Some(settle_applies), on_settle_body))
             .texts(&[(text_slot::SETTLE, "CiRCLE", "deed.note.rebuildSettle")]),
     ],
 ).rule()
@@ -45,8 +47,8 @@ pub const CIRCLE_REBUILD: CardDef = CardDef::new(
             // sheet cell A8
             .derived(false));
 
-/// The settle not already claimed by an earlier replacement in the chain
-/// (the `cancelled` bail below). The tile is the entry's condition.
+/// The settle declaration has not already been negated. The tile is the
+/// entry's condition; the earlier `Settle` link is the priority mechanism.
 fn settle_applies(_owner: i32) -> bool {
     !trigger::cancelled()
 }
@@ -108,9 +110,9 @@ fn on_pass(_owner: i32) -> card_sdk::Asked {
 /// branch here. The cafe's own settle (draw a hand card, then draw an event)
 /// is overridden because its `tile:event` instance is swapped away onto
 /// CiRCLE, where this hook cancels it.
-/// TODO(规则书): 「该改变[结算]的效果优先于其他任何改变[结算]的效果」
-/// -- the engine runs hook instances in placement order, not by priority, so a
-/// replacement that claims the body first still wins (the `cancelled` bail).
+/// 规则书: 「该改变[结算]的效果优先于其他任何改变[结算]的效果」
+/// -- this hook claims the earlier `Settle` declaration, before every
+/// `SettleBody` replacement, so the choice wins in either placement order.
 fn on_settle_body(_owner: i32) -> card_sdk::Asked {
     let who = trigger::player_id();
     trigger::set_cancelled();

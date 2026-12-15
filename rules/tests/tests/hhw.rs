@@ -1030,6 +1030,51 @@ fn dream_return_is_offered_when_another_player_is_charged() {
     );
 }
 
+#[test]
+fn dream_return_band_double_sees_rent_and_pre_written_crystals() {
+    // 江户川公园 has base rent 140. P0's selected payment must go through the
+    // band's ordinary double hook, pay 280, and relieve P2's 140 rent in full.
+    let mut t = Table::new(&["弦卷心", "户山香澄", "花园多惠"]);
+    t.give(0, &["HHW:梦幻的回礼"]);
+    let blue = tile("江户川公园");
+    t.set_owner(blue, Some(1));
+    t.begin_turn(2);
+    drain(&mut t);
+    let skill = t.skill_id(0, "传播笑容");
+    let crystals_before = t.crystals(0, &skill).unwrap_or(0);
+    let money_before = [t.money(0), t.money(1), t.money(2)];
+    t.set_pos(2, (blue + 60 - 1) % 60);
+    t.dice(&[1]);
+    t.roll(2).unwrap();
+    assert!(t.counteract_offered("HHW:梦幻的回礼"), "{}", t.dump_prompt());
+    t.counteract(0, "HHW:梦幻的回礼").unwrap();
+    t.answer_tile(0, blue).unwrap();
+
+    let mut doubled = false;
+    while t.prompt().is_some() {
+        let d = t.dump_prompt();
+        if d.contains("hhw_double") {
+            // The card's two records and crystals precede the nested payment;
+            // the pre-written crystals are visible while the band's double ask is open.
+            assert_eq!(t.crystals(0, &skill), Some(crystals_before + 2));
+            doubled = true;
+            t.answer_one(0).unwrap();
+        } else {
+            t.decline();
+        }
+    }
+    assert!(doubled, "band did not see the rent: {:?}", t.recent_keys(15));
+    assert_eq!(t.state(0, "skill.hhw.who"), 1);
+    assert_eq!(t.state(0, "skill.hhw.who2"), 2);
+    assert_eq!(money_before[0] - t.money(0), 280);
+    assert_eq!(t.money(1) - money_before[1], 280);
+    assert_eq!(t.money(2), money_before[2], "relief is capped at P2's rent");
+    assert_eq!(t.state(0, "skill.hhw.saved"), 280);
+    // The band double adds one crystal and its collection consumes one; the
+    // card's two pre-written crystals therefore remain.
+    assert_eq!(t.crystals(0, &skill), Some(crystals_before + 2));
+}
+
 // ================================================================ character skills
 
 #[test]

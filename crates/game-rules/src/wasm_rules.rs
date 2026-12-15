@@ -8310,6 +8310,11 @@ impl<M: CardModules> RulesBridge<M> {
                 }
             }
         }
+        // A play's designation cancel ends with its body, before this commit's
+        // reshuffle hooks. Counter bodies keep their writes for the outer play.
+        if matches!(&call, Call::Play { .. }) {
+            cx.world_mut().turn.cancelled_designations.clear();
+        }
         // Empty-deck maintenance precedes all settlement after-hooks.
         for player_id in after.reshuffle_log {
             self.raise_core(cx, "reshuffled", player_id, |_| {})?;

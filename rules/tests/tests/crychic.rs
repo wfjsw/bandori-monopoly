@@ -1625,6 +1625,32 @@ fn interaction_debut_success_vs_rent() {
 }
 
 #[test]
+fn interaction_debut_success_lock_preserves_payee_and_paid_counters() {
+    let mut t = Table::vanilla(2);
+    t.place_raw(1, "TEST:paidProbe");
+    t.give_play(0, "CRYCHIC:初演大成功").unwrap();
+    drain(&mut t);
+    t.own(1, &[9]);
+    t.set_houses(9, 1);
+    t.set_pos(0, 6);
+    t.dice(&[3]);
+    let mark = t.mark();
+    t.roll(0).unwrap();
+    drain(&mut t);
+    let rent = data().tiles[9].rent[1];
+    assert_eq!(t.money(0), 10_000, "the locked payer's balance is unchanged");
+    assert_eq!(t.money(1), 10_000 + rent, "the rival receives the rent");
+    assert_eq!(t.m.world().losses_this_turn(0), 0, "the payer lost nothing");
+    assert_eq!(t.m.world().gains_this_turn(1), 1, "the payee's gain counter ran");
+    assert_eq!(t.m.world().paid_in_settle_by(0), rent, "the paid counter ran");
+    assert!(
+        t.keys_since(mark).iter().any(|k| k.ends_with("paid_seen")),
+        "the paid event was visible: {:?}",
+        t.keys_since(mark)
+    );
+}
+
+#[test]
 fn interaction_ag_counter_vs_want_to_grab() {
     // AG:宣战布告 vs 想要抓住... (a self-targeting card).
     let mut t = Table::vanilla(2);

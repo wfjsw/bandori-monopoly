@@ -9,7 +9,7 @@
 use alloc::vec::Vec;
 
 use bandori_std::ctx::{self, trigger};
-use card_sdk::abi::ChainKind;
+use card_sdk::abi::{ChainKind, PayKind};
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, CardDef, Msg, On};
 
@@ -69,29 +69,32 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     if owner < 0 || owner == player_id {
         return Ok(());
     }
-    // TODO(规则书)（向场上你以外任意1名玩家的1个格子进行1次[支付]）: The band skill 「传播笑容」 [主动]（1） is emulated by
-    // hand here: a card `transfer` runs as `PayKind::Card`, not rent-shaped, so the
-    // skill's hook cannot fire (ENG-CHARGE-RENT).
-    let amount = ctx::rent_of(to_tile) * 2;
-    let paid = ctx::transfer(
-        player_id,
-        owner,
-        amount,
-        &Msg::new(key!("dream_return_pay")),
-    )?;
-    if paid <= 0 {
-        return Ok(());
-    }
     // TODO(规则书)（为乐队技能卡添加2个分别记录这两名玩家的[奇迹水晶]）: each crystal is supposed to record a
     // player -- ours is one pool and either name spends any of its crystals
-    // (OPEN-HHW-RETURN-BOOK). The record/crystals are also written only after
-    // `transfer` returns, so the skill's [自动]（1） cannot consume them for this payment
-    // and records a later outer value.
+    // (OPEN-HHW-RETURN-BOOK). Write the records and crystals before the nested
+    // payment so the band skill's [自动]（1） can consume them for this collection.
+    let charged = trigger::player_id();
     ctx::add_group_crystals(player_id, 2, i32::MAX);
     // 「分别记录这两名玩家」 -- the band skill 「传播笑容」 keeps the record in
     // `skill.hhw.who` / `skill.hhw.who2`; this writes both.
     ctx::state::set(player_id, "skill.hhw.who", owner);
-    ctx::state::set(player_id, "skill.hhw.who2", trigger::player_id());
+    ctx::state::set(player_id, "skill.hhw.who2", charged);
+    // The band's PaySplitChooseBefore hook performs the automatic double. Send
+    // the base rent as a tile-stamped rent payment so it sees this payment and
+    // produces the intended 2 × rent, rather than pre-doubling here.
+    let paid = ctx::PayCommand::new(
+        player_id,
+        owner,
+        ctx::rent_of(to_tile),
+        &Msg::new(key!("dream_return_pay")),
+    )
+    .kind(PayKind::Rent)
+    .tile(to_tile)
+    .send()?
+    .amount();
+    if paid <= 0 {
+        return Ok(());
+    }
     // TODO(规则书)（你[支付]金额）: could be the base or the doubled figure -- we use the amount
     // actually paid (OPEN-HHW-RETURN-RELIEF).
     let relief = paid.min(trigger::value()).max(0);

@@ -851,6 +851,60 @@ fn storm_part2_discards_and_charges() {
     );
 }
 
+fn storm_with_two_crystals(t: &mut Table, tile: usize) {
+    t.own(0, &[tile]);
+    t.set_houses(tile, 2);
+    t.set_pos(0, tile);
+    t.give(0, &["RAS:练习室里的风暴"]);
+    t.play(0, "RAS:练习室里的风暴").unwrap();
+    drain(t);
+    for _ in 0..2 {
+        t.begin_turn(1);
+        drain(t);
+        t.begin_turn(0);
+        drain(t);
+        t.set_pos(0, tile);
+        t.dice(&[((60 - tile) % 60) as i32]);
+        t.roll(0).unwrap();
+        drain(t);
+    }
+    assert_eq!(t.crystals(0, "RAS:练习室里的风暴"), Some(2));
+}
+
+#[test]
+fn storm_part2_mortgaged_charges_force_buy_quote() {
+    let mut t = Table::vanilla(3);
+    t.set_money(0, 20_000);
+    t.set_money(1, 20_000);
+    storm_with_two_crystals(&mut t, BUDOKAN);
+    t.set_mortgaged(BUDOKAN, true);
+    t.begin_turn(1);
+    drain(&mut t);
+    t.set_pos(1, SPACE - 1);
+    t.dice(&[1]);
+    t.roll(1).unwrap();
+    drain(&mut t);
+    // 2 * (3400 + 2 * 2000) * (4-2)/4 = 7400.
+    assert_eq!(t.money(0), 31_400, "mortgaged force-buy charge");
+    assert_eq!(t.money(1), 12_600);
+}
+
+#[test]
+fn storm_part2_distance_uses_absolute_index_difference() {
+    let mut t = Table::vanilla(3);
+    t.set_money(0, 20_000);
+    storm_with_two_crystals(&mut t, LH_GALAXY);
+    // 50 -> 7: absolute distance 43, not the ring minimum 3.
+    t.begin_turn(1);
+    drain(&mut t);
+    t.set_pos(1, 6);
+    t.dice(&[1]);
+    t.roll(1).unwrap();
+    drain(&mut t);
+    assert!(t.on_field(0, "RAS:练习室里的风暴"), "X=43 exceeds the two crystals");
+    assert_eq!(t.money(0), 24_000, "no charge outside absolute distance");
+}
+
 #[test]
 fn storm_part2_rent_factor() {
     let mut t = Table::vanilla(3);

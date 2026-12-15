@@ -610,6 +610,93 @@ fn circle_rebuild_replaces_circle_settle_with_stay_or_pay() {
     );
 }
 
+const HEY_KIDS: &str = "RAS:狂乱Hey Kids!!";
+
+/// Arrange a second [结算] replacement on CiRCLE. `rebuild_first` controls
+/// whether the event or the other replacement is registered first. The old
+/// first-to-claim implementation lets Hey Kids win from the body window; the
+/// rebuild choice must win in either registration order.
+fn circle_rebuild_priority_case(rebuild_first: bool) {
+    let circle = tile("CiRCLE");
+    let target = tile("购物中心");
+    let mut t = Table::vanilla(2);
+    t.own(0, &[circle, target]);
+    t.set_houses(circle, 1);
+    t.set_houses(target, 0);
+    t.set_money(0, 20_000);
+    if rebuild_first {
+        draw_event_quiet(&mut t, 0, "协助CiRCLE重建", &[]);
+        t.give(0, &[HEY_KIDS]);
+    } else {
+        t.give(0, &[HEY_KIDS]);
+        draw_event_quiet(&mut t, 0, "协助CiRCLE重建", &[]);
+    }
+
+    until_turn(&mut t, 1);
+    t.set_pos(1, (circle + 59) % 60);
+    t.dice(&[1]);
+    t.roll(1).unwrap();
+    while t.prompt().is_some() {
+        if t.counteract_offered(HEY_KIDS) {
+            t.counteract(0, HEY_KIDS).unwrap();
+        } else if t.prompt().is_some_and(|p| p.kind == "tile") {
+            t.answer_tile(0, target).unwrap();
+        } else {
+            // The rebuild's first option is 2[停留]. Hey Kids' count prompt
+            // also accepts the first (only) option.
+            t.answer_one(0).unwrap();
+        }
+    }
+
+    assert_eq!(t.state(1, "stay"), 2, "rebuild's choice won: {:?}", t.recent_keys(20));
+    assert_eq!(t.houses(circle), 1, "Hey Kids did not replace the body");
+    assert_eq!(t.houses(target), 0, "Hey Kids did not move a house");
+    assert!(t.hand(0).contains(&HEY_KIDS.to_string()), "the other replacement stayed in hand");
+}
+
+#[test]
+fn circle_rebuild_priority_when_rebuild_is_registered_first() {
+    circle_rebuild_priority_case(true);
+}
+
+#[test]
+fn circle_rebuild_priority_when_other_replacement_is_registered_first() {
+    circle_rebuild_priority_case(false);
+}
+
+#[test]
+fn non_rebuild_settle_replacement_still_wins_without_rebuild() {
+    let circle = tile("CiRCLE");
+    let target = tile("购物中心");
+    let mut t = Table::vanilla(2);
+    t.own(0, &[circle, target]);
+    t.set_houses(circle, 1);
+    t.set_houses(target, 0);
+    t.set_money(0, 20_000);
+    t.give(0, &[HEY_KIDS]);
+
+    until_turn(&mut t, 1);
+    t.set_pos(1, (circle + 59) % 60);
+    t.dice(&[1]);
+    t.roll(1).unwrap();
+    let mut offered = false;
+    while t.prompt().is_some() {
+        if t.counteract_offered(HEY_KIDS) {
+            offered = true;
+            t.counteract(0, HEY_KIDS).unwrap();
+        } else if t.prompt().is_some_and(|p| p.kind == "tile") {
+            t.answer_tile(0, target).unwrap();
+        } else {
+            t.answer_one(0).unwrap();
+        }
+    }
+
+    assert!(offered, "the other body replacement was offered");
+    assert_eq!(t.houses(circle), 0, "Hey Kids emptied the source");
+    assert_eq!(t.houses(target), 1, "Hey Kids moved the house");
+    assert_eq!(t.state(1, "stay"), 0, "no rebuild choice without rebuild");
+}
+
 // 「CiRCLE原本的所有效果迁移至CiRCLE咖啡厅」 -- the [经过] reward is one of
 // them, so landing on CiRCLE must not pay it out any more.
 #[test]
