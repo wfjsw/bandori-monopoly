@@ -8,7 +8,8 @@
 //   2. build-glue      -> webui/src/wasm
 //   3. build-bot-glue  -> webui/public/assets/engine/bot-glue
 //   4. webui build     (NODE_ENV=production) -> webui/dist
-//   5. sync stores    -> import missing archive bytes from the primary worktree
+//   5. sync stores    -> import missing archive bytes and reference records
+//                      from the primary worktree
 //   6. archive-engine  seal this engine into data/engine-archive, copy every
 //                      stored bundle into webui/dist/assets/engine
 //   7. archive-engine --check   (fails the build on a missing / bad bundle)
@@ -53,6 +54,14 @@ function syncPrimaryArchiveStore() {
     // archive manifest remains authoritative. Existing corruption is still
     // caught by archive-engine --check rather than hidden by the import.
     step(`sync primary ${name}`, "rsync", ["-a", "--ignore-existing", `${source}/`, `${destination}/`]);
+  }
+  const sourceRefs = join(primary, "archive", "engine", "refs");
+  if (existsSync(sourceRefs)) {
+    const destinationRefs = join(ROOT, "archive", "engine", "refs");
+    mkdirSync(destinationRefs, { recursive: true });
+    // Index entries can survive a reset while their local reference files do
+    // not. Restore refs without replacing the worktree's current index.
+    step("sync primary archive refs", "rsync", ["-a", "--ignore-existing", `${sourceRefs}/`, `${destinationRefs}/`]);
   }
 }
 
