@@ -771,7 +771,7 @@
    width: 118px;
    height: 118px;
    border-radius: 50%;
-   background: transparent;
+   background: radial-gradient(circle at 32% 28%, var(--white), #f3e2e8 78%);
    box-shadow: 0 8px 22px rgba(60, 20, 40, 0.22), inset 0 -3px 8px rgba(60, 20, 40, 0.1);
    color: var(--pink);
    pointer-events: auto;
@@ -781,6 +781,10 @@
 .roll.can {
    cursor: pointer;
    box-shadow: 0 8px 22px rgba(237, 78, 118, 0.32), inset 0 0 0 3px var(--pink);
+}
+
+.roll.can:hover {
+   background: radial-gradient(circle at 32% 28%, var(--white), var(--pink-pale) 78%);
 }
 
 .roll:disabled {

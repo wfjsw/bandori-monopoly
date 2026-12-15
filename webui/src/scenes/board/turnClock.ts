@@ -1,5 +1,5 @@
-// The acting seat's turn clock, as the board draws it: the ring on the seat's
-// avatar (`Players.module.css` `.clock`).
+// The acting seat's turn clock, as the board draws it: the ring around the
+// dice button (`Ring.module.css` `.clock`).
 //
 // Online, the server publishes absolute deadlines on its monotonic clock
 // (`docs/SERVER.md` §Turn clock); remaining is
@@ -47,6 +47,8 @@ export interface TurnClock {
 export interface TurnClockHold {
   /** Turn identity the maxima and `shown` belong to (round + seat). */
   key: number;
+  /** Last presented step; an extra turn can reuse the same round + seat. */
+  step: number;
   /** Biggest bonus / base pools seen this turn: the shared ring's scale. */
   maxBonus: number;
   maxBase: number;
@@ -55,7 +57,7 @@ export interface TurnClockHold {
 }
 
 export function freshHold(): TurnClockHold {
-  return { key: -1, maxBonus: 0, maxBase: 0, shown: null };
+  return { key: -1, step: -1, maxBonus: 0, maxBase: 0, shown: null };
 }
 
 /** The printed whole second (`ceil`, never negative). */
@@ -90,14 +92,17 @@ export function turnClock(o: TurnClockInput): TurnClock | null {
   const cur = S.players[S.turn];
   if (o.solo || S.phase !== "play" || S.turn < 0 || !cur || cur.ai) return null;
   const h = o.hold;
-  // `round` only moves on the seat wrap, so key + seat names the turn.
+  // `round` only moves on the seat wrap, so key + seat names most turns.
+  // An extra turn can reuse both; its START step must also re-arm the hold,
+  // or a previous 1-second bonus display caps the refilled pool at 1.
   const key = S.round * 16 + S.turn;
-  if (h.key !== key) {
+  if (h.key !== key || (S.step === 1 && h.step !== 1)) {
     h.key = key;
     h.maxBonus = 0;
     h.maxBase = 0;
     h.shown = null;
   }
+  h.step = S.step;
   // A frame ahead of the drawn seat already carries the next seat's pools
   // (the refill happens before the hold is armed). The ring only moves on the
   // new-turn mark, so keep the shown value until the drawn seat catches up.

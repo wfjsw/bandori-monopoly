@@ -119,6 +119,17 @@ test("the turn catches up: the next seat's refilled pool is adopted", () => {
   assert.deepEqual(out, ["7", "30"]);
 });
 
+test("an extra turn on the same seat resets a spent 15-second bonus", () => {
+  const out = frames([
+    { state: st({ bonusTime: 15, step: 2 }) },
+    { state: st({ bonusTime: 1, step: 4 }) },
+    // Extra turns keep both the round and the seat; only START distinguishes
+    // the new pool from the previous turn's nearly-spent display.
+    { state: st({ bonusTime: 15, step: 1 }) },
+  ]);
+  assert.deepEqual(out, ["15", "1", "15"]);
+});
+
 test("an effect granting bonus time is allowed to raise the count", () => {
   const out = frames([
     { state: st({ bonusTime: 4 }) },
