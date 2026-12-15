@@ -119,9 +119,9 @@ export function turnClock(o: TurnClockInput): TurnClock | null {
     // bonus to the base (or back off 0) is not a reset, so it is not capped.
     const keep = h.shown && h.shown.captionKey === captionKey && !g.grew;
     const s = Math.max(0, keep ? Math.min(secs, h.shown!.secs) : secs);
-    // Both pools share one circle. Their maxima are the scale, so a remaining
-    // blue segment is followed immediately by the red segment rather than
-    // replacing it with a second, independently scaled ring.
+    // Both pools share one circle. Their maxima are the scale, so the red
+    // recovery segment is followed immediately by the blue free segment
+    // rather than replacing it with a second, independently scaled ring.
     const max = Math.max(1, h.maxBonus + h.maxBase || g.max, bonusSecs + baseSecs);
     const t: TurnClock = {
       secs: s,
