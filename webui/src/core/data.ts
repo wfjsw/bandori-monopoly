@@ -334,11 +334,18 @@ async function fetchTables(target: Target, run: number, onProgress?: (p: number)
   const engineNames: string[] = JSON.parse(glue.data_files());
   const allNames = [...new Set([...engineNames, ...UI_DATA_FILES])];
   const files: Record<string, string> = {};
+  const fallbackData = `${serverBase()}/data/`;
   let done = 0;
   setLoad({ busy: true, stage: "data", done: 0, total: allNames.length });
   await Promise.all(
     allNames.map(async (n) => {
-      const r = await fetch(target.data + n, { cache: "no-cache", signal: timeoutSignal() });
+      let r = await fetch(target.data + n, { cache: "no-cache", signal: timeoutSignal() });
+      // Engine-archive bundles store only engine tables. Older bundles lack
+      // the UI-only files; use the selected server's current presentation
+      // data for those files, without substituting its engine tables.
+      if (r.status === 404 && target.data !== fallbackData && UI_DATA_FILES.includes(n as (typeof UI_DATA_FILES)[number])) {
+        r = await fetch(fallbackData + n, { cache: "no-cache", signal: timeoutSignal() });
+      }
       if (!r.ok) throw new Error(tr("boot.dataError", { name: n }));
       files[n] = await r.text();
       done++;

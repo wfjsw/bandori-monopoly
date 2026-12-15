@@ -318,6 +318,29 @@ test("an older remote server's default falls back without a repeated startup toa
   assert.deepEqual(secondBoot.currentSources(), { rules: "/assets/rules/", data: "/data/" });
 });
 
+test("archived builds fall back to the selected server's UI tables", async (t) => {
+  const requests: string[] = [];
+  const harness = installHarness(t, (url) => {
+    requests.push(url);
+    if (url.startsWith("/builds/archive/data/") && ["home_lines.json", "voice_lines.json", "rules.txt"].some((n) => url.endsWith(`/${n}`))) {
+      return new Response(null, { status: 404 });
+    }
+    return successfulFetch(url);
+  });
+  const data = await freshData();
+  await data.loadGameData(() => {});
+  await data.switchSource({ build: "archive", buildName: "Archive" });
+
+  assert.deepEqual(data.currentSources(), { rules: "/builds/archive/rules/", data: "/builds/archive/data/" });
+  assert.equal(harness.server.build, "archive");
+  assert.equal(data.D.rulesText, "rules");
+  assert.equal(harness.toasts.length, 0, "the switch succeeds without a revert toast");
+  for (const n of ["home_lines.json", "voice_lines.json", "rules.txt"]) {
+    assert.ok(requests.includes(`/builds/archive/data/${n}`), `${n} tries the archive first`);
+    assert.ok(requests.includes(`/data/${n}`), `${n} falls back to server data`);
+  }
+});
+
 test("a fatal switch observes a late table rejection and rolls back", async (t) => {
   const requests: string[] = [];
   const badBoard = Promise.withResolvers<Response>();
