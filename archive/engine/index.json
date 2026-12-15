@@ -1,7 +1,463 @@
 {
  "version": 1,
- "current": "d46f2d4030560bbab0f9c2ea1858c06a2ffd44ec988ba4867a91295f024eca9d",
+ "current": "fb2410c00e08ca92b93e5c65378d30f26455af5f06a6ce921c6d472d9a08e0bd",
  "bundles": [
+  {
+   "id": "fb2410c00e08ca92b93e5c65378d30f26455af5f06a6ce921c6d472d9a08e0bd",
+   "created": "2026-12-15T04:45:22.962Z",
+   "glueSha256": "4b681af51bbd54a0da39605b2db0cee1b223cad9739ae622a797b51499761887",
+   "bytes": 7648196,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 125,
+    "ruleset_sha256": "3a881f91be160cc6207294957f83914759e1371e37d48f329f11f8598838abb1",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "fb2410c00e08ca92b93e5c65378d30f26455af5f06a6ce921c6d472d9a08e0bd"
+   },
+   "key": "4|23|125|3a881f91be160cc6207294957f83914759e1371e37d48f329f11f8598838abb1|",
+   "source_id": "f1d42502215eb84a4687a8e662119054d4c659a1908be45b32212d06d38b9b03",
+   "ref": "refs/fb2410c00e08ca92b93e5c65378d30f26455af5f06a6ce921c6d472d9a08e0bd.bdrec",
+   "ref_sha256": "09afd818f8d466666c41ac49ae8252e0de5bd12a05db2035f48b91d97ef6ba97",
+   "commit": null,
+   "dirty": true,
+   "rebuild": false,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "fb2410c00e08ca92b93e5c65378d30f26455af5f06a6ce921c6d472d9a08e0bd/bundle.json": "b3b28f55be63ab674a897fbd52f4f0c3dd37440cd4db7f6e4b7ce4a55852b15c",
+    "fb2410c00e08ca92b93e5c65378d30f26455af5f06a6ce921c6d472d9a08e0bd/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "fb2410c00e08ca92b93e5c65378d30f26455af5f06a6ce921c6d472d9a08e0bd/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "fb2410c00e08ca92b93e5c65378d30f26455af5f06a6ce921c6d472d9a08e0bd/glue.js": "86645aaba8e526446824a5c1d63baafb87c658fda728669b4aba8813ba9edbac",
+    "fb2410c00e08ca92b93e5c65378d30f26455af5f06a6ce921c6d472d9a08e0bd/glue_bg.wasm": "79f0e1005f410cb931757edeabac269f758c264eecc4bfde5dbcb5ad495c7d58",
+    "fb2410c00e08ca92b93e5c65378d30f26455af5f06a6ce921c6d472d9a08e0bd/rules/conds-b91f9a4f38e47ee5ee503092b902df43471f8eea5d1d1dee77638547071ec927.bin": "b91f9a4f38e47ee5ee503092b902df43471f8eea5d1d1dee77638547071ec927",
+    "fb2410c00e08ca92b93e5c65378d30f26455af5f06a6ce921c6d472d9a08e0bd/rules/index.json": "8ee980e720909961080bf1bf2b5ad2388fac790a715d5568bc72ec7750b14a36",
+    "modules/8334afb791f4439b5b3256561ecfe1f6774c740474b473df5ff3fbb6c79c0cf8.wasm": "8334afb791f4439b5b3256561ecfe1f6774c740474b473df5ff3fbb6c79c0cf8"
+   }
+  },
+  {
+   "id": "7863a3b6cc9eca97084cc7c45018758c9fe8e4f55ad731f9dba7222dbb2e9edf",
+   "created": "2026-12-15T04:25:09.298Z",
+   "glueSha256": "237ba571276a5fa6b69f0f3e9ce28ef1331ff9958beadc013375818172776fca",
+   "bytes": 7648196,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 125,
+    "ruleset_sha256": "3a881f91be160cc6207294957f83914759e1371e37d48f329f11f8598838abb1",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "7863a3b6cc9eca97084cc7c45018758c9fe8e4f55ad731f9dba7222dbb2e9edf"
+   },
+   "key": "4|23|125|3a881f91be160cc6207294957f83914759e1371e37d48f329f11f8598838abb1|",
+   "source_id": "008ff6b450fdbb32f143dce867c33e3212a4fb4bf5c0ebf55d5051d65b8ef999",
+   "ref": "refs/7863a3b6cc9eca97084cc7c45018758c9fe8e4f55ad731f9dba7222dbb2e9edf.bdrec",
+   "ref_sha256": "c3825bde32060d3a1daf4100e41b4b5498f954ddf9502e390bae1ba83078f459",
+   "commit": null,
+   "dirty": true,
+   "rebuild": false,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "7863a3b6cc9eca97084cc7c45018758c9fe8e4f55ad731f9dba7222dbb2e9edf/bundle.json": "6b5513a865c444aaa8b3776697d0b4cd13c4a5212535ad247d50a9c72128678f",
+    "7863a3b6cc9eca97084cc7c45018758c9fe8e4f55ad731f9dba7222dbb2e9edf/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "7863a3b6cc9eca97084cc7c45018758c9fe8e4f55ad731f9dba7222dbb2e9edf/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "7863a3b6cc9eca97084cc7c45018758c9fe8e4f55ad731f9dba7222dbb2e9edf/glue.js": "86645aaba8e526446824a5c1d63baafb87c658fda728669b4aba8813ba9edbac",
+    "7863a3b6cc9eca97084cc7c45018758c9fe8e4f55ad731f9dba7222dbb2e9edf/glue_bg.wasm": "f2543543b1094f4c081b48a89cb428231c9a8e7019e8df921247f746df9ceac1",
+    "7863a3b6cc9eca97084cc7c45018758c9fe8e4f55ad731f9dba7222dbb2e9edf/rules/conds-b91f9a4f38e47ee5ee503092b902df43471f8eea5d1d1dee77638547071ec927.bin": "b91f9a4f38e47ee5ee503092b902df43471f8eea5d1d1dee77638547071ec927",
+    "7863a3b6cc9eca97084cc7c45018758c9fe8e4f55ad731f9dba7222dbb2e9edf/rules/index.json": "8ee980e720909961080bf1bf2b5ad2388fac790a715d5568bc72ec7750b14a36",
+    "modules/8334afb791f4439b5b3256561ecfe1f6774c740474b473df5ff3fbb6c79c0cf8.wasm": "8334afb791f4439b5b3256561ecfe1f6774c740474b473df5ff3fbb6c79c0cf8"
+   }
+  },
+  {
+   "id": "e3bccfce8d67e4cdc7271570f6ebce73437f7ef8d59c9217e273c685d9e46c23",
+   "created": "2026-12-15T04:19:52.426Z",
+   "glueSha256": "237ba571276a5fa6b69f0f3e9ce28ef1331ff9958beadc013375818172776fca",
+   "bytes": 7647281,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 125,
+    "ruleset_sha256": "6c9cfa0b54f9629d1a7d4fc538d3cdf8bd73269025fe5bee5323d2e4a560c976",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "e3bccfce8d67e4cdc7271570f6ebce73437f7ef8d59c9217e273c685d9e46c23"
+   },
+   "key": "4|23|125|6c9cfa0b54f9629d1a7d4fc538d3cdf8bd73269025fe5bee5323d2e4a560c976|",
+   "source_id": "c7a1a41804d043b69ad3463627557d5bd76d646846976beedbc052bf65c3b749",
+   "ref": "refs/e3bccfce8d67e4cdc7271570f6ebce73437f7ef8d59c9217e273c685d9e46c23.bdrec",
+   "ref_sha256": "8ebb8e2f87ab45f006be9ba00b04be63bd4227635291156f58abf495df9d050c",
+   "commit": "416e16da4893b5376ffab916a97ac993c32523dd",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "e3bccfce8d67e4cdc7271570f6ebce73437f7ef8d59c9217e273c685d9e46c23/bundle.json": "5c20ace3d71fcbeb739be73c1df87afbae460947acc75f8171837759f2a6dce7",
+    "e3bccfce8d67e4cdc7271570f6ebce73437f7ef8d59c9217e273c685d9e46c23/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "e3bccfce8d67e4cdc7271570f6ebce73437f7ef8d59c9217e273c685d9e46c23/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "e3bccfce8d67e4cdc7271570f6ebce73437f7ef8d59c9217e273c685d9e46c23/glue.js": "86645aaba8e526446824a5c1d63baafb87c658fda728669b4aba8813ba9edbac",
+    "e3bccfce8d67e4cdc7271570f6ebce73437f7ef8d59c9217e273c685d9e46c23/glue_bg.wasm": "f2543543b1094f4c081b48a89cb428231c9a8e7019e8df921247f746df9ceac1",
+    "e3bccfce8d67e4cdc7271570f6ebce73437f7ef8d59c9217e273c685d9e46c23/rules/conds-8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267.bin": "8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267",
+    "e3bccfce8d67e4cdc7271570f6ebce73437f7ef8d59c9217e273c685d9e46c23/rules/index.json": "e038f71faff88cc574df3bc6baa4fc7013e42184ddac836f1d2ae5142a746026",
+    "modules/7e2f468fe50d140b87e468630247557519d42830b7be51cd7de6550d627604dc.wasm": "7e2f468fe50d140b87e468630247557519d42830b7be51cd7de6550d627604dc"
+   }
+  },
+  {
+   "id": "d2f8e65fc8e085d5f68ec35f891df0f401d15b1fb9ffb4b554a15f524da64350",
+   "created": "2026-12-15T02:25:38.214Z",
+   "glueSha256": "237ba571276a5fa6b69f0f3e9ce28ef1331ff9958beadc013375818172776fca",
+   "bytes": 7648196,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 125,
+    "ruleset_sha256": "8ee6952a99f4668c74b681992f08d6dfe33ae14e85988f64a60f1dc5b7dba4a4",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "d2f8e65fc8e085d5f68ec35f891df0f401d15b1fb9ffb4b554a15f524da64350"
+   },
+   "key": "4|23|125|8ee6952a99f4668c74b681992f08d6dfe33ae14e85988f64a60f1dc5b7dba4a4|",
+   "source_id": "c7a1a41804d043b69ad3463627557d5bd76d646846976beedbc052bf65c3b749",
+   "ref": "refs/d2f8e65fc8e085d5f68ec35f891df0f401d15b1fb9ffb4b554a15f524da64350.bdrec",
+   "ref_sha256": "d1bb7db6ce0c76ddf5cbe54cebe2f0e4d27c04d1ba8cf76e8001f29929eef977",
+   "commit": "62e5c4ab59ba2a28a113450cb67da4a31655074b",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "d2f8e65fc8e085d5f68ec35f891df0f401d15b1fb9ffb4b554a15f524da64350/bundle.json": "14c5caaacc581f9e4aed02bbfd6ac06a301037f5b7d069ec485db1627aac79a9",
+    "d2f8e65fc8e085d5f68ec35f891df0f401d15b1fb9ffb4b554a15f524da64350/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "d2f8e65fc8e085d5f68ec35f891df0f401d15b1fb9ffb4b554a15f524da64350/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "d2f8e65fc8e085d5f68ec35f891df0f401d15b1fb9ffb4b554a15f524da64350/glue.js": "86645aaba8e526446824a5c1d63baafb87c658fda728669b4aba8813ba9edbac",
+    "d2f8e65fc8e085d5f68ec35f891df0f401d15b1fb9ffb4b554a15f524da64350/glue_bg.wasm": "f2543543b1094f4c081b48a89cb428231c9a8e7019e8df921247f746df9ceac1",
+    "d2f8e65fc8e085d5f68ec35f891df0f401d15b1fb9ffb4b554a15f524da64350/rules/conds-b91f9a4f38e47ee5ee503092b902df43471f8eea5d1d1dee77638547071ec927.bin": "b91f9a4f38e47ee5ee503092b902df43471f8eea5d1d1dee77638547071ec927",
+    "d2f8e65fc8e085d5f68ec35f891df0f401d15b1fb9ffb4b554a15f524da64350/rules/index.json": "f69e9cfe54aa27877f63b21a7ab32b38ba98b44847faca50abf1049cfc7b69a4",
+    "modules/6cbe8ee2194f38261d4e33cd710a65c52cd50d6209457aee477e54093ffc92ad.wasm": "6cbe8ee2194f38261d4e33cd710a65c52cd50d6209457aee477e54093ffc92ad"
+   }
+  },
+  {
+   "id": "743630245c403fe6ecefa07466988edfe479738d9d6d008166ac09939fe092a5",
+   "created": "2026-12-12T06:44:57.774Z",
+   "glueSha256": "df93d0a59ca3d0b1cb8114b03eb3dd9cfb9ff77a459fa84f330d97727e89873f",
+   "bytes": 7648820,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 125,
+    "ruleset_sha256": "c2dd7c41fa6c1681f016135af90ee4af4211999762567f3759f1d978c4a16bb9",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "743630245c403fe6ecefa07466988edfe479738d9d6d008166ac09939fe092a5"
+   },
+   "key": "4|23|125|c2dd7c41fa6c1681f016135af90ee4af4211999762567f3759f1d978c4a16bb9|",
+   "source_id": "d5a3819a83b99669d5aca4eb925ced141ceeb331b0a68e4b6f336d46c7ba2c65",
+   "ref": "refs/743630245c403fe6ecefa07466988edfe479738d9d6d008166ac09939fe092a5.bdrec",
+   "ref_sha256": "4da0d9f464604f1eb84c80d51257811bcf79880a355c91f369c9bd12b2581df7",
+   "commit": "d25b917e15296a2c235f9be2b6a45f642737588a",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "743630245c403fe6ecefa07466988edfe479738d9d6d008166ac09939fe092a5/bundle.json": "5748751a57e896a0db2da6509aaecf282f234c85be0a451bbd00a9ae6dada1f5",
+    "743630245c403fe6ecefa07466988edfe479738d9d6d008166ac09939fe092a5/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "743630245c403fe6ecefa07466988edfe479738d9d6d008166ac09939fe092a5/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "743630245c403fe6ecefa07466988edfe479738d9d6d008166ac09939fe092a5/glue.js": "86645aaba8e526446824a5c1d63baafb87c658fda728669b4aba8813ba9edbac",
+    "743630245c403fe6ecefa07466988edfe479738d9d6d008166ac09939fe092a5/glue_bg.wasm": "635ac7962c52c141fa42f2c5462778c1e4cf7c97f1ddd3dffb56c6016c35ba3d",
+    "743630245c403fe6ecefa07466988edfe479738d9d6d008166ac09939fe092a5/rules/conds-782071b0371410bb4d43b52aef37bd747d978e39f057e8845ad3684bd332b125.bin": "782071b0371410bb4d43b52aef37bd747d978e39f057e8845ad3684bd332b125",
+    "743630245c403fe6ecefa07466988edfe479738d9d6d008166ac09939fe092a5/rules/index.json": "cc82bd81fea2728889b5e9db81d05f65796417ea201b3144f9d73191d31646a4",
+    "modules/e7e123a1da3babf7aa370656395165f3f415bbb723073daeb3d42adc3910e2ca.wasm": "e7e123a1da3babf7aa370656395165f3f415bbb723073daeb3d42adc3910e2ca"
+   }
+  },
+  {
+   "id": "304110857bd9f6b814b5a530dcd9b73d7a5208739d6458eddf928408c0ca7dc3",
+   "created": "2026-12-11T16:45:09.257Z",
+   "glueSha256": "2c3a9791c72bf315e2cb4425b496e171322004f1d6c1028e12c39aad0fa755ed",
+   "bytes": 7646878,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 125,
+    "ruleset_sha256": "db1cfc3722603307c8c693b00496af11f2c096cdbf9d7847720c313d4680f1d3",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "304110857bd9f6b814b5a530dcd9b73d7a5208739d6458eddf928408c0ca7dc3"
+   },
+   "key": "4|23|125|db1cfc3722603307c8c693b00496af11f2c096cdbf9d7847720c313d4680f1d3|",
+   "source_id": "36c25c622a2164c817b711f2d2a04336ad990230300152a98817a4c06a42141f",
+   "ref": "refs/304110857bd9f6b814b5a530dcd9b73d7a5208739d6458eddf928408c0ca7dc3.bdrec",
+   "ref_sha256": "e98acb799252c2736f2eba4b00c4d25b49d21bbac19401e508e94a6513c82e57",
+   "commit": "14866611038c15b5af21f975c3fd90f4aa4d0939",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "304110857bd9f6b814b5a530dcd9b73d7a5208739d6458eddf928408c0ca7dc3/bundle.json": "a34ec3aa80175fd865af4477c632cd17adafea9463792f641c2fc79c69e8580f",
+    "304110857bd9f6b814b5a530dcd9b73d7a5208739d6458eddf928408c0ca7dc3/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "304110857bd9f6b814b5a530dcd9b73d7a5208739d6458eddf928408c0ca7dc3/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "304110857bd9f6b814b5a530dcd9b73d7a5208739d6458eddf928408c0ca7dc3/glue.js": "86645aaba8e526446824a5c1d63baafb87c658fda728669b4aba8813ba9edbac",
+    "304110857bd9f6b814b5a530dcd9b73d7a5208739d6458eddf928408c0ca7dc3/glue_bg.wasm": "205d17f6a131a67e965df4392e1f4a3a9d4f92e105f54a528e612c9f16666c18",
+    "304110857bd9f6b814b5a530dcd9b73d7a5208739d6458eddf928408c0ca7dc3/rules/conds-8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267.bin": "8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267",
+    "304110857bd9f6b814b5a530dcd9b73d7a5208739d6458eddf928408c0ca7dc3/rules/index.json": "da1ffce457b87b682c550e9bb06877c81b76f85f560ccdd864bf564bd632a4d4",
+    "modules/f313349dd4dc66d3c50494c8e94f50016837d4ed1f72bf5652bd97432d677da3.wasm": "f313349dd4dc66d3c50494c8e94f50016837d4ed1f72bf5652bd97432d677da3"
+   }
+  },
+  {
+   "id": "0d622219dc85769817e341a659594562b041e5319f454b2e8b6a852783982094",
+   "created": "2026-12-08T07:51:58.895Z",
+   "glueSha256": "38804104b2937414047c24dc59dab211bcf0f7e82ddeb3dc079851d78f967f32",
+   "bytes": 7658494,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 125,
+    "ruleset_sha256": "e03f1b12e5405fd03b66a4bb13427a29b44d1c3a958c2034a924234a02370c76",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "0d622219dc85769817e341a659594562b041e5319f454b2e8b6a852783982094"
+   },
+   "key": "4|23|125|e03f1b12e5405fd03b66a4bb13427a29b44d1c3a958c2034a924234a02370c76|",
+   "source_id": "57797e38b65c64e47985235302a2d1974af439004946420d8becee209d7b0fe7",
+   "ref": "refs/0d622219dc85769817e341a659594562b041e5319f454b2e8b6a852783982094.bdrec",
+   "ref_sha256": "7e590b44485688f9751039d1ce2336575040d8b84a4cbd3209cca335a4537880",
+   "commit": "7edf371fef73d1ec88c2a8455a4734127b0d9f20",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "0d622219dc85769817e341a659594562b041e5319f454b2e8b6a852783982094/bundle.json": "df22efaed77dc98955a1b61991bbf63245d02bac5768304e20518805c32a6fb4",
+    "0d622219dc85769817e341a659594562b041e5319f454b2e8b6a852783982094/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "0d622219dc85769817e341a659594562b041e5319f454b2e8b6a852783982094/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "0d622219dc85769817e341a659594562b041e5319f454b2e8b6a852783982094/glue.js": "86645aaba8e526446824a5c1d63baafb87c658fda728669b4aba8813ba9edbac",
+    "0d622219dc85769817e341a659594562b041e5319f454b2e8b6a852783982094/glue_bg.wasm": "319bec022e82d52e6b79e22b7f52bed6c65cc90c08efc335f5dbce2038d23887",
+    "0d622219dc85769817e341a659594562b041e5319f454b2e8b6a852783982094/rules/conds-8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267.bin": "8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267",
+    "0d622219dc85769817e341a659594562b041e5319f454b2e8b6a852783982094/rules/index.json": "49393c755cf92e6a93f6ec61633f8f4249f4b04b95b8799965e3e1ce45b05bb0",
+    "modules/14c9f426fc99e68d23905ef3d73a212426d19e33877ca8c35a567520def7ed0c.wasm": "14c9f426fc99e68d23905ef3d73a212426d19e33877ca8c35a567520def7ed0c"
+   }
+  },
+  {
+   "id": "90844c02cde33da46e22fc68fbf59a6c78014b16494aae590e339c1564fb252e",
+   "created": "2026-12-06T08:52:20.105Z",
+   "glueSha256": "38804104b2937414047c24dc59dab211bcf0f7e82ddeb3dc079851d78f967f32",
+   "bytes": 7658494,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 125,
+    "ruleset_sha256": "676ec36450e1891e42b9177250b323f02838f7dec80857050fa3251fa1b3fd90",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "90844c02cde33da46e22fc68fbf59a6c78014b16494aae590e339c1564fb252e"
+   },
+   "key": "4|23|125|676ec36450e1891e42b9177250b323f02838f7dec80857050fa3251fa1b3fd90|",
+   "source_id": "26147d35ea0454e24bf4be453d211aacd32cc0eebc88e9e6dd4449e66b8dfaa1",
+   "ref": "refs/90844c02cde33da46e22fc68fbf59a6c78014b16494aae590e339c1564fb252e.bdrec",
+   "ref_sha256": "b18765a634877166dc54feb16c79193862331f3437bda91c629148fe4fed5ae6",
+   "commit": "c23321d767ed89659421016cc04ebad79612a06a",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "90844c02cde33da46e22fc68fbf59a6c78014b16494aae590e339c1564fb252e/bundle.json": "b095bf38652bb3bd2c4ca796b4316225b38729631b0966d005e3ba580e4201af",
+    "90844c02cde33da46e22fc68fbf59a6c78014b16494aae590e339c1564fb252e/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "90844c02cde33da46e22fc68fbf59a6c78014b16494aae590e339c1564fb252e/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "90844c02cde33da46e22fc68fbf59a6c78014b16494aae590e339c1564fb252e/glue.js": "86645aaba8e526446824a5c1d63baafb87c658fda728669b4aba8813ba9edbac",
+    "90844c02cde33da46e22fc68fbf59a6c78014b16494aae590e339c1564fb252e/glue_bg.wasm": "319bec022e82d52e6b79e22b7f52bed6c65cc90c08efc335f5dbce2038d23887",
+    "90844c02cde33da46e22fc68fbf59a6c78014b16494aae590e339c1564fb252e/rules/conds-8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267.bin": "8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267",
+    "90844c02cde33da46e22fc68fbf59a6c78014b16494aae590e339c1564fb252e/rules/index.json": "b6c6167d1f33e61d43c2292c3c9c008a6bc576e7007d726351e9aff8c0a2f754",
+    "modules/b928f07fce53da2fbde0880872aeb8e741a139a0504a99a51b21407b69688a33.wasm": "b928f07fce53da2fbde0880872aeb8e741a139a0504a99a51b21407b69688a33"
+   }
+  },
+  {
+   "id": "b728d5d3d545c6cb27b6d2ec0c37780b8b87d63557433812a88204467c5bd123",
+   "created": "2026-12-06T07:53:21.939Z",
+   "glueSha256": "60d1f4104a5be92fa026ebb9fde6c4df8fe1b39d72efc9f91e74f81719f3b59f",
+   "bytes": 7653108,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 124,
+    "ruleset_sha256": "1cdacc5e11b111e56659b5e33373995a71a0d361b0f5b3f1fe7166d2f00bf807",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "b728d5d3d545c6cb27b6d2ec0c37780b8b87d63557433812a88204467c5bd123"
+   },
+   "key": "4|23|124|1cdacc5e11b111e56659b5e33373995a71a0d361b0f5b3f1fe7166d2f00bf807|",
+   "source_id": "2d40de021f00701bc9e6c0ebe50b5f67593d8b5de241478695d127f0c3850573",
+   "ref": "refs/b728d5d3d545c6cb27b6d2ec0c37780b8b87d63557433812a88204467c5bd123.bdrec",
+   "ref_sha256": "31136357892a74e741eea2a442204788ee9167e730f2214dc47caf55a5682267",
+   "commit": "e3d395d5fbdb2e85c0792a13872e54e3371c82e3",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "b728d5d3d545c6cb27b6d2ec0c37780b8b87d63557433812a88204467c5bd123/bundle.json": "b28e3aac8f73b7778c18441991b362458149a691b2a8a6b767d1c858b26982ff",
+    "b728d5d3d545c6cb27b6d2ec0c37780b8b87d63557433812a88204467c5bd123/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "b728d5d3d545c6cb27b6d2ec0c37780b8b87d63557433812a88204467c5bd123/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "b728d5d3d545c6cb27b6d2ec0c37780b8b87d63557433812a88204467c5bd123/glue.js": "86645aaba8e526446824a5c1d63baafb87c658fda728669b4aba8813ba9edbac",
+    "b728d5d3d545c6cb27b6d2ec0c37780b8b87d63557433812a88204467c5bd123/glue_bg.wasm": "33840ffbdf14203c6e694d57e64f6364b237c0a0b69c6668d911185def7087e8",
+    "b728d5d3d545c6cb27b6d2ec0c37780b8b87d63557433812a88204467c5bd123/rules/conds-8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267.bin": "8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267",
+    "b728d5d3d545c6cb27b6d2ec0c37780b8b87d63557433812a88204467c5bd123/rules/index.json": "3783635e672e4c9bb3821f6130636a8d8e1fecd1ac2d0098f235dbf5f0afca31",
+    "modules/e405dcc1a86f1e6c8de68b098f6d6ec2c0065ecb356d457558acebe92e04bf95.wasm": "e405dcc1a86f1e6c8de68b098f6d6ec2c0065ecb356d457558acebe92e04bf95"
+   }
+  },
+  {
+   "id": "72be6953b8785710b0489284ab40d3138caddd23df954e37d2d249b4d1521f4a",
+   "created": "2026-11-27T07:31:50.974Z",
+   "glueSha256": "896f6e5d689a6b2b1330dcfd8b776942bcf92cadf3e1207ba46b7e87783d9c4f",
+   "bytes": 7655265,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 124,
+    "ruleset_sha256": "8484ab795e7f9c495c7b8c8abaf56420e8564a2cc6323e819cfa577e6007f79f",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "72be6953b8785710b0489284ab40d3138caddd23df954e37d2d249b4d1521f4a"
+   },
+   "key": "4|23|124|8484ab795e7f9c495c7b8c8abaf56420e8564a2cc6323e819cfa577e6007f79f|",
+   "source_id": "6705a054aa0cf62ab0bc09f7186318878317fbeb3f1fa6527a2a0686745b8e28",
+   "ref": "refs/72be6953b8785710b0489284ab40d3138caddd23df954e37d2d249b4d1521f4a.bdrec",
+   "ref_sha256": "c82243af39b3a2b4f6f690e38c443c71acbf133e17d64dfffe5d3361cd7aa6e2",
+   "commit": "4dce1f988ad1a0e08eb67edb42cf8e304d37d72d",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "72be6953b8785710b0489284ab40d3138caddd23df954e37d2d249b4d1521f4a/bundle.json": "b492071dbeaebc51ace736e42672055aef46a5a5ae193a9438e8b5c7a7578010",
+    "72be6953b8785710b0489284ab40d3138caddd23df954e37d2d249b4d1521f4a/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "72be6953b8785710b0489284ab40d3138caddd23df954e37d2d249b4d1521f4a/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "72be6953b8785710b0489284ab40d3138caddd23df954e37d2d249b4d1521f4a/glue.js": "86645aaba8e526446824a5c1d63baafb87c658fda728669b4aba8813ba9edbac",
+    "72be6953b8785710b0489284ab40d3138caddd23df954e37d2d249b4d1521f4a/glue_bg.wasm": "31d16d3e73a2f1a9a68f55859116ba91d871a615367560cdfae4b7bd848baa5d",
+    "72be6953b8785710b0489284ab40d3138caddd23df954e37d2d249b4d1521f4a/rules/conds-8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267.bin": "8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267",
+    "72be6953b8785710b0489284ab40d3138caddd23df954e37d2d249b4d1521f4a/rules/index.json": "03c730a237dc5c8f022ca3bf0e95243c8ddecdb2700102d71e897f7bd52cf66f",
+    "modules/20c9bfc961490437cffff07e76b4480cd7b0d65777a1756201bf21275da5d5e3.wasm": "20c9bfc961490437cffff07e76b4480cd7b0d65777a1756201bf21275da5d5e3"
+   }
+  },
+  {
+   "id": "8686fd4f2c9730067b5bdd29590b4d9e494e37c1830549f6d792f9301ebc9c62",
+   "created": "2026-11-26T10:13:09.190Z",
+   "glueSha256": "e656a98cd5ed8d138a32794f3ccdc82ddb0c9219ed195f88462225051b8acbe4",
+   "bytes": 7643384,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 124,
+    "ruleset_sha256": "8484ab795e7f9c495c7b8c8abaf56420e8564a2cc6323e819cfa577e6007f79f",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "8686fd4f2c9730067b5bdd29590b4d9e494e37c1830549f6d792f9301ebc9c62"
+   },
+   "key": "4|23|124|8484ab795e7f9c495c7b8c8abaf56420e8564a2cc6323e819cfa577e6007f79f|",
+   "source_id": "c5f3bb832fa19d355c21e9281ffe1858bdb5e6de0cd2f27340d20b87f2a21d5d",
+   "ref": "refs/8686fd4f2c9730067b5bdd29590b4d9e494e37c1830549f6d792f9301ebc9c62.bdrec",
+   "ref_sha256": "d1b93d4c0b0adf50edcce4190791bc86a7a3feceab085371704302c9c2d9291a",
+   "commit": "82f421ad13cb39664e894204dba66d5d2b76e081",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "8686fd4f2c9730067b5bdd29590b4d9e494e37c1830549f6d792f9301ebc9c62/bundle.json": "2e2a5a608f3cb7b33c9375f055fda9954b7593b910c79dadd965d76f3011b59a",
+    "8686fd4f2c9730067b5bdd29590b4d9e494e37c1830549f6d792f9301ebc9c62/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "8686fd4f2c9730067b5bdd29590b4d9e494e37c1830549f6d792f9301ebc9c62/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "8686fd4f2c9730067b5bdd29590b4d9e494e37c1830549f6d792f9301ebc9c62/glue.js": "3f596f9dff1e5eb0a3e6c03e84b76eefc4113add92b624924bc369b83dc94aa8",
+    "8686fd4f2c9730067b5bdd29590b4d9e494e37c1830549f6d792f9301ebc9c62/glue_bg.wasm": "5ee8585127f6b715dcda84238c1dc4a774181ef653466b405f180ce6cb7eba18",
+    "8686fd4f2c9730067b5bdd29590b4d9e494e37c1830549f6d792f9301ebc9c62/rules/conds-8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267.bin": "8badc2801623157d436011d3f0640aa5e6ab8a97278cf1cf6244de58d28e9267",
+    "8686fd4f2c9730067b5bdd29590b4d9e494e37c1830549f6d792f9301ebc9c62/rules/index.json": "03c730a237dc5c8f022ca3bf0e95243c8ddecdb2700102d71e897f7bd52cf66f",
+    "modules/20c9bfc961490437cffff07e76b4480cd7b0d65777a1756201bf21275da5d5e3.wasm": "20c9bfc961490437cffff07e76b4480cd7b0d65777a1756201bf21275da5d5e3"
+   }
+  },
+  {
+   "id": "b4fd541a10afab72b07d2f0e2ab616d27223846d5e29136e181e15692105c5f3",
+   "created": "2026-11-24T03:22:26.041Z",
+   "glueSha256": "df4c650fd76d3b21d099816c6ceb4649715396b3c15ce7ab299d1964ab3e0f72",
+   "bytes": 7638044,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 124,
+    "ruleset_sha256": "3dcfb190f36c025fd42c8a4f10edddd5485296373f6b80cd0221d9e6310cba70",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "b4fd541a10afab72b07d2f0e2ab616d27223846d5e29136e181e15692105c5f3"
+   },
+   "key": "4|23|124|3dcfb190f36c025fd42c8a4f10edddd5485296373f6b80cd0221d9e6310cba70|",
+   "source_id": "02e9db767d7f7d9026fe9aab92c5138ffe4e7da445720ea55829c576f0517cda",
+   "ref": "refs/b4fd541a10afab72b07d2f0e2ab616d27223846d5e29136e181e15692105c5f3.bdrec",
+   "ref_sha256": "476b4d496eb7e39964ebdf2c17fe23ee59d0055cc0f17b0e5464ac0baa3b694e",
+   "commit": "80a0d29262bb89a86907ac3d7ee9c029af8b0467",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "b4fd541a10afab72b07d2f0e2ab616d27223846d5e29136e181e15692105c5f3/bundle.json": "694272866758e5c5135ea647dc881cb1ada409955ca61ff36e1c35ba1b38be03",
+    "b4fd541a10afab72b07d2f0e2ab616d27223846d5e29136e181e15692105c5f3/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "b4fd541a10afab72b07d2f0e2ab616d27223846d5e29136e181e15692105c5f3/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "b4fd541a10afab72b07d2f0e2ab616d27223846d5e29136e181e15692105c5f3/glue.js": "3f596f9dff1e5eb0a3e6c03e84b76eefc4113add92b624924bc369b83dc94aa8",
+    "b4fd541a10afab72b07d2f0e2ab616d27223846d5e29136e181e15692105c5f3/glue_bg.wasm": "01b7c5e82dd1ad39da430b09764db15b75c0060cbf5068f629e0768f9ea858a6",
+    "b4fd541a10afab72b07d2f0e2ab616d27223846d5e29136e181e15692105c5f3/rules/conds-9dbe5af9e56af31183bd96e435cf980c08e61adb1477ec5ef2d8c629df01befa.bin": "9dbe5af9e56af31183bd96e435cf980c08e61adb1477ec5ef2d8c629df01befa",
+    "b4fd541a10afab72b07d2f0e2ab616d27223846d5e29136e181e15692105c5f3/rules/index.json": "0b84bb66a615387e3223918385faa14108976bf0f3d9e742066a9a571947a346",
+    "modules/79adfb7eb36a34a9523d0dfed2dc5ad9e20f3af54c42bce9b2e8e9a5f01b186f.wasm": "79adfb7eb36a34a9523d0dfed2dc5ad9e20f3af54c42bce9b2e8e9a5f01b186f"
+   }
+  },
   {
    "id": "d46f2d4030560bbab0f9c2ea1858c06a2ffd44ec988ba4867a91295f024eca9d",
    "created": "2026-11-23T08:53:33.868Z",
@@ -38,6 +494,120 @@
     "d46f2d4030560bbab0f9c2ea1858c06a2ffd44ec988ba4867a91295f024eca9d/rules/conds-9dbe5af9e56af31183bd96e435cf980c08e61adb1477ec5ef2d8c629df01befa.bin": "9dbe5af9e56af31183bd96e435cf980c08e61adb1477ec5ef2d8c629df01befa",
     "d46f2d4030560bbab0f9c2ea1858c06a2ffd44ec988ba4867a91295f024eca9d/rules/index.json": "9525cc2f742b5a9f9072e0d621c99d0398b2aefd4be23ba5c9eb3f863d93d342",
     "modules/791d1c17ab79ec04119fe301acffd6cdb87e6e0354b56c481a8727d22f5123f0.wasm": "791d1c17ab79ec04119fe301acffd6cdb87e6e0354b56c481a8727d22f5123f0"
+   }
+  },
+  {
+   "id": "1e253a4417d55a836b3f82ab28862561e0470bee188b0b7e475ec1f625d567d2",
+   "created": "2026-11-23T08:35:43.603Z",
+   "glueSha256": "ed843f315e60b6fa43d18ce47906860fd6623c42afd7731fcc5cb37bd9c5b44b",
+   "bytes": 7638058,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 124,
+    "ruleset_sha256": "3dcfb190f36c025fd42c8a4f10edddd5485296373f6b80cd0221d9e6310cba70",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "1e253a4417d55a836b3f82ab28862561e0470bee188b0b7e475ec1f625d567d2"
+   },
+   "key": "4|23|124|3dcfb190f36c025fd42c8a4f10edddd5485296373f6b80cd0221d9e6310cba70|",
+   "source_id": "79050bd3f0039a30cc66b48d2116ddf4373e37903226d0f70e3b225c135c0b05",
+   "ref": "refs/1e253a4417d55a836b3f82ab28862561e0470bee188b0b7e475ec1f625d567d2.bdrec",
+   "ref_sha256": "66bdefb108a70adc4158236f98e55159b9fe3dc3f2cda330e6c0d38bdb50212b",
+   "commit": "4f4db15dc952772f1e45ec7b342ddd603ae1df5f",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "1e253a4417d55a836b3f82ab28862561e0470bee188b0b7e475ec1f625d567d2/bundle.json": "ccd3cb56215c17e0f3da0a1ecd3fb5066fb84341957c63cafa6063423064c174",
+    "1e253a4417d55a836b3f82ab28862561e0470bee188b0b7e475ec1f625d567d2/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "1e253a4417d55a836b3f82ab28862561e0470bee188b0b7e475ec1f625d567d2/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "1e253a4417d55a836b3f82ab28862561e0470bee188b0b7e475ec1f625d567d2/glue.js": "3f596f9dff1e5eb0a3e6c03e84b76eefc4113add92b624924bc369b83dc94aa8",
+    "1e253a4417d55a836b3f82ab28862561e0470bee188b0b7e475ec1f625d567d2/glue_bg.wasm": "133dadd6050851a2e8024b0460a6eba77158b34de22601355fdbfba5885b2d1e",
+    "1e253a4417d55a836b3f82ab28862561e0470bee188b0b7e475ec1f625d567d2/rules/conds-9dbe5af9e56af31183bd96e435cf980c08e61adb1477ec5ef2d8c629df01befa.bin": "9dbe5af9e56af31183bd96e435cf980c08e61adb1477ec5ef2d8c629df01befa",
+    "1e253a4417d55a836b3f82ab28862561e0470bee188b0b7e475ec1f625d567d2/rules/index.json": "0b84bb66a615387e3223918385faa14108976bf0f3d9e742066a9a571947a346",
+    "modules/79adfb7eb36a34a9523d0dfed2dc5ad9e20f3af54c42bce9b2e8e9a5f01b186f.wasm": "79adfb7eb36a34a9523d0dfed2dc5ad9e20f3af54c42bce9b2e8e9a5f01b186f"
+   }
+  },
+  {
+   "id": "ff9abe93e6ac190041a390cbd11c4be6df4952687a28e851b38a0ca55e58ebe4",
+   "created": "2026-11-21T18:52:42.465Z",
+   "glueSha256": "8b2be216a906663c3ce9c984af7b671f443a0acdc8606d4f07028f3c41eda1c9",
+   "bytes": 7637423,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 124,
+    "ruleset_sha256": "1db7ec6ae18e89fa0967c20708c02b7f190c61c256aff585c5ca0f0dae0e0ab2",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "ff9abe93e6ac190041a390cbd11c4be6df4952687a28e851b38a0ca55e58ebe4"
+   },
+   "key": "4|23|124|1db7ec6ae18e89fa0967c20708c02b7f190c61c256aff585c5ca0f0dae0e0ab2|",
+   "source_id": "98b0845d565d699ed01bd3bb24897ab1e1ecda6708dae907c7986bf687e12d50",
+   "ref": "refs/ff9abe93e6ac190041a390cbd11c4be6df4952687a28e851b38a0ca55e58ebe4.bdrec",
+   "ref_sha256": "d616e7abc03da4bcd715f8a6eab8ad8cc328938d2becce4f56a2eec1c5e5fdff",
+   "commit": "fbe0be349e6383cb366f380d3f9af2a95fd7719e",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "ff9abe93e6ac190041a390cbd11c4be6df4952687a28e851b38a0ca55e58ebe4/bundle.json": "e5e9c7b38b39bb0c4bbf0b3f017aeebf72223124bf55dce1b021394bec122209",
+    "ff9abe93e6ac190041a390cbd11c4be6df4952687a28e851b38a0ca55e58ebe4/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "ff9abe93e6ac190041a390cbd11c4be6df4952687a28e851b38a0ca55e58ebe4/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "ff9abe93e6ac190041a390cbd11c4be6df4952687a28e851b38a0ca55e58ebe4/glue.js": "3f596f9dff1e5eb0a3e6c03e84b76eefc4113add92b624924bc369b83dc94aa8",
+    "ff9abe93e6ac190041a390cbd11c4be6df4952687a28e851b38a0ca55e58ebe4/glue_bg.wasm": "2318ec4863cd2c5b604a2b5903d4c3d9091f58b0d452c3dc172a86fad58bc04b",
+    "ff9abe93e6ac190041a390cbd11c4be6df4952687a28e851b38a0ca55e58ebe4/rules/conds-9dbe5af9e56af31183bd96e435cf980c08e61adb1477ec5ef2d8c629df01befa.bin": "9dbe5af9e56af31183bd96e435cf980c08e61adb1477ec5ef2d8c629df01befa",
+    "ff9abe93e6ac190041a390cbd11c4be6df4952687a28e851b38a0ca55e58ebe4/rules/index.json": "f8dd4c494f0f50a39987d864dda6779f3dcc7f82c3f5670e09261a6fbb83cda6",
+    "modules/64535f734b08ab2379c0505bb498eadd1d9d28c570c19ac7a9d2b041cf11582c.wasm": "64535f734b08ab2379c0505bb498eadd1d9d28c570c19ac7a9d2b041cf11582c"
+   }
+  },
+  {
+   "id": "58e597e26d463f9e8dd28b0d323153759d4f0e109e3db978efd6d28a402ebd3a",
+   "created": "2026-11-21T08:19:58.367Z",
+   "glueSha256": "f69afe0f1c289e821bd3869a0ada2295110aa6747f8529499304e61c187076f4",
+   "bytes": 7628356,
+   "stamp": {
+    "format": 4,
+    "save_version": 23,
+    "abi": 124,
+    "ruleset_sha256": "da3dd40f8bdefe4df05a1bbf3e0ae4e92827bc47a4c55b47174a4bebec0f808a",
+    "data_sha256": "",
+    "engine": "game-core",
+    "build": "0.1.0",
+    "bundle": "58e597e26d463f9e8dd28b0d323153759d4f0e109e3db978efd6d28a402ebd3a"
+   },
+   "key": "4|23|124|da3dd40f8bdefe4df05a1bbf3e0ae4e92827bc47a4c55b47174a4bebec0f808a|",
+   "source_id": "6c854cab13351f2524a77b4a2f072ea30a9c6acb97ae6aafaf62739deb3bbe34",
+   "ref": "refs/58e597e26d463f9e8dd28b0d323153759d4f0e109e3db978efd6d28a402ebd3a.bdrec",
+   "ref_sha256": "fc7b423b7960cd209f48426df1700e8b40d3af2f009c37df6f691d9052c405a9",
+   "commit": "3af359b60979cdffe24b34bf7357f5aba50dcfb2",
+   "dirty": false,
+   "rebuild": true,
+   "toolchain": {
+    "rustc": "rustc 1.96.1 (31fca3adb 2026-06-26)",
+    "cargo": "cargo 1.96.1 (356927216 2026-06-26)",
+    "wasm_bindgen": "wasm-bindgen 0.2.129"
+   },
+   "files": {
+    "58e597e26d463f9e8dd28b0d323153759d4f0e109e3db978efd6d28a402ebd3a/bundle.json": "d5c95cdff1e45244089564d3c3bfbe50f81f9ea2f6bd162ac31aeba779ca7220",
+    "58e597e26d463f9e8dd28b0d323153759d4f0e109e3db978efd6d28a402ebd3a/data/board.json": "47022faba8372771767e54b9c81e87812f353e6bdc29849e6cd21cb31f720db3",
+    "58e597e26d463f9e8dd28b0d323153759d4f0e109e3db978efd6d28a402ebd3a/data/match_rules.json": "8b6e77c429e95ef9e0d6cf7c9aa72eec085e327d30d2dc3cc137195ab6788a2e",
+    "58e597e26d463f9e8dd28b0d323153759d4f0e109e3db978efd6d28a402ebd3a/glue.js": "3f596f9dff1e5eb0a3e6c03e84b76eefc4113add92b624924bc369b83dc94aa8",
+    "58e597e26d463f9e8dd28b0d323153759d4f0e109e3db978efd6d28a402ebd3a/glue_bg.wasm": "77693fa28a47213f8a4e4d07bee448e05f0222e63458084cdb1e134bc6331b45",
+    "58e597e26d463f9e8dd28b0d323153759d4f0e109e3db978efd6d28a402ebd3a/rules/conds-320fff56e5e6e6c5ee832073cb7a0a2dadaf11b034dac9e1fcea1c24fee9bdae.bin": "320fff56e5e6e6c5ee832073cb7a0a2dadaf11b034dac9e1fcea1c24fee9bdae",
+    "58e597e26d463f9e8dd28b0d323153759d4f0e109e3db978efd6d28a402ebd3a/rules/index.json": "acdae32f5614e63af3dc787988ccddb2d2df5a1eafd34c5a67de09f51cd934b0",
+    "modules/9a6c50a13233e48702bf7e25eb55521b5c529bad0a2b9973722e2f3d598fd1cf.wasm": "9a6c50a13233e48702bf7e25eb55521b5c529bad0a2b9973722e2f3d598fd1cf"
    }
   },
   {
