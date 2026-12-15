@@ -709,7 +709,7 @@
 }
 
 /* The whole clock surrounds the die. Recovery (red) comes first around the
-   circle, then free time (blue); the die's opaque face forms the inner edge. */
+   circle, then free time (blue); the radial mask leaves only the outer ring. */
 .clock {
    position: absolute;
    inset: -6px;
@@ -718,6 +718,8 @@
    box-shadow: 0 0 0 2px #fff;
    pointer-events: auto;
    background: conic-gradient(var(--tag-red) 0 calc(var(--base-frac) * 360deg), var(--blue) calc(var(--base-frac) * 360deg) calc((var(--base-frac) + var(--bonus-frac)) * 360deg), var(--light-pill) 0);
+   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+   mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
 }
 
 .clockTime {
@@ -769,7 +771,7 @@
    width: 118px;
    height: 118px;
    border-radius: 50%;
-   background: radial-gradient(circle at 32% 28%, var(--white), #f3e2e8 78%);
+   background: transparent;
    box-shadow: 0 8px 22px rgba(60, 20, 40, 0.22), inset 0 -3px 8px rgba(60, 20, 40, 0.1);
    color: var(--pink);
    pointer-events: auto;
@@ -779,10 +781,6 @@
 .roll.can {
    cursor: pointer;
    box-shadow: 0 8px 22px rgba(237, 78, 118, 0.32), inset 0 0 0 3px var(--pink);
-}
-
-.roll.can:hover {
-   background: radial-gradient(circle at 32% 28%, var(--white), var(--pink-pale) 78%);
 }
 
 .roll:disabled {
