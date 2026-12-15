@@ -703,27 +703,36 @@
 
 .rollButtonWrap {
    position: relative;
+   isolation: isolate;
+   display: flex;
    flex: none;
 }
 
-/* The clock is a sibling of the die, not content on its face. Blue is free
-   time; red is recovery time, with the two segments sharing one circle. */
+/* The whole clock surrounds the die. Recovery (red) comes first around the
+   circle, then free time (blue); the die's opaque face forms the inner edge. */
 .clock {
    position: absolute;
-   right: -16px;
-   top: -16px;
-   z-index: 2;
-   width: 40px;
-   height: 40px;
+   inset: -6px;
+   z-index: 0;
    border-radius: 50%;
-   text-align: center;
    box-shadow: 0 0 0 2px #fff;
-   line-height: 40px;
-   font-size: 16px;
+   pointer-events: auto;
+   background: conic-gradient(var(--tag-red) 0 calc(var(--base-frac) * 360deg), var(--blue) calc(var(--base-frac) * 360deg) calc((var(--base-frac) + var(--bonus-frac)) * 360deg), var(--light-pill) 0);
+}
+
+.clockTime {
+   position: absolute;
+   left: 0;
+   right: 0;
+   top: 6px;
+   z-index: 2;
+   text-align: center;
+   font-size: 13px;
+   line-height: 1;
    font-weight: 700;
    color: var(--blue);
-   pointer-events: auto;
-   background: radial-gradient(var(--white) 56%, transparent 59%), conic-gradient(var(--blue) 0 calc(var(--bonus-frac) * 360deg), var(--tag-red) calc(var(--bonus-frac) * 360deg) calc((var(--bonus-frac) + var(--base-frac)) * 360deg), var(--light-pill) 0);
+   text-shadow: 0 1px 2px #fff;
+   pointer-events: none;
 }
 
 .base { color: var(--tag-red); }
@@ -756,6 +765,7 @@
 
 .roll {
    position: relative;
+   z-index: 1;
    width: 118px;
    height: 118px;
    border-radius: 50%;

@@ -658,6 +658,9 @@ const Center = memo(function Center({ m, roll, clock }: { m: Model; roll?: RollC
         <div className={s.rollDock}>
           <div className={s.roundTag}>{tr("board.round", { n: Math.max(1, roll.round) })}</div>
           <div className={s.rollButtonWrap}>
+            {clock && (
+              <span className={s.clock} style={{ ["--bonus-frac" as string]: clock.bonusFrac, ["--base-frac" as string]: clock.baseFrac }} title={tr(clock.captionKey)} />
+            )}
             <button
               type="button"
               className={cx(s.roll, roll.enabled && s.can, roll.rolling && s.rolling)}
@@ -665,13 +668,11 @@ const Center = memo(function Center({ m, roll, clock }: { m: Model; roll?: RollC
               disabled={!roll.enabled}
               onClick={roll.onClick}
             >
+              {clock && <span className={cx(s.clockTime, s[clock.tone])}>{clockText(clock)}</span>}
               <img className={s.diceImg} src={sceneImg("dice_d20")} alt="" />
               <div className={s.diceNum}>{roll.dice || ""}</div>
               <div className={s.diceCap}>{roll.caption}</div>
             </button>
-            {clock && (
-              <span className={cx(s.clock, s[clock.tone])} style={{ ["--bonus-frac" as string]: clock.bonusFrac, ["--base-frac" as string]: clock.baseFrac }} title={tr(clock.captionKey)}>{clockText(clock)}</span>
-            )}
           </div>
           <div className={s.rollHint}>{roll.hint}</div>
         </div>
