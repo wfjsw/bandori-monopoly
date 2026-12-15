@@ -45,6 +45,19 @@ test("the pool drains bonus first, from the published deadlines", () => {
   assert.equal(t && clockText(t), "11");
 });
 
+test("free time keeps its color when the clock hold toggles", () => {
+  const now = performance.now();
+  const hold = freshHold();
+  const state = st({ bonusTime: 15 });
+  const clock = { baseDeadlineMs: now + 30_000, bonusDeadlineMs: now + 15_000 };
+  const running = turnClock({ ...input({ state, clock }), hold });
+  const held = turnClock({ ...input({ state, clock: null, held: true, frozen: state }), hold });
+  const resumed = turnClock({ ...input({ state, clock }), hold });
+  assert.equal(running?.tone, "");
+  assert.equal(held?.tone, running?.tone);
+  assert.equal(resumed?.tone, held?.tone);
+});
+
 test("an emptied bonus hands the ring to the base pool, then to 0", () => {
   const now = performance.now();
   const base = turnClock(input({ clock: { baseDeadlineMs: now + 15_000, bonusDeadlineMs: now } }));

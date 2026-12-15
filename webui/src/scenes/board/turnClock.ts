@@ -108,6 +108,9 @@ export function turnClock(o: TurnClockInput): TurnClock | null {
   // new-turn mark, so keep the shown value until the drawn seat catches up.
   if (o.frozen && o.frozen.turn !== S.turn && h.shown) return h.shown;
 
+  // Keep the low-time warning identical across running and held frames.
+  const freeTone = (secs: number): TurnClock["tone"] => secs < 10 ? "low" : "";
+
   /** Track the turn's biggest pool of a kind and hand back the ring's 100%. */
   const gauge = (bonus: boolean, pool: number) => {
     const max = bonus ? h.maxBonus : h.maxBase;
@@ -153,7 +156,7 @@ export function turnClock(o: TurnClockInput): TurnClock | null {
     // then 恢复时间 for the base pool underneath it.
     const bonusG = gauge(true, S.bonusTime);
     const baseG = gauge(false, S.baseTime);
-    if (rawBonus > 0 && bonusMs > 0) return put(bonusMs / 1000, "board.bonusTime", bonusMs < 10_000 ? "low" : "", bonusG, bonusMs / 1000, Math.max(0, baseMs - bonusMs) / 1000);
+    if (rawBonus > 0 && bonusMs > 0) return put(bonusMs / 1000, "board.bonusTime", freeTone(bonusMs / 1000), bonusG, bonusMs / 1000, Math.max(0, baseMs - bonusMs) / 1000);
     if (rawBase > 0 && baseMs > 0) return put(baseMs / 1000, "board.baseTime", "base", baseG, 0, baseMs / 1000);
     // At / past the local estimate of the deadline: hold at 0 and say so --
     // the server may not have expired the turn yet.
@@ -170,7 +173,7 @@ export function turnClock(o: TurnClockInput): TurnClock | null {
     const F = (o.held && o.frozen) || S;
     const bonusG = gauge(true, F.bonusTime);
     const baseG = gauge(false, F.baseTime);
-    if (F.bonusTime > 0) return put(F.bonusTime, "board.bonusTime", "low", bonusG, F.bonusTime, F.baseTime);
+    if (F.bonusTime > 0) return put(F.bonusTime, "board.bonusTime", freeTone(F.bonusTime), bonusG, F.bonusTime, F.baseTime);
     const base = F.baseTime || baseG.max;
     return put(base, "board.baseTime", "base", baseG, 0, base);
   }
@@ -180,13 +183,13 @@ export function turnClock(o: TurnClockInput): TurnClock | null {
     if (h.shown) return h.shown;
     const bonusG = gauge(true, S.bonusTime);
     const baseG = gauge(false, S.baseTime);
-    return put(S.bonusTime > 0 ? S.bonusTime : S.baseTime, S.bonusTime > 0 ? "board.bonusTime" : "board.baseTime", S.bonusTime > 0 ? "low" : "base", S.bonusTime > 0 ? bonusG : baseG, S.bonusTime, S.baseTime);
+    return put(S.bonusTime > 0 ? S.bonusTime : S.baseTime, S.bonusTime > 0 ? "board.bonusTime" : "board.baseTime", S.bonusTime > 0 ? freeTone(S.bonusTime) : "base", S.bonusTime > 0 ? bonusG : baseG, S.bonusTime, S.baseTime);
   }
   const e = o.elapsed;
   const bonus = Math.max(0, S.bonusTime - e);
   const base = Math.max(0, S.baseTime - Math.max(0, e - S.bonusTime));
   const bonusG = gauge(true, S.bonusTime);
   const baseG = gauge(false, S.baseTime);
-  if (bonus > 0) return put(bonus, "board.bonusTime", bonus < 10 ? "low" : "", bonusG, bonus, base);
+  if (bonus > 0) return put(bonus, "board.bonusTime", freeTone(bonus), bonusG, bonus, base);
   return put(base, "board.baseTime", "base", baseG, 0, base);
 }
