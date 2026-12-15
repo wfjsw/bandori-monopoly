@@ -18,8 +18,8 @@
 #   BACKEND     127.0.0.1:8081             backend address for the health checks
 #
 # The branch this worktree sits on is local, disposable, and never pushed: a
-# deploy makes it exactly master plus one archive commit. Nothing is merged into
-# master here.
+# deploy makes it exactly master plus local archive metadata; archive files are
+# not committed. Nothing is merged into master here.
 #
 # The engine archive is append-only and is written by every deploy, so the reset
 # parks the worktree's archive (index + reference records), hard-resets master,
@@ -258,22 +258,10 @@ if command -v valkey-cli >/dev/null 2>&1 && valkey-cli ping >/dev/null 2>&1; the
 fi
 
 # ---------------------------------------------------------------- 4b. record
-# The entry sealed above is what makes this deploy replayable later. Commit it
-# (and any entry the merge left uncommitted) so the catalog is not left
-# floating in this worktree for the next merge to trip over.
+# The entry sealed above is what makes this deploy replayable later. The
+# catalog and its reference records are local ignored files, not a git commit.
 log "record the sealed archive entry"
-if [ -n "$(git status --porcelain -- archive/engine)" ]; then
-  source_id="$(node -e '
-    const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-    const e = (j.bundles || []).find((b) => b.id === process.argv[2]);
-    process.stdout.write(e ? (e.source_id || "") : "");
-  ' archive/engine/index.json "$bundle")"
-  git add -A -- archive/engine
-  git commit -q -m "Archive: seal ${source_id:0:8} (deployed $(git rev-parse --short HEAD))" -- archive/engine
-  step "$(git log --oneline -1)"
-else
-  step "archive unchanged"
-fi
+step "archive metadata kept local (index and reference records are ignored)"
 
 # ---------------------------------------------------------------- 5. report
 log "done"
@@ -282,8 +270,4 @@ printf '   service       %s\n' "$SERVICE"
 printf '   backend       %s\n' "$BACKEND"
 printf '   commit        %s\n' "$(git log --oneline -1)"
 
-archive_dirty="$(git status --porcelain -- archive)"
-if [ -n "$archive_dirty" ]; then
-  printf '\n   note: the engine archive still has uncommitted changes:\n'
-  printf '%s\n' "$archive_dirty" | sed 's/^/     /'
-fi
+printf '   archive       local: archive/engine/ (not committed)\n'

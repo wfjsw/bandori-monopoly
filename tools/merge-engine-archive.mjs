@@ -8,8 +8,8 @@
 //   node tools/merge-engine-archive.mjs --into <index.json> --from <index.json>
 //                                       [--refs-from <dir>]
 //
-// `--into` is the index that wins a duplicate id (it is the already-committed
-// side); `--from` contributes the entries `--into` lacks. Reference records
+// `--into` is the index that wins a duplicate id (the destination side);
+// `--from` contributes the entries `--into` lacks. Reference records
 // named by the imported entries are copied out of `--refs-from` when missing
 // beside the destination index. `current` is kept from `--into` unless it is
 // empty. The result is written back to `--into` (default pretty-print, one

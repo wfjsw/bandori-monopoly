@@ -499,9 +499,9 @@ the same bundle.
 ### 9.2 Archive layout
 
 `tools/archive-engine.mjs` freezes the build being deployed and copies it into
-the served site. The **index** is versioned in git; the **bytes** are not (the
-user does not want wasm in git). Two identities per bundle, deliberately
-separate:
+the served site. The **index**, small **reference records**, and **bytes** are
+local, not versioned in git (the user does not want wasm in git). Two identities
+per bundle, deliberately separate:
 
 * **`id`** (and the `bundle` field of every `EngineStamp`) is the **byte**
   identity -- sha256 over the glue js+wasm, the ruleset module hashes, the
@@ -755,8 +755,8 @@ The deploy runs from a **permanent worktree on the local `deploy` branch,
 checkout, where the dev server serves `webui/dist`). It **hard-resets onto
 master** -- the deploy branch is disposable, so nothing is merged and no merge
 conflict exists: the archive is parked, the reset happens, and the parked
-entries are unioned back. It then builds, seals, and commits the archive block
-itself; nothing is pushed from it. Its `data/engine-archive` is the working
+entries are unioned back. It then builds, seals, and leaves the archive metadata
+local; no archive commit is created. Its `data/engine-archive` is the working
 store -- keep it complete. `build-production.mjs` imports missing files from
 the primary checkout's `data/engine-archive` and `data/engine-cache` before
 sealing. Existing local files and the local archive index are not overwritten;
