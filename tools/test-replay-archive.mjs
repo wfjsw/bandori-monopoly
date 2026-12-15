@@ -144,23 +144,33 @@ test("JS recipe and the engine's record::bundle_id agree", async () => {
 
 test("archive-engine.mjs produces a loadable bundle of the current build", async () => {
   const archive = join(TMP, "archive");
+  const store = join(TMP, "store");
   rmSync(archive, { recursive: true, force: true });
+  rmSync(store, { recursive: true, force: true });
   execFileSync(process.execPath, [join(ROOT, "tools", "archive-engine.mjs"),
-    "--archive", archive, "--no-dist"], { cwd: ROOT, stdio: "pipe" });
+    "--archive", archive, "--store", store, "--no-dist"], { cwd: ROOT, stdio: "pipe" });
 
   const index = JSON.parse(readFileSync(join(archive, "index.json"), "utf8"));
   assert.equal(index.version, 1);
   assert.equal(index.bundles.length, 1);
+  assert.ok(existsSync(join(store, "index.json")), "the server-readable store manifest is refreshed");
   const entry = index.bundles[0];
   assert.equal(entry.id, index.current);
   assert.equal(entry.id, bundleId(entry.glueSha256, entry.stamp));
+  const staleStoreIndex = JSON.parse(readFileSync(join(store, "index.json"), "utf8"));
+  staleStoreIndex.current = null;
+  writeFileSync(join(store, "index.json"), JSON.stringify(staleStoreIndex));
+  execFileSync(process.execPath, [join(ROOT, "tools", "archive-engine.mjs"),
+    "--archive", archive, "--store", store, "--no-dist"], { cwd: ROOT, stdio: "pipe" });
+  assert.equal(JSON.parse(readFileSync(join(store, "index.json"), "utf8")).current, entry.id,
+    "an existing store manifest is updated, not just copied once");
 
-  const dir = join(archive, entry.id);
+  const dir = join(store, entry.id);
   const manifest = JSON.parse(readFileSync(join(dir, "bundle.json"), "utf8"));
   assert.equal(manifest.id, entry.id);
   for (const f of ["glue.js", "glue_bg.wasm"]) assert.ok(existsSync(join(dir, f)), f);
   for (const name of manifest.layout.dataFiles) assert.ok(existsSync(join(dir, "data", name)), name);
-  assert.ok(existsSync(join(archive, "modules", JSON.parse(readFileSync(join(dir, "rules", "index.json"), "utf8")).modules[0].file)));
+  assert.ok(existsSync(join(store, "modules", JSON.parse(readFileSync(join(dir, "rules", "index.json"), "utf8")).modules[0].file)));
 
   // Load it the way the worker does, and the stamp must match the index.
   const g = await loadGlue({
@@ -169,7 +179,7 @@ test("archive-engine.mjs produces a loadable bundle of the current build", async
     dataDir: join(dir, "data"),
     tag: "arch",
     glueSha: entry.glueSha256,
-    rules: { index: join(dir, "rules", "index.json"), modulesDir: join(archive, "modules") },
+    rules: { index: join(dir, "rules", "index.json"), modulesDir: join(store, "modules") },
   });
   const stamp = JSON.parse(g.engine_stamp());
   assert.equal(stamp.ruleset_sha256, entry.stamp.ruleset_sha256);

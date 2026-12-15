@@ -148,6 +148,60 @@ async fn the_default_build_alias_serves_the_manifest_default() {
 }
 
 #[tokio::test]
+async fn archive_modules_are_served_from_the_shared_pool() {
+    let root = std::env::temp_dir().join(format!("bm-archive-module-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let rules = root.join("bundle/rules");
+    let data_dir = root.join("bundle/data");
+    std::fs::create_dir_all(&rules).unwrap();
+    std::fs::create_dir_all(&data_dir).unwrap();
+    std::fs::create_dir_all(root.join("modules")).unwrap();
+    std::fs::write(
+        rules.join("index.json"),
+        "{\"modules\":[{\"file\":\"module.wasm\"}]}",
+    )
+    .unwrap();
+    std::fs::write(root.join("modules/module.wasm"), b"wasm").unwrap();
+
+    let d = data();
+    let ruleset: Arc<dyn game_core::engine::CardRules> = Arc::new(StubRules);
+    let engine = server::pool::Pool::in_process(d.clone(), ruleset.clone());
+    let mut server = Server::new(
+        d.clone(),
+        ruleset.clone(),
+        engine.clone(),
+        Arc::new(server::store::dummy::Store::new()),
+    );
+    Arc::get_mut(&mut server).expect("fresh").builds.insert(
+        "archive".into(),
+        Arc::new(
+            server::state::Build::new(
+                "archive".into(),
+                "Archive".into(),
+                String::new(),
+                data_dir,
+                rules,
+                d,
+                ruleset,
+                0,
+            )
+            .with_engine(engine),
+        ),
+    );
+    let app = server::router(server, None, None);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let response = reqwest::get(format!("http://{addr}/builds/archive/rules/module.wasm"))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.bytes().await.unwrap().as_ref(), b"wasm");
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[tokio::test]
 async fn builds_are_advertised_and_a_room_binds_one() {
     let base = spawn().await;
     let http = reqwest::Client::new();

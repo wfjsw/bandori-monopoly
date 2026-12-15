@@ -224,7 +224,7 @@ printf '   %-32s %s\n' "worker stamp bundle" "${worker_bundle:0:12}…"
 [ "$worker_bundle" = "$bundle" ] || die "the live worker seals bundle '${worker_bundle}', not $bundle"
 
 fail=0
-for path in / /menu /api/health /data/index.json /assets/engine/index.json; do
+for path in / /menu /api/health /data/index.json /builds/default/rules/index.json /assets/engine/index.json; do
   code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $SITE" "http://127.0.0.1$path")
   printf '   %-24s %s\n' "$path" "$code"
   [ "$code" = 200 ] || fail=1

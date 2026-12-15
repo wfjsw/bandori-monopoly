@@ -657,6 +657,11 @@ async function main() {
     console.log(`alias  ${healed} pre-fix entr${healed === 1 ? "y" : "ies"} now resolve by the id their records name`);
   }
   writeFileSync(indexPath, JSON.stringify(index, null, 1));
+  // The live game server can use the persistent store directly as --builds;
+  // keep the manifest beside the bundles it resolves, not only in git/dist.
+  if (resolve(store) !== resolve(a.archive)) {
+    writeFileSync(join(store, "index.json"), JSON.stringify(index, null, 1));
+  }
 
   // -- dist copy ---------------------------------------------------------
   if (a.dist) {

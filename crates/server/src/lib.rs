@@ -146,7 +146,10 @@ pub fn router(
         .route("/api/rooms/{id}/order-ready", post(api::order_ready))
         .route("/api/rooms/{id}/record", get(api::record))
         .route("/api/rooms/{id}/records", get(api::records))
-        .route("/api/rooms/{id}/records/{match_id}", get(api::archived_record))
+        .route(
+            "/api/rooms/{id}/records/{match_id}",
+            get(api::archived_record),
+        )
         .route("/api/rooms/{id}/stream", get(sse::stream))
         .route("/api/clock", post(api::clock_ping))
         .layer(DefaultBodyLimit::max(game_core::net::MAX_MESSAGE))
@@ -160,7 +163,10 @@ pub fn router(
                 .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
                 // The record download names its file in this header; without
                 // it a cross-origin client sees only the fallback name.
-                .expose_headers([header::CONTENT_DISPOSITION, header::HeaderName::from_static("x-match-id")]),
+                .expose_headers([
+                    header::CONTENT_DISPOSITION,
+                    header::HeaderName::from_static("x-match-id"),
+                ]),
         )
         .with_state(server);
     if let Some(dir) = data_dir {
@@ -240,7 +246,22 @@ async fn serve_build(s: &Server, id: &str, file: &str, data: bool) -> Response {
     } else {
         "public, max-age=31536000, immutable"
     };
-    match tokio::fs::read(root.join(rel)).await {
+    let bytes = match tokio::fs::read(root.join(rel)).await {
+        Ok(bytes) => Ok(bytes),
+        Err(e) if !data && e.kind() == std::io::ErrorKind::NotFound => {
+            // Archive is store/<bundle>/rules; shared modules are store/modules.
+            tokio::fs::read(
+                root.parent()
+                    .and_then(|p| p.parent())
+                    .unwrap_or(root)
+                    .join("modules")
+                    .join(rel),
+            )
+            .await
+        }
+        Err(e) => Err(e),
+    };
+    match bytes {
         Ok(bytes) => (
             [(header::CONTENT_TYPE, mime), (header::CACHE_CONTROL, cache)],
             bytes,
@@ -354,7 +375,9 @@ pub async fn tick_all(server: &Arc<Server>, jobs_in: &[(String, f32, u8)]) {
                     // current match (the handle is stateless over the store's
                     // blob) so the stale bit cannot stop a fresh match, and
                     // cannot roll the new match's fair slot away.
-                    if r.match_handle().is_some_and(|cur| cur.ended().unwrap_or(false)) {
+                    if r.match_handle()
+                        .is_some_and(|cur| cur.ended().unwrap_or(false))
+                    {
                         r.info.playing = false;
                         // Write the reset through now: every later `with_room`
                         // reloads the record, so an unsaved `playing = false`

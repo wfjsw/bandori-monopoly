@@ -2023,7 +2023,21 @@ impl Ruleset {
             let file = m["file"]
                 .as_str()
                 .ok_or_else(|| RuleError::Load("module entry has no file".into()))?;
+            // Archive is store/<bundle>/rules; shared modules are store/modules.
             let bytes = std::fs::read(dir.join(file))
+                .or_else(|e| {
+                    if e.kind() == std::io::ErrorKind::NotFound {
+                        std::fs::read(
+                            dir.parent()
+                                .and_then(|p| p.parent())
+                                .unwrap_or(dir)
+                                .join("modules")
+                                .join(file),
+                        )
+                    } else {
+                        Err(e)
+                    }
+                })
                 .map_err(|e| RuleError::Load(format!("{file}: {e}")))?;
             builder.add(&bytes)?;
             any = true;

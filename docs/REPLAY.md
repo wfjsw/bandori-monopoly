@@ -546,6 +546,7 @@ archive/engine/
   refs/<bundle>.bdrec         VERSIONED -- short seeded match per bundle,
                               the behaviour check every rebuild must pass
 data/engine-archive/          persistent store, outside git (backup this!)
+  index.json                  store manifest; the server accepts this as --builds
   modules/<sha256>.wasm       content-addressed card modules, shared
   <bundle>/…                  the engine + the tables it hashed
 data/engine-cache/            tools/rebuild-engine.mjs output (outside git)

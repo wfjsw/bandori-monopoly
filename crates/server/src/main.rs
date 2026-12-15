@@ -26,9 +26,29 @@ struct BuildSpec {
     data: Option<String>,
     #[serde(default)]
     default: bool,
+    /// Archive entries must have a usable module set; do not expose StubRules
+    /// as a seemingly valid historical build.
+    #[serde(default)]
+    required: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct ArchiveIndex {
+    #[serde(default)]
+    current: Option<String>,
+    bundles: Vec<ArchiveBuild>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ArchiveBuild {
+    id: String,
+    #[serde(default)]
+    created: String,
 }
 
 /// Resolve the build list. No `--builds` = the lone `--rules` set as `default`.
+/// A builds directory may also be an engine-archive store: its `index.json`
+/// names the archived bundles, and `current` is the default build.
 fn read_builds(
     dir: &std::path::Path,
     rules: &std::path::Path,
@@ -42,12 +62,55 @@ fn read_builds(
             rules: rules.to_string_lossy().into_owned(),
             data: Some(data.to_string_lossy().into_owned()),
             default: true,
+            required: false,
         }];
     }
-    let text = std::fs::read_to_string(dir.join("builds.json"))
-        .unwrap_or_else(|e| panic!("cannot read {}: {e}", dir.join("builds.json").display()));
-    let mut specs: Vec<BuildSpec> =
-        serde_json::from_str(&text).unwrap_or_else(|e| panic!("bad builds.json: {e}"));
+    let manifest = dir.join("builds.json");
+    let mut specs: Vec<BuildSpec> = if manifest.is_file() {
+        let text = std::fs::read_to_string(&manifest)
+            .unwrap_or_else(|e| panic!("cannot read {}: {e}", manifest.display()));
+        serde_json::from_str(&text).unwrap_or_else(|e| panic!("bad builds.json: {e}"))
+    } else {
+        let index = dir.join("index.json");
+        let text = std::fs::read_to_string(&index).unwrap_or_else(|e| {
+            panic!(
+                "cannot read {} or {}: {e}",
+                manifest.display(),
+                index.display()
+            )
+        });
+        let archive: ArchiveIndex =
+            serde_json::from_str(&text).unwrap_or_else(|e| panic!("bad archive index: {e}"));
+        let current = archive.current;
+        archive
+            .bundles
+            .into_iter()
+            .filter(|b| {
+                let bundle = dir.join(&b.id);
+                bundle.join("rules/index.json").is_file()
+                    && bundle.join("data/board.json").is_file()
+                    && bundle.join("data/match_rules.json").is_file()
+            })
+            .map(|b| {
+                let id = b.id;
+                let default = current.as_deref() == Some(id.as_str());
+                let name = if b.created.is_empty() {
+                    id.clone()
+                } else {
+                    b.created
+                };
+                BuildSpec {
+                    rules: format!("{id}/rules"),
+                    data: Some(format!("{id}/data")),
+                    id,
+                    name,
+                    description: String::new(),
+                    default,
+                    required: true,
+                }
+            })
+            .collect()
+    };
     let mut seen = std::collections::HashSet::new();
     for s in &mut specs {
         if s.id.is_empty()
@@ -75,13 +138,14 @@ fn read_builds(
             None => data.to_string_lossy().into_owned(),
         });
     }
-    if specs.len() > 16 {
-        panic!("more than 16 builds");
+    // Archive stores grow over time; worker pools still start lazily.
+    if specs.len() > 256 {
+        panic!("more than 256 builds");
     }
     specs
 }
 
-fn load_build(spec: BuildSpec, workers: usize) -> (server::state::Build, usize) {
+fn load_build(spec: BuildSpec, workers: usize) -> Option<(server::state::Build, usize)> {
     let rules_path = PathBuf::from(&spec.rules);
     let data_path = PathBuf::from(spec.data.clone().expect("resolved"));
     let ruleset = match game_rules::Ruleset::load_dir(&rules_path) {
@@ -101,6 +165,9 @@ fn load_build(spec: BuildSpec, workers: usize) -> (server::state::Build, usize) 
             None
         }
     };
+    if spec.required && ruleset.is_none() {
+        return None;
+    }
     let modules = ruleset.as_ref().map(|s| s.module_count()).unwrap_or(0);
     let roster = ruleset.as_ref().map(|s| s.roster()).unwrap_or_default();
     let data = Arc::new(
@@ -122,7 +189,7 @@ fn load_build(spec: BuildSpec, workers: usize) -> (server::state::Build, usize) 
         data_path.clone(),
         rules_path.clone(),
     );
-    (
+    Some((
         server::state::Build::new(
             spec.id,
             spec.name,
@@ -135,7 +202,7 @@ fn load_build(spec: BuildSpec, workers: usize) -> (server::state::Build, usize) 
         )
         .with_engine(engine),
         modules,
-    )
+    ))
 }
 
 fn arg(name: &str, env: &str, default: &str) -> String {
@@ -164,11 +231,11 @@ async fn main() {
     let workers: usize = arg("--workers", "BM_WORKERS", "4")
         .parse()
         .expect("workers must be a number");
-    // Selectable rule builds (`docs/SERVER.md` §Rule builds). A manifest
-    // (`--builds DIR/builds.json`) lists them; without one, the single
-    // `--rules` set is the default build. Each build loads its own roster and
-    // tables and gets its own worker pool, so matches on different builds
-    // never share engine identity.
+    // Selectable rule builds (`docs/SERVER.md` §Rule builds). A builds directory
+    // holds either `builds.json` or an engine archive's `index.json`; without
+    // one, the single `--rules` set is the default build. Each build loads its
+    // own roster and tables and gets its own worker pool, so matches on
+    // different builds never share engine identity.
     let specs = read_builds(&builds_dir, &rules_dir, &data_dir);
     let mut builds = std::collections::HashMap::new();
     let mut default_id = specs.first().map(|s| s.id.clone()).unwrap_or_default();
@@ -176,7 +243,9 @@ async fn main() {
         if spec.default {
             default_id = spec.id.clone();
         }
-        let (b, modules) = load_build(spec.clone(), workers);
+        let Some((b, modules)) = load_build(spec.clone(), workers) else {
+            continue;
+        };
         eprintln!(
             "build {}: {modules} card modules, {} cards (rules {}){}",
             b.id,
@@ -305,4 +374,42 @@ async fn main() {
         })
         .await
         .expect("server");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn archive_store_uses_current_and_skips_unstored_bundles() {
+        let root = std::env::temp_dir().join(format!("bm-archive-builds-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let bundle = root.join("old");
+        std::fs::create_dir_all(bundle.join("rules")).unwrap();
+        std::fs::create_dir_all(bundle.join("data")).unwrap();
+        std::fs::write(
+            root.join("index.json"),
+            r#"{"current":"old","bundles":[{"id":"old","created":"2026-01-01"},{"id":"not-stored"}]}"#,
+        )
+        .unwrap();
+        std::fs::write(bundle.join("rules/index.json"), "{\"modules\":[]}").unwrap();
+        std::fs::write(bundle.join("data/board.json"), "{}").unwrap();
+        std::fs::write(bundle.join("data/match_rules.json"), "{}").unwrap();
+
+        let specs = read_builds(
+            &root,
+            std::path::Path::new("unused"),
+            std::path::Path::new("unused"),
+        );
+        assert_eq!(specs.len(), 1);
+        assert_eq!(specs[0].id, "old");
+        assert!(specs[0].default);
+        assert!(specs[0].required);
+        assert_eq!(specs[0].rules, root.join("old/rules").to_string_lossy());
+        assert_eq!(
+            specs[0].data.as_deref(),
+            Some(root.join("old/data").to_string_lossy().as_ref())
+        );
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }

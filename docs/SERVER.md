@@ -241,13 +241,23 @@ A server can offer several rulesets side by side. `--builds DIR` points at a
 ]
 ```
 
-* `id` — ASCII letters/digits/`-`/`_`, unique, at most 16 builds. `name` falls
+* `id` — ASCII letters/digits/`-`/`_`, unique, at most 256 builds. `name` falls
   back to `id`; `description` is free text.
 * `rules` — ruleset directory holding `index.json`, the wasm modules and their
   `conds-*.bin` (relative to the manifest unless absolute).
 * `data` — game tables directory; absent = the server's `--data`.
 * `default` — the build a room/record names when none is given. Exactly one
   entry should set it; without a manifest the single `--rules` set is `default`.
+
+`--builds DIR` also accepts an engine-archive store. If `DIR/builds.json` is
+absent, `DIR/index.json` is read as the archive manifest: `current` is the
+default build and every stored, loadable bundle is a selectable build. Entries
+whose bytes have not been materialized yet, or whose modules are incompatible
+with the current server ABI, are skipped. Archive modules are resolved
+from the store's shared `modules/` pool, both by the worker and by
+`/builds/{id}/rules/...`; `archive-engine.mjs` keeps `index.json` in the store
+for this purpose. Thus an empty client build selection follows `current`, while
+an explicit bundle id stays pinned to that archived ruleset.
 
 Each build loads its own roster and tables, and gets its own worker pool
 (started on the build's first room, so an unused build costs no processes).
