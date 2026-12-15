@@ -9,9 +9,7 @@ import { sceneImg } from "../../core/assets";
 import { cardTitle, cardArtUrl } from "../../core/data";
 import { cx } from "../../core/cx";
 import { n0 } from "../../core/format";
-import { useTick } from "../../core/hooks";
 import { useWindowedList } from "../../hooks/window";
-import { useSecondBoundary } from "../../hooks/timers";
 import { Avatar } from "../../ui/Character";
 import { PanelTab } from "../../ui/Chips";
 import { Icon } from "../../ui/Icon";
@@ -21,7 +19,7 @@ import { stickCard } from "../../ui/CardPreview";
 import type { LogLine } from "./anim";
 import { copiedLogText } from "./logCopy";
 import type { Model } from "./model";
-import type { MatchPlayer, MatchState } from "../../core/types";
+import type { MatchPlayer } from "../../core/types";
 import s from "./Players.module.css";
 import { borrowedBand, byTitle, cardKeys, showGraveyard, showPlayerInfo, showReveal } from "./Popups";
 import { t as tr } from "../../i18n/t";
@@ -29,7 +27,6 @@ import { stateLabel } from "../../i18n/stateLabel";
 import { setHoverSeat } from "./hoverSeat";
 import { fieldMarkers } from "./markers";
 import { holdPeek } from "../../hooks/hold";
-import { clockText, freshHold, turnClock } from "./turnClock";
 
 /** A player's status chips: [停留] / [眩晕] / [除外] / 托管 (the engine's takeover). */
 export function statusChips(x: MatchPlayer): string[] {
@@ -83,17 +80,10 @@ function markersOf(x: MatchPlayer | undefined): { label: string; n?: number | "�
 }
 
 /**
- * Player panels on the left. The turn clock repaints on its own 500ms tick
- * (`at` is the view's arrival time and is stable per snapshot), so the parent
- * board's animation / timer re-renders do not drag the seat list along -- and
- * it owns the exact-second repaint too: online frames carry an absolute
- * deadline (`baseDeadlineMs`, which keeps running through the bonus phase), so
- * the displayed second flips on the boundary rather than on the tick grid.
+ * Player panels on the left; the turn clock itself lives beside the die in
+ * `Ring`, so this memoized list does not need to repaint on every timer tick.
  */
-export const Players = memo(function Players({ m, solo, at, held, frozen }: { m: Model; solo: boolean; at: number; held: boolean; frozen: MatchState | null }) {
-  useTick(500);
-  useSecondBoundary(m.v.clock ? m.v.clock.baseDeadlineMs : null);
-  const elapsed = (performance.now() - at) / 1000;
+export const Players = memo(function Players({ m }: { m: Model }) {
   const S = m.S;
   // The seat list's height: 548 on the 900px stage, what the phone canvas leaves otherwise.
   const compact = useCompactValue();
@@ -105,12 +95,6 @@ export const Players = memo(function Players({ m, solo, at, held, frozen }: { m:
   const maxH = compact ? COMPACT_SEAT_H : 70;
   const minH = compact ? COMPACT_SEAT_H : 58;
   const height = Math.max(minH, Math.min(maxH, Math.floor((avail - gap * (n - 1)) / n)));
-  // The acting seat's turn clock (`./turnClock`): never a machine seat or
-  // solo, held while presenting, `frozen` (the newest frame) as the held
-  // reading. `hold` carries the turn's ring maximum and the shown value, so
-  // the count only moves down within a turn unless an effect grants time.
-  const hold = useRef(freshHold());
-  const t = turnClock({ state: S, clock: m.v.clock, asking: m.asking, solo, elapsed, held, frozen, hold: hold.current });
   const order = turnOrder(S);
   // Graveyard hover peek (like the draw pile's in Side): which seat, and its
   // panel's row so the peek lines up beside it.
@@ -132,17 +116,11 @@ export const Players = memo(function Players({ m, solo, at, held, frozen }: { m:
         const c = m.charOf(i);
         const out = x.bankrupt || x.left;
         const status = statusChips(x);
-        // The acting seat's turn clock rides its avatar, for every viewer; the
-        // seat number keeps its own badge.
-        const clock = i === S.turn ? t : null;
         return (
           <button key={i} type="button" data-pay-seat={i} style={{ height }} className={cx(s.panel, i === m.playerId && s.me, i === S.turn && s.turn, out && s.out, height < 58 && s.compact)} onClick={() => showPlayerInfo(m, i)} {...holdPeek(() => setHoverSeat(i), () => setHoverSeat(-1))}>
             <span className={s.n}>{i + 1}</span>
             <div className={s.av}>
               <Avatar c={c} size={height < 58 ? 40 : 54} />
-              {clock && (
-                <span className={cx(s.clock, s[clock.tone])} style={{ ["--frac" as string]: clock.frac }} title={tr(clock.captionKey)}>{clockText(clock)}</span>
-              )}
               {x.bot && (
                 <span
                   className={cx(s.bot, x.mentality === "chaos" && s.chaos)}

@@ -75,9 +75,20 @@ test("the ring drains: a frame's pool is not re-read as the full mark", () => {
       hold,
     });
   const first = at(10_000);
-  assert.equal(first?.frac, 1, "10 s of 10 s left");
+  assert.ok(first && first.bonusFrac > 0 && first.baseFrac > 0, "both pools share the ring");
   const later = at(4_000);
-  assert.ok(later && later.frac < 0.5, `4 s left must not read as a full ring (got ${later?.frac})`);
+  assert.ok(later && later.bonusFrac + later.baseFrac < first!.bonusFrac + first!.baseFrac, `4 s left must not read as a full ring (got ${later?.bonusFrac + later?.baseFrac})`);
+});
+
+test("bonus and recovery segments join on one ring, then bonus empties", () => {
+  const hold = freshHold();
+  const both = turnClock({ ...input({ state: st({ bonusTime: 10, baseTime: 15, clockPaused: true }) }), hold });
+  assert.equal(both?.bonusFrac, 0.4);
+  assert.equal(both?.baseFrac, 0.6);
+  assert.equal(both!.bonusFrac + both!.baseFrac, 1);
+  const recovery = turnClock({ ...input({ state: st({ bonusTime: 0, baseTime: 15, clockPaused: true }) }), hold });
+  assert.equal(recovery?.bonusFrac, 0);
+  assert.equal(recovery?.baseFrac, 0.6);
 });
 
 test("a held frame that already carries the next seat keeps the shown value", () => {

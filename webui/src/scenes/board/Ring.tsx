@@ -17,6 +17,7 @@ import { fmtMsg, type Msg } from "../../i18n/msg";
 import { namesOf } from "../../core/names";
 import { localRect } from "../../app/rotation";
 import { holdPeek } from "../../hooks/hold";
+import { clockText, type TurnClock } from "./turnClock";
 
 /** The TTS board (mod 3506424344, object 53c41e / Lua `pathXY`): 60 tiles on a
  *  12 x 10 grid of cells, `boardIndex 0` = CiRCLE at the bottom right,
@@ -63,6 +64,8 @@ export interface RingProps {
   onTile: (i: number) => void;
   /** The die in the board's roll zone (hidden in replays). */
   roll?: RollControl | null;
+  /** The acting seat's clock, displayed beside the die. */
+  clock?: TurnClock | null;
 }
 
 /** The roll-zone button: rolls, or skips movement / continues the turn. */
@@ -486,7 +489,7 @@ const Tile = memo(function Tile({ i, m, cellW, cellH, picked, trail, dest, onHov
  * value it reads arrives as a prop (the `Animator` instance itself is a
  * mutable class with a stable identity -- passing it would freeze the ring).
  */
-export const Ring = memo(function Ring({ m, animPos, animRoute, hop, pickable, walk, onTile, roll }: RingProps) {
+export const Ring = memo(function Ring({ m, animPos, animRoute, hop, pickable, walk, onTile, roll, clock }: RingProps) {
   const S = m.S;
   const [hovered, setHovered] = useState<number | null>(null);
   // Prompt picks are tiles; the board highlights slots.
@@ -565,7 +568,7 @@ export const Ring = memo(function Ring({ m, animPos, animRoute, hop, pickable, w
             ["--cell-h" as string]: `${vp.board.height / ROWS}px`,
           }}
         >
-          <Center m={m} roll={roll} />
+          <Center m={m} roll={roll} clock={clock} />
           {D.tiles.map((_, i) => (
             <Tile key={i} i={i} m={m} cellW={vp.board.width / COLS} cellH={vp.board.height / ROWS} picked={pick.has(i)} trail={trail.has(i)} dest={i === dest} onHover={setHovered} showTip={showTip} hideTip={hideTip} dropTip={dropTip} onTile={onTile} />
           ))}
@@ -626,7 +629,7 @@ const ZoomControls = memo(function ZoomControls({ vp }: { vp: ViewportApi }) {
   );
 });
 
-const Center = memo(function Center({ m, roll }: { m: Model; roll?: RollControl | null }) {
+const Center = memo(function Center({ m, roll, clock }: { m: Model; roll?: RollControl | null; clock?: TurnClock | null }) {
   const S = m.S;
   return (
     <div className={s.inner} data-vp-bg>
@@ -654,17 +657,22 @@ const Center = memo(function Center({ m, roll }: { m: Model; roll?: RollControl 
       {roll && (
         <div className={s.rollDock}>
           <div className={s.roundTag}>{tr("board.round", { n: Math.max(1, roll.round) })}</div>
-          <button
-            type="button"
-            className={cx(s.roll, roll.enabled && s.can, roll.rolling && s.rolling)}
-            title={roll.hint}
-            disabled={!roll.enabled}
-            onClick={roll.onClick}
-          >
-            <img className={s.diceImg} src={sceneImg("dice_d20")} alt="" />
-            <div className={s.diceNum}>{roll.dice || ""}</div>
-            <div className={s.diceCap}>{roll.caption}</div>
-          </button>
+          <div className={s.rollButtonWrap}>
+            <button
+              type="button"
+              className={cx(s.roll, roll.enabled && s.can, roll.rolling && s.rolling)}
+              title={roll.hint}
+              disabled={!roll.enabled}
+              onClick={roll.onClick}
+            >
+              <img className={s.diceImg} src={sceneImg("dice_d20")} alt="" />
+              <div className={s.diceNum}>{roll.dice || ""}</div>
+              <div className={s.diceCap}>{roll.caption}</div>
+            </button>
+            {clock && (
+              <span className={cx(s.clock, s[clock.tone])} style={{ ["--bonus-frac" as string]: clock.bonusFrac, ["--base-frac" as string]: clock.baseFrac }} title={tr(clock.captionKey)}>{clockText(clock)}</span>
+            )}
+          </div>
           <div className={s.rollHint}>{roll.hint}</div>
         </div>
       )}

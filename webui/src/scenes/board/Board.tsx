@@ -11,6 +11,7 @@ import { namesOf } from "../../core/names";
 import { t as tr } from "../../i18n/t";
 import { cx } from "../../core/cx";
 import { useAutoplay, useTick, useWakeLock } from "../../core/hooks";
+import { useSecondBoundary } from "../../hooks/timers";
 import { endSession, type GameSession } from "../../game/session";
 import { autoBids } from "../../game/autoBid";
 import { ackDue, setPresenting } from "../../game/presentation";
@@ -35,6 +36,7 @@ import { FieldSheet } from "./FieldSheet";
 import { CardStand } from "./CardStand";
 import { useStandingPreviewOn } from "../../ui/CardPreview";
 import type { RollControl } from "./Ring";
+import { freshHold, turnClock } from "./turnClock";
 import s from "./Board.module.css";
 
 /**
@@ -154,9 +156,8 @@ const ACK_RETRY_MS = 1000;
 
 export const Board = memo(function Board({ sess }: { sess: GameSession }) {
   const { view, at, anim } = useBoardSession(sess);
-  // The turn clock's exact-second repaint lives in `Players`, which owns the
-  // display: a `useSecondBoundary` here would only re-render Board, and the
-  // memoized seat list would skip it.
+  // The turn clock repaints with Board's 500ms tick and is passed to the die;
+  // the exact-second boundary keeps its printed value aligned with the server.
   useTick(500);
   const auto = useAutoplay(sess); // 托管 -- one shared input-lock
   // The match screen is the one scene that fills the window: no top / bottom
@@ -183,6 +184,18 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
   // The state already holds the next turn while the last one's events still
   // play; panels that show whose turn it is follow the animation instead.
   const shown = useMemo(() => (m && anim.turn != null && anim.turn !== m.S.turn ? { ...m, S: { ...m.S, turn: anim.turn } } : m), [m, anim.turn]);
+  const clockHold = useRef(freshHold());
+  useSecondBoundary(m?.v.clock ? m.v.clock.baseDeadlineMs : null);
+  const clock = m ? turnClock({
+    state: (shown ?? m).S,
+    clock: m.v.clock,
+    asking: m.asking,
+    solo: sess.kind !== "online",
+    elapsed: (performance.now() - at) / 1000,
+    held: anim.presenting,
+    frozen: sess.view?.state ?? null,
+    hold: clockHold.current,
+  }) : null;
   useMatchDriver({ sess, m, anim, auto, exit });
   // A stable tile-click, so the memoized ring tiles are not re-rendered by a
   // fresh closure each time; it reads the latest handler below.
@@ -318,7 +331,7 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
       <AutoBanner sess={sess} />
       <div className={s.body} onClick={skipBlank}>
         <div className={s.left}>
-          <Players m={shown ?? m} solo={sess.kind !== "online"} at={at} held={anim.presenting} frozen={sess.view?.state ?? null} />
+          <Players m={shown ?? m} />
           <Side sess={sess} />
         </div>
         <div className={s.middle}>
@@ -338,6 +351,7 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
               walk={tilePick.length > 0 && S.prompt.walk}
               onTile={onTile}
               roll={roll}
+              clock={clock}
             />
           </div>
           <Hand m={m} sess={sess} busy={anim.animating} pulse={anim.pulse} />

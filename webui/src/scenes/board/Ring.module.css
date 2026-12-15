@@ -701,6 +701,34 @@
    gap: 8px;
 }
 
+.rollButtonWrap {
+   position: relative;
+   flex: none;
+}
+
+/* The clock is a sibling of the die, not content on its face. Blue is free
+   time; red is recovery time, with the two segments sharing one circle. */
+.clock {
+   position: absolute;
+   right: -16px;
+   top: -16px;
+   z-index: 2;
+   width: 40px;
+   height: 40px;
+   border-radius: 50%;
+   text-align: center;
+   box-shadow: 0 0 0 2px #fff;
+   line-height: 40px;
+   font-size: 16px;
+   font-weight: 700;
+   color: var(--blue);
+   pointer-events: auto;
+   background: radial-gradient(var(--white) 56%, transparent 59%), conic-gradient(var(--blue) 0 calc(var(--bonus-frac) * 360deg), var(--tag-red) calc(var(--bonus-frac) * 360deg) calc((var(--bonus-frac) + var(--base-frac)) * 360deg), var(--light-pill) 0);
+}
+
+.base { color: var(--tag-red); }
+.low { color: var(--tag-red); }
+
 /* The round counter, above the die: a small pill reading 「第 N 轮」. */
 .roundTag {
    padding: 2px 14px;
