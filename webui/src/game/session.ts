@@ -243,6 +243,7 @@ class Autopilot {
       soloCapMs: botSoloCapMs(),
       decisionsThisTurn: this.played,
       search: mode === "advanced",
+      shouldAct: () => isAuto(s.autoMode),
       mentality: mode === "chaos" ? "chaos" : mode === "advanced" ? "advanced" : "standard",
       onThinking: (_m, on) => this.setSearching(on),
       onApplied: (m, decision, err) => recordAnswer(this.answered, m, decision, err),

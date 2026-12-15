@@ -524,6 +524,53 @@ test("driveSeat applies the search's answer through act", async () => {
   assert.deepEqual(h.sent, [{ act: "answer" }]);
 });
 
+test("driveSeat drops a worker answer that arrives after autoplay is off", async () => {
+  const v = view();
+  const h = hooks();
+  let active = true;
+  const { promise: pending, resolve: resolveAnswer } = Promise.withResolvers<Command | null>();
+  const driving = driveSeat(
+    async (_m, cmd) => {
+      h.sent.push(cmd);
+      return null;
+    },
+    () => v,
+    1,
+    {
+      ...h,
+      search: false,
+      shouldAct: () => active,
+      pool: fakePool(async () => okAnswer("end"), () => pending),
+    },
+  );
+  active = false;
+  resolveAnswer({ act: "end" });
+  await driving;
+  assert.deepEqual(h.sent, [], "the late answer is never sent");
+});
+
+test("driveSeat stops retries and fallbacks once autoplay is off", async () => {
+  const v = view();
+  const h = hooks();
+  let active = true;
+  await driveSeat(
+    async (_m, cmd) => {
+      h.sent.push(cmd);
+      active = false;
+      return { k: "err.not_your_turn" } as Msg;
+    },
+    () => v,
+    1,
+    {
+      ...h,
+      search: false,
+      shouldAct: () => active,
+      pool: fakePool(async () => okAnswer("end"), async () => ({ act: "end" })),
+    },
+  );
+  assert.deepEqual(h.sent, [{ act: "end" }], "no fresh retry or fallback follows the refused answer");
+});
+
 const REWARD_PROMPT = {
   id: 4,
   kind: "choice",

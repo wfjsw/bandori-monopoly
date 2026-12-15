@@ -56,6 +56,9 @@ export interface DriveHooks {
    *  engine's refusal (null when it landed), so the caller can re-arm a
    *  surface the engine did not take. */
   onApplied?: (member: number, decision: Decision, err: Msg | null) => void;
+  /** May this driver still send? Checked before every answer, retry and
+   *  fallback; a command already sent cannot be withdrawn. */
+  shouldAct?: () => boolean;
 }
 
 /** `server/src/botsvc.rs::decision_at`, already ported in `botBudget`. */
@@ -216,6 +219,7 @@ export async function driveSeat(
   // Every applied command is reported against the decision it was read from,
   // so the caller can keep the seat from being asked the same decision twice.
   const applyAt = async (cmd: Command, from: MatchView): Promise<Msg | null> => {
+    if (hooks.shouldAct?.() === false) return null;
     const err = await act(member, cmd);
     hooks.onApplied?.(member, answerFor(from, cmd, decisionOf(from)), err);
     return err;
