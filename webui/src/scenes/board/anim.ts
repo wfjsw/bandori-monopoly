@@ -44,10 +44,10 @@ const EVENT_SFX: Record<string, string> = {
   gain: "coin_gain", pass: "bonus", lose: "coin_pay", draw: "draw", mulligan: "draw", discard: "card_play",
 };
 
-/** The flight keeps its 720ms; the hold and fade stretch 40% so the prompt
- *  stays readable. Every one divides by the animator speed. */
+/** The flight keeps its 720ms and the fade stretches 40%; the longer hold
+ *  keeps the prompt readable. Every one divides by the animator speed. */
 const PAY_FLY_MS = 720;
-const PAY_HOLD_MS = 980;
+const PAY_HOLD_MS = 1500;
 const PAY_FADE_MS = 364;
 
 /** One payment being flown across the board: `from` -> `to` (a seat, or `-1`

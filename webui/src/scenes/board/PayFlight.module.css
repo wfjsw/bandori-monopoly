@@ -66,8 +66,8 @@
    the seat is the top row. */
 .chipUp { transform: translate(-50%, -100%); }
 .chipDown { transform: translate(-50%, 0); }
-/* The bank has no panel: centre the badge over the board. */
-.bank { transform: translate(-50%, -170%); }
+/* Hide only the bank's signed amount badges; player badges stay visible. */
+.bank { display: none; }
 @keyframes chip {
   from { opacity: 0; translate: 0 5px; }
   to { opacity: 1; translate: 0 0; }
