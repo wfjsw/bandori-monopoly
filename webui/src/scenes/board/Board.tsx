@@ -309,14 +309,15 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
   };
   const nLinks = anim.chain?.links.length ?? 0;
   // A flash has no links to count: it takes the chain's two-link size, so the
-  // activation face and a just-opened chain show the card at one scale.
+  // activation face and a just-opened chain show the card at one scale. On a
+  // phone the flash face doubles; the chain keeps its own compact sizing.
   const CHAIN_CARD_W = 150;
   const cardW0 = nLinks <= 2 ? CHAIN_CARD_W : nLinks <= 4 ? 125 : nLinks <= 6 ? 105 : nLinks <= 8 ? 90 : 78;
   // The chain is sized as a fraction of the FX layer (the centre column), so it
   // fills the same share of it on a desktop and on a phone's shorter compact canvas.
   const chainK = fxH / FX_REF_H;
   const cardW = Math.round(cardW0 * chainK);
-  const flashW = Math.round(CHAIN_CARD_W * chainK);
+  const flashW = Math.round(CHAIN_CARD_W * chainK) * (compact ? 2 : 1);
   return (
     <>
       <TopBar
