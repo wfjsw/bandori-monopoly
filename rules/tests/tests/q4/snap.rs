@@ -185,18 +185,6 @@ pub fn snapshot(w: &World) -> Snap {
         t.build_discount_layers.to_string(),
     );
     m.insert("turn.build_cost_pct".into(), t.build_cost_pct.to_string());
-    // The lingering instances (docs/PURCHASE.md P5) are the home the retired
-    // `turn.buy_discount` / `turn.free_buy` / `turn.raze_on_buy` flags moved
-    // to, so the snapshot tracks them where those flags used to sit.
-    m.insert(
-        "turn.lingering".into(),
-        t.lingering
-            .iter()
-            .map(|l| format!("{}@{}:{}:{:?}", l.card, l.owner, l.expires, l.props))
-            .collect::<Vec<_>>()
-            .join("|"),
-    );
-
     m.insert("extra_turns".into(), format!("{:?}", w.extra_turns));
     m.insert(
         "rent_unit_bonus".into(),

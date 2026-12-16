@@ -28,9 +28,9 @@ pub const RAN: CardDef = CardDef::new(
     "skill:美竹兰:叛逆的红挑染",
     &[
         On::Play("", Some(can_use), use_skill).label("[主动]（1）"),
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::TurnEnd("", Some(afterglow), tick)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::TurnEnd("card.placed", Some(afterglow), tick)),
     ],
 )
 .rule()

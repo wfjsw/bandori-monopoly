@@ -29,9 +29,9 @@ pub const MYGO: CardDef = CardDef::new(
     &[
         // （1）「开局时投掷3d20，并取出目作为你本局游戏的起始点」 -- a start
         // position: the before-match-start point decides those.
-        On::Action(Action::DeckBeforeGame("", None, at_start)),
+        On::Action(Action::DeckBeforeGame("card.placed", None, at_start)),
         On::Action(Action::DiceRollAfter(
-            "actor == owner && move.roll >= 16",
+            "card.placed && (actor == owner && move.roll >= 16)",
             None,
             after_roll,
         )),
@@ -39,7 +39,7 @@ pub const MYGO: CardDef = CardDef::new(
         // discard raised with the waste bit (`set_ineffective_at`, MIRACLE's own
         // 「视为此卡未生效」 included); a plain discard does not count.
         On::Action(Action::Discarded(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             Some(wasted),
             on_discarded,
         )),

@@ -37,12 +37,12 @@ pub const HINA: CardDef = CardDef::new(
     "skill:冰川日菜:日菜抽中的大奖",
     &[
         On::Action(Action::DeckAtGameStart(
-            "group_is(owner, 'Pastel✽Palettes')",
+            "card.placed && (group_is(owner, 'Pastel✽Palettes'))",
             None,
             at_start,
         )),
         On::Action(Action::TurnStartBefore(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             roll,
         )),

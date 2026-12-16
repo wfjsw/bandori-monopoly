@@ -56,10 +56,10 @@ pub const CRIMSON_SOUL: CardDef = CardDef::new(
         On::Action(Action::PaySplitChooseBefore("actor == owner && card.placed && card.counter('crystals') > 0", None, pay_choose).counter_reason(key!("crimson_soul_when"))).label("（1）"),
 
         // > （2）[拥有者]使用自己原有的[主动]（1）技能时：移除此卡的1个[奇迹水晶]。
-        On::Action(Action::CardUsed("", Some(skill_used_guard), skill_used)).label("（2）"),
+        On::Action(Action::CardUsed("card.placed", Some(skill_used_guard), skill_used)).label("（2）"),
 
         // > （3）此卡上不再拥有[奇迹水晶]时：将此卡放入[使用者]弃卡区。
-        On::Action(Action::CounterChanged("", Some(crystals_changed_guard), on_crystals_changed)).label("（3）"),
+        On::Action(Action::CounterChanged("card.placed", Some(crystals_changed_guard), on_crystals_changed)).label("（3）"),
     ],
 )
 .props(&[(card_sdk::abi::prop::EST_COST, 500)])

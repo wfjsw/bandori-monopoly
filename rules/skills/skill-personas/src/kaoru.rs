@@ -49,22 +49,26 @@ pub const KAORU: CardDef = CardDef::new(
     &[
         // [主动]（1） -- the skill press itself.
         On::Play("", Some(can_use), use_skill).label("[主动]（1）"),
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
         // [自动]（1） 「每次[经过]…时」 -- "I pass" is `actor == owner` (`MINE`); an
         // unfiltered `Pass` fires for every passer's every step, so this half
         // is silent bookkeeping (the pot / mark state is the trace). The two
         // halves of 「[经过]或被[经过]」 never both fire on one step: `Pass`
         // here needs the owner to be the passer, and `PassTile` below needs
         // someone else to step onto the owner's tile.
-        On::Action(Action::Pass(card_sdk::condition::MINE, None, on_pass))
-            .label("[自动]（1）")
-            .silent(),
+        On::Action(Action::Pass(
+            "card.placed && (actor == owner)",
+            None,
+            on_pass,
+        ))
+        .label("[自动]（1）")
+        .silent(),
         // [自动]（1） 「…或被[经过]时」 -- 行动阶段 12 [经过] (`SETTLE-STAGES.md` §4
         // M4), the passer's step onto this player's tile -- not the end-tile
         // [重叠]. `target` is not on a `passTile` payload, so the condition
         // reads the tile being entered.
         On::Action(Action::PassTile(
-            "actor != owner && tile.id == owner.pos",
+            "card.placed && (actor != owner && tile.id == owner.pos)",
             None,
             on_passed,
         ))
@@ -76,7 +80,7 @@ pub const KAORU: CardDef = CardDef::new(
         // move hook right after the plan is fixed; the walk steps below re-check
         // the kind (a teleport main move walks nothing).
         On::Action(Action::MoveBefore(
-            "actor == owner && move.is_main_move && move.kind == Walk",
+            "card.placed && (actor == owner && move.is_main_move && move.kind == Walk)",
             None,
             snapshot_marks,
         ))
@@ -84,7 +88,7 @@ pub const KAORU: CardDef = CardDef::new(
         // [自动]（2）「不会[经过]…格子」 -- a step onto a snapshotted seat's deed
         // extends the walk by one, so the walk continues past it.
         On::Action(Action::PassTile(
-            "actor == owner && move.is_main_move && move.kind == Walk",
+            "card.placed && (actor == owner && move.is_main_move && move.kind == Walk)",
             Some(blocked_tile),
             skip_tile,
         ))

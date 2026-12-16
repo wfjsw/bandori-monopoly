@@ -52,7 +52,7 @@ pub const MANA: CardDef = CardDef::new(
         .silent(),
         // [自动]（1）+[主动]（1） one `Pass` entry (see [`PASS_PRE`]); the body picks the
         // branch. The choice / spend / pay stay in the body.
-        On::Action(Action::Pass(PASS_PRE, None, on_pass)),
+        On::Action(Action::Pass("card.placed && (actor == owner && (tile.id == tile_named('CiRCLE') ||      (charge(owner) >= 1 && (tile.id == tile_named('购物中心') ||        tile.id == tile_named('便利店') || tile.id == tile_named('快餐店') ||        tile.id == tile_named('羽泽咖啡厅') || tile.id == tile_named('山吹面包房')))))", None, on_pass)),
         // 「自己的[消耗]与[支付]资金减半」 -- only the owner's own pays, and
         // only while the window is armed. `value > 0` is the amount floor.
         //

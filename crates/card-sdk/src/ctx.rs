@@ -5059,18 +5059,6 @@ pub fn agent_offer(player_id: i32, agent: i32, tile: i32, kind: i32) -> bool {
     unsafe { sys::agent_offer(player_id, agent, tile, kind) != 0 }
 }
 
-/// Bind the running card's own def as a **turn-scoped** lingering instance
-/// (`docs/PURCHASE.md`). `expires` is the turn count it
-/// survives (`0` = this turn only). This is the hand-card home for 「本回合」
-/// effects: a `BuyAdd` / `BuyMul` / `BuySet` / `BuyAssign` hook on the card's
-/// own def reaches the buy pipeline, and a [`set_prop`] made before this call
-/// lands on the instance's props (e.g. `prop::NO_BUILD`). Cleared at turn
-/// start and carried across `NeedHost` by `adopt_turn_policy`.
-#[cfg_attr(kani, inline(always))]
-pub fn linger(player_id: i32, expires: i32) -> bool {
-    unsafe { sys::linger(player_id, expires) != 0 }
-}
-
 /// Is this placed field card immune to **any** effect?
 ///
 /// The cause-blind read: the any-flavour flag only, so an 「除拥有者以外」

@@ -1628,8 +1628,7 @@ pub mod state_key {
     /// Skill-system scratch.
     pub const SKILL_STATE: &str = "skillState";
     // 「[拥有者]不可盖房」 is no longer a per-player state latch: it is
-    // `prop::NO_BUILD` on a rule instance -- a placed card's own instance, or a
-    // `ctx::linger` instance for a hand card (`docs/PURCHASE.md`).
+    // `prop::NO_BUILD` on a rule instance, or a hand-card state latch.
     // 「无法获取[CiRCLE奖励]」 is likewise `prop::NO_REWARD` on the source's
     // rule instance (`docs/TILES.md`).
 }

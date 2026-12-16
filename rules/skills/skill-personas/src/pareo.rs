@@ -23,11 +23,11 @@ const PAREO_MARK: &str = "PAREO标记";
 pub const PAREO: CardDef = CardDef::new(
     "skill:鳰原令王那:梦幻可爱♪女仆",
     &[
-        On::Action(Action::DeckAtGameStart("", None, at_start)),
+        On::Action(Action::DeckAtGameStart("card.placed", None, at_start)),
         // [主动]（1）「所有你拥有的格子中取最高值」 -- the offer exists only when some
         // deed carries a positive `build_cost × houses`. Derived scan, residual.
         On::Action(Action::HouseAdded(
-            "actor == owner && tok('PAREO标记') >= 1",
+            "card.placed && (actor == owner && tok('PAREO标记') >= 1)",
             Some(has_house_product),
             on_built,
         )),

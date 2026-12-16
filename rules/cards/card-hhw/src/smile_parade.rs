@@ -49,7 +49,7 @@ pub const SMILE_PARADE: CardDef = CardDef::new(
         // "弦卷集团"格子交换位置」 share one `SettleBody` entry so (1) can
         // return early: the dispatcher runs every admitted entry of a kind, so
         // a separate (3) entry would swap a second time.
-        On::Action(Action::SettleBody("tile.id >= 0", Some(settle_body_guard), settle_body)),
+        On::Action(Action::SettleBody("card.placed && (tile.id >= 0)", Some(settle_body_guard), settle_body)),
         // Drop (1)'s one-shot rule swap, consume (2)'s arrival latch, and
         // (3）「任何玩家在此卡放置的格子上[结算]后，将此卡放入弃卡区」.
         // `tileResolved` is the settle's terminal (SETTLE-STAGES §4 M5), after

@@ -40,7 +40,7 @@ pub const CRYCHIC: CardDef = CardDef::new(
     "skill:CRYCHIC:美好的往日幻影",
     &[
         On::Action(Action::TurnStartBefore(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             at_turn_start,
         ))
@@ -48,36 +48,56 @@ pub const CRYCHIC: CardDef = CardDef::new(
         // 规则书[自动]（3）: 「自己的手牌数每次从4增加至5时：为此卡添加1个[奇迹水晶]」 -- a
         // **field** point: `Drawn` is the drawn card's own hook (the field walk is
         // skipped for it), so this placed skill has to ride `Drew`.
-        On::Action(Action::Drew(card_sdk::condition::MINE, None, on_drawn)),
+        On::Action(Action::Drew(
+            "card.placed && (actor == owner)",
+            None,
+            on_drawn,
+        )),
         // [自动]（2） 「自己的回合结束时，若自己的抽卡区与弃卡区中均没有卡」 -- only when both piles are
         // empty. The body used to re-check and return early -- a flash per
         // ordinary turn end. Pile sizes are derived scans (docs/GUARDS.md §4.2).
         On::Action(Action::TurnEndBefore(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             Some(decks_empty),
             at_turn_end,
         )),
-        On::Filter(Filter::PaySplitChoose("", Some(in_lock), lock_pay)),
+        On::Filter(Filter::PaySplitChoose(
+            "card.placed",
+            Some(in_lock),
+            lock_pay,
+        )),
         // 「无法主动进行会直接[消耗]或[支付]资金的动作」 -- the 支付 arm is
         // `lock_pay` above; the 消耗 arm is the raw-spend window (`SpendBefore`
         // runs before the debit, so zeroing the figure blocks it).
         On::Action(Action::SpendBefore(
-            "actor == owner",
+            "card.placed && (actor == owner)",
             Some(in_lock),
             block_spend,
         )),
-        On::Action(Actions::PassRewardAffected("", Some(in_lock), force_card)),
+        On::Action(Actions::PassRewardAffected(
+            "card.placed",
+            Some(in_lock),
+            force_card,
+        )),
         // [自动]（1）「任何时刻，自己的手牌数至少为6时…无法从手中打出任何卡」 -- a
         // standing **play-only** lock. `PlayGate` (not `ActGate`: that one also
         // skips the whole turn at 开始阶段). The window's `hand(actor)` is the
         // seat's hand size.
-        On::Filter(Filter::PlayGate("hand(actor) >= 6", None, refuse)),
+        On::Filter(Filter::PlayGate(
+            "card.placed && (hand(actor) >= 6)",
+            None,
+            refuse,
+        )),
         // 「CRYCHIC variants may not use base character's exclusives」 -- a
         // CEL-only `ExclusiveUse` gate (docs/GUARDS.md). The engine's default
         // is the generic own/base rule; this entry closes the base case for
         // CRYCHIC variants. `value` = the card's owner is the actor's base
         // character; `step` = the owner is the actor's own character.
-        On::Filter(Filter::ExclusiveUse(EXCLUSIVE_USE_DENIED, None, refuse)),
+        On::Filter(Filter::ExclusiveUse(
+            "card.placed && (group_is(actor, 'CRYCHIC') && value == 1 && step == 0)",
+            None,
+            refuse,
+        )),
         // 规则书（`PPP:Returns` [持续]（3））: 「使用因此卡获得的团卡的主动效果时需要
         // 支付1星星贴纸」 -- declared activation cost (ENG-COST); the host refuses
         // a short player and charges before the body.

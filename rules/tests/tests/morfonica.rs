@@ -5,9 +5,24 @@
 //! checks. Disagreements with the text are marked
 //! `#[ignore = "DISCREPANCY: ..."]` after ruling out setup errors.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -95,7 +110,8 @@ fn add_token(t: &mut Table, who: usize, name: &str, value: i32) {
 /// crystals land on that one; [`Table::crystals`] reads the first copy.
 fn last_copy_crystals(t: &Table, card: &str) -> Option<i32> {
     t.field(0)
-        .into_iter().rfind(|f| f.card == card)
+        .into_iter()
+        .rfind(|f| f.card == card)
         .map(|f| f.counters.get("crystals").copied().unwrap_or(0))
 }
 
@@ -1702,6 +1718,24 @@ fn rui_ignores_the_cards_own_play_body() {
     );
     assert_eq!(t.state(0, "skill.yuriCrit.x"), 7, "X untouched: {keys:?}");
 }
+
+#[test]
+fn rui_unplayed_card_does_not_write_x_on_skill_fire() {
+    let mut t = Table::new(&["青叶摩卡", "户山香澄"]);
+    t.clean();
+    t.set_fire(0, 1, 1);
+    t.begin_turn(0);
+    t.set_state(0, "skill.yuriCrit.x", 7);
+    let mark = t.mark();
+    t.skill(0, &t.skill_id(0, "我行我素")).unwrap();
+    decline_all(&mut t);
+    let keys = t.keys_since(mark);
+    assert!(
+        !keys.iter().any(|k| k.ends_with("rui_devil_crit")),
+        "the unplayed Rui Devil did not resolve: {keys:?}"
+    );
+    assert_eq!(t.state(0, "skill.yuriCrit.x"), 7, "X untouched: {keys:?}");
+}
 // --------------------------------------------------- （筑紫）迷茫的庭园
 
 #[test]
@@ -2243,7 +2277,11 @@ fn nanami_substitutes_fire_at_the_minimum() {
     decline_all(&mut t);
     // Owned none, so the pre-pay spent nothing; the body's 1-pot cost rode the
     // bridge. At 45→55 the shift overshoots the shop and refunds one pot.
-    assert_eq!(t.charge(0), 1, "no own pot needed; 1 is the overshoot refund");
+    assert_eq!(
+        t.charge(0),
+        1,
+        "no own pot needed; 1 is the overshoot refund"
+    );
     assert_eq!(
         t.m.world().held_count(0, bandori_std::fire::TEMP_KEY),
         0,

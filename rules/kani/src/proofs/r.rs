@@ -138,9 +138,9 @@ crate::host_subset!(nfo_play_dispatch {
     to_discard => arm_to_discard,
     add_to_dest => arm_add_to_dest,
     add_held => arm_add_held,
-    // face 5 keeps a lingering hook alive and adds crystals to the character
-    // card -- the mock has no persona skill, so the player-token fallback runs.
-    linger => arm_linger,
+    // face 5 arms the gain hook through explicit state and adds crystals to the
+    // character card -- the mock has no persona skill, so the player-token fallback runs.
+    state_set => arm_state_set,
     persona_skill => arm_band_skill,
     card_counter => arm_card_counter,
     add_card_counter => arm_add_card_counter,
@@ -184,7 +184,6 @@ crate::host_subset!(council_dispatch {
     add_to_dest => arm_add_to_dest,
     log | effect => arm_log,
     set_self_prop => arm_set_self_prop,
-    linger => arm_protocol_stub,
     player_pos => arm_player_pos,
     owned_count => arm_owned_count,
     owned_at => arm_owned_at,

@@ -28,11 +28,11 @@ pub const PARKING_SPACE: CardDef = CardDef::new(
     &[
         On::Play("", Some(cant_play), play),
         On::Action(Action::SettleBody(
-            "",
+            "card.placed",
             Some(counteract_guard),
             counteract)),
         On::Action(Action::TurnEndAfter(
-            "",
+            "card.placed",
             Some(counteract_guard),
             counteract)),
     ],

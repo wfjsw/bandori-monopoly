@@ -5,9 +5,24 @@
 //! as `// 规则书: 「…」`. Assertions follow the text; a behaviour that disagrees
 //! is `#[ignore = "DISCREPANCY: …"]`.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -182,16 +197,10 @@ fn tsugu_buy_gate_refused_does_not_log_a_buy() {
 #[test]
 fn agent_quote_carries_the_tsugu_buy_add() {
     let mut t = Table::vanilla(2);
-    // A turn-scoped `BuyAdd` −1500 instance (what `ctx::linger` binds).
-    {
-        let w = t.m.world_mut();
-        w.turn.lingering.push(game_core::engine::Lingering {
-            card: "通用:@Tsugu ycm".into(),
-            owner: 0,
-            expires: w.st.round,
-            props: Default::default(),
-        });
-    }
+    // Tsugu's explicit state condition activates the global BuyAdd hook.
+    let w = t.m.world();
+    let turn_key = w.st.round * 100 + w.st.turn + 1;
+    t.m.world_mut().st.players[0].state_set("latch:tsugu_ycm_discount", turn_key);
     // Land on the agent (偶像经纪公司); the offer quotes each same-colour deed.
     t.set_pos(0, tile("主要街道") - 1);
     t.dice(&[1]);
@@ -216,6 +225,15 @@ fn agent_quote_carries_the_tsugu_buy_add() {
             p.items
         );
     }
+}
+
+#[test]
+fn tsugu_discount_expires_at_next_turn_start() {
+    let mut t = Table::vanilla(2);
+    let key = t.m.world().st.round * 100 + t.m.world().st.turn + 1;
+    t.m.world_mut().st.players[0].state_set("latch:tsugu_ycm_discount", key);
+    t.begin_turn(1);
+    assert_eq!(t.state(0, "latch:tsugu_ycm_discount"), 0);
 }
 
 fn data() -> std::sync::Arc<game_core::data::GameData> {
@@ -344,7 +362,11 @@ fn budokan_pre_split_add_shapes_the_total_not_each_leg() {
     t.give_play(0, "通用:登上武道馆").unwrap();
     skip_all(&mut t);
     for who in 1..4 {
-        assert_eq!(t.money(who), 10_000 - 700, "P{who} pays the shaped share 700");
+        assert_eq!(
+            t.money(who),
+            10_000 - 700,
+            "P{who} pays the shaped share 700"
+        );
     }
     assert_eq!(t.money(0), 10_000 + 700 * 3, "the user receives 2100");
 }
@@ -729,6 +751,15 @@ fn student_council_check_adds_juewu_not_ya() {
         !draw.iter().any(|c| c.contains("压")),
         "the old 「压」 token is gone: {draw:?}"
     );
+}
+
+#[test]
+fn council_no_build_expires_at_next_turn_start() {
+    let mut t = Table::vanilla(2);
+    let key = t.m.world().st.round * 100 + t.m.world().st.turn + 1;
+    t.m.world_mut().st.players[0].state_set("latch:council_check_no_build", key);
+    t.begin_turn(1);
+    assert_eq!(t.state(0, "latch:council_check_no_build"), 0);
 }
 
 #[test]

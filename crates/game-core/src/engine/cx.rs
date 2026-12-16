@@ -2632,14 +2632,6 @@ impl<'a> PlayCtx<'a> {
         t.build_discount = f.build_discount;
         t.build_discount_layers = f.build_discount_layers;
         t.build_cost_pct = f.build_cost_pct;
-        // `linger` must cross `adopt_turn_policy` (`docs/PURCHASE.md`).
-        if !f.lingering.is_empty() {
-            for l in &f.lingering {
-                if !t.lingering.iter().any(|x| x == l) {
-                    t.lingering.push(l.clone());
-                }
-            }
-        }
         t.fixed_roll = f.fixed_roll;
         t.extreme = f.extreme;
         t.play_from_hand = f.play_from_hand;

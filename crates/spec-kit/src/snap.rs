@@ -189,15 +189,6 @@ pub fn snapshot(w: &World) -> Snap {
         t.build_discount_layers.to_string(),
     );
     m.insert("turn.build_cost_pct".into(), t.build_cost_pct.to_string());
-    m.insert(
-        "turn.lingering".into(),
-        t.lingering
-            .iter()
-            .map(|l| format!("{}@{}:{}:{:?}", l.card, l.owner, l.expires, l.props))
-            .collect::<Vec<_>>()
-            .join("|"),
-    );
-
     m.insert("extra_turns".into(), format!("{:?}", w.extra_turns));
     m.insert(
         "rule_param_bonus".into(),

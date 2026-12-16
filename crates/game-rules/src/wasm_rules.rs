@@ -43,6 +43,13 @@ fn surface_card(w: &game_core::engine::World, uid: i32, raw: &str) -> String {
     w.effective_card_at(uid).unwrap_or_else(|| raw.to_string())
 }
 
+/// An ordinary card/skill rule, as opposed to a board-owned rule entity.
+/// Board rules are dispatched by their standing instances; ordinary rules have
+/// one candidate per player even when no copy is currently placed.
+fn is_player_card(c: &crate::host::CardInfo) -> bool {
+    c.board_role.is_empty() && !c.id.starts_with("event:")
+}
+
 /// Is the extra instance `uid` suppressed for this raise?
 ///
 /// The tag `tag::SUPPRESS_TILE_EFFECTS` names a tile; both the trigger's
@@ -594,13 +601,8 @@ pub struct Run {
     /// Which of the card's numbers this play doubles, or -1. Set by the
     /// doubling group skill, which is not ported yet.
     doubled: i32,
-    /// Props the running card wants on the lingering instance `ctx::linger`
-    /// binds (`docs/PURCHASE.md` P5). A hand play has no field instance for
-    /// `set_prop` to write, so a `set_prop` against no instance parks the value
-    /// here and `linger` carries it onto [`crate::world::Lingecycle::props`].
-    linger_props: std::collections::BTreeMap<String, i32>,
     /// This run is an already-in-play card applying its effect (a field /
-    /// tile / lingering hook, a settle body, a scheduled callback): its log
+    /// tile / hook, a settle body, a scheduled callback): its log
     /// lines say 「<卡名> 的效果：<what happened>」 rather than standing alone.
     /// A fresh activation (a hand play, a counteraction declaration, a skill press,
     /// a drawn event) logs its own action and leaves its outcome lines bare.
@@ -2700,10 +2702,7 @@ impl CardWorld for Run {
     }
     fn set_prop_at(&mut self, uid: i32, key: &str, value: i32) -> i32 {
         if uid < 0 {
-            // No field instance to carry the prop (a hand play, or the run is
-            // binding a lingering instance). Park it for `ctx::linger`, which
-            // puts it on the turn-scoped instance (`docs/PURCHASE.md` P5).
-            self.linger_props.insert(key.to_string(), value);
+            // A hand play has no field instance to carry the prop.
             return value;
         }
         self.world.set_prop_at(uid, key, value)
@@ -4643,7 +4642,6 @@ impl<M: CardModules> crate::inline::InlineHost for DriveInline<M> {
         // the copy can be rebuilt on top of the host effect afterwards.
         let mut overlay = cx.overlay_guest_state(&run.pass_base, &run.world, run.drive_id);
         cx.overlay_guest_plan_tags(&run.world);
-        let linger = run.linger_props.clone();
         let live_before = cx.live_event_count();
         let done = matches!(req, HostRequest::InspectionEnd { .. });
         let _answer_slot = log.cursor;
@@ -4661,7 +4659,6 @@ impl<M: CardModules> crate::inline::InlineHost for DriveInline<M> {
             start,
             log,
             &mut overlay,
-            &linger,
             self.call.clone(),
             uid,
             card_id,
@@ -5422,7 +5419,6 @@ impl<M: CardModules> RulesBridge<M> {
                 named_raise_log: vec![],
                 state_log: vec![],
                 doubled: -1,
-                linger_props: Default::default(),
                 wrap_effect: Self::wraps_effect(&call, card_id),
                 live: Some(cx as *mut PlayCtx<'_> as *mut PlayCtx<'static>),
                 posted: std::mem::take(&mut posted_ids),
@@ -6121,7 +6117,6 @@ impl<M: CardModules> RulesBridge<M> {
                         drive_header_ids = run.header_ids.clone();
                     }
                     let live_before = cx.live_event_count();
-                    let linger = run.linger_props.clone();
                     // A zone request takes its row off live; the copy is
                     // reloaded from live below, so the re-run's reads would no
                     // longer see the instance the body is about. Remember the
@@ -6151,7 +6146,6 @@ impl<M: CardModules> RulesBridge<M> {
                         journal_start.unwrap_or(game_core::engine::JournalStart::Push),
                         &mut log,
                         &mut overlay,
-                        &linger,
                         call.clone(),
                         uid,
                         card_id,
@@ -6441,7 +6435,6 @@ impl<M: CardModules> RulesBridge<M> {
         start: game_core::engine::JournalStart,
         log: &mut game_core::engine::GuestLog,
         overlay: &mut game_core::engine::GuestOverlay,
-        linger_props: &std::collections::BTreeMap<String, i32>,
         call: Call,
         uid: i32,
         card_id: &str,
@@ -6476,7 +6469,6 @@ impl<M: CardModules> RulesBridge<M> {
                 e.uid = uid;
                 e.player = seat;
                 e.condition = condition;
-                e.linger = linger_props.clone();
                 e.guest = overlay.clone();
                 e.generation = log.fresh;
                 index
@@ -6493,7 +6485,6 @@ impl<M: CardModules> RulesBridge<M> {
                     uid,
                     player: seat,
                     condition,
-                    linger: linger_props.clone(),
                     guest: overlay.clone(),
                     generation: log.fresh,
                     after_money: None,
@@ -6502,17 +6493,7 @@ impl<M: CardModules> RulesBridge<M> {
                 log.journal.len() - 1
             }
         };
-        let res = self.apply_host_request_body(
-            cx,
-            run,
-            req,
-            start,
-            linger_props,
-            call,
-            card_id,
-            uid,
-            seat,
-        );
+        let res = self.apply_host_request_body(cx, run, req, start, call, card_id, uid, seat);
         match res {
             Ok(v) => {
                 // A row the routine took off the field is no longer this
@@ -6588,7 +6569,6 @@ impl<M: CardModules> RulesBridge<M> {
         run: &mut Run,
         req: HostRequest,
         start: game_core::engine::JournalStart,
-        linger_props: &std::collections::BTreeMap<String, i32>,
         call: Call,
         card_id: &str,
         uid: i32,
@@ -6847,18 +6827,6 @@ impl<M: CardModules> RulesBridge<M> {
                     _ => cx.card_buy(p, t, 1)?, // `BuyKind::Agent`
                 };
                 Ok(did as i32)
-            }
-            HostRequest::Linger { player_id, expires } => {
-                // The instance binds the **running** card's def, and carries
-                // whatever props the body parked via `set_prop` against no
-                // field instance (`docs/PURCHASE.md` P5).
-                cx.card_linger(
-                    player_id.max(0) as usize,
-                    expires,
-                    card_id,
-                    linger_props.clone(),
-                );
-                Ok(1)
             }
             HostRequest::Build { player_id, tile } => {
                 // HOST-06: 1 = a house was added; 0 = `cant_build_on` /
@@ -8555,6 +8523,87 @@ impl<M: CardModules> RulesBridge<M> {
         Ok(dest)
     }
 
+    /// One player's ordinary card candidates, in field order followed by the
+    /// ruleset's unplaced definitions. A real field copy is resolved to its
+    /// effective surface; an unplaced definition uses uid = -1. If the raise's
+    /// subject has left the field, its real uid replaces that player's
+    /// synthetic candidate so subject dispatch cannot run it twice.
+    fn player_hook_candidates(
+        &self,
+        world: &game_core::engine::World,
+        player_id: i32,
+        subject: Option<(i32, &str, i32)>,
+        kinds: &[TriggerKind],
+        trigger: Option<&Trigger>,
+    ) -> Vec<(i32, String)> {
+        let scope = trigger.map(|trigger| {
+            let live = LiveSnap {
+                world,
+                data: self.data.as_ref(),
+                trigger,
+                cand: None,
+                pending: None,
+                rules: Some(self),
+            };
+            crate::condition::window_scope_owned(crate::condition::fill_window(&live))
+        });
+        let admits = |uid: i32, id: &str| {
+            let Some(idx) = self.ruleset.card(id) else {
+                return false;
+            };
+            let info = &self.ruleset.cards()[idx as usize];
+            if !kinds.iter().any(|&kind| info.hooks(kind)) {
+                return false;
+            }
+            let Some(trigger) = trigger else {
+                return true;
+            };
+            let placed = uid >= 0 && world.field_by_uid(uid).is_some();
+            let live = LiveSnap {
+                world,
+                data: self.data.as_ref(),
+                trigger,
+                cand: Some((player_id, id, placed)),
+                pending: None,
+                rules: Some(self),
+            };
+            let cand = crate::condition::fill_candidate_uid(&live, player_id, id, uid, placed);
+            let allows = kinds.iter().any(|&kind| {
+                info.hook_entries(kind).into_iter().any(|entry| {
+                    let condition = self.ruleset.condition(idx, entry);
+                    crate::condition::condition_allows(condition, scope.as_ref(), &cand)
+                })
+            });
+            allows
+        };
+        let real: Vec<(i32, String)> = world
+            .field_instances(player_id)
+            .into_iter()
+            .map(|(uid, raw)| (uid, surface_card(world, uid, &raw)))
+            .collect();
+        let present: std::collections::HashSet<String> =
+            real.iter().map(|(_, id)| id.clone()).collect();
+        let mut candidates: Vec<(i32, String)> = real
+            .into_iter()
+            .filter(|(uid, id)| admits(*uid, id))
+            .collect();
+        for c in self.ruleset.cards() {
+            if !is_player_card(c)
+                || present.contains(&c.id)
+                || !kinds.iter().any(|&kind| c.hooks(kind))
+            {
+                continue;
+            }
+            let uid = subject
+                .filter(|(_, id, seat)| *seat == player_id && *id == c.id)
+                .map_or(-1, |(uid, _, _)| uid);
+            if admits(uid, &c.id) {
+                candidates.push((uid, c.id.clone()));
+            }
+        }
+        candidates
+    }
+
     /// The match-start points (`deckBeforeGame` / `deckAtGameStart`): dispatch
     /// to **every effect source** of `player_id` -- field cards including
     /// skills (per player, in field order) and the card ids in that player's
@@ -8697,11 +8746,11 @@ impl<M: CardModules> RulesBridge<M> {
                     // clause is never instantiated for one.
                     self.game_start_hooks(cx, t.player_id, kind, &mut trigger)?;
                 } else {
-                    // uids the walks below already reached, so the subject /
-                    // resolving passes do not run one twice. The own-card
-                    // dispatch runs its body at `-1`, which the frames below
-                    // would otherwise repeat for the same card.
+                    // Real uids already driven, plus (seat, card) pairs for
+                    // synthetic / resolving candidates at uid = -1. The pair
+                    // matters now that every player has an unplaced candidate.
                     let mut drove: Vec<i32> = Vec::new();
+                    let mut drove_unplaced: Vec<(i32, i32)> = Vec::new();
                     // The subject's card: a body still resolving at `-1` for
                     // that same card (a hand card being played) is the
                     // instance the subject walk just ran.
@@ -8739,7 +8788,7 @@ impl<M: CardModules> RulesBridge<M> {
                                     -1,
                                     &mut trigger,
                                 )?;
-                                drove.push(-1);
+                                drove_unplaced.push((t.player_id, idx));
                                 // The own drive *is* the subject instance
                                 // (the row has already left the field, so the
                                 // subject pass below must not run it again).
@@ -8749,9 +8798,24 @@ impl<M: CardModules> RulesBridge<M> {
                     }
                     if !matches!(kind, TriggerKind::Drawn | TriggerKind::Inspected) {
                         let world = cx.world_copy();
-                        // uids the field walk below already reached, so the
-                        // subject / resolving passes do not run one twice.
-                        let mut drove: Vec<i32> = Vec::new();
+                        let subject = if t.instance >= 0 {
+                            let row = world.field_by_uid(t.instance).map(|f| {
+                                (
+                                    f.effective_card.clone().unwrap_or_else(|| f.card.clone()),
+                                    f.owner,
+                                )
+                            });
+                            let id = row.as_ref().map(|r| r.0.clone()).or_else(|| t.card.clone());
+                            // The body's seat is the row's holder, not the
+                            // trigger's player (the target of a gate).
+                            let seat = row.as_ref().map_or(t.player_id, |r| r.1);
+                            id.map(|id| (t.instance, id, seat))
+                        } else {
+                            None
+                        };
+                        let subject_ref = subject
+                            .as_ref()
+                            .map(|(uid, id, seat)| (*uid, id.as_str(), *seat));
                         for player_id in 0..world.player_count() {
                             // B2 (`PIPELINE-AUDIT` K6/K14) -- 规则书 L81 「所有其正在生效
                             // 的卡，技能效果停止生效」: a bankrupt / left seat's field
@@ -8763,31 +8827,37 @@ impl<M: CardModules> RulesBridge<M> {
                             if world.out(player_id) && kind != TriggerKind::BeforeOut {
                                 continue;
                             }
-                            for (uid, raw) in world.field_instances(player_id as i32) {
-                                // A hook cannot re-trigger on its own money movement
-                                // (the termination argument for nested money).
-                                if is_money_hook_kind(kind) && cx.reentrant_hooks.contains(&uid) {
+                            for (uid, id) in self.player_hook_candidates(
+                                &world,
+                                player_id as i32,
+                                subject_ref,
+                                &[kind],
+                                Some(&trigger),
+                            ) {
+                                // These filters describe real instances, not
+                                // the synthetic unplaced candidates.
+                                if uid >= 0
+                                    && is_money_hook_kind(kind)
+                                    && cx.reentrant_hooks.contains(&uid)
+                                {
                                     continue;
                                 }
-                                // Only the tile's own cards hear a tile event
-                                // (they travel with the tile), and a suppressed
-                                // tile hides its extras.
-                                if !field_hears(
-                                    &world,
-                                    trigger.tile,
-                                    trigger.position,
-                                    uid,
-                                    trigger.kind,
-                                ) || extra_suppressed(
-                                    &world,
-                                    trigger.tile,
-                                    trigger.mv.as_ref().map(|m| m.tags.as_slice()),
-                                    uid,
-                                ) {
+                                if uid >= 0
+                                    && (!field_hears(
+                                        &world,
+                                        trigger.tile,
+                                        trigger.position,
+                                        uid,
+                                        trigger.kind,
+                                    ) || extra_suppressed(
+                                        &world,
+                                        trigger.tile,
+                                        trigger.mv.as_ref().map(|m| m.tags.as_slice()),
+                                        uid,
+                                    ))
+                                {
                                     continue;
                                 }
-                                // A marked instance runs its effective card's surface.
-                                let id = surface_card(&world, uid, &raw);
                                 let Some(idx) = self.ruleset.card(&id) else {
                                     continue;
                                 };
@@ -8800,7 +8870,7 @@ impl<M: CardModules> RulesBridge<M> {
                                 // 「场上所有背面朝上的卡无法产生效果」 -- a face-down
                                 // card on the field is inert, so its hooks must not run.
                                 if self.ruleset.cards()[idx as usize].hooks(kind)
-                                    && !world.is_face_down_at(uid)
+                                    && (uid < 0 || !world.is_face_down_at(uid))
                                 {
                                     self.drive_hook(
                                         cx,
@@ -8813,7 +8883,11 @@ impl<M: CardModules> RulesBridge<M> {
                                         uid,
                                         &mut trigger,
                                     )?;
-                                    drove.push(uid);
+                                    if uid >= 0 {
+                                        drove.push(uid);
+                                    } else {
+                                        drove_unplaced.push((player_id as i32, idx));
+                                    }
                                 }
                             }
                         }
@@ -8824,44 +8898,29 @@ impl<M: CardModules> RulesBridge<M> {
                         // instance whose own hook must resync or discard its
                         // borrowed row; its id comes from the raise's
                         // provenance (`t.card`, `t.instance`).
-                        if t.instance >= 0 {
-                            let row = world.field_by_uid(t.instance).map(|f| {
-                                (
-                                    f.effective_card.clone().unwrap_or_else(|| f.card.clone()),
-                                    f.owner,
-                                )
-                            });
-                            let id = row.as_ref().map(|r| r.0.clone()).or_else(|| t.card.clone());
-                            // The body's seat is the row's holder, not the
-                            // trigger's player: for a gate the trigger player
-                            // is the *target*, and `actor == owner` would read
-                            // the candidate as owned by whoever is targeted.
-                            let seat = row.as_ref().map_or(t.player_id, |r| r.1);
-                            if let Some(id) = id {
-                                if let Some(idx) = self.ruleset.card(&id) {
-                                    if self.ruleset.cards()[idx as usize].hooks(kind) {
-                                        // Also when the field walk above
-                                        // already ran it: the frames below
-                                        // still need to know the subject.
-                                        // The own-card drive has already run
-                                        // this very instance for a
-                                        // `discarded` raise (same card).
-                                        let own_ran = subject_card.as_deref() == Some(id.as_str());
-                                        subject_card = Some(id.clone());
-                                        if !drove.contains(&t.instance) && !own_ran {
-                                            self.drive_hook(
-                                                cx,
-                                                Call::Hook {
-                                                    card: idx,
-                                                    kind,
-                                                    player_id: seat,
-                                                },
-                                                &id,
-                                                t.instance,
-                                                &mut trigger,
-                                            )?;
-                                            drove.push(t.instance);
-                                        }
+                        if let Some((subject_uid, id, seat)) = subject.as_ref() {
+                            if let Some(idx) = self.ruleset.card(id) {
+                                if self.ruleset.cards()[idx as usize].hooks(kind) {
+                                    // Also when the field walk above already
+                                    // ran it: the frames below still need to
+                                    // know the subject. The own-card drive has
+                                    // already run this very instance for a
+                                    // `discarded` raise (same card).
+                                    let own_ran = subject_card.as_deref() == Some(id.as_str());
+                                    subject_card = Some(id.clone());
+                                    if !drove.contains(subject_uid) && !own_ran {
+                                        self.drive_hook(
+                                            cx,
+                                            Call::Hook {
+                                                card: idx,
+                                                kind,
+                                                player_id: *seat,
+                                            },
+                                            id,
+                                            *subject_uid,
+                                            &mut trigger,
+                                        )?;
+                                        drove.push(*subject_uid);
                                     }
                                 }
                             }
@@ -8979,35 +9038,9 @@ impl<M: CardModules> RulesBridge<M> {
                                 drove.push(uid);
                             }
                         }
-                        // **Lingering** instances (`TurnCtx.lingering`, `docs/PURCHASE.md`
-                        // P5) run last: the hand-card home for 「本回合」 effects, which
-                        // would otherwise have no instance to carry them. A lingering
-                        // `BuyAdd` is how @Tsugu ycm's 「本回合购买格子时spend资金降低1500」
-                        // reaches a buy. `uid = -1`: there is no field instance, so
-                        // `is_placed` answers false and the money re-entrancy guard does
-                        // not apply to it.
-                        for l in world.turn.lingering.clone() {
-                            let Some(idx) = self.ruleset.card(&l.card) else {
-                                continue;
-                            };
-                            if !self.ruleset.cards()[idx as usize].hooks(kind) {
-                                continue;
-                            }
-                            if subject_card.as_deref() == Some(l.card.as_str()) {
-                                continue;
-                            }
-                            self.drive_hook(
-                                cx,
-                                Call::Hook {
-                                    card: idx,
-                                    kind,
-                                    player_id: l.owner,
-                                },
-                                &l.card,
-                                -1,
-                                &mut trigger,
-                            )?;
-                        }
+                        // Lingering hand-card effects are now represented by the
+                        // same unplaced player-card candidates as every other
+                        // hook; do not run them a second time here.
                         // Every card body still resolving hears the kind it
                         // declares -- the raise is happening inside that
                         // resolution. **Last**: a card that also sits on the
@@ -9025,15 +9058,19 @@ impl<M: CardModules> RulesBridge<M> {
                         // start square's reward paid once per stepped tile.
                         let resolving = resolving_snapshot();
                         for (card, uid, seat) in resolving {
-                            if drove.contains(&uid) {
-                                continue;
-                            }
-                            if uid < 0 && subject_card.as_deref() == Some(card.as_str()) {
-                                continue;
-                            }
                             let Some(idx) = self.ruleset.card(&card) else {
                                 continue;
                             };
+                            if uid >= 0 && drove.contains(&uid) {
+                                continue;
+                            }
+                            if uid < 0
+                                && (drove_unplaced.contains(&(seat, idx))
+                                    || (subject_card.as_deref() == Some(card.as_str())
+                                        && seat == t.player_id))
+                            {
+                                continue;
+                            }
                             if !self.ruleset.cards()[idx as usize].hooks(kind) {
                                 continue;
                             }
@@ -9057,7 +9094,11 @@ impl<M: CardModules> RulesBridge<M> {
                                 uid,
                                 &mut trigger,
                             )?;
-                            drove.push(uid);
+                            if uid >= 0 {
+                                drove.push(uid);
+                            } else {
+                                drove_unplaced.push((seat, idx));
+                            }
                         }
                     }
                 }
@@ -9187,6 +9228,7 @@ impl<M: CardModules> RulesBridge<M> {
     /// re-walking a world the nested settle already changed.
     fn collect_hook_jobs(&self, cx: &PlayCtx, t: &CoreTrigger) -> Vec<HookJob> {
         let kind = trigger_kind(t.kind.as_str());
+        let trigger = bridge_trigger(t);
         let mut jobs = Vec::new();
         if is_game_start_kind(kind) || is_own_card_kind(kind) {
             // These walks are short and do not nest settles in practice;
@@ -9194,37 +9236,62 @@ impl<M: CardModules> RulesBridge<M> {
             return jobs;
         }
         let world = cx.world_copy();
+        let subject = if t.instance >= 0 {
+            let row = world.field_by_uid(t.instance).map(|f| {
+                (
+                    f.effective_card.clone().unwrap_or_else(|| f.card.clone()),
+                    f.owner,
+                )
+            });
+            let id = row.as_ref().map(|r| r.0.clone()).or(t.card.clone());
+            let seat = row.as_ref().map_or(t.player_id, |r| r.1);
+            id.map(|id| (t.instance, id, seat))
+        } else {
+            None
+        };
+        let subject_ref = subject
+            .as_ref()
+            .map(|(uid, id, seat)| (*uid, id.as_str(), *seat));
         for player_id in 0..world.player_count() {
             if world.out(player_id) {
                 continue;
             }
-            for (uid, raw) in world.field_instances(player_id as i32) {
-                if is_money_hook_kind(kind) && cx.reentrant_hooks.contains(&uid) {
+            for (uid, id) in self.player_hook_candidates(
+                &world,
+                player_id as i32,
+                subject_ref,
+                &[kind],
+                Some(&trigger),
+            ) {
+                // Real field instances keep the old filters; synthetic
+                // unplaced candidates have no row to filter.
+                if uid >= 0 && is_money_hook_kind(kind) && cx.reentrant_hooks.contains(&uid) {
                     continue;
                 }
-                if !field_hears(&world, t.tile, t.position, uid, kind)
-                    || extra_suppressed(
-                        &world,
-                        t.tile,
-                        t.mv.as_ref().map(|m| m.tags.as_slice()),
-                        uid,
-                    )
+                if uid >= 0
+                    && (!field_hears(&world, t.tile, t.position, uid, kind)
+                        || extra_suppressed(
+                            &world,
+                            t.tile,
+                            t.mv.as_ref().map(|m| m.tags.as_slice()),
+                            uid,
+                        ))
                 {
                     continue;
                 }
-                // A marked instance runs its effective card's surface.
-                let id = surface_card(&world, uid, &raw);
                 let Some(idx) = self.ruleset.card(&id) else {
                     continue;
                 };
-                if self.ruleset.cards()[idx as usize].hooks(kind) && !world.is_face_down_at(uid) {
+                if self.ruleset.cards()[idx as usize].hooks(kind)
+                    && (uid < 0 || !world.is_face_down_at(uid))
+                {
                     jobs.push(HookJob {
                         call: Call::Hook {
                             card: idx,
                             kind,
                             player_id: player_id as i32,
                         },
-                        card_id: id.clone(),
+                        card_id: id,
                         uid,
                     });
                 }
@@ -9235,13 +9302,16 @@ impl<M: CardModules> RulesBridge<M> {
         // above cannot find the very instance whose own hook must resync or
         // discard its borrowed row; its id comes from the raise's provenance.
         let push_job = |jobs: &mut Vec<HookJob>, id: &str, uid: i32, seat: i32| {
-            // A frame at `-1` is a card played from hand: the same card is
-            // already on the field as the raise's subject, so it must not hear
-            // the raise a second time.
+            // An unplaced candidate is unique per (player, card). A real
+            // subject replaces its synthetic candidate in the walk above.
             let dup = if uid < 0 {
-                jobs.iter().any(|j| j.card_id == id)
+                jobs.iter().any(|j| {
+                    j.uid < 0
+                        && j.card_id == id
+                        && matches!(&j.call, Call::Hook { player_id, .. } if *player_id == seat)
+                })
             } else {
-                jobs.iter().any(|j| j.uid == uid && j.card_id == id)
+                jobs.iter().any(|j| j.uid == uid)
             };
             if dup {
                 return;
@@ -9261,19 +9331,8 @@ impl<M: CardModules> RulesBridge<M> {
                 });
             }
         };
-        if t.instance >= 0 {
-            let row = world.field_by_uid(t.instance).map(|f| {
-                (
-                    f.effective_card.clone().unwrap_or_else(|| f.card.clone()),
-                    f.owner,
-                )
-            });
-            let id = row.as_ref().map(|r| r.0.clone()).or(t.card.clone());
-            // The row's holder, not the trigger's player (see the walk above).
-            let seat = row.as_ref().map_or(t.player_id, |r| r.1);
-            if let Some(id) = id {
-                push_job(&mut jobs, &id, t.instance, seat);
-            }
+        if let Some((subject_uid, id, seat)) = subject.as_ref() {
+            push_job(&mut jobs, id, *subject_uid, *seat);
         }
         let mut board: Vec<(i32, String)> = if t.tile >= 0 {
             world.tile_rule_instances(t.tile)
@@ -9353,28 +9412,8 @@ impl<M: CardModules> RulesBridge<M> {
                 });
             }
         }
-        for l in world.turn.lingering.clone() {
-            let Some(idx) = self.ruleset.card(&l.card) else {
-                continue;
-            };
-            if !self.ruleset.cards()[idx as usize].hooks(kind) {
-                continue;
-            }
-            // A body still resolving for a card already heard as the raise's
-            // subject must not hear it again.
-            if jobs.iter().any(|j| j.card_id == l.card) {
-                continue;
-            }
-            jobs.push(HookJob {
-                call: Call::Hook {
-                    card: idx,
-                    kind,
-                    player_id: l.owner,
-                },
-                card_id: l.card.clone(),
-                uid: -1,
-            });
-        }
+        // Lingering effects are covered by the global unplaced candidates;
+        // retaining a separate loop would run each such card twice.
         // Every card body currently resolving hears the kind it declares: the
         // raise is happening inside that resolution. The frame carries its own
         // owner -- a frame at `-1` (a hand card being played) has no row. Last,
@@ -9506,6 +9545,34 @@ impl<M: CardModules> RulesBridge<M> {
                         player_id,
                     },
                     &id,
+                    -1,
+                    trigger,
+                )?;
+            }
+            // Ordinary definitions not present in the field or piles still
+            // have one unplaced candidate. Keep the existing seen-id pass so
+            // a placement or pile addition never dispatches twice.
+            for c in self.ruleset.cards() {
+                if !is_player_card(c) || seen_ids.contains(&c.id) {
+                    continue;
+                }
+                seen_ids.push(c.id.clone());
+                fresh = true;
+                if !c.hooks(kind) {
+                    continue;
+                }
+                let Some(idx) = self.ruleset.card(&c.id) else {
+                    continue;
+                };
+                trigger.card = Some(c.id.clone());
+                self.drive_hook(
+                    cx,
+                    Call::Hook {
+                        card: idx,
+                        kind,
+                        player_id,
+                    },
+                    &c.id,
                     -1,
                     trigger,
                 )?;
@@ -11372,7 +11439,6 @@ impl<M: CardModules> RulesBridge<M> {
             named_raise_log: vec![],
             state_log: vec![],
             doubled: -1,
-            linger_props: Default::default(),
             wrap_effect: false,
             live: None,
             posted: vec![],
@@ -11716,7 +11782,6 @@ impl<M: CardModules> RulesBridge<M> {
                 named_raise_log: vec![],
                 state_log: vec![],
                 doubled: -1,
-                linger_props: Default::default(),
                 wrap_effect: false,
                 live: None,
                 posted: vec![],
@@ -12140,7 +12205,6 @@ impl<M: CardModules> RulesBridge<M> {
             named_raise_log: vec![],
             state_log: vec![],
             doubled: -1,
-            linger_props: Default::default(),
             wrap_effect: false,
             live: None,
             posted: vec![],
@@ -13049,6 +13113,9 @@ impl crate::condition::SnapSrc for LiveSnap<'_> {
     #[inline]
     fn trigger(&self) -> Trigger {
         self.trigger.clone()
+    }
+    fn resolving(&self) -> Vec<String> {
+        resolving_names().into_iter().map(|(c, _)| c).collect()
     }
     #[inline]
     fn tile_standing_at(&self, position: i32) -> i32 {
@@ -14208,11 +14275,24 @@ impl<M: CardModules> RulesBridge<M> {
             if world.out(p) {
                 continue;
             }
-            for (n, (uid, id)) in world.field_instances(p as i32).into_iter().enumerate() {
-                let group = source_group(world, uid);
+            for (n, (uid, id)) in self
+                .player_hook_candidates(world, p as i32, None, &crate::host::BUY_HOOK_KINDS, None)
+                .into_iter()
+                .enumerate()
+            {
                 // Q5: (group, source = player-major placement, decl = 0).
+                // Synthetic candidates have no field stamp, so classify them
+                // from the card definition instead.
+                let group = if uid >= 0 {
+                    source_group(world, uid)
+                } else if self.data.is_group_skill(&id) {
+                    LookupGroup::Group
+                } else if id.starts_with("skill:") {
+                    LookupGroup::Persona
+                } else {
+                    LookupGroup::Field
+                };
                 let key = effect_order_key(group, (p as u32) << 16 | n as u32, 0);
-                let id = world.effective_card_at(uid).unwrap_or(id);
                 push(key, (uid, p as i32, id), &mut keyed);
             }
         }
@@ -14225,10 +14305,8 @@ impl<M: CardModules> RulesBridge<M> {
             let id = world.effective_card_at(uid).unwrap_or(id);
             push(key, (uid, game_core::state::BOARD_OWNER, id), &mut keyed);
         }
-        for (n, l) in world.turn.lingering.iter().enumerate() {
-            let key = effect_order_key(LookupGroup::Field, (l.owner as u32) << 16 | n as u32, 0);
-            push(key, (-1, l.owner, l.card.clone()), &mut keyed);
-        }
+        // Lingering effects are represented by the global unplaced
+        // candidates above; a separate lingering pass would duplicate them.
         keyed.sort_by_key(|(k, _)| *k);
         keyed.into_iter().map(|(_, item)| item).collect()
     }
@@ -14749,7 +14827,6 @@ impl<M: CardModules> CardRules for RulesBridge<M> {
             named_raise_log: vec![],
             state_log: vec![],
             doubled: -1,
-            linger_props: Default::default(),
             wrap_effect: false,
             live: None,
             posted: vec![],
@@ -14832,7 +14909,6 @@ impl<M: CardModules> CardRules for RulesBridge<M> {
                 named_raise_log: vec![],
                 state_log: vec![],
                 doubled: -1,
-                linger_props: Default::default(),
                 wrap_effect: false,
                 live: None,
                 posted: vec![],
@@ -15000,7 +15076,6 @@ impl<M: CardModules> CardRules for RulesBridge<M> {
             named_raise_log: vec![],
             state_log: vec![],
             doubled: -1,
-            linger_props: Default::default(),
             wrap_effect: false,
             live: None,
             posted: vec![],
@@ -15855,7 +15930,6 @@ mod tests {
             named_raise_log: vec![],
             state_log: vec![],
             doubled: -1,
-            linger_props: Default::default(),
             wrap_effect: false,
             live: None,
             posted: vec![],

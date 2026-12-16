@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `HHW:（花音）Wacha Mocha 啪嗒进行曲`）:
 //! > （花音）Wacha Mocha 啪嗒进行曲：
@@ -35,7 +34,7 @@ pub const KANON_MARCH: CardDef = CardDef::new(
         .declare_arg(pick_jump, jump),
         // `move.dir < 0` is the direction clause; `moveAfter` fires once per move, not
         // once per tile.
-        On::Action(Action::MoveAfter("actor == owner && move.kind != Teleport && move.dir < 0", None, on_pass)),
+        On::Action(Action::MoveAfter("card.placed && (actor == owner && move.kind != Teleport && move.dir < 0)", None, on_pass)),
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"Wacha Mocha 啪嗒进行曲"#)

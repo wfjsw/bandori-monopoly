@@ -26,7 +26,10 @@ only it can; nothing is rejected twice:
 So a guard **does not re-check the kind** the category filter already checked
 and **does not re-check a clause its condition states** — an authoring rule,
 not a language restriction (conditions and guards may still read `kind`, e.g.
-per-kind clauses). `On::Counteract` still takes a list of `ChainKind` (a
+per-kind clauses). Ordinary card / skill definitions are candidates even when
+unplaced; a field-only `On::Action` / `On::Filter` must therefore state
+`card.placed` explicitly in its condition. The dispatcher adds no default
+placement condition. `On::Counteract` still takes a list of `ChainKind` (a
 [反击] may answer several chain links); `On::Action` / `On::Filter` are **one
 kind per entry**. A guard whose whole body
 moves into its condition is deleted (`None`). An entry may still read

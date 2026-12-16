@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `RAS:EXIST`）:
 //! > EXIST：
@@ -14,7 +13,7 @@ pub const EXIST: CardDef = CardDef::new(
     "RAS:EXIST",
     &[
         On::Play("", None, exist),
-        On::Filter(Filter::Redirect("target != owner", None, redirect)),
+        On::Filter(Filter::Redirect("card.placed && (target != owner)", None, redirect)),
         // 规则书: 「若在此期间此卡没有造成影响，抽1张卡」 -- the latch is spent on
         // the **settled** declaration (`target`, kind 15), not at rewrite time:
         // a designation that never survived the effect chain (negated, or
@@ -22,12 +21,12 @@ pub const EXIST: CardDef = CardDef::new(
         // raised only after the `effect` link returned not-cancelled, so the
         // latch and the draw agree (C-Q8).
         On::Action(Action::Target(
-            "target == owner && actor != owner",
+            "card.placed && (target == owner && actor != owner)",
             Some(landed_redirect),
             mark_used,
         )),
         // 规则书: 「你的下回合开始时将其翻入弃牌堆」
-        On::Action(Action::TurnStart("", Some(turn_start_guard), turn_start)),
+        On::Action(Action::TurnStart("card.placed", Some(turn_start_guard), turn_start)),
     ],
 )
 // 规则书「直到自己的下一回合开始」: the `⌛1` marker the client shows.

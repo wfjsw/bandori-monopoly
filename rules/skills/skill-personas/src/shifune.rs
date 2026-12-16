@@ -39,25 +39,25 @@ pub const SHIFUNE: CardDef = CardDef::new(
     "skill:都筑诗船:尽力了吗",
     &[
         On::Play("", Some(can_use), use_skill),
-        On::Action(Action::TurnStartBefore("", None, at_start)),
-        On::Action(Action::DeckAtGameStart("", None, at_start)),
-        On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
+        On::Action(Action::TurnStartBefore("card.placed", None, at_start)),
+        On::Action(Action::DeckAtGameStart("card.placed", None, at_start)),
+        On::Action(Action::Pass("card.placed && (actor == owner && tile_is(tile.id, \"circle\"))", None, on_pass)),
         // [尽力了吗]/[尽力了]状态的-1d6/+1d6 -- the die is a term of the
         // movement roll itself (plan `extra`), not a rider applied after the
         // fact: a re-roll of that roll (`Mor:蝴蝶飞舞的星月夜`) throws it again.
         On::Filter(Filter::DiceRollPlan(
-            "slot('skill.tukushiTry.left') > 0 && slot('skill.tukushiTry.spell') > 0 && (actor == owner || actor == slot('skill.tukushiTry.partner'))",
+            "card.placed && (slot('skill.tukushiTry.left') > 0 && slot('skill.tukushiTry.spell') > 0 && (actor == owner || actor == slot('skill.tukushiTry.partner')))",
             None,
             on_plan,
         )),
-        On::Action(Action::DiceRollAfter("", Some(paired), on_roll)),
+        On::Action(Action::DiceRollAfter("card.placed", Some(paired), on_roll)),
         // The floor [尽力了吗]「若该次确定移动步数的[投掷]结果不大于0…」 must also cover a re-cast
         // (which never raises After) and must decide on the face the player
         // actually kept, so it runs at `diceRollSettled` -- once per
         // transaction, after the pick.
-        On::Action(Action::DiceRollSettled("", Some(is_floored_roll), on_result)),
-        On::Filter(Filter::PaySplitMul("", Some(paired), on_pay)),
-        On::Action(Action::HouseAdded("", Some(partner), on_built)),
+        On::Action(Action::DiceRollSettled("card.placed", Some(is_floored_roll), on_result)),
+        On::Filter(Filter::PaySplitMul("card.placed", Some(paired), on_pay)),
+        On::Action(Action::HouseAdded("card.placed", Some(partner), on_built)),
     ],
 )
 .rule()
@@ -144,7 +144,11 @@ fn use_skill(player_id: i32) -> card_sdk::Asked {
 /// [尽力了吗]/[尽力了]状态的-1d6/+1d6 -- the first of the pair cuts, the second boosts. The die
 /// joins the plan so it is part of the roll, and of any re-roll of that roll.
 fn on_plan(player_id: i32, mut v: PlanValue) -> PlanValue {
-    let d = if state::get(player_id, LEFT) == 2 { -1 } else { 1 };
+    let d = if state::get(player_id, LEFT) == 2 {
+        -1
+    } else {
+        1
+    };
     v.extra = Some(Dice { count: d, sides: 6 });
     v
 }

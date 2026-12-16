@@ -34,7 +34,7 @@ pub const STRONG_FLOWER: CardDef = CardDef::new(
         // the applicability, not a body-top branch: the pass hook otherwise
         // announces 「效果适用 …（无事发生）」 on every step of every walk.
         On::Action(Action::PassTile(
-            "actor == owner && tile.id == card.tile",
+            "card.placed && (actor == owner && tile.id == card.tile)",
             None,
             pass_tile,
         )),
@@ -44,13 +44,37 @@ pub const STRONG_FLOWER: CardDef = CardDef::new(
 // `ctx::target_tile`, so the play has a [指定] target and 网络链接异常 clause 1
 // applies.
 .props(&[(prop::DESIGNATES, 1)])
-.meta(&card_sdk::meta::CardMeta::new()
+.meta(
+    &card_sdk::meta::CardMeta::new()
         .name(r#"可爱又强壮的花朵"#)
         .raw_name(r#"可爱又强壮的花朵"#)
         .tags(&[r#"手"#, r#"持续"#])
-        .text(CardText::of(&[sec(r#"[手]："#, &[para(r#"[指定][使用者]拥有的1个格子，依次进行以下操作："#), steps(&[r#"将此卡放置在被[指定]的格子上。"#, r#"为[使用者]的Pastel✽Palettes乐队卡添加2个[奇迹水晶]。"#])]), sec(r#"[持续]："#, &[para(r#"[使用者][经过]此卡所在格子时依次进行以下操作："#), steps(&[r#"[强制停下]，此次移动变为[结算]；"#, r#"如果[共鸣]则获得1500资金；"#, r#"此卡放入[使用者]弃卡区。"#])])]))
+        .text(CardText::of(&[
+            sec(
+                r#"[手]："#,
+                &[
+                    para(r#"[指定][使用者]拥有的1个格子，依次进行以下操作："#),
+                    steps(&[
+                        r#"将此卡放置在被[指定]的格子上。"#,
+                        r#"为[使用者]的Pastel✽Palettes乐队卡添加2个[奇迹水晶]。"#,
+                    ]),
+                ],
+            ),
+            sec(
+                r#"[持续]："#,
+                &[
+                    para(r#"[使用者][经过]此卡所在格子时依次进行以下操作："#),
+                    steps(&[
+                        r#"[强制停下]，此次移动变为[结算]；"#,
+                        r#"如果[共鸣]则获得1500资金；"#,
+                        r#"此卡放入[使用者]弃卡区。"#,
+                    ]),
+                ],
+            ),
+        ]))
         // sheet cell D12
-        .fields(&[("group", r#"Pastel✽Palettes"#), ("owner", "")]));
+        .fields(&[("group", r#"Pastel✽Palettes"#), ("owner", "")]),
+);
 
 fn cant_play(player_id: i32) -> Option<Msg> {
     // 规则书[手]: 「[指定][使用者]拥有的一个格子」 -- nothing to point at without a deed.

@@ -10,17 +10,31 @@
 use bandori_std::ctx::{self, trigger};
 use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::CardText;
-use card_sdk::{key, para, sec, CardDef, DealValue, Filter, Msg, On};
+use card_sdk::{key, para, sec, Action, CardDef, DealValue, Filter, Msg, On};
 
 pub const MAZE_WAREHOUSE: CardDef = CardDef::new(
     "PPP:迷宫般的仓库",
     &[
         On::Play("", Some(cant_play), play),
         // 规则书: 「本回合购买格子不[消耗]资金，如果购买则拆除那个格子上的所有房屋」
-        // -- a `BuySet` 0 (free) and a `BuyAssign` raze, riding a `ctx::linger`
-        // instance for the turn (`docs/PURCHASE.md`).
-        On::Filter(Filter::BuySet(card_sdk::condition::MINE, None, free_buy)),
-        On::Filter(Filter::BuyAssign(card_sdk::condition::MINE, None, raze)),
+        // -- a `BuySet` 0 (free) and a `BuyAssign` raze, gated by explicit
+        // turn-key state for this hand-card effect.
+        On::Filter(Filter::BuySet(
+            "actor == owner && slot('latch:maze_warehouse_free_buy') != 0 && slot('latch:maze_warehouse_free_buy') == turn_key",
+            None,
+            free_buy,
+        )),
+        On::Filter(Filter::BuyAssign(
+            "actor == owner && slot('latch:maze_warehouse_free_buy') != 0 && slot('latch:maze_warehouse_free_buy') == turn_key",
+            None,
+            raze,
+        )),
+        On::Action(Action::TurnStartBefore(
+            "slot('latch:maze_warehouse_free_buy') != 0",
+            None,
+            clear_free_buy,
+        ))
+        .silent(),
     ],
 ).props(&[(card_sdk::abi::prop::EST_COST, 6000)]).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"迷宫般的仓库"#)
@@ -47,6 +61,13 @@ fn raze(_player_id: i32, mut v: DealValue) -> DealValue {
     }
     v.houses = Some(0);
     v
+}
+
+const FREE_BUY: &str = "latch:maze_warehouse_free_buy";
+
+fn clear_free_buy(player_id: i32) -> card_sdk::Asked {
+    ctx::state::set(player_id, FREE_BUY, 0);
+    Ok(())
 }
 
 fn cant_play(player_id: i32) -> Option<Msg> {
@@ -95,7 +116,8 @@ fn play(player_id: i32) -> card_sdk::Asked {
             .player_id("who", player_id)
             .i("n", seen as i64),
     );
-    ctx::linger(player_id, 0);
+    // The explicit state condition is the turn-scoped hand-card source.
+    ctx::state::set(player_id, FREE_BUY, ctx::turn_key());
     // The shared turn plan is never reset between moves, so clear what this walk
     // must not inherit from an earlier one.
     ctx::plan::set_stop_at(-1);

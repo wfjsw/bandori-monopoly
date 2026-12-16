@@ -32,13 +32,17 @@ pub const TOMORI_INNER_SHOUT: CardDef = CardDef::new(
         On::Action(Action::SettleBefore("actor != owner && move.is_main_move && card.placed && dist(pos(actor), pos(owner)) <= 5 && dist(pos(owner), card.tile) <= 5", Some(offer_open), pull)),
         // Once-per-move latch drop (the redirect re-raises `settleBefore` at the
         // destination; see `pull`).
-        On::Action(Action::MoveResolved("", None, clear_latches)),
+        On::Action(Action::MoveResolved("card.placed", None, clear_latches)),
         // 高松灯（MyGO!!!!!）(2): 「在此技能影响下的支付价格变为原本的一半」 -- the
         // mover's payments on the pulled settle.
-        On::Filter(Filter::PaySplitMul("", Some(half_price_applies), on_pay)),
+        On::Filter(Filter::PaySplitMul("card.placed || slot('skill.tomoriPoem.halfPrice') > 0", Some(half_price_applies), on_pay)),
         // The owed settle's payment is adjudicated after its body returns;
         // drop the half-price and the borrow latch once it is done.
-        On::Action(Action::SettleAfter("", None, clear_owed_paying)),
+        On::Action(Action::SettleAfter(
+            "card.placed || slot('skill.tomoriPoem.halfPrice') > 0",
+            None,
+            clear_owed_paying,
+        )),
         // 规则书（2）: 「乐队技能的（2）效果发动时展示此卡并将其洗入抽牌堆」 lives in
         // the band skill's (2) body (`skill-groups/src/crychic.rs`), not here: the
         // band effect is what moves the card, and by a separate empty-piles hook

@@ -47,8 +47,8 @@ pub const AYA_LONGING: CardDef = CardDef::new(
         // TODO(规则书)（[共鸣][反击][消耗]或[支付]时）: the two links run per settled
         //   leg / per spend, so a split payment prompts, spends one 共鸣 and
         //   shaves 1500 per leg -- the sheet does not say per command or per leg.
-        On::Action(Action::SpendBefore("actor == owner && value > 0", None, pay_res)),
-        On::Action(Action::PayCombinedAddBefore("actor == owner && value > 0", None, pay_res).counter_reason(key!("aya_longing_when"))),
+        On::Action(Action::SpendBefore("card.placed && (actor == owner && value > 0)", None, pay_res)),
+        On::Action(Action::PayCombinedAddBefore("card.placed && (actor == owner && value > 0)", None, pay_res).counter_reason(key!("aya_longing_when"))),
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"憧憬的前方"#)

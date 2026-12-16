@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `HHW:运动的天赋`）:
 //! > 运动的天赋：
@@ -38,7 +37,7 @@ pub const SPORTS_TALENT: CardDef = CardDef::new(
         // TODO(规则书)（每次进行用于确定移动步数的[投掷]时）: 规则书没写「你的」，每次用于确定移动步数的[投掷]都该
         // 重新[投掷] -- 我们只认投掷者是此卡主人的主要移动[投掷].
         On::Filter(Filter::DiceRollPlan("card.placed && actor == owner && move.is_main_move && plan.fixed_roll == null", None, roll_plan)),
-        On::Action(Action::CounterChanged("", Some(crystals_changed_guard), on_crystals_changed)),
+        On::Action(Action::CounterChanged("card.placed", Some(crystals_changed_guard), on_crystals_changed)),
     ],
 )
 // 规则书「3个[奇迹水晶]」: the `⌛3` marker the client shows.

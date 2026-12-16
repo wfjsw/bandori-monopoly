@@ -14,7 +14,7 @@ use alloc::vec::Vec;
 use bandori_std::ctx;
 use bandori_std::ctx::{plan, trigger};
 use card_sdk::abi::{roll_source, BuyKind, MoveKind, RollPurpose};
-use card_sdk::{key, CardDef, Filter, Msg, On};
+use card_sdk::{key, Action, CardDef, Filter, Msg, On};
 use card_sdk::{para, sec, steps, CardText};
 
 pub const TSUGU_YCM: CardDef = CardDef::new(
@@ -22,10 +22,20 @@ pub const TSUGU_YCM: CardDef = CardDef::new(
     &[
         On::Play("", None, play),
         // （3）「本回合购买格子时[消耗]资金时降低1500（最低0）」 -- a `BuyAdd`
-        // stage on the buy price, riding a `ctx::linger` instance for the turn
-        // (`docs/PURCHASE.md`). The engine floors the stage at 0. The tile is
+        // stage on the buy price, gated by explicit turn-key state for this
+        // hand-card effect. The engine floors the stage at 0. The tile is
         // the hook's applicability (the residual guard).
-        On::Filter(Filter::BuyAdd(card_sdk::condition::MINE, Some(buy_add_on_a_tile), buy_add_1500)),
+        On::Filter(Filter::BuyAdd(
+            "actor == owner && slot('latch:tsugu_ycm_discount') != 0 && slot('latch:tsugu_ycm_discount') == turn_key",
+            Some(buy_add_on_a_tile),
+            buy_add_1500,
+        )),
+        On::Action(Action::TurnStartBefore(
+            "slot('latch:tsugu_ycm_discount') != 0",
+            None,
+            clear_discount,
+        ))
+        .silent(),
     ],
 )
 // 「结果只有数字区间」: a forced extreme (微小的『能做到』的事 (1)) may
@@ -52,6 +62,12 @@ fn buy_add_1500(_player_id: i32, value: i32) -> i32 {
     value - 1500
 }
 
+const DISCOUNT: &str = "latch:tsugu_ycm_discount";
+
+fn clear_discount(player_id: i32) -> card_sdk::Asked {
+    ctx::state::set(player_id, DISCOUNT, 0);
+    Ok(())
+}
 const STATION: &str = "Bandori车站";
 
 fn play(player_id: i32) -> card_sdk::Asked {
@@ -69,10 +85,9 @@ fn play(player_id: i32) -> card_sdk::Asked {
     //   optional buy before (3)'s −1500 -- we install the linger first, so the
     //   (2) buy is already discounted (LOY-C pile / OPEN-GEN-tsugu-3-order).
     if r >= 28 {
-        // 规则书（3）: 「本回合购买格子时[消耗]资金时降低1500（最低0）」 -- a
-        // turn-scoped `BuyAdd` instance (`docs/PURCHASE.md`), the hand-card home
-        // that replaces the old `buy_discount` flag.
-        ctx::linger(player_id, 0);
+        // 规则书（3）: 「本回合购买格子时[消耗]资金时降低1500（最低0）」.
+        // The explicit state condition is the turn-scoped hand-card source.
+        ctx::state::set(player_id, DISCOUNT, ctx::turn_key());
         ctx::log(
             player_id,
             &Msg::new(key!("tsugu_discount"))

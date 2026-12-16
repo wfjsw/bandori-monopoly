@@ -36,7 +36,7 @@ pub const YUKINA: CardDef = CardDef::new(
     &[
         // [自动]（1）'s starting square and deed: the before-match-start point decides
         // start positions.
-        On::Action(Action::DeckBeforeGame("", None, at_start)),
+        On::Action(Action::DeckBeforeGame("card.placed", None, at_start)),
         // The body has three branches, and their union is the pass hook's
         // applicability -- every other step would only announce
         // 「效果适用 …（无事发生）」:
@@ -48,7 +48,7 @@ pub const YUKINA: CardDef = CardDef::new(
         // The union still hits nearly every step (the third arm), so the entry
         // is silent: the pot counter is the trace, the offer still asks.
         On::Action(Action::Pass(
-            "actor == owner && ((tile_is(tile.id, \"circle\") && state(owner, 'skill.kokoroPractice.waived') == 0) || (tile_is(tile.id, \"ring\") && move.remaining > 0) || (!tile_is(tile.id, \"ring\") && charge(owner) > 0))",
+            "card.placed && (actor == owner && ((tile_is(tile.id, \"circle\") && state(owner, 'skill.kokoroPractice.waived') == 0) || (tile_is(tile.id, \"ring\") && move.remaining > 0) || (!tile_is(tile.id, \"ring\") && charge(owner) > 0)))",
             None,
             on_pass,
         ))
@@ -57,7 +57,7 @@ pub const YUKINA: CardDef = CardDef::new(
         // (`SETTLE-STAGES.md` §4 M4), not the end-tile [重叠]. The guard reads
         // the mover and the tile being entered, so it is `passed_by`, not `mine`.
         On::Action(Action::PassTile(
-            "actor != owner && tile.id == owner.pos && charge(owner) >= 1 && move.remaining > 0",
+            "card.placed && (actor != owner && tile.id == owner.pos && charge(owner) >= 1 && move.remaining > 0)",
             None,
             on_passed,
         )),
@@ -65,14 +65,14 @@ pub const YUKINA: CardDef = CardDef::new(
         // 「移动终点」 (`SETTLE-STAGES.md` §4 M1): after [重叠], before any
         // settle, for every completed move including a 「不触发结算」 one.
         On::Action(Action::MoveAfter(
-            bandori_std::guards::OWN_DEED,
+            "card.placed && (actor == owner && tile_is(tile.id, \"ring\"))",
             None,
             on_move_end,
         )),
         // [自动]（2）「获得一个火罐（上限1）」 -- the cap has to hold from match start,
         // or `gain_charge` (cap 0 = no pots) drops the grant on the floor.
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
     ],
 )
 .rule()
@@ -125,14 +125,16 @@ fn on_pass(player_id: i32) -> card_sdk::Asked {
     }
     // [主动]（1） 「可以在[经过]的第一个RiNG停止移动」 -- offered on the first RiNG
     // the walk passes.
-    if is_deed(t) && ctx::trigger::move_remaining() > 0
+    if is_deed(t)
+        && ctx::trigger::move_remaining() > 0
         && ctx::ask_yes(
             player_id,
             &Msg::new(key!("yukina_stop_title")),
             &Msg::new(key!("yukina_stop_ask")).tile("tile", t),
-        )? {
-            ctx::plan::set_stop_at(t);
-        }
+        )?
+    {
+        ctx::plan::set_stop_at(t);
+    }
     // [自动]（2） 「任何时刻当你不位于RiNG时，失去所有的火罐」.
     if !is_deed(t) {
         let have = bandori_std::fire::get(player_id);

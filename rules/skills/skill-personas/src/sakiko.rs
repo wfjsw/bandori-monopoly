@@ -46,14 +46,14 @@ const PAID_EXILE: &str = "skill.sakiko.paidExile";
 pub const SAKIKO: CardDef = CardDef::new(
     "skill:丰川祥子:请把你们的人生交给我",
     &[
-        On::Action(Action::Abnormal("", None, on_hit)),
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
+        On::Action(Action::Abnormal("card.placed", None, on_hit)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
         // 状态1's 「火罐数达到上限时可在回合开始时选择进入状态2」 -- the offer
         // exists only at the pot cap. 状态2's auto-play still has to run
         // whenever state is 2, so the residual is the disjunction.
         On::Action(Action::TurnStartBefore(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             Some(state2_or_fire_capped),
             at_turn_start,
         )),
@@ -61,7 +61,7 @@ pub const SAKIKO: CardDef = CardDef::new(
         // M4): the step onto a tile another player stands on, not the end-tile
         // [重叠]. The "other player" is read off the tile, not `target`.
         On::Action(Action::PassTile(
-            "actor == owner && move.is_main_move && slot('skillState') != 2 && players_on(tile.id, owner) > 0",
+            "card.placed && (actor == owner && move.is_main_move && slot('skillState') != 2 && players_on(tile.id, owner) > 0)",
             Some(first_afflicted_on_tile),
             on_pass_player,
         )),
@@ -76,7 +76,7 @@ pub const SAKIKO: CardDef = CardDef::new(
         // 除外 ticks at the next turn start, so a live exile is caught one turn
         // end late (one-per-turn either way).
         On::Action(Action::TurnEndBefore(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             Some(state1_wear),
             on_wear,
         )),

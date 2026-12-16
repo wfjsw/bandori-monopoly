@@ -26,18 +26,18 @@ use super::ran::REST_TURNS;
 pub const MOCA: CardDef = CardDef::new(
     "skill:青叶摩卡:我行我素",
     &[
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::TurnEnd("", Some(afterglow), tick)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::TurnEnd("card.placed", Some(afterglow), tick)),
         // [主动]（1）「其他玩家使用角色技能或打出手牌时：自己可使用1个[火罐]…」 -- the
         // offer exists only for another seat, with a pot to spend. Fire is CEL.
         On::Action(Action::CardPlayed(
-            "charge(owner) >= 1",
+            "card.placed && (charge(owner) >= 1)",
             Some(other_seat),
             on_card,
         )),
         On::Action(Action::CardUsed(
-            "charge(owner) >= 1",
+            "card.placed && (charge(owner) >= 1)",
             Some(other_seat),
             on_skill,
         )),

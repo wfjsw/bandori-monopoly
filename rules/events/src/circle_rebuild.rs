@@ -31,13 +31,13 @@ pub const CIRCLE_REBUILD: CardDef = CardDef::new(
         // lives on the cafe). The cafe shows the swapped-in `tile:circle`
         // instance's own texts, which the rule swap re-homes onto it. When the
         // event expires its instance disappears and the base texts win again.
-        On::Action(Action::PassTile("tile_is(tile.id, \"circle\")", None, on_pass))
+        On::Action(Action::PassTile("card.placed && (tile_is(tile.id, \"circle\"))", None, on_pass))
             .texts(&[(text_slot::PASS, "CiRCLE", "")]),
         // Settle is the earlier declaration link. Claiming it here, rather than
         // at SettleBody, gives this replacement the card's printed priority:
         // every SettleBody replacement (including a hand counteraction) comes
         // later, regardless of instance registration or placement order.
-        On::Action(Action::Settle("tile_is(tile.id, \"circle\")", Some(settle_applies), on_settle_body))
+        On::Action(Action::Settle("card.placed && (tile_is(tile.id, \"circle\"))", Some(settle_applies), on_settle_body))
             .texts(&[(text_slot::SETTLE, "CiRCLE", "deed.note.rebuildSettle")]),
     ],
 ).rule()

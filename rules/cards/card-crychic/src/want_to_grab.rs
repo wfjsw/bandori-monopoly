@@ -36,13 +36,13 @@ pub const WANT_TO_GRAB: CardDef = CardDef::new(
         // 规则书[经过]: entering the owner's tile, including a move endpoint or
         // a different-tile teleport. [重叠] is a later, complete-chain event.
         On::Action(Action::PassTile(
-            "actor != owner && tile.id == owner.pos",
+            "card.placed && (actor != owner && tile.id == owner.pos)",
             None,
             on_pass,
         ))
         .silent(),
         // 规则书（2）: 「在那名玩家[触发结算]前」
-        On::Action(Action::SettleBefore("", None, grab)),
+        On::Action(Action::SettleBefore("card.placed", None, grab)),
         // 规则书（2）: 「你的下回合开始前」 -- close the window at the owner's turn start.
         On::Action(Action::TurnStart("actor == owner && card.placed", None, on_turn_start)),
     ],

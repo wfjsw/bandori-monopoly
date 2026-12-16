@@ -680,8 +680,6 @@ pub trait HostOps {
     fn op_acquire(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
     /// `ruleset_agent_offer`
     fn op_agent_offer(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
-    /// `ruleset_linger`
-    fn op_linger(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
     /// `ruleset_card_immune`
     fn op_card_immune(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
     /// `ruleset_card_mortgage`
@@ -2116,9 +2114,6 @@ impl<C: crate::host::HostCtx> HostOps for C {
     }
     fn op_agent_offer(&mut self, a: [i32; 6]) -> Result<i64, HostError> {
         Ok(crate::hostfns::agent_offer(self, a[0], a[1], a[2], a[3])? as i64)
-    }
-    fn op_linger(&mut self, a: [i32; 6]) -> Result<i64, HostError> {
-        Ok(crate::hostfns::linger(self, a[0], a[1])? as i64)
     }
     fn op_card_immune(&mut self, a: [i32; 6]) -> Result<i64, HostError> {
         Ok(crate::hostfns::card_immune(self, a[0], a[1], a[2])? as i64)
@@ -5610,14 +5605,6 @@ pub unsafe extern "C-unwind" fn ruleset_agent_offer(
             Err(e) => abort_host(e),
         },
     )
-}
-
-#[no_mangle]
-pub unsafe extern "C-unwind" fn ruleset_linger(player_id: i32, expires: i32) -> i32 {
-    with_host(|h| match h.op_linger([player_id, expires, 0, 0, 0, 0]) {
-        Ok(v) => v as i32,
-        Err(e) => abort_host(e),
-    })
 }
 
 #[no_mangle]

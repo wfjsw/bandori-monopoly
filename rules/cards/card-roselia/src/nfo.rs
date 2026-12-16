@@ -28,7 +28,11 @@ pub const NFO: CardDef = CardDef::new(
         // live in a Filter. Whole offer on `ActionKind::Effect` -- the generic
         // effect-declaration kind (payments, layer grants, state toggles);
         // `gain_guard` keeps only a `pay` effect aimed at this player.
-        On::Action(Action::Effect("", Some(gain_guard), gain_bump)),
+        On::Action(Action::Effect(
+            "card.placed || slot('latch:nfo_gain') != 0",
+            Some(gain_guard),
+            gain_bump,
+        )),
         On::Play("", None, play),
         // 规则书: 「你下次付款时自动减免1000资金的消耗并将此卡置入弃牌堆」 -- ABI v74
         // Pattern A/D: pure amount shave on Filter(PaySplitAt); the card is used up by a
@@ -55,9 +59,7 @@ pub const NFO: CardDef = CardDef::new(
 
 const ID: &str = "R:NFO";
 
-/// Turns the face-5 hook lingers for -- effectively "while crystals remain";
-/// `gain_guard` is the real off switch (`linger` needs a bounded expiry).
-const LINGER_TURNS: i32 = 1_000_000;
+const NFO_GAIN: &str = "latch:nfo_gain";
 
 /// 规则书: 「为自己的角色卡添加6个奇迹水晶」 -- the shared `crystals` counter
 /// on the seat's character card (the persona-skill instance), so cards that
@@ -103,12 +105,12 @@ fn play(player_id: i32) -> card_sdk::Asked {
         for x in 1..=5 {
             // `x == 5` also ran 3 first, which left this copy placed; its
             // field instance already carries the crystal hook.
-            apply(player_id, x, x == 5)?;
+            apply(player_id, x)?;
         }
     } else {
         // 规则书: 「若投掷结果为1，获得1500资金；若结果为2，…；若结果为3，…；若结果为4，…；若结果为5，…」
         ctx::effect(player_id, &Msg::new(key!("nfo_effect")).i("n", k as i64));
-        apply(player_id, k, false)?;
+        apply(player_id, k)?;
     }
     Ok(())
 }
@@ -122,7 +124,7 @@ fn at_end(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-fn apply(player_id: i32, k: i32, placed: bool) -> card_sdk::Asked {
+fn apply(player_id: i32, k: i32) -> card_sdk::Asked {
     if ctx::player_out(player_id) {
         return Ok(());
     }
@@ -175,17 +177,10 @@ fn apply(player_id: i32, k: i32, placed: bool) -> card_sdk::Asked {
         }
         // 规则书: 「若结果为5，为自己的角色卡添加6个奇迹水晶，你每次获得资金时，可消耗一个奇迹水晶使本次的额度提高300」
         5 => {
-            // 规则书: 「为自己的角色卡添加6个奇迹水晶」 -- the gain half
-            // (`gain_bump`) is `On::Action(Action::Effect)` on this def, which
-            // only fires for a placed or lingering source; result 5 leaves the
-            // card in the discard, so keep a lingering instance alive. Result 6
-            // ran result 3 first, which leaves the card placed -- only then the
-            // field instance is already a source of its own and a lingering
-            // twin would offer twice. The guard (`crystals > 0`) is the real
-            // expiry.
-            if !placed {
-                ctx::linger(player_id, LINGER_TURNS);
-            }
+            // The gain half listens globally; result 5 leaves the card in the
+            // discard, while result 6 also has the placed instance from result 3.
+            // The explicit state condition and the crystal guard are the gate.
+            ctx::state::set(player_id, NFO_GAIN, 1);
             add_character_crystals(player_id, 6)?;
             ctx::log(
                 player_id,

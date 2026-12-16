@@ -32,32 +32,32 @@ const BUMP_X: &str = "skill.nyamu.bumpX";
 pub const NYAMU: CardDef = CardDef::new(
     "skill:祐天寺若麦:大主播喵梦亲",
     &[
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
         // 状态1（1）「你立即获得1火罐」 + （2） enter 状态2 at the cap -- both are
         // mutating, so they ride `ActionKind::Effect` (the payment declaration,
         // before `PaySplitAdd`). The post-gain X is latched for the pure filter.
         On::Action(Action::Effect(
-            "target == owner && actor != owner && slot('skillState') != 2",
+            "card.placed && (target == owner && actor != owner && slot('skillState') != 2)",
             None,
             on_pay_declare,
         )),
         // 状态1（1）「并使那次支付的金额提高X*100」 -- pure amount reshape.
         On::Filter(Filter::PaySplitAdd(
-            "target == owner && actor != owner && slot('skill.nyamu.bumpX') >= 0",
+            "card.placed && (target == owner && actor != owner && slot('skill.nyamu.bumpX') >= 0)",
             None,
             on_pay_add,
         )),
         // Drop the one-shot latch once the payment is done (split legs all see
         // the same X).
         On::Action(Action::PayAfter(
-            "actor == owner && slot('skill.nyamu.bumpX') >= 0",
+            "card.placed && (actor == owner && slot('skill.nyamu.bumpX') >= 0)",
             None,
             clear_bump,
         ))
         .silent(),
         On::Action(Action::TurnEnd(
-            "actor == owner && slot('skillState') != 2",
+            "card.placed && (actor == owner && slot('skillState') != 2)",
             Some(fire_at_cap),
             at_turn_end,
         )),
@@ -66,7 +66,7 @@ pub const NYAMU: CardDef = CardDef::new(
         // and the `skill.nyamu.flipped` count), so the entry does not activate
         // (and so does not flash) when there is nothing to sweep.
         On::Action(Action::TurnEnd(
-            "actor == owner && slot('skillState') != 2 && slot('skill.nyamu.flipped') > 0",
+            "card.placed && (actor == owner && slot('skillState') != 2 && slot('skill.nyamu.flipped') > 0)",
             None,
             at_turn_end_exit,
         )),

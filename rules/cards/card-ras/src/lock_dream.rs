@@ -21,11 +21,11 @@ pub const LOCK_DREAM: CardDef = CardDef::new(
         // before the opening deal) -- the residual guard stays.
         On::Action(Action::DeckBeforeGame("", Some(deck_before_game_guard), deck_before_game)),
         On::Action(Action::DeckAtGameStart("card.placed", None, deck_at_game_start)),
-        On::Action(Action::PassTile("actor == owner && move.is_main_move && tile.id == tile_named('Bandori车站')", None, pass_tile)).silent(),
-        On::Action(Action::SettleBefore("actor == owner && slot('lock_dream_tag') != 0", None, settle_before)),
+        On::Action(Action::PassTile("card.placed && (actor == owner && move.is_main_move && tile.id == tile_named('Bandori车站'))", None, pass_tile)).silent(),
+        On::Action(Action::SettleBefore("card.placed && (actor == owner && slot('lock_dream_tag') != 0)", None, settle_before)),
         // One-shot latch drop: a main move that passed but never settled
         // (`settles: false`) must not reroute the owner's next settle.
-        On::Action(Action::MoveResolved("actor == owner && move.is_main_move", None, clear_tag)),
+        On::Action(Action::MoveResolved("card.placed && (actor == owner && move.is_main_move)", None, clear_tag)),
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"追逐梦想的步伐"#)

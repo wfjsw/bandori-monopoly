@@ -45,27 +45,27 @@ pub const UIKA: CardDef = CardDef::new(
         // -- the offer exists only while the memory latch stayed clear.
         // 状态2's cap write still has to run whenever state is 2, so the
         // residual is the disjunction. Dynamic latch, residual.
-        On::Action(Action::TurnStartBefore(card_sdk::condition::MINE, Some(state2_or_clean), at_turn_start)),
+        On::Action(Action::TurnStartBefore("card.placed && (actor == owner)", Some(state2_or_clean), at_turn_start)),
         // 状态1 「移动改为10+1d10」 -- only while this player is in 状态1.
-        On::Filter(Filter::DiceRollPlan("actor == owner && slot('skillState') != 2", None, on_plan)),
-        On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)).silent(),
+        On::Filter(Filter::DiceRollPlan("card.placed && (actor == owner && slot('skillState') != 2)", None, on_plan)),
+        On::Action(Action::Pass("card.placed && (actor == owner && tile_is(tile.id, \"circle\"))", None, on_pass)).silent(),
         // 「若你自从上一次经过CiRCLE后未在任何[回忆地块]…触发结算」 -- the
         // settle that marks the latch is the owner's own settle onto one of the
         // three named tiles. Both facts are CEL (`actor == owner` and the three
         // `tile_named` ids), so a reject runs no body (and so posts no flash).
-        On::Action(Action::Settle("actor == owner && (tile.id == tile_named('小豆岛') || tile.id == tile_named('武道馆') || tile.id == tile_named('旧古河庭园'))", None, on_settle)).silent(),
+        On::Action(Action::Settle("card.placed && (actor == owner && (tile.id == tile_named('小豆岛') || tile.id == tile_named('武道馆') || tile.id == tile_named('旧古河庭园')))", None, on_settle)).silent(),
         // 状态2 「主动移动经过任何玩家」 -- 行动阶段 12 [经过]
         // (`SETTLE-STAGES.md` §4 M4): the step onto a tile a player stands on,
         // not the end-tile [重叠]. The other player is read off the tile.
         On::Action(Action::PassTile(
-            "actor == owner && move.is_main_move && slot('skillState') == 2 && players_on(tile.id, owner) > 0",
+            "card.placed && (actor == owner && move.is_main_move && slot('skillState') == 2 && players_on(tile.id, owner) > 0)",
             None,
             on_pass_player,
         )),
         // 状态2 「每次成功收取后可选择在[触发结算]前额外移动1d6」.
         // 「每次成功收取后可选择在[触发结算]前额外移动1d6（最多4次）」 -- the
         // 4-shot cap is `slot('skill.uikaImprisoned.bonus') < 4`.
-        On::Action(Action::SettleBefore("slot('skillState') == 2 && slot('skill.uikaImprisoned.bonus') < 4", None, before_settle)),
+        On::Action(Action::SettleBefore("card.placed && (slot('skillState') == 2 && slot('skill.uikaImprisoned.bonus') < 4)", None, before_settle)),
     ],
 ).rule()
     // 「（火罐上限3）」

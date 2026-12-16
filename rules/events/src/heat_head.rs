@@ -24,11 +24,11 @@ pub const HEAT_HEAD: CardDef = CardDef::new(
         // (a no-op prefetch). The phase split lives in the bodies: the crystal
         // counter is the event's own phase state (`card.cp` is not a reliable
         // read on a BOARD_OWNER event instance).
-        On::Filter(Filter::DiceRollPlan("", None, add_die)),
+        On::Filter(Filter::DiceRollPlan("card.placed", None, add_die)),
         // v79: `sub_die` is a pure Filter using the host-supplied
         // `recorded_roll` (a peeked 1d6 from the RNG stream clone). G03 R9: it
         // is additive, so DiceRollAdd -- the subtraction lands before any half.
-        On::Filter(Filter::DiceRollAdd("roll_purpose == 1", None, sub_die_filter)),
+        On::Filter(Filter::DiceRollAdd("card.placed && (roll_purpose == 1)", None, sub_die_filter)),
         On::Schedule("phase_end", "", None, phase_end),
     ],
 ).rule()

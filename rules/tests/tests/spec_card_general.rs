@@ -95,11 +95,25 @@
 //!    exact numbers, then [`rules_spec::frame`] the rest.
 //! 4. A discrepancy is a plain failing test. No `#[ignore]`.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
-
 #![allow(clippy::while_let_loop)]
 
 use rules_spec::{forall, frame, Clause, Step, Table};
@@ -1028,7 +1042,6 @@ pub fn c_gen_tsugu_frame(step: &Step<'_>) -> Result<(), String> {
         "houses:T".into(),
         // The buy arms the acquisition ledger (G08 §7.7).
         "state:P".into(),
-        "turn.lingering".into(),
         "turn.abnormal".into(),
         "targeted".into(),
     ];
@@ -1132,6 +1145,7 @@ fn tsugu_ge28_buy_discount() {
         t.give(0, &["通用:@Tsugu ycm"]);
         t.dice(&[10, 10, 9]); // sum 29 (also ≥26: teleport + optional buy)
         t.observe(TSUGU_CLAUSES);
+        let mark = t.mark();
         t.play(0, "通用:@Tsugu ycm")
             .map_err(|e| format!("play rejected: {e}"))?;
         if t.pos(0) != BANDORI {
@@ -1141,16 +1155,14 @@ fn tsugu_ge28_buy_discount() {
         // 时降低1500（最低0）」. Whether it also covers branch 2's own in-effect
         // buy is OPEN-GEN-tsugu-3-order (「依次」 puts 3 after 2), so this
         // contract pins the modifier, not that buy's price.
-        let lingering = t
-            .world()
-            .turn
-            .lingering
-            .iter()
-            .any(|l| l.card.contains("Tsugu") || l.card.contains("tsugu"));
-        if !lingering {
+        if t.state(0, "latch:tsugu_ycm_discount")
+            != t.m.world().st.round * 100 + t.m.world().st.turn + 1
+        {
             return Err(format!(
-                "no turn-long Tsugu modifier: {:?}",
-                t.world().turn.lingering
+                "no turn-long Tsugu modifier: state={} player_state={:?} events={:?}",
+                t.state(0, "latch:tsugu_ycm_discount"),
+                t.m.world().st.players[0].state,
+                t.events_since(mark)
             ));
         }
         // Decline the optional buy; the modifier stays armed for the turn.

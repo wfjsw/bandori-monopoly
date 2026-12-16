@@ -879,11 +879,6 @@ impl PlayCtx<'_> {
         // leave a stale hit behind.
         self.w.turn.abnormal.clear();
         self.w.turn.abnormal_origin.clear();
-        // `linger` instances expire at turn start (`docs/PURCHASE.md`).
-        // TODO(规则书) ruling 10: 「本回合」 linger effects in an extra turn or
-        // another player's turn -- today they last exactly one turn.
-        let round = self.w.st.round;
-        self.w.turn.lingering.retain(|l| l.expires > round);
         // `turnStartBefore` -- before any status ticks settles, so a
         // counteraction sees the turn exactly as it was left last turn. Status
         // hosts (e.g. the off-board host's layer tick) run as field hooks collected
@@ -1885,31 +1880,6 @@ impl PlayCtx<'_> {
         t.by_card = Some(by_player as i32);
         self.raise(t)?;
         Ok(true)
-    }
-
-    /// `ctx::linger` (`docs/PURCHASE.md` P5) -- bind the running card's own def
-    /// as a turn-scoped instance in [`super::world::TurnCtx`]'s `lingering`.
-    /// `card` is the running
-    /// card's id (the `CardDef` the instance binds) and `props` are the
-    /// instance's props (e.g. `prop::NO_BUILD`), which is the hand-card home
-    /// for a per-turn veto.
-    pub fn card_linger(
-        &mut self,
-        player_id: usize,
-        expires: i32,
-        card: &str,
-        props: std::collections::BTreeMap<String, i32>,
-    ) {
-        let round = self.w.st.round;
-        let entry = super::world::Lingering {
-            card: card.to_string(),
-            owner: player_id as i32,
-            expires: if expires > 0 { round + expires } else { round },
-            props,
-        };
-        if !self.w.turn.lingering.iter().any(|l| l == &entry) {
-            self.w.turn.lingering.push(entry);
-        }
     }
 
     /// 「收购」 (`docs/PURCHASE.md` P3) -- take `tile` from `from` at `price`:

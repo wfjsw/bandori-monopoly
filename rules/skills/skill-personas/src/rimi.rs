@@ -29,19 +29,19 @@ pub const RIMI: CardDef = CardDef::new(
     "skill:牛込里美:里美的决心",
     &[
         On::Play("", Some(can_use), use_skill),
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
         // [自动]（1）「你的回合中[经过]任意Live House颜色格子」 -- `is_live_house_for`
         // is player-relative (sees a recolour too) and not in the condition
         // vocabulary, so it is the residual guard. `actor == owner` is the condition.
         On::Action(Action::Pass(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             Some(on_pass_live_house),
             on_pass,
         ))
         .silent(),
         On::Action(Action::TurnEnd(
-            "actor == owner && slot('skill.rimiResolve.passed') != 0",
+            "card.placed && (actor == owner && slot('skill.rimiResolve.passed') != 0)",
             None,
             at_turn_end,
         )),

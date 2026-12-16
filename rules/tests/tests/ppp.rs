@@ -5,11 +5,25 @@
 //! as `// 规则书: 「…」`. Assertions follow the text; a behaviour that disagrees
 //! is `#[ignore = "DISCREPANCY: …"]`.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
-
 #![allow(clippy::while_let_loop)]
 
 mod common;
@@ -676,6 +690,15 @@ fn warehouse_moves_from_ryuseido() {
     );
 }
 
+#[test]
+fn warehouse_free_buy_expires_at_next_turn_start() {
+    let mut t = Table::vanilla(2);
+    let key = t.m.world().st.round * 100 + t.m.world().st.turn + 1;
+    t.m.world_mut().st.players[0].state_set("latch:maze_warehouse_free_buy", key);
+    t.begin_turn(1);
+    assert_eq!(t.state(0, "latch:maze_warehouse_free_buy"), 0);
+}
+
 // =====================================================================
 // PPP:仓库里的Random Star + [衍生]拍卖撤下来了
 // =====================================================================
@@ -725,7 +748,11 @@ fn random_star_offers_on_a_teleport_destination() {
     t.answer(1, 0).unwrap();
     skip_all(&mut t);
     assert_eq!(t.pos(1), RYUSEIDO);
-    assert_eq!(t.token(1, STICKER), 0, "a different-tile teleport is [经过]");
+    assert_eq!(
+        t.token(1, STICKER),
+        0,
+        "a different-tile teleport is [经过]"
+    );
 }
 
 // 规则书: 「此卡加入手牌时将此卡放置在自身场上」 -- an uncounted entry (a
@@ -1406,7 +1433,10 @@ fn star_beat_unfunded_build_raises_mortgage_and_burns_layer() {
     star_beat_armed(&mut t, 1);
     settle_p0(&mut t);
     let cash_after_settle = t.money(0);
-    assert!(t.prompt_refers("star_beat_build"), "unfunded build is offered");
+    assert!(
+        t.prompt_refers("star_beat_build"),
+        "unfunded build is offered"
+    );
     t.answer(0, 0).unwrap(); // yes
     t.build(0).unwrap();
     let p = t.expect_prompt();
@@ -1417,7 +1447,11 @@ fn star_beat_unfunded_build_raises_mortgage_and_burns_layer() {
     assert!(t.mortgaged(1), "the selected deed funded the build");
     assert!(!t.p(0).bankrupt, "mortgage funds cover the build");
     assert_eq!(t.houses(18), 1, "the funded build completes");
-    assert_eq!(t.money(0), cash_after_settle + 1_500 - cost, "mortgage proceeds less build cost");
+    assert_eq!(
+        t.money(0),
+        cash_after_settle + 1_500 - cost,
+        "mortgage proceeds less build cost"
+    );
     assert_eq!(t.state(0, LAYERS), 0, "the accepted chance is spent");
 }
 
@@ -1429,7 +1463,10 @@ fn star_beat_unfunded_build_bankrupts_and_burns_layer() {
     star_beat_armed(&mut t, 1);
     settle_p0(&mut t);
     let cash_after_settle = t.money(0);
-    assert!(t.prompt_refers("star_beat_build"), "unfunded build is offered");
+    assert!(
+        t.prompt_refers("star_beat_build"),
+        "unfunded build is offered"
+    );
     t.answer(0, 0).unwrap(); // yes
     t.build(0).unwrap();
     if t.prompt().is_some() {

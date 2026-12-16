@@ -30,11 +30,11 @@ pub const TAKI: CardDef = CardDef::new(
     "skill:椎名立希:决定练习日的会议",
     &[
         On::Play("", Some(can_use), use_skill),
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::Abnormal("", None, on_abnormal)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::Abnormal("card.placed", None, on_abnormal)),
         On::Action(Action::TurnStartBefore(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             reset,
         ))

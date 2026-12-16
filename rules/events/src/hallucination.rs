@@ -23,8 +23,8 @@ pub const HALLUCINATION: CardDef = CardDef::new(
         On::Play("", None, play),
         // 「任何玩家进行投掷前」 -- every plan, so the category filter is the
         // whole applicability. `always` deleted (a no-op prefetch).
-        On::Filter(Filter::DiceRollPlan("", None, on_plan)),
-        On::Action(Action::TurnStartBefore("", None, on_turn_start)),
+        On::Filter(Filter::DiceRollPlan("card.placed", None, on_plan)),
+        On::Action(Action::TurnStartBefore("card.placed", None, on_turn_start)),
     ],
 ).rule()
 // 「抽到的玩家的下回合开始时」: the `⌛1` marker the client shows.

@@ -29,18 +29,18 @@ pub const CHUCHU: CardDef = CardDef::new(
         // that arm dead (and skipped the builtThis reset), so the second build
         // paid full price.
         On::Action(Action::TurnStartBefore(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             at_turn_start,
         )),
         On::Action(Action::HouseAdded(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             on_built,
         ))
         .silent(),
         On::Action(Action::TurnEnd(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             at_turn_end,
         ))

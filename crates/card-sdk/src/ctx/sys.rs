@@ -2074,11 +2074,6 @@ mod abi {
         pub fn agent_offer(player_id: i32, agent: i32, tile: i32, kind: i32) -> i32;
         #[cfg_attr(
             any(not(target_arch = "wasm32"), feature = "native-rules"),
-            link_name = "ruleset_linger"
-        )]
-        pub fn linger(player_id: i32, expires: i32) -> i32;
-        #[cfg_attr(
-            any(not(target_arch = "wasm32"), feature = "native-rules"),
             link_name = "ruleset_card_immune"
         )]
         pub fn card_immune(player_id: i32, cp: i32, cl: i32) -> i32;

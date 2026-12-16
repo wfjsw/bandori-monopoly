@@ -43,8 +43,8 @@ pub const RANA: CardDef = CardDef::new(
     "skill:要乐奈:投币式停车场的猫",
     &[
         On::Play("", Some(can_use), use_skill),
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
         // （1） 「每次[经过]CiRCLE时获得一个[火罐]」, and （3）'s RiNG half
         // 「拥有"抹茶芭菲"的玩家经过任意"RiNG"时可使用一个"抹茶芭菲"获得400资金」.
         // The pass hook fires on every step of every walk, so the whole
@@ -52,7 +52,7 @@ pub const RANA: CardDef = CardDef::new(
         // must not activate at all (a body-top branch that returns would still
         // announce 「效果适用 …（无事发生）」 on every plain tile).
         On::Action(Action::Pass(
-            "actor == owner && (tile_is(tile.id, \"circle\") || (tile_is(tile.id, \"ring\") && tok('抹茶芭菲') >= 1))",
+            "card.placed && (actor == owner && (tile_is(tile.id, \"circle\") || (tile_is(tile.id, \"ring\") && tok('抹茶芭菲') >= 1)))",
             None,
             on_pass,
         ))
@@ -70,13 +70,13 @@ pub const RANA: CardDef = CardDef::new(
         // so on a split-pay the interactive offer is per leg rather than once
         // on the command total (single-pair behaviour is identical).
         On::Filter(Filter::PayCombinedCancel(
-            "tile.id == tile_named('Space')",
+            "card.placed && (tile.id == tile_named('Space'))",
             Some(any),
             exempt_flag,
         ))
         .label("（2）"),
         On::Action(Action::Effect(
-            "tile.id == tile_named('Space')",
+            "card.placed && (tile.id == tile_named('Space'))",
             Some(any),
             exempt_offer,
         ))
@@ -85,7 +85,7 @@ pub const RANA: CardDef = CardDef::new(
         // settle-body replace gesture (R4), and the 「抽1张卡」 half of the
         // other branch.
         On::Action(Action::SettleBody(
-            "tile.id == tile_named('Space')",
+            "card.placed && (tile.id == tile_named('Space'))",
             Some(any),
             replace_body,
         ))
@@ -96,7 +96,7 @@ pub const RANA: CardDef = CardDef::new(
         // such other). The body must read `target`, not `player_id`.
         // （3） 「你与其他玩家重合时」
         On::Action(Action::PassPlayer(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             on_overlap,
         ))

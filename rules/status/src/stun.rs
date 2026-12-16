@@ -43,15 +43,31 @@ pub const STATUS_STUN: CardDef = CardDef::new(
     "status:stun",
     &[
         // 「受到[晕眩]时」 -- the landing clause, same shape as `status:stay`.
-        On::Action(Action::Abnormal("", Some(stun_landed), on_stun_landed)),
+        On::Action(Action::Abnormal(
+            "card.placed",
+            Some(stun_landed),
+            on_stun_landed,
+        )),
         // rules.txt 49: 「处于该状态时[无法移动]，无法使用[主动]技能和手卡的[手]
         // 效果，无法收付款」 -- three gates, **CEL-only**. `stunned` counts the
         // pending `stunStart` layer too (it already holds the gate).
         // 「不可阻挡」 does **not** cancel this layer's move block (it only
         // 「无视」s the stay half).
-        On::Filter(Filter::ActGate(STUNNED, None, refuse)),
-        On::Filter(Filter::PayGate(STUNNED, None, refuse)),
-        On::Filter(Filter::MoveGate(STUNNED, None, refuse)),
+        On::Filter(Filter::ActGate(
+            "card.placed && (state(actor,'stun') + state(actor,'stunStart') > 0)",
+            None,
+            refuse,
+        )),
+        On::Filter(Filter::PayGate(
+            "card.placed && (state(actor,'stun') + state(actor,'stunStart') > 0)",
+            None,
+            refuse,
+        )),
+        On::Filter(Filter::MoveGate(
+            "card.placed && (state(actor,'stun') + state(actor,'stunStart') > 0)",
+            None,
+            refuse,
+        )),
     ],
 )
 .board_role("status")

@@ -28,14 +28,18 @@ const POT: &str = "skill.uikaIdol.pot";
 pub const UIKA_SUMIMI: CardDef = CardDef::new(
     "skill:三角初华（Sumimi）:成为偶像",
     &[
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::Pass(
+            "card.placed && (actor == owner && tile_is(tile.id, \"circle\"))",
+            None,
+            on_pass,
+        )),
         // [主动]（1）「回合开始时可将一个火罐放置在与"主要街道"颜色相同的任一格」 --
         // the offer exists only when such a tile exists. The colour-group
         // scan is residual (`is_color` / `tile_named`).
         On::Action(Action::TurnStartBefore(
-            "actor == owner && charge(owner) >= 1",
+            "card.placed && (actor == owner && charge(owner) >= 1)",
             Some(has_street_color_tile),
             at_turn_start,
         )),
@@ -44,7 +48,7 @@ pub const UIKA_SUMIMI: CardDef = CardDef::new(
         // vocabulary, so it is the residual guard). `actor != owner &&
         // move.remaining > 0` states the rest of the clause.
         On::Action(Action::PassTile(
-            "actor != owner && move.remaining > 0",
+            "card.placed && (actor != owner && move.remaining > 0)",
             Some(on_pass_tile_has_pot),
             on_pass_tile,
         )),
@@ -54,7 +58,7 @@ pub const UIKA_SUMIMI: CardDef = CardDef::new(
         // effect rides `ChargePaying` with the other source). The marker count
         // is the residual guard (`count_marks` is outside the vocabulary).
         On::Action(Actions::ChargePaying(
-            "actor == owner && !charge_is_skill && value > 0",
+            "card.placed && (actor == owner && !charge_is_skill && value > 0)",
             Some(has_any_pot),
             substitute,
         )),

@@ -34,24 +34,29 @@ pub const KANON: CardDef = CardDef::new(
     &[
         // [自动]（1） is a starting square: the before-match-start point decides start
         // positions.
-        On::Action(Action::DeckBeforeGame("", None, at_start)),
+        On::Action(Action::DeckBeforeGame("card.placed", None, at_start)),
         // [自动]（2） 「进行2次用于确定移动步数的[投掷]，将两次结果相减」 -- a fixed face replaces the
         // dice, so there are not two faces to subtract.
         On::Action(Action::DiceRollAfter(
-            "actor == owner && plan.fixed_roll == null",
+            "card.placed && (actor == owner && plan.fixed_roll == null)",
             None,
             on_roll,
         )),
         // [自动]（3） 「领取CiRCLE奖励后移除该状态」 -- the reward resets the counter
         // and spends the [呼诶诶] latch.
         On::Action(Actions::PassRewardAffected(
-            "actor == owner && slot('skill.kanonLost.silent') >= 3",
+            "card.placed && (actor == owner && slot('skill.kanonLost.silent') >= 3)",
             None,
             on_circle,
         ))
         .silent(),
         // [自动]（3） the silence counts every own turn end; three of them latch.
-        On::Action(Action::TurnEnd("actor == owner", None, at_turn_end)).silent(),
+        On::Action(Action::TurnEnd(
+            "card.placed && (actor == owner)",
+            None,
+            at_turn_end,
+        ))
+        .silent(),
         // `state(seat, 'key')` is the reader for the plain player-state row the
         // latch is written to (`at_turn_end` / `on_circle` use `state::set`);
         // `slot()` only sees the fixed instance latch table, where this key is
@@ -59,7 +64,7 @@ pub const KANON: CardDef = CardDef::new(
         // state (COND-01), so a write earlier in the same window is visible to
         // this gate exactly as `state::get` inside the body would see it.
         On::Filter(Filter::DiceRollPlan(
-            "actor == owner && state(actor, 'skill.kanonLost.hehe') > 0",
+            "card.placed && (actor == owner && state(actor, 'skill.kanonLost.hehe') > 0)",
             None,
             on_plan,
         )),

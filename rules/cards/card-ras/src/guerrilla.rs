@@ -23,7 +23,7 @@ pub const GUERRILLA: CardDef = CardDef::new(
         On::Counteract(&[ChainKind::Paid], "", Some(can_counteract), counteract).counter_reason(key!("guerrilla_when")),
         // The counteract body also arms (the card lands in the discard after that
         // counteraction resolves).
-        On::Action(Action::Discarded(card_sdk::condition::MINE, None, on_discarded)).silent(),
+        On::Action(Action::Discarded("actor == owner && trigger_card == card.id", None, on_discarded)).silent(),
         // 规则书[特]: 「此卡进入弃卡区的回合结束时，如果本回合的[结算]向其他玩家
         // 支付了至少1000资金且你不拥有任何可盖房的live house格子且场上已不存在
         // 可购买的此类格子，则可选择…」 -- the offer exists only when every

@@ -21,7 +21,7 @@ pub const BANGDREAM_CHAN: CardDef = CardDef::new(
     "event:元祖！邦多利酱",
     &[
         On::Play("", None, play),
-        On::Action(Action::TurnStartBefore("", Some(always), on_turn_start)),
+        On::Action(Action::TurnStartBefore("card.placed", Some(always), on_turn_start)),
     ],
 ).rule()
 // 「抽到的玩家的第3回合开始时」: the `⌛2` marker the client shows (the draw is

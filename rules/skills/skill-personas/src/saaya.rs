@@ -34,22 +34,26 @@ const FLOOR: &str = "skill.saayaSky.floor";
 pub const SAAYA: CardDef = CardDef::new(
     "skill:山吹沙绫:焕然一新的天空中",
     &[
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
         // [主动]（1）'s 「一次[消耗]或[支付]至少1000资金且自己不拥有saaya标记时」 is the
         // hook's applicability, not its effect (the ask is the effect).
-        On::Action(Action::PayAfter("", Some(pay_after_applies), on_pay_after)),
+        On::Action(Action::PayAfter(
+            "card.placed",
+            Some(pay_after_applies),
+            on_pay_after,
+        )),
         // [自动]（1）'s 「拥有saaya标记时」 -- the mark is the applicability. The cut
         // die is a term of the movement roll itself (plan `extra`), so a
         // re-roll of that roll (`Mor:蝴蝶飞舞的星月夜`) throws it again; the
         // After arm below only spends the mark and checks the floor.
         On::Filter(Filter::DiceRollPlan(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             Some(roll_needs_mark),
             on_plan,
         )),
         On::Action(Action::DiceRollAfter(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             Some(roll_needs_mark),
             on_roll,
         )),
@@ -57,7 +61,7 @@ pub const SAAYA: CardDef = CardDef::new(
         // After) and must decide on the face the player actually kept, so it
         // runs at `diceRollSettled` -- once per transaction, after the pick.
         On::Action(Action::DiceRollSettled(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             Some(is_floored_roll),
             on_result,
         )),
@@ -66,7 +70,7 @@ pub const SAAYA: CardDef = CardDef::new(
         // Interactive (ask_yes + fire spend + amount rewrite). Rides
         // `PaySplitChooseBefore` (v78), restoring the rulebook PaySplitChoose position.
         On::Action(Action::PaySplitChooseBefore(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             Some(pay_cut_applies),
             on_pay,
         )),

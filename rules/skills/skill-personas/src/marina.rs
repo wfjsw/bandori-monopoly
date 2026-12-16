@@ -26,7 +26,7 @@ pub const MARINA: CardDef = CardDef::new(
     "skill:月岛麻里奈:礼物还有好多好多哟",
     // 「其他玩家[经过]CiRCLE时」 -- another player's pass onto CiRCLE.
     &[On::Action(Action::Pass(
-        "actor != owner && actor >= 0 && tile_is(tile.id, \"circle\")",
+        "card.placed && (actor != owner && actor >= 0 && tile_is(tile.id, \"circle\"))",
         None,
         on_pass,
     ))],

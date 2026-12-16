@@ -32,9 +32,6 @@ pub struct HostJournalEntry {
     pub player: i32,
     /// Exact world before the request.
     pub condition: Box<World>,
-    /// The card's turn-policy writes (`build_discount`, `lingering`, ...) at
-    /// the call, which the blind re-apply cannot read back from the body.
-    pub linger: BTreeMap<String, i32>,
     /// The guest state the body had already cleared when it called.
     pub guest: GuestOverlay,
     /// The drive run this entry was applied in (see [`GuestLog::fresh`]).
@@ -230,10 +227,6 @@ pub enum JournalRequest {
         agent: i32,
         tile: i32,
         kind: i32,
-    },
-    Linger {
-        player_id: i32,
-        expires: i32,
     },
     Build {
         player_id: i32,

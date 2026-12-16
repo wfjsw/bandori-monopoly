@@ -1637,10 +1637,6 @@ pub fn agent_offer(player_id: i32, agent: i32, tile: i32, kind: i32) -> i32 {
     kani_host::call_i32(Op::agent_offer, [player_id, agent, tile, kind, 0, 0])
 }
 
-pub fn linger(player_id: i32, expires: i32) -> i32 {
-    kani_host::call_i32(Op::linger, [player_id, expires, 0, 0, 0, 0])
-}
-
 pub fn card_immune(player_id: i32, cp: i32, cl: i32) -> i32 {
     kani_host::call_i32(Op::card_immune, [player_id, cp, cl, 0, 0, 0])
 }

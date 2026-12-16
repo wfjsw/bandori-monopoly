@@ -51,7 +51,7 @@ const GUARD: CardDef = CardDef::new(
     "TEST:guard",
     &[
         On::Play("", None, guard_play),
-        On::Filter(Filter::AbnormalGuard("", None, guard)),
+        On::Filter(Filter::AbnormalGuard("card.placed", None, guard)),
     ],
 );
 
@@ -71,8 +71,10 @@ const NEAREST: CardDef = CardDef::new("TEST:nearest", &[On::Play("", None, neare
 /// Reads the bond waiver from inside a card run (the host-backed helpers cannot
 /// run hostless in the test process): logs the exempt mask for grantor seats
 /// 0..3 and the user's forward candidate mask.
-const EXEMPTION_PROBE: CardDef =
-    CardDef::new("TEST:exemption_probe", &[On::Play("", None, exemption_probe)]);
+const EXEMPTION_PROBE: CardDef = CardDef::new(
+    "TEST:exemption_probe",
+    &[On::Play("", None, exemption_probe)],
+);
 /// An effect-window counter that admits a self-designation and cancels it.
 const TARGET_COUNTER: CardDef = CardDef::new(
     "TEST:target_counter",
@@ -87,7 +89,11 @@ const TARGET_COUNTER: CardDef = CardDef::new(
 /// A `targeted` hook that logs the raise (`target` / `tile` / `by`).
 const TARGETED_PROBE: CardDef = CardDef::new(
     "TEST:targeted_probe",
-    &[On::Action(Action::Targeted("", None, targeted_probe))],
+    &[On::Action(Action::Targeted(
+        "card.placed",
+        None,
+        targeted_probe,
+    ))],
 );
 /// G10 settle-outcome probe: `settleAfter` and `tileResolved` both log the
 /// three facts and the paid value, so a test reads what the pipeline stamped
@@ -95,8 +101,8 @@ const TARGETED_PROBE: CardDef = CardDef::new(
 const SETTLE_PROBE: CardDef = CardDef::new(
     "TEST:settle_probe",
     &[
-        On::Action(Action::SettleAfter("", None, settle_probe)),
-        On::Action(Action::TileResolved("", None, settle_probe)),
+        On::Action(Action::SettleAfter("card.placed", None, settle_probe)),
+        On::Action(Action::TileResolved("card.placed", None, settle_probe)),
     ],
 );
 
@@ -163,7 +169,7 @@ const SHIELD: CardDef = CardDef::new(
     "TEST:shield",
     &[
         On::Play("", None, shield_play),
-        On::Filter(Filter::ImmuneAll("", None, shield)),
+        On::Filter(Filter::ImmuneAll("card.placed", None, shield)),
     ],
 );
 
@@ -209,7 +215,12 @@ const PROBE: CardDef = CardDef::new(
 /// the play's outcome reads `Cancelled`.
 const NEGATOR: CardDef = CardDef::new(
     "TEST:negator",
-    &[On::Counteract(&[ChainKind::Card], "", Some(negator_yes), counter)],
+    &[On::Counteract(
+        &[ChainKind::Card],
+        "",
+        Some(negator_yes),
+        counter,
+    )],
 );
 
 fn negator_yes(player_id: i32) -> bool {
@@ -342,7 +353,7 @@ const LABELED_COPY: CardDef = CardDef::new(
     "TEST:labeledCopy",
     &[
         On::Play("", None, card_copy_play),
-        On::Filter(Filter::ImmuneAll("", None, pass_gate)),
+        On::Filter(Filter::ImmuneAll("card.placed", None, pass_gate)),
         On::Counteract(&[ChainKind::Card], "", Some(always), labeled_copy_body).label("（2）"),
     ],
 );
@@ -548,7 +559,11 @@ fn targeted_probe(player_id: i32) -> card_sdk::Asked {
 /// `settleAfter` hook, so the settle's own rent never committed (§6.1).
 const PAY_OTHER_TILE: CardDef = CardDef::new(
     "TEST:payOtherTile",
-    &[On::Action(Action::SettleAfter("", None, pay_other_tile))],
+    &[On::Action(Action::SettleAfter(
+        "card.placed",
+        None,
+        pay_other_tile,
+    ))],
 );
 fn pay_other_tile(_player_id: i32) -> card_sdk::Asked {
     // Seat 1 is the landing payer of these fixtures.
@@ -607,7 +622,7 @@ const CRYSTAL: CardDef = CardDef::new(
     &[
         On::Play("", None, crystal_play),
         On::Action(Action::CounterChanged(
-            "",
+            "card.placed",
             Some(crystal_changed_guard),
             crystal_changed,
         )),
@@ -702,7 +717,11 @@ fn dest_to(player_id: i32) -> card_sdk::Asked {
     ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Play);
     ctx::place_card(player_id, "TEST:dest_to", &Msg::new(key!("fate_note")));
     if let Some(&user) = ctx::others(player_id).first() {
-        ctx::set_transfer_to_dest(user, ctx::Dest::Graveyard, card_sdk::abi::ZoneChangeCause::Effect);
+        ctx::set_transfer_to_dest(
+            user,
+            ctx::Dest::Graveyard,
+            card_sdk::abi::ZoneChangeCause::Effect,
+        );
     }
     Ok(())
 }
@@ -940,7 +959,11 @@ const PASS_STAY: CardDef = CardDef::new(
 
 fn pass_stay_place(player_id: i32) -> card_sdk::Asked {
     ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Play);
-    ctx::place_card(player_id, "TEST:passStay", &Msg::new(key!("pass_stay_note")));
+    ctx::place_card(
+        player_id,
+        "TEST:passStay",
+        &Msg::new(key!("pass_stay_note")),
+    );
     Ok(())
 }
 
@@ -952,8 +975,7 @@ fn pass_stay(player_id: i32) -> card_sdk::Asked {
 
 /// Touches the first `PP:再次闪耀` on the board through its causer-aware
 /// immunity read: one [奇迹水晶] when `is_immune_from_at(uid, by)` is false.
-const IMMUNE_TOUCH: CardDef =
-    CardDef::new("TEST:immuneTouch", &[On::Play("", None, immune_touch)]);
+const IMMUNE_TOUCH: CardDef = CardDef::new("TEST:immuneTouch", &[On::Play("", None, immune_touch)]);
 
 fn immune_touch(player_id: i32) -> card_sdk::Asked {
     let mut found = None;
@@ -1083,7 +1105,7 @@ fn deny(player_id: i32) -> card_sdk::Asked {
 const TOTAL_CUT: CardDef = CardDef::new(
     "TEST:totalCut",
     &[On::Filter(Filter::PayCombinedAdd(
-        "",
+        "card.placed",
         Some(total_cut_yes),
         total_cut,
     ))],
@@ -1110,7 +1132,7 @@ fn total_cut(player_id: i32, value: i32) -> i32 {
 const TOTAL_ADD: CardDef = CardDef::new(
     "TEST:totalAdd",
     &[On::Filter(Filter::PayCombinedAdd(
-        "",
+        "card.placed",
         Some(total_cut_yes),
         total_add,
     ))],
@@ -1149,7 +1171,7 @@ fn split_12k(player_id: i32) -> card_sdk::Asked {
 const SHAPE_LATE: CardDef = CardDef::new(
     "TEST:shapeLate",
     &[On::Filter(Filter::PaySplitAdd(
-        "",
+        "card.placed",
         Some(total_cut_yes),
         shape_late,
     ))],
@@ -1182,17 +1204,17 @@ const PAY_CALC_PROBE: CardDef = CardDef::new(
     &[
         On::Play("", None, pay_calc_probe_place),
         On::Action(Action::PayCalcBefore(
-            "",
+            "card.placed",
             Some(pay_calc_probe_placed),
             pay_calc_w1,
         )),
         On::Action(Action::PaySplitMulBefore(
-            "",
+            "card.placed",
             Some(pay_calc_probe_placed),
             pay_calc_w3,
         )),
         On::Action(Action::Pay(
-            "",
+            "card.placed",
             Some(pay_calc_probe_placed),
             pay_calc_w5,
         )),
@@ -1259,9 +1281,13 @@ const COND_LIVE_PROBE: CardDef = CardDef::new(
 const TURN_START_AFTER_PROBE: CardDef = CardDef::new(
     "TEST:turnStartAfterProbe",
     &[
-        On::Action(Action::TurnStart("actor == owner", None, turn_start_window)),
+        On::Action(Action::TurnStart(
+            "card.placed && (actor == owner)",
+            None,
+            turn_start_window,
+        )),
         On::Action(Action::TurnStartAfter(
-            "actor == owner",
+            "card.placed && (actor == owner)",
             None,
             turn_start_after,
         )),
@@ -1304,7 +1330,7 @@ fn turn_start_after(player_id: i32) -> card_sdk::Asked {
 const MANAGE_AFTER_PROBE: CardDef = CardDef::new(
     "TEST:manageAfterProbe",
     &[On::Action(Action::ManageAfter(
-        "actor == owner",
+        "card.placed && (actor == owner)",
         None,
         manage_after,
     ))],
@@ -1369,7 +1395,7 @@ fn spend_fire2(player_id: i32) -> card_sdk::Asked {
 const DEAD_PAY: CardDef = CardDef::new(
     "TEST:deadPay",
     &[On::Action(Action::BankruptBefore(
-        "",
+        "card.placed",
         Some(dead_pay_yes),
         dead_pay,
     ))],
@@ -1419,7 +1445,11 @@ const PAY_ADD_ANY: CardDef = CardDef::new(
     "TEST:payAddAny",
     &[
         On::Play("", None, pay_add_any_play),
-        On::Filter(Filter::PaySplitAdd("", Some(total_cut_yes), pay_add_any)),
+        On::Filter(Filter::PaySplitAdd(
+            "card.placed",
+            Some(total_cut_yes),
+            pay_add_any,
+        )),
     ],
 );
 
@@ -1537,7 +1567,7 @@ fn factor_susp(player_id: i32) -> card_sdk::Asked {
 const SETTLE_ASK: CardDef = CardDef::new(
     "TEST:settleAsk",
     &[On::Action(Action::SettleBody(
-        "actor == 1",
+        "card.placed && (actor == 1)",
         None,
         settle_ask,
     ))],
@@ -1601,7 +1631,7 @@ fn tele_nosettle(player_id: i32) -> card_sdk::Asked {
 const PAY_OVERCUT: CardDef = CardDef::new(
     "TEST:payOvercut",
     &[On::Filter(Filter::PaySplitAdd(
-        "",
+        "card.placed",
         Some(total_cut_yes),
         pay_overcut,
     ))],
@@ -1742,7 +1772,7 @@ const CHARGE_ROLL: CardDef = CardDef::new(
     "TEST:fireRoll",
     &[
         On::Play("", None, fire_roll_play),
-        On::Filter(Filter::DiceRollPlan("", None, fire_roll_plan)),
+        On::Filter(Filter::DiceRollPlan("card.placed", None, fire_roll_plan)),
     ],
 );
 
@@ -1843,7 +1873,7 @@ const PRE_HOOK: CardDef = CardDef::new(
     &[
         On::Play("", None, pre_hook_place),
         On::Filter(Filter::PaySplitAdd(
-            "false",
+            "card.placed && (false)",
             Some(pre_hook_guard),
             pre_hook_body,
         )),
@@ -1879,7 +1909,11 @@ const PRE_GATE: CardDef = CardDef::new(
     "TEST:preGate",
     &[
         On::Play("", None, pre_gate_place),
-        On::Filter(Filter::ImmuneAll("false", None, pre_gate_body)),
+        On::Filter(Filter::ImmuneAll(
+            "card.placed && (false)",
+            None,
+            pre_gate_body,
+        )),
     ],
 );
 
@@ -1900,7 +1934,11 @@ const PRE_ROLLPLAN: CardDef = CardDef::new(
     "TEST:preRollPlan",
     &[
         On::Play("", None, pre_rollplan_place),
-        On::Filter(Filter::DiceRollPlan("false", None, pre_rollplan_body)),
+        On::Filter(Filter::DiceRollPlan(
+            "card.placed && (false)",
+            None,
+            pre_rollplan_body,
+        )),
     ],
 );
 
@@ -1972,7 +2010,11 @@ const PASS_TELE: CardDef = CardDef::new(
     "TEST:pass_tele",
     &[
         On::Play("", None, pass_tele_place),
-        On::Action(Action::PassTile("", Some(pass_tele_guard), pass_tele_body)),
+        On::Action(Action::PassTile(
+            "card.placed",
+            Some(pass_tele_guard),
+            pass_tele_body,
+        )),
     ],
 );
 
@@ -2023,7 +2065,11 @@ const TILE_HOOK: CardDef = CardDef::new(
     "TEST:tileHook",
     &[
         On::Play("", None, tile_hook_place),
-        On::Action(Action::Settle("", Some(tile_hook_yes), tile_hook)),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(tile_hook_yes),
+            tile_hook,
+        )),
     ],
 );
 
@@ -2085,7 +2131,7 @@ const PASS_FLASH: CardDef = CardDef::new(
     &[
         On::Play("", None, pass_flash_place),
         On::Action(Action::PassTile(
-            "",
+            "card.placed",
             Some(pass_flash_guard),
             pass_flash_body,
         )),
@@ -2126,7 +2172,7 @@ const PASS_BEFORE_FLASH: CardDef = CardDef::new(
     &[
         On::Play("", None, pass_before_flash_place),
         On::Action(Action::PassBefore(
-            "",
+            "card.placed",
             Some(pass_before_flash_guard),
             pass_before_flash_body,
         )),
@@ -2230,8 +2276,18 @@ fn roll_then_pay(player_id: i32) -> card_sdk::Asked {
 /// must not dispatch it twice (two headers for one body).
 const DECK_ONCE: CardDef = CardDef::new(
     "TEST:deckOnce",
-    &[On::Action(Action::DeckBeforeGame("", None, deck_once))],
+    &[On::Action(Action::DeckBeforeGame(
+        "",
+        Some(deck_once_in_deck),
+        deck_once,
+    ))],
 );
+
+fn deck_once_in_deck(player_id: i32) -> bool {
+    ctx::cards_in(player_id, CardPile::Deck)
+        .iter()
+        .any(|c| c == "TEST:deckOnce")
+}
 
 fn deck_once(player_id: i32) -> card_sdk::Asked {
     ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Effect);
@@ -2249,8 +2305,8 @@ const CLOCK_HOOK: CardDef = CardDef::new(
     "TEST:clockHook",
     &[
         On::Play("", None, clock_hook_play),
-        On::Filter(Filter::TurnBonusTime("", None, clock_bonus)),
-        On::Filter(Filter::TurnBaseTime("", None, clock_base)),
+        On::Filter(Filter::TurnBonusTime("card.placed", None, clock_bonus)),
+        On::Filter(Filter::TurnBaseTime("card.placed", None, clock_base)),
     ],
 );
 
@@ -2414,8 +2470,17 @@ const SILENT_PAIR: CardDef = CardDef::new(
     "TEST:silentPair",
     &[
         On::Play("", None, silent_pair_place),
-        On::Action(Action::Settle("", Some(silent_hook_yes), silent_pair_book)).silent(),
-        On::Action(Action::Settle("", Some(silent_hook_yes), silent_pair_flash)),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(silent_hook_yes),
+            silent_pair_book,
+        ))
+        .silent(),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(silent_hook_yes),
+            silent_pair_flash,
+        )),
     ],
 );
 
@@ -2423,7 +2488,12 @@ const SILENT_NEST: CardDef = CardDef::new(
     "TEST:silentNest",
     &[
         On::Play("", None, silent_nest_place),
-        On::Action(Action::Settle("", Some(silent_hook_yes), silent_nest_body)).silent(),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(silent_hook_yes),
+            silent_nest_body,
+        ))
+        .silent(),
     ],
 );
 
@@ -2431,7 +2501,12 @@ const SILENT_PAY: CardDef = CardDef::new(
     "TEST:silentPay",
     &[
         On::Play("", None, silent_pay_place),
-        On::Action(Action::Settle("", Some(silent_hook_yes), silent_pay_body)).silent(),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(silent_hook_yes),
+            silent_pay_body,
+        ))
+        .silent(),
     ],
 );
 
@@ -2504,8 +2579,18 @@ const SILENT_QUIET: CardDef = CardDef::new(
     "TEST:silentQuiet",
     &[
         On::Play("", None, silent_quiet_place),
-        On::Action(Action::Settle("", Some(silent_hook_yes), quiet_noop)).quiet_when_empty(),
-        On::Action(Action::TurnEnd(card_sdk::condition::MINE, None, quiet_log)).quiet_when_empty(),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(silent_hook_yes),
+            quiet_noop,
+        ))
+        .quiet_when_empty(),
+        On::Action(Action::TurnEnd(
+            "card.placed && (actor == owner)",
+            None,
+            quiet_log,
+        ))
+        .quiet_when_empty(),
     ],
 );
 
@@ -2547,7 +2632,7 @@ const QUIET_COUNTER: CardDef = CardDef::new(
     &[
         On::Play("", None, quiet_counter_place),
         On::Action(Action::Settle(
-            "",
+            "card.placed",
             Some(silent_hook_yes),
             quiet_counter_body,
         ))
@@ -2559,7 +2644,12 @@ const QUIET_RAISE: CardDef = CardDef::new(
     "TEST:quietRaise",
     &[
         On::Play("", None, quiet_raise_place),
-        On::Action(Action::Settle("", Some(silent_hook_yes), quiet_raise_body)).quiet_when_empty(),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(silent_hook_yes),
+            quiet_raise_body,
+        ))
+        .quiet_when_empty(),
     ],
 );
 
@@ -2605,7 +2695,11 @@ const SILENT_ASK: CardDef = CardDef::new(
     "TEST:silentAsk",
     &[
         On::Play("", None, silent_ask_place),
-        On::Action(Action::Settle("", Some(silent_hook_yes), silent_ask_body)),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(silent_hook_yes),
+            silent_ask_body,
+        )),
     ],
 );
 
@@ -2688,8 +2782,17 @@ const FLASH_FOLD_ALWAYS: CardDef = CardDef::new(
     "TEST:flashFoldAlways",
     &[
         On::Play("", None, flash_fold_always_place),
-        On::Action(Action::Settle("", Some(silent_hook_yes), flash_fold_noop)).flash(Flash::Always),
-        On::Action(Action::Settle("", Some(silent_hook_yes), flash_fold_noop)),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(silent_hook_yes),
+            flash_fold_noop,
+        ))
+        .flash(Flash::Always),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(silent_hook_yes),
+            flash_fold_noop,
+        )),
     ],
 );
 
@@ -2701,8 +2804,18 @@ const FLASH_FOLD_NEVER: CardDef = CardDef::new(
     "TEST:flashFoldNever",
     &[
         On::Play("", None, flash_fold_never_place),
-        On::Action(Action::Settle("", Some(silent_hook_yes), flash_fold_noop)).flash(Flash::Never),
-        On::Action(Action::Settle("", Some(silent_hook_yes), flash_fold_noop)).flash(Flash::Always),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(silent_hook_yes),
+            flash_fold_noop,
+        ))
+        .flash(Flash::Never),
+        On::Action(Action::Settle(
+            "card.placed",
+            Some(silent_hook_yes),
+            flash_fold_noop,
+        ))
+        .flash(Flash::Always),
     ],
 );
 
@@ -2737,18 +2850,18 @@ const FLASH_HEADER_IDS: CardDef = CardDef::new(
     &[
         On::Play("", None, flash_header_ids_place),
         On::Action(Action::Settle(
-            "",
+            "card.placed",
             Some(silent_hook_yes),
             flash_header_ids_log,
         ))
         .flash(Flash::Always),
         On::Action(Action::Settle(
-            "",
+            "card.placed",
             Some(silent_hook_yes),
             flash_header_ids_log,
         )),
         On::Action(Action::Settle(
-            "",
+            "card.placed",
             Some(silent_hook_yes),
             flash_header_ids_log,
         )),
@@ -2895,7 +3008,11 @@ const CUSTOM_FILTER: CardDef = CardDef::new(
     "TEST:customFilter",
     &[
         On::Play("", None, custom_filter_play),
-        On::Filter(bandori_std::kind::Filters::MyRewrite("", None, my_rewrite)),
+        On::Filter(bandori_std::kind::Filters::MyRewrite(
+            "card.placed",
+            None,
+            my_rewrite,
+        )),
     ],
 );
 
@@ -3054,7 +3171,10 @@ fn ask_money(player_id: i32) -> card_sdk::Asked {
         5_000,
         1_000,
     )?;
-    ctx::log(player_id, &Msg::new(key!("ask_money_value")).i("n", v as i64));
+    ctx::log(
+        player_id,
+        &Msg::new(key!("ask_money_value")).i("n", v as i64),
+    );
     Ok(())
 }
 
@@ -3070,7 +3190,10 @@ fn persona_skins(player_id: i32) -> card_sdk::Asked {
         &Msg::new(key!("persona_skins_n")).i("n", skins.len() as i64),
     );
     for s in &skins {
-        ctx::log(player_id, &Msg::new(key!("persona_skins_name")).chara("name", s));
+        ctx::log(
+            player_id,
+            &Msg::new(key!("persona_skins_name")).chara("name", s),
+        );
     }
     Ok(())
 }
@@ -3632,7 +3755,7 @@ const DUAL_ACTION: CardDef = CardDef::new(
     "TEST:dualAction",
     &[On::Action(card_sdk::kinds::action(
         ActionKind(TriggerKind::DiceRollPlan),
-        "",
+        "card.placed",
         None,
         dual_action_body,
     ))],
@@ -3751,8 +3874,8 @@ fn draw_two(player_id: i32) -> card_sdk::Asked {
 const DRAW_AFTER_PROBE: CardDef = CardDef::new(
     "TEST:drawAfterProbe",
     &[
-        On::Action(Action::DrawAfter("", None, draw_after_probe)),
-        On::Action(Action::Drew("", None, drew_probe)),
+        On::Action(Action::DrawAfter("card.placed", None, draw_after_probe)),
+        On::Action(Action::Drew("card.placed", None, drew_probe)),
     ],
 );
 
@@ -3784,7 +3907,7 @@ const INVOKED: CardDef = CardDef::new(
     "TEST:invoked",
     &[
         On::Play("", None, invoked_body),
-        On::Action(Action::TurnEnd("", None, invoked_body)).id("two"),
+        On::Action(Action::TurnEnd("card.placed", None, invoked_body)).id("two"),
     ],
 );
 
@@ -3810,7 +3933,7 @@ const INVOKER: CardDef = CardDef::new(
     "TEST:invoker",
     &[
         On::Play("", None, invoker_play),
-        On::Action(Action::TurnEnd("", None, invoker_body)),
+        On::Action(Action::TurnEnd("card.placed", None, invoker_body)),
     ],
 );
 
@@ -3841,7 +3964,9 @@ fn house_add(player_id: i32) -> card_sdk::Asked {
     let n = ctx::add_house(t, 1);
     ctx::log(
         player_id,
-        &Msg::new(key!("house_wrote")).tile("tile", t).i("n", n as i64),
+        &Msg::new(key!("house_wrote"))
+            .tile("tile", t)
+            .i("n", n as i64),
     );
     Ok(())
 }
@@ -3859,7 +3984,9 @@ fn house_remove(player_id: i32) -> card_sdk::Asked {
     let n = ctx::add_house(t, -1);
     ctx::log(
         player_id,
-        &Msg::new(key!("house_wrote")).tile("tile", t).i("n", n as i64),
+        &Msg::new(key!("house_wrote"))
+            .tile("tile", t)
+            .i("n", n as i64),
     );
     Ok(())
 }
@@ -3888,7 +4015,9 @@ fn build_free(player_id: i32) -> card_sdk::Asked {
     let ok = ctx::card_build_as(player_id, t, BuildCharge::Free, 0, 0, 0, false);
     ctx::log(
         player_id,
-        &Msg::new(key!("build_tried")).tile("tile", t).i("ok", ok as i64),
+        &Msg::new(key!("build_tried"))
+            .tile("tile", t)
+            .i("ok", ok as i64),
     );
     Ok(())
 }
@@ -3904,7 +4033,9 @@ fn build_fixed(player_id: i32) -> card_sdk::Asked {
     let ok = ctx::card_build_as(player_id, t, BuildCharge::Fixed, 100, 0, 0, true);
     ctx::log(
         player_id,
-        &Msg::new(key!("build_tried")).tile("tile", t).i("ok", ok as i64),
+        &Msg::new(key!("build_tried"))
+            .tile("tile", t)
+            .i("ok", ok as i64),
     );
     Ok(())
 }
@@ -3921,7 +4052,9 @@ fn build_scaled(player_id: i32) -> card_sdk::Asked {
     let ok = ctx::card_build_as(player_id, t, BuildCharge::Scaled, 0, 1, 2, true);
     ctx::log(
         player_id,
-        &Msg::new(key!("build_tried")).tile("tile", t).i("ok", ok as i64),
+        &Msg::new(key!("build_tried"))
+            .tile("tile", t)
+            .i("ok", ok as i64),
     );
     Ok(())
 }
@@ -3940,7 +4073,11 @@ const BUILD_PROBE: CardDef = CardDef::new(
 
 fn build_probe_play(player_id: i32) -> card_sdk::Asked {
     ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Play);
-    ctx::place_card(player_id, "TEST:build_probe", &Msg::new(key!("build_probe_note")));
+    ctx::place_card(
+        player_id,
+        "TEST:build_probe",
+        &Msg::new(key!("build_probe_note")),
+    );
     Ok(())
 }
 
@@ -3969,7 +4106,11 @@ const HOUSE_REMOVED_PROBE: CardDef = CardDef::new(
     "TEST:house_removed_probe",
     &[
         On::Play("", None, house_removed_probe_play),
-        On::Action(Action::HouseRemoved("card.placed", None, house_removed_probe)),
+        On::Action(Action::HouseRemoved(
+            "card.placed",
+            None,
+            house_removed_probe,
+        )),
     ],
 );
 
@@ -4081,7 +4222,12 @@ fn swap_probe(player_id: i32) -> card_sdk::Asked {
         return Ok(());
     }
     ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Play);
-    ctx::place_card_on(player_id, here, "TEST:swap_probe", &Msg::new(key!("swap_probe_note")));
+    ctx::place_card_on(
+        player_id,
+        here,
+        "TEST:swap_probe",
+        &Msg::new(key!("swap_probe_note")),
+    );
     ctx::set_swapped_tile(group);
     Ok(())
 }
@@ -4126,7 +4272,7 @@ const RULE_IDENTITY_PROBE: CardDef = CardDef::new(
     "TEST:rule_identity_probe",
     &[
         On::Play("", None, rule_identity_probe_play),
-        On::Action(Action::Settle("", None, rule_identity_probe)),
+        On::Action(Action::Settle("card.placed", None, rule_identity_probe)),
     ],
 );
 
@@ -4163,7 +4309,7 @@ const TILE_ID_PROBE: CardDef = CardDef::new(
     "TEST:tile_id_probe",
     &[
         On::Play("", None, tile_id_probe_play),
-        On::Action(Action::Settle("", None, tile_id_probe)),
+        On::Action(Action::Settle("card.placed", None, tile_id_probe)),
     ],
 );
 
@@ -4173,7 +4319,12 @@ fn tile_id_probe_play(player_id: i32) -> card_sdk::Asked {
         return Ok(());
     }
     ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Play);
-    ctx::place_card_on(player_id, here, "TEST:tile_id_probe", &Msg::new(key!("tile_id_probe_note")));
+    ctx::place_card_on(
+        player_id,
+        here,
+        "TEST:tile_id_probe",
+        &Msg::new(key!("tile_id_probe_note")),
+    );
     Ok(())
 }
 
@@ -4198,7 +4349,11 @@ const PATH_PROBE: CardDef = CardDef::new(
 
 fn path_probe_play(player_id: i32) -> card_sdk::Asked {
     ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Play);
-    ctx::place_card(player_id, "TEST:path_probe", &Msg::new(key!("path_probe_note")));
+    ctx::place_card(
+        player_id,
+        "TEST:path_probe",
+        &Msg::new(key!("path_probe_note")),
+    );
     Ok(())
 }
 
@@ -4236,7 +4391,11 @@ const BUILD_VETO: CardDef = CardDef::new(
 
 fn build_veto_play(player_id: i32) -> card_sdk::Asked {
     ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Play);
-    ctx::place_card(player_id, "TEST:build_veto", &Msg::new(key!("build_veto_note")));
+    ctx::place_card(
+        player_id,
+        "TEST:build_veto",
+        &Msg::new(key!("build_veto_note")),
+    );
     Ok(())
 }
 
@@ -4247,8 +4406,7 @@ fn build_veto(_player_id: i32) -> card_sdk::Asked {
 
 /// Charges `who` a full rent on the caller's current tile without a settle --
 /// raises `Paid`, so a path probe can show a move-less rent has length 0.
-const RENT_CHARGE: CardDef =
-    CardDef::new("TEST:rent_charge", &[On::Play("", None, rent_charge)]);
+const RENT_CHARGE: CardDef = CardDef::new("TEST:rent_charge", &[On::Play("", None, rent_charge)]);
 
 fn rent_charge(player_id: i32) -> card_sdk::Asked {
     let t = ctx::tile_at(ctx::player_pos(player_id));
@@ -4265,13 +4423,23 @@ fn rent_charge(player_id: i32) -> card_sdk::Asked {
 /// the caller's instance is back afterwards.
 const INVOKE_BIND: CardDef = CardDef::new(
     "TEST:invoke_bind",
-    &[On::Action(Action::TurnEnd("", None, invoke_bind))],
+    &[On::Action(Action::TurnEnd(
+        "card.placed",
+        None,
+        invoke_bind,
+    ))],
 );
 
 fn invoke_bind(player_id: i32) -> card_sdk::Asked {
-    ctx::log(player_id, &Msg::new(key!("bind_before")).i("self", ctx::self_uid() as i64));
+    ctx::log(
+        player_id,
+        &Msg::new(key!("bind_before")).i("self", ctx::self_uid() as i64),
+    );
     ctx::invoke_entry(player_id, "TEST:invoked", "two")?;
-    ctx::log(player_id, &Msg::new(key!("bind_after")).i("self", ctx::self_uid() as i64));
+    ctx::log(
+        player_id,
+        &Msg::new(key!("bind_after")).i("self", ctx::self_uid() as i64),
+    );
     Ok(())
 }
 
@@ -4279,7 +4447,11 @@ fn invoke_bind(player_id: i32) -> card_sdk::Asked {
 /// to the caller after.
 const INVOKE_SEED: CardDef = CardDef::new(
     "TEST:invoke_seed",
-    &[On::Action(Action::CardPlayed("", None, invoke_seed))],
+    &[On::Action(Action::CardPlayed(
+        "card.placed",
+        None,
+        invoke_seed,
+    ))],
 );
 
 /// The trigger's card (`trigger.cards`): the invoked card inside the invoke
@@ -4292,28 +4464,45 @@ fn trigger_card() -> String {
 }
 
 fn invoke_seed(player_id: i32) -> card_sdk::Asked {
-    ctx::log(player_id, &Msg::new(key!("seed_before")).card("card", &trigger_card()));
+    ctx::log(
+        player_id,
+        &Msg::new(key!("seed_before")).card("card", &trigger_card()),
+    );
     ctx::invoke_entry(player_id, "TEST:invoked", "two")?;
-    ctx::log(player_id, &Msg::new(key!("seed_after")).card("card", &trigger_card()));
+    ctx::log(
+        player_id,
+        &Msg::new(key!("seed_after")).card("card", &trigger_card()),
+    );
     Ok(())
 }
 
 /// G13 §10.2: an unknown entry is a no-op (`DEST_UNSET`), not a trap.
 const INVOKE_BAD_ENTRY: CardDef = CardDef::new(
     "TEST:invoke_bad_entry",
-    &[On::Action(Action::TurnEnd("", None, invoke_bad_entry))],
+    &[On::Action(Action::TurnEnd(
+        "card.placed",
+        None,
+        invoke_bad_entry,
+    ))],
 );
 
 fn invoke_bad_entry(player_id: i32) -> card_sdk::Asked {
     let r = ctx::invoke_entry(player_id, "TEST:invoked", "nope");
-    ctx::log(player_id, &Msg::new(key!("bad_entry")).i("ok", r.is_ok() as i64));
+    ctx::log(
+        player_id,
+        &Msg::new(key!("bad_entry")).i("ok", r.is_ok() as i64),
+    );
     Ok(())
 }
 
 /// G13 §10.2: an unknown card traps.
 const INVOKE_BAD_CARD: CardDef = CardDef::new(
     "TEST:invoke_bad_card",
-    &[On::Action(Action::TurnEnd("", None, invoke_bad_card))],
+    &[On::Action(Action::TurnEnd(
+        "card.placed",
+        None,
+        invoke_bad_card,
+    ))],
 );
 
 fn invoke_bad_card(player_id: i32) -> card_sdk::Asked {
@@ -4325,8 +4514,8 @@ fn invoke_bad_card(player_id: i32) -> card_sdk::Asked {
 const INVOKE_FILTER: CardDef = CardDef::new(
     "TEST:invoke_filter",
     &[
-        On::Filter(Filter::PaySplitMul("", None, identity)).id("f"),
-        On::Action(Action::TurnEnd("", None, invoke_filter)),
+        On::Filter(Filter::PaySplitMul("card.placed", None, identity)).id("f"),
+        On::Action(Action::TurnEnd("card.placed", None, invoke_filter)),
     ],
 );
 
@@ -4342,7 +4531,11 @@ fn invoke_filter(player_id: i32) -> card_sdk::Asked {
 /// G13 §10.2: `invoke_skill` resolves `entry::PRESS`.
 const INVOKE_SKILL_PROBE: CardDef = CardDef::new(
     "TEST:invoke_skill",
-    &[On::Action(Action::TurnEnd("", None, invoke_skill_probe))],
+    &[On::Action(Action::TurnEnd(
+        "card.placed",
+        None,
+        invoke_skill_probe,
+    ))],
 );
 
 fn invoke_skill_probe(player_id: i32) -> card_sdk::Asked {
@@ -4353,7 +4546,11 @@ fn invoke_skill_probe(player_id: i32) -> card_sdk::Asked {
 /// G13 §10.2: `play_card` also lands on the first Play, not on a named entry.
 const PLAY_CARD_PROBE: CardDef = CardDef::new(
     "TEST:play_card_probe",
-    &[On::Action(Action::TurnEnd("", None, play_card_probe))],
+    &[On::Action(Action::TurnEnd(
+        "card.placed",
+        None,
+        play_card_probe,
+    ))],
 );
 
 fn play_card_probe(player_id: i32) -> card_sdk::Asked {
@@ -4369,17 +4566,41 @@ const ZONER: CardDef = CardDef::new(
     "TEST:zoner",
     &[
         On::Play("", None, zoner_play),
-        On::Action(Action::ZoneLeft("", None, zoner_left)),
-        On::Action(Action::ZoneLeftAfter("", None, zoner_left_after)),
-        On::Action(Action::CardFaceFlipped("", None, zoner_flipped)),
-        On::Action(Action::CardFaceFlippedAfter("", None, zoner_flipped_after)),
-        On::Action(Action::HandChanged("", None, zoner_hand_changed)),
-        On::Action(Action::CardAttached("", None, zoner_attached)),
-        On::Action(Action::CardDetached("", None, zoner_detached)),
-        On::Action(Action::Discarded("", None, zoner_discarded)),
-        On::Action(Action::OpeningHandDealt("", None, zoner_dealt)),
-        On::Action(Action::CardAfter("", None, zoner_outcome)),
-        On::Action(Action::CardPlayed("", None, zoner_outcome)),
+        On::Action(Action::ZoneLeft("card.placed", None, zoner_left)),
+        On::Action(Action::ZoneLeftAfter(
+            "card.placed || trigger_card == card.id",
+            None,
+            zoner_left_after,
+        )),
+        On::Action(Action::CardFaceFlipped("card.placed", None, zoner_flipped)),
+        On::Action(Action::CardFaceFlippedAfter(
+            "card.placed",
+            None,
+            zoner_flipped_after,
+        )),
+        On::Action(Action::HandChanged(
+            "card.placed || trigger_card == card.id",
+            None,
+            zoner_hand_changed,
+        )),
+        On::Action(Action::CardAttached("card.placed", None, zoner_attached)),
+        On::Action(Action::CardDetached(
+            "card.placed || trigger_card == card.id",
+            None,
+            zoner_detached,
+        )),
+        On::Action(Action::Discarded(
+            "card.placed || trigger_card == card.id",
+            None,
+            zoner_discarded,
+        )),
+        On::Action(Action::OpeningHandDealt(
+            "card.placed || trigger_card == card.id",
+            None,
+            zoner_dealt,
+        )),
+        On::Action(Action::CardAfter("card.placed", None, zoner_outcome)),
+        On::Action(Action::CardPlayed("card.placed", None, zoner_outcome)),
     ],
 );
 
@@ -4388,7 +4609,8 @@ fn zoner_play(player_id: i32) -> card_sdk::Asked {
         player_id,
         "TEST:zoner",
         &Msg::new(key!("zoner_play")),
-        card_sdk::abi::ZoneChangeCause::Play);
+        card_sdk::abi::ZoneChangeCause::Play,
+    );
     ctx::state::set(player_id, "TEST.drop.uid", me);
     Ok(())
 }
@@ -4439,7 +4661,10 @@ fn zoner_discarded(player_id: i32) -> card_sdk::Asked {
 
 fn zoner_outcome(player_id: i32) -> card_sdk::Asked {
     let outcome = trigger::play_outcome().map_or(-1, |o| o.as_i32());
-    ctx::log(player_id, &Msg::new("zoner_outcome").i("outcome", outcome as i64));
+    ctx::log(
+        player_id,
+        &Msg::new("zoner_outcome").i("outcome", outcome as i64),
+    );
     Ok(())
 }
 
@@ -4471,7 +4696,7 @@ const HOLDER: CardDef = CardDef::new(
     "TEST:holder",
     &[
         On::Play("", None, holder_play),
-        On::Action(Action::ZoneLeft("", None, zoner_left)),
+        On::Action(Action::ZoneLeft("card.placed", None, zoner_left)),
     ],
 );
 
@@ -4480,7 +4705,8 @@ fn holder_play(player_id: i32) -> card_sdk::Asked {
         player_id,
         "TEST:holder",
         &Msg::new(key!("holder_play")),
-        card_sdk::abi::ZoneChangeCause::Play);
+        card_sdk::abi::ZoneChangeCause::Play,
+    );
     ctx::state::set(player_id, "TEST.drop.uid", me);
     let held = ctx::cards_in(player_id, CardPile::Hand);
     if let Some(card) = held.first() {
@@ -4501,7 +4727,7 @@ const CREATOR: CardDef = CardDef::new(
     "TEST:creator",
     &[
         On::Play("", None, creator_play),
-        On::Action(Action::ZoneLeft("", None, zoner_left)),
+        On::Action(Action::ZoneLeft("card.placed", None, zoner_left)),
     ],
 );
 
@@ -4510,7 +4736,8 @@ fn creator_play(player_id: i32) -> card_sdk::Asked {
         player_id,
         "TEST:creator",
         &Msg::new(key!("creator_play")),
-        card_sdk::abi::ZoneChangeCause::Play);
+        card_sdk::abi::ZoneChangeCause::Play,
+    );
     // A nested `play_card` of the same card is this card creating a child: the
     // caller left its own instance in `TEST.creator.maker`.
     let maker = ctx::state::get(player_id, "TEST.creator.maker");
@@ -4560,7 +4787,11 @@ fn outcomer_play(player_id: i32) -> card_sdk::Asked {
 /// A placed bystander that logs every `cardPlayed` outcome it hears.
 const OBSERVER: CardDef = CardDef::new(
     "TEST:observer",
-    &[On::Action(Action::CardPlayed("", None, observer_outcome))],
+    &[On::Action(Action::CardPlayed(
+        "card.placed",
+        None,
+        observer_outcome,
+    ))],
 );
 
 fn observer_outcome(player_id: i32) -> card_sdk::Asked {
@@ -4582,7 +4813,11 @@ const WASTER: CardDef = CardDef::new(
     "TEST:waster",
     &[
         On::Play("", None, waster_play),
-        On::Action(Action::Discarded("", None, zoner_discarded)),
+        On::Action(Action::Discarded(
+            "card.placed || trigger_card == card.id",
+            None,
+            zoner_discarded,
+        )),
     ],
 );
 
@@ -4591,7 +4826,8 @@ fn waster_play(player_id: i32) -> card_sdk::Asked {
         player_id,
         "TEST:waster",
         &Msg::new(key!("waster_play")),
-        card_sdk::abi::ZoneChangeCause::Play);
+        card_sdk::abi::ZoneChangeCause::Play,
+    );
     ctx::state::set(player_id, "TEST.waster.uid", me);
     ctx::set_ineffective_at(me, true);
     ctx::unplace_at(
@@ -4614,10 +4850,7 @@ fn hand_waster_play(player_id: i32) -> card_sdk::Asked {
         player_id,
         &Msg::new("hand_wasted_read").i("read", ctx::is_ineffective_at(-1) as i64),
     );
-    ctx::set_dest(
-        ctx::Dest::Graveyard,
-        card_sdk::abi::ZoneChangeCause::Effect,
-    );
+    ctx::set_dest(ctx::Dest::Graveyard, card_sdk::abi::ZoneChangeCause::Effect);
     Ok(())
 }
 
@@ -4634,7 +4867,8 @@ fn cycler_play(player_id: i32) -> card_sdk::Asked {
         player_id,
         "TEST:cycler",
         &Msg::new(key!("cycler_play")),
-        card_sdk::abi::ZoneChangeCause::Play);
+        card_sdk::abi::ZoneChangeCause::Play,
+    );
     let other = ctx::place_card_at(player_id, "TEST:cyc", &Msg::new(key!("cyc_place")));
     let first = ctx::attach_card(
         me,
@@ -4687,8 +4921,12 @@ const FLIPPER: CardDef = CardDef::new(
     "TEST:flipper",
     &[
         On::Play("", None, flipper_play),
-        On::Action(Action::CardFaceFlipped("", None, zoner_flipped)),
-        On::Action(Action::CardFaceFlippedAfter("", None, zoner_flipped_after)),
+        On::Action(Action::CardFaceFlipped("card.placed", None, zoner_flipped)),
+        On::Action(Action::CardFaceFlippedAfter(
+            "card.placed",
+            None,
+            zoner_flipped_after,
+        )),
     ],
 );
 
@@ -4697,7 +4935,8 @@ fn flipper_play(player_id: i32) -> card_sdk::Asked {
         player_id,
         "TEST:flipper",
         &Msg::new(key!("flipper_play")),
-        card_sdk::abi::ZoneChangeCause::Play);
+        card_sdk::abi::ZoneChangeCause::Play,
+    );
     ctx::set_face_down_at(me, true, card_sdk::abi::ZoneChangeCause::Effect);
     ctx::set_face_down_at(me, false, card_sdk::abi::ZoneChangeCause::Effect);
     Ok(())
@@ -4731,10 +4970,7 @@ fn drawer_play(player_id: i32) -> card_sdk::Asked {
 
 /// Runs a named card from **outside a hand press** (`play_from_hand` false),
 /// the shape a draw-pile auto-play takes (ABI-08).
-const PLAY_SAKIKO: CardDef = CardDef::new(
-    "TEST:playSakiko",
-    &[On::Play("", None, play_sakiko)],
-);
+const PLAY_SAKIKO: CardDef = CardDef::new("TEST:playSakiko", &[On::Play("", None, play_sakiko)]);
 
 fn play_sakiko(player_id: i32) -> card_sdk::Asked {
     ctx::play_card("Mujica:（祥子）斩断留恋，忘却一切", player_id)?;
@@ -4775,7 +5011,23 @@ fn flip_up_play(player_id: i32) -> card_sdk::Asked {
 const DUMPER: CardDef = CardDef::new("TEST:dumper", &[On::Play("", None, dumper_play)]);
 
 fn dumper_play(player_id: i32) -> card_sdk::Asked {
-    ctx::log(player_id, &Msg::new("dbg.dumper").i("uids", ctx::field_instances(player_id).iter().map(|(u, _)| *u).len() as i64).i("pick", ctx::field_instances(player_id).last().map_or(-1, |(u, _)| *u) as i64));
+    ctx::log(
+        player_id,
+        &Msg::new("dbg.dumper")
+            .i(
+                "uids",
+                ctx::field_instances(player_id)
+                    .iter()
+                    .map(|(u, _)| *u)
+                    .len() as i64,
+            )
+            .i(
+                "pick",
+                ctx::field_instances(player_id)
+                    .last()
+                    .map_or(-1, |(u, _)| *u) as i64,
+            ),
+    );
     if let Some(&(uid, _)) = ctx::field_instances(player_id).last() {
         ctx::unplace_at(
             uid,
@@ -4788,7 +5040,10 @@ fn dumper_play(player_id: i32) -> card_sdk::Asked {
 
 /// Tutors `PPP:[衍生]拍卖撤下来了` into the hand (an uncounted arrival into
 /// another card's hook).
-const TUTOR_AUCTION: CardDef = CardDef::new("TEST:tutorAuction", &[On::Play("", None, tutor_auction_play)]);
+const TUTOR_AUCTION: CardDef = CardDef::new(
+    "TEST:tutorAuction",
+    &[On::Play("", None, tutor_auction_play)],
+);
 
 fn tutor_auction_play(player_id: i32) -> card_sdk::Asked {
     ctx::add_to_dest(player_id, "PPP:[衍生]拍卖撤下来了", ctx::Dest::Hand, false);

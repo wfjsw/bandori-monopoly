@@ -22,7 +22,7 @@ pub const SUMMER_CAMP: CardDef = CardDef::new(
         // `by` is the causer's seat and is always bound at this gate (a card's or a
         // skill's controller), so `by >= 0` is a defensive no-op; `by != owner` decides.
         // 规则书: 「你只会被自己发动的效果指定」
-        On::Filter(Filter::Untargetable("actor == owner && by >= 0 && by != owner", None, untargetable)),
+        On::Filter(Filter::Untargetable("card.placed && (actor == owner && by >= 0 && by != owner)", None, untargetable)),
         On::Action(Action::TurnStart("actor == owner && card.placed", None, turn_start)),
         // 规则书: 「当此卡效果结束」 -- the end, whether the effect ran out at the
         // owner's turn start or the card left the field earlier.

@@ -15,9 +15,9 @@ pub const THAT_DAY_RAIN: CardDef = CardDef::new(
     "MyGO:那天的雨",
     &[
         On::Play("", None, that_day_rain),
-        On::Action(Action::TurnStart("", Some(hook_guard), hook)),
-        On::Action(Action::TurnEnd("", Some(hook_guard), hook)),
-        On::Action(Action::CounterChanged("", Some(crystals_changed_guard), on_crystals_changed)),
+        On::Action(Action::TurnStart("card.placed", Some(hook_guard), hook)),
+        On::Action(Action::TurnEnd("card.placed", Some(hook_guard), hook)),
+        On::Action(Action::CounterChanged("card.placed", Some(crystals_changed_guard), on_crystals_changed)),
     ],
 )
 // 规则书「放置5个奇迹水晶」: the `⌛5` marker the client shows.

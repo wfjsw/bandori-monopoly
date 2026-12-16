@@ -19,7 +19,7 @@ pub const MASHIRO: CardDef = CardDef::new(
     // The current plan filter is the turn's main move, whose mover is
     // `turn_player`; the body-top early-out is the condition now.
     &[On::Filter(Filter::DiceRollPlan(
-        "turn_player == owner",
+        "card.placed && (turn_player == owner)",
         None,
         roll_plan,
     ))],

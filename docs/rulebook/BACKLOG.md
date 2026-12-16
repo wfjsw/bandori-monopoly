@@ -97,7 +97,7 @@ questions are in the appendix.
 - **severity**: medium
 - **suggested batch**: settle stages
 - **locations**: `crates/game-core/src/engine/play.rs:885-887`
-- **current**: linger effects last exactly one turn (ruling 10).
+- **current**: turn-keyed hand-card effects last exactly one turn (ruling 10); legacy `TurnCtx.lingering` is retained for ABI / replay compatibility.
 
 ## CH-09 — dice_cast 「此卡本身可以被[反击]」
 - **kind**: rulebook divergence

@@ -66,7 +66,7 @@ crate::host_subset!(skills_ppp_dispatch {
     state_get => arm_state_get,
     state_set => arm_state_set,
     state_add => arm_inc_slot,
-    set_steps | set_settles | schedule_turn_end | linger
+    set_steps | set_settles | schedule_turn_end
     | card_offer_build | can_build_on | card_build | card_buy | acquire
     | offer_buy | offer_build | buy | acquire => arm_protocol_stub,
     run_planned_move => arm_card_move,

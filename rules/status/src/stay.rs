@@ -45,14 +45,22 @@ pub const STATUS_STAY: CardDef = CardDef::new(
         // already derived from the counter. This hook is the **clause**: a
         // card that wants to know 「受到[停留]时」 hears it here rather than
         // sniffing the grant site.
-        On::Action(Action::Abnormal("", Some(stay_landed), on_stay_landed)),
+        On::Action(Action::Abnormal(
+            "card.placed",
+            Some(stay_landed),
+            on_stay_landed,
+        )),
         // 「处于该状态时[无法移动]」 + [不可阻挡] 「无视已存在的[停留]」
         // (rules.txt 47/48/51) -- the move gate, **CEL-only**: the condition is
         // the whole answer, so the host evaluates it natively in pure reads
         // (`Gate::Move` at turn start, the view's `can_roll_here`). Holding
         // another status (`unstoppable`) is why the vocabulary exposes
         // per-seat status functions.
-        On::Filter(Filter::MoveGate(STAY_HOLDS_MOVE, None, refuse)),
+        On::Filter(Filter::MoveGate(
+            "card.placed && (state(actor,'stay') > 0 && state(actor,'unstoppable') == 0)",
+            None,
+            refuse,
+        )),
     ],
 )
 .board_role("status")

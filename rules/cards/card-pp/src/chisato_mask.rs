@@ -33,7 +33,11 @@ pub const CHISATO_MASK: CardDef = CardDef::new(
             Action::TurnStart("actor == owner && card.placed", None, offer_resonance)
                 .counter_reason(key!("chisato_mask_when")),
         ),
-        On::Action(Action::Reshuffled("", Some(reshuffled_guard), reshuffled)),
+        On::Action(Action::Reshuffled(
+            "card.placed",
+            Some(reshuffled_guard),
+            reshuffled,
+        )),
     ],
 )
 .props(&[(card_sdk::abi::prop::DESIGNATES, 1)])
@@ -42,7 +46,25 @@ pub const CHISATO_MASK: CardDef = CardDef::new(
         .name(r#"微笑的铁假面"#)
         .raw_name(r#"[白鹭千圣]微笑的铁假面"#)
         .tags(&[r#"手"#, r#"持续"#])
-        .text(CardText::of(&[sec(r#"[手]："#, &[para(r#"依次进行以下操作："#), steps(&[r#"将此卡放置在[使用者]的[场地]。"#, r#"其他玩家[分摊][支付][使用者]2000资金。"#])]), sec(r#"[持续]："#, &[items(&[it(r#"[拥有者]的弃卡区洗入抽卡区时其他玩家[分摊][支付][拥有者]500资金。"#), it(r#"[共鸣]其他玩家[分摊][支付][拥有者]1500资金。"#)])])]))
+        .text(CardText::of(&[
+            sec(
+                r#"[手]："#,
+                &[
+                    para(r#"依次进行以下操作："#),
+                    steps(&[
+                        r#"将此卡放置在[使用者]的[场地]。"#,
+                        r#"其他玩家[分摊][支付][使用者]2000资金。"#,
+                    ]),
+                ],
+            ),
+            sec(
+                r#"[持续]："#,
+                &[items(&[
+                    it(r#"[拥有者]的弃卡区洗入抽卡区时其他玩家[分摊][支付][拥有者]500资金。"#),
+                    it(r#"[共鸣]其他玩家[分摊][支付][拥有者]1500资金。"#),
+                ])],
+            ),
+        ]))
         // sheet cell D18
         .fields(&[("group", r#"Pastel✽Palettes"#), ("owner", r#"白鹭千圣"#)]),
 );

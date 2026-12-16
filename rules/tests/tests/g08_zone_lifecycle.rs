@@ -7,9 +7,24 @@
 //! `TEST:zoner` fixture logs every zone raise with its payload, so each test
 //! reads the pair, the cause and the two bits as the writer produced them.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -394,6 +409,41 @@ fn play_outcome_cancelled() {
     assert!(!outs.is_empty(), "{:?}", keys(&t, 0));
     assert!(outs.iter().all(|&o| o == 1), "cancelled: {outs:?}");
     assert!(!t.on_field(0, "TEST:outcomer"), "the play was negated");
+}
+
+// An unplaced definition is a candidate, but its field-only condition still
+// decides whether it hears the raise.
+#[test]
+fn unplaced_cardplayed_listener_stays_silent() {
+    let mut t = Table::vanilla(2);
+    t.give(0, &["TEST:outcomer"]);
+    let mark = t.mark();
+    t.play(0, "TEST:outcomer").unwrap();
+    assert!(
+        t.events_since(mark)
+            .iter()
+            .all(|e| log_key(e) != "observer_outcome"),
+        "the synthetic observer is not placed: {:?}",
+        keys(&t, mark)
+    );
+}
+
+// Two real copies run once each; the definition-wide unplaced candidate must
+// not add a third execution.
+#[test]
+fn two_placed_cardplayed_listeners_run_once_per_copy() {
+    let mut t = Table::vanilla(2);
+    t.place_raw(0, "TEST:observer");
+    t.place_raw(0, "TEST:observer");
+    t.give(0, &["TEST:outcomer"]);
+    let mark = t.mark();
+    t.play(0, "TEST:outcomer").unwrap();
+    let outcomes = t
+        .events_since(mark)
+        .iter()
+        .filter(|e| log_key(e) == "observer_outcome" && arg(e, "outcomer") == 1)
+        .count();
+    assert_eq!(outcomes, 2, "{:?}", keys(&t, mark));
 }
 
 // A **hand counter** is announced `cardPlayed` too (G08 §2.4, the counteraction

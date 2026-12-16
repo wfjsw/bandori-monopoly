@@ -35,7 +35,7 @@ pub const TRITONE: CardDef = CardDef::new(
             "actor == owner && value > 0",
             None,
             counteract).counter_reason(key!("tritone_when")),
-        On::Action(Action::TurnEnd("", None, counteract)),
+        On::Action(Action::TurnEnd("card.placed", None, counteract)),
     ],
 )
 // 规则书「奇迹水晶3」: the `⌛3` marker the client shows.

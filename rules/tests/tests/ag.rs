@@ -5,11 +5,25 @@
 //! as `// 规则书: 「…」`. Assertions follow the text; a behaviour that disagrees
 //! is `#[ignore = "DISCREPANCY: …"]`.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
-
 #![allow(clippy::while_let_loop)]
 
 mod common;
@@ -584,28 +598,51 @@ fn ran_undo_restores_money_and_the_board() {
 // 规则书: 「(1)此卡可作为反击使用 (2)进行一次“afterglow”式的移动…」
 #[test]
 fn detour_can_be_a_counter() {
-    let mut t = Table::vanilla(2);
-    t.give(1, &["AG:回家的路上绕个道"]);
-    t.give(0, &["通用:登上武道馆"]);
-    t.play(0, "通用:登上武道馆").unwrap();
-    // A [反击] window may offer it.
-    if t.counteract_offered("AG:回家的路上绕个道") {
-        t.counteract(1, "AG:回家的路上绕个道").unwrap();
-    }
+    let mut t = Table::new(&["美竹兰", "户山香澄"]);
+    t.clean();
+    t.set_fire(0, 1, 1);
+    t.give(0, &["TEST:diceMover", "AG:回家的路上绕个道"]);
+    t.begin_turn(0);
     skip_all(&mut t);
-    eprintln!("money: {} {}", t.money(0), t.money(1));
+    t.m.world_mut().turn.plan.forced = true;
+    t.dice(&[3, 4]);
+    t.play(0, "TEST:diceMover").unwrap();
+    assert!(
+        t.counteract_offered("AG:回家的路上绕个道"),
+        "P0 can counter its own roll: {}",
+        t.dump_prompt()
+    );
+    t.counteract(0, "AG:回家的路上绕个道").unwrap();
+    let k = t.option("detour_opt_reverse").unwrap();
+    t.answer(0, k).unwrap();
+    let armed_turn_key = t.m.world().st.round * 100 + t.m.world().st.turn + 1;
+    assert_eq!(t.state(0, "latch:detour_next_roll"), armed_turn_key);
+    skip_all(&mut t);
+    t.m.world_mut().turn.main_moved = true;
+    t.end(0).unwrap();
+    skip_all(&mut t);
+    assert_ne!(
+        armed_turn_key,
+        t.m.world().st.round * 100 + t.m.world().st.turn + 1
+    );
+    // No roll consumed the arm in P0's turn. P1's turn start clears the stale
+    // arm before global dispatch evaluates P1's roll.
+    t.dice(&[3, 4]);
+    t.roll(1).unwrap();
+    skip_all(&mut t);
+    assert_eq!(t.state(0, "latch:detour_next_roll"), 0);
 }
 
-/// The counter path's 「并将下一次的移动掷骰变更为1d6」 latch must survive as a
-/// turn-scoped **lingering instance**: a counter's card is not placed, so
-/// without `ctx::linger` the `DiceRollPlan` rewrite and the `DiceRollAfter`
-/// consume never dispatch and the next roll stays 1d20.
+/// The counter path's 「并将下一次的移动掷骰变更为1d6」 latch is explicit
+/// turn-key state: a counter's card is not placed, so the global unplaced
+/// candidate must dispatch the `DiceRollPlan` rewrite and `DiceRollAfter`
+/// consume or the next roll stays 1d20.
 ///
 /// The counter rides a **side** dice move (`TEST:diceMover`, a forced walk --
 /// the only non-main walk that rolls); the turn's main move then is the
 /// 「下一次的移动掷骰」, still in the same turn.
 #[test]
-fn detour_counter_arms_the_next_roll_as_a_lingering_instance() {
+fn detour_counter_arms_the_next_roll_with_explicit_state() {
     let mut t = Table::new(&["美竹兰", "户山香澄"]);
     t.clean();
     // The gate needs an Afterglow (2) whose fire-pot cost is payable.
@@ -627,19 +664,9 @@ fn detour_counter_arms_the_next_roll_as_a_lingering_instance() {
     // Pick a plan (reverse); the activation arg is asked at declaration.
     let k = t.option("detour_opt_reverse").unwrap();
     t.answer(0, k).unwrap();
-    assert!(
-        t.m.world()
-            .turn
-            .lingering
-            .iter()
-            .any(|l| l.card == "AG:回家的路上绕个道"),
-        "the counter lingers its own def: {:?}",
-        t.m.world().turn.lingering
-    );
     assert_eq!(
-        t.state(0, "detour_next_roll"),
-        1,
-        "the next-roll latch is armed"
+        t.state(0, "latch:detour_next_roll"),
+        t.m.world().st.round * 100 + t.m.world().st.turn + 1,
     );
     // Let the side walk finish (it does not settle).
     skip_all(&mut t);
@@ -650,13 +677,13 @@ fn detour_counter_arms_the_next_roll_as_a_lingering_instance() {
     let mark = t.mark();
     t.roll(0).unwrap();
     skip_all(&mut t);
-    // The lingering `DiceRollAfter` consumed the one-shot latch...
+    // The `DiceRollAfter` consumed the one-shot latch...
     assert_eq!(
-        t.state(0, "detour_next_roll"),
+        t.state(0, "latch:detour_next_roll"),
         0,
         "the one-shot latch was consumed"
     );
-    // ...and the lingering `DiceRollPlan` filter rewrote this move's dice
+    // ...and the `DiceRollPlan` filter rewrote this move's dice
     // table to 1d6. The write lands on the roll's own live plan frame
     // (`G04-move-plan.md` §3.2), so it is read by this roll and gone with the
     // frame afterwards -- the cast face is the observable, not `turn.plan`.
@@ -670,6 +697,39 @@ fn detour_counter_arms_the_next_roll_as_a_lingering_instance() {
     assert_eq!(int_arg(&roll.msg, "n"), Some(4), "the loaded face is cast");
     // The picked reverse plan sends those 4 steps backwards.
     assert_eq!(t.pos(0), (from + 56) % 60, "walked the 1d6 backwards");
+}
+
+// An extra turn is still a new TurnCtx: the turn-start cleanup clears the
+// off-field arm before the next roll, even though the seat's turn key is unchanged.
+#[test]
+fn detour_next_roll_expires_at_extra_turn_start() {
+    let mut t = detour_side_roll();
+    detour_counter_on_side_roll(&mut t, "detour_opt_reverse");
+    skip_all(&mut t);
+    let armed = t.state(0, "latch:detour_next_roll");
+    assert_ne!(armed, 0);
+    t.m.world_mut().extra_turns.push(0);
+    t.m.world_mut().turn.main_moved = true;
+    t.end(0).unwrap();
+    skip_all(&mut t);
+    assert_eq!(t.turn(), 0, "the extra turn belongs to P0");
+    assert_eq!(t.state(0, "latch:detour_next_roll"), 0);
+    t.m.world_mut().turn.plan.settles = true;
+    let mark = t.mark();
+    t.dice(&[3, 4]);
+    t.roll(0).unwrap();
+    skip_all(&mut t);
+    assert_eq!(t.state(0, "latch:detour_next_roll"), 0);
+    let roll = t
+        .events_since(mark)
+        .into_iter()
+        .find(|e| e.msg.key() == "log.roll")
+        .expect("the extra turn's main move logs its roll");
+    assert_eq!(
+        int_arg(&roll.msg, "n"),
+        Some(3),
+        "the d20 uses the first face"
+    );
 }
 
 // 规则书: 「[反击] 当你经过一名角色时…你从对方处获得等于对方最贵格子基础购买价格一半数额的资金…」

@@ -74,13 +74,21 @@ pub const DETOUR: CardDef = CardDef::new(
         // counteraction armed it.
         // > [主动]（1）进行一次 “afterglow”式的移动（视为使用一次初始Afterglow角色的
         // > [主动]（1）效果），并将下一次的移动掷骰变更为1d6
-        On::Filter(Filter::DiceRollPlan("slot('detour_next_roll') != 0", None, next_roll)),
+        On::Filter(Filter::DiceRollPlan("slot('latch:detour_next_roll') != 0 && slot('latch:detour_next_roll') == turn_key", None, next_roll)),
         // One-shot consume of the armed next-roll rewrite, on the roll that the
         // plan just built (`diceRollPlan` -> the roll -> `diceRollValue` ->
         // `diceRollAfter`).
         // > [主动]（1）进行一次 “afterglow”式的移动（视为使用一次初始Afterglow角色的
         // > [主动]（1）效果），并将下一次的移动掷骰变更为1d6
-        On::Action(Action::DiceRollAfter("slot('detour_next_roll') != 0", None, consume_next_roll)).silent(),
+        On::Action(Action::DiceRollAfter("slot('latch:detour_next_roll') != 0 && slot('latch:detour_next_roll') == turn_key", None, consume_next_roll)).silent(),
+        // `TurnCtx` is rebuilt at every next_turn, including an extra turn.
+        // Clear the old arm at every player's turn start, not just the owner's.
+        On::Action(Action::TurnStartBefore(
+            "slot('latch:detour_next_roll') != 0",
+            None,
+            consume_next_roll,
+        ))
+        .silent(),
         // 规则书: 「视为使用一次初始Afterglow角色的[主动]（1）效果」 -- the CiRCLE veto
         // armed by the reverse plan ends with the turn.
         On::Schedule("clear_no_reward", "", None, clear_no_reward),
@@ -249,17 +257,11 @@ fn counteract_with_plan(player_id: i32, pick: DetourPick) -> card_sdk::Asked {
     // counter path writes the same `ctx::plan::*` the play path does --
     // `diceRollResult` runs inside the move frame and before `walk`, so the walk
     // reads these writes. See the judgement block at the foot of this file.
+    ctx::state::set(player_id, REVERSE, 0);
     apply_plan(player_id, pick);
-    // A counter's card is not placed, so the card's own hooks below have no
-    // field instance to dispatch from: bind the def as a turn-scoped lingering
-    // instance (`0` = this turn only, the latch is one-shot) instead.
-    ctx::linger(player_id, 0);
-    // 规则书[主动]（1）: 「并将下一次的移动掷骰变更为1d6」 -- armed here, consumed by the
-    // `DiceRollPlan` hook below when the next plan is being built. One-shot: the hook
-    // clears it so it does not rewrite the roll after that.
-
-    // TODO: Such key we need to keep it scoped to this card.
-    ctx::state::set(player_id, NEXT_ROLL, 1);
+    // A counter's card is not placed; its explicitly conditioned hooks still
+    // listen through the global CardDef dispatch.
+    ctx::state::set(player_id, NEXT_ROLL, ctx::turn_key());
     ctx::log(
         player_id,
         &Msg::new(key!("detour_counteract")).player_id("who", player_id),
@@ -268,11 +270,11 @@ fn counteract_with_plan(player_id: i32, pick: DetourPick) -> card_sdk::Asked {
 }
 
 /// Armed when the counteraction fired; the next plan is the one it rewrites.
-const NEXT_ROLL: &str = "detour_next_roll";
+const NEXT_ROLL: &str = "latch:detour_next_roll";
 
 /// The direction the reverse plan picked (1 = reverse the next walk), armed
 /// beside [`NEXT_ROLL`] and consumed with it.
-const REVERSE: &str = "detour_reverse";
+const REVERSE: &str = "latch:detour_reverse";
 
 /// 规则书[主动]（1）: 「下一次的移动掷骰变更为1d6」 -- `DiceRollPlan` is the moment the dice
 /// plan is being built, so this is where the override belongs. Pure: only the

@@ -45,7 +45,7 @@ pub const SOYO_CRYCHIC: CardDef = CardDef::new(
         // the interactive cancel (`ask_yes` + `set_pay_amount(0)` + state writes)
         // sits immediately before the pure `PaySplitChoose` filter stage.
         On::Action(Action::PaySplitChooseBefore(
-            "actor != owner && tile.owner == owner && value > 0",
+            "card.placed && (actor != owner && tile.owner == owner && value > 0)",
             None,
             on_pay,
         )),
@@ -58,8 +58,8 @@ pub const SOYO_CRYCHIC: CardDef = CardDef::new(
         // stand-down keeps this seat's own entry from double-consuming an arm
         // the borrower opened.
         On::Action(Action::DiceRollPlan(
-            "actor == owner && slot('skill.soyoCrychic.armed') != 0 \
-             && slot('skill.soyoCrychic.borrowed') == 0",
+            "card.placed && (actor == owner && slot('skill.soyoCrychic.armed') != 0 \
+             && slot('skill.soyoCrychic.borrowed') == 0)",
             None,
             on_plan,
         ))
@@ -68,8 +68,8 @@ pub const SOYO_CRYCHIC: CardDef = CardDef::new(
         // a teleport plan, so `DiceRollAfter` never fires (no dice) -- `MoveAfter`
         // is the next event for both teleports and walks.
         On::Action(Action::MoveAfter(
-            "actor == owner && slot('skill.soyoCrychic.armed') != 0 \
-             && slot('skill.soyoCrychic.borrowed') == 0",
+            "card.placed && (actor == owner && slot('skill.soyoCrychic.armed') != 0 \
+             && slot('skill.soyoCrychic.borrowed') == 0)",
             None,
             on_plan_after,
         ))

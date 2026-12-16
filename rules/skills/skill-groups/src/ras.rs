@@ -30,7 +30,7 @@ pub const RAS: CardDef = CardDef::new(
         // Turn-start bookkeeping: clear the per-turn latch and drop a stale
         // landing memory. Silent -- the player never sees this as a clause.
         On::Action(Action::TurnStartBefore(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             at_turn_start_reset,
         ))
@@ -41,11 +41,25 @@ pub const RAS: CardDef = CardDef::new(
         // 「受到的」 is `target == owner` (the recipient), not `actor == owner`.
         // Pure decision (ABI v74): the one-shot latch is written by
         // [`mark_taken`] when the allowed effect actually lands.
-        On::Filter(Filter::AbnormalGuard("target == owner", None, on_abnormal)),
+        On::Filter(Filter::AbnormalGuard(
+            "card.placed && (target == owner)",
+            None,
+            on_abnormal,
+        )),
         // One-shot latch for （1）: `Abnormal` reports what actually landed
         // (受到的), self-applied included. Paired with the pure gate above.
-        On::Action(Action::Abnormal("target == owner", None, mark_taken)).silent(),
-        On::Action(Action::Settle(card_sdk::condition::MINE, None, on_settle)).silent(),
+        On::Action(Action::Abnormal(
+            "card.placed && (target == owner)",
+            None,
+            mark_taken,
+        ))
+        .silent(),
+        On::Action(Action::Settle(
+            "card.placed && (actor == owner)",
+            None,
+            on_settle,
+        ))
+        .silent(),
         // [自动]（2）「自己的下回合开始时，如果自己仍在此卡[自动]（2）记录的格子上：可
         // 在运营阶段选择立刻进入移动阶段并将自己的[主要移动]改为[传送]…」 -- the
         // turn start arms it (`AT_START`), the press is this [主动]（1） used in 运营.

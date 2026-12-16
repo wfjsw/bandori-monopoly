@@ -21,8 +21,8 @@ const ACTIVE: &str =
 pub const STATUS_BUILD_OFF: CardDef = CardDef::new(
     "status:build_off",
     &[
-        On::Action(Action::BuildBefore(ACTIVE, None, before_build)),
-        On::Action(Action::BuildAfter(ACTIVE, None, after_build)).silent(),
+        On::Action(Action::BuildBefore("card.placed && (state(actor,'trainee_guide.buildOff') > 0 || state(actor,'ranger.buildOff') > 0)", None, before_build)),
+        On::Action(Action::BuildAfter("card.placed && (state(actor,'trainee_guide.buildOff') > 0 || state(actor,'ranger.buildOff') > 0)", None, after_build)).silent(),
     ],
 )
 .board_role("status");

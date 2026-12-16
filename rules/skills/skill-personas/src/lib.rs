@@ -53,7 +53,7 @@ use card_sdk::CardDef;
 /// even when the skill is placed mid-game) and `DeckAtGameStart` (where
 /// 「初始N」 is created), e.g.
 /// `On::Action(Action::TurnStartBefore("", None, declare_cap, None))` and
-/// `On::Action(Action::DeckAtGameStart("", None, declare_cap, None))`.
+/// `On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap, None))`.
 ///
 /// The cap is written **only when unset** (0), so a later `adjust_cap`
 /// (「火罐上限加1」, e.g. `PPP:[衍生]拍卖撤下来了`) survives the per-turn

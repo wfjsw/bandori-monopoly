@@ -45,13 +45,13 @@ pub const EVE: CardDef = CardDef::new(
         // The (1) entry carries its own seal guard -- 「[拥有者]不可使用…若宫伊芙…的
         // [主动]（1）技能」 (初次演出事故).
         On::Action(Action::DeckAtGameStart(
-            "group_is(owner, 'Pastel✽Palettes')",
+            "card.placed && (group_is(owner, 'Pastel✽Palettes'))",
             Some(press_gate),
             at_start,
         )),
         // [主动]（1） 「投掷前」 -- ask + flips. Action: prompts allowed.
         On::Action(Action::DiceRollBefore(
-            "actor == owner && slot('ppFansUp') >= 1",
+            "card.placed && (actor == owner && slot('ppFansUp') >= 1)",
             Some(roll_ok),
             on_before,
         )),

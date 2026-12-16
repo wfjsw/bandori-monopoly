@@ -42,7 +42,7 @@ pub const AVE_MUJICA: CardDef = CardDef::new(
         // a short player and charges before the body.
         On::Play("", Some(can_halve), halve).cost("星星贴纸", crate::copy_sticker_cost),
         On::Action(Action::TurnStartBefore(
-            "slot('skillState') != 0",
+            "card.placed && (slot('skillState') != 0)",
             None,
             at_turn_start,
         )),
@@ -70,7 +70,7 @@ pub const AVE_MUJICA: CardDef = CardDef::new(
             after_bend,
         )),
         On::Action(Action::TurnEnd(
-            "actor == owner && slot('skillState') == 2",
+            "card.placed && (actor == owner && slot('skillState') == 2)",
             None,
             at_turn_end,
         )),
@@ -293,12 +293,12 @@ fn at_turn_end(player_id: i32) -> card_sdk::Asked {
 }
 
 /// Roster band row for this band skill (ABI v63).
-pub const BAND: bandori_std::roster::GroupDef =
-bandori_std::roster::GroupDef::new(r#"Ave Mujica"#)
+pub const BAND: bandori_std::roster::GroupDef = bandori_std::roster::GroupDef::new(r#"Ave Mujica"#)
     .short_name(r#"Mujica"#)
     .color(r#"#881144"#)
     .skill(r#"假面之下的真实"#)
-    .text(r#"自己可进入或退出[人偶模式]；未处于[人偶模式]不另设独立状态。
+    .text(
+        r#"自己可进入或退出[人偶模式]；未处于[人偶模式]不另设独立状态。
 [自动]：
 （1）游戏开始时，自己未处于[人偶模式]。自己处于[人偶模式]的第三回合开始时，为此卡添加1个[奇迹水晶]。
 （2）自己处于[人偶模式]时：[收取]与[支付]的资金改为1.5倍，只改变自己的收支，对应其他玩家的收支不变。
@@ -308,7 +308,8 @@ bandori_std::roster::GroupDef::new(r#"Ave Mujica"#)
 - 回合结束后：若[火罐]为0，退出[人偶模式]。
 - 退出[人偶模式]时：失去所有剩余[火罐]。
 [主动]：
-（1）自己处于[人偶模式]且进行1次[支付]时：可使用此卡的1个[奇迹水晶]，使此次[支付]金额减半。"#)
+（1）自己处于[人偶模式]且进行1次[支付]时：可使用此卡的1个[奇迹水晶]，使此次[支付]金额减半。"#,
+    )
     .logo("");
 
 //

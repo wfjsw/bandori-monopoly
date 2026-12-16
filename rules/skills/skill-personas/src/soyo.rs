@@ -41,13 +41,13 @@ const WAS: &str = "skill.soyoClear.was";
 pub const SOYO: CardDef = CardDef::new(
     "skill:长崎素世:通透的颜色",
     &[
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::Pass("card.placed && (actor == owner && tile_is(tile.id, \"circle\"))", None, on_pass)),
         // [主动]（1）「移动掷骰后可消耗一个火罐」 -- only with a pot to spend, and
         // only on a free roll.
         On::Action(Action::DiceRollAfter(
-            "actor == owner && charge(owner) >= 1 && plan.fixed_roll == null",
+            "card.placed && (actor == owner && charge(owner) >= 1 && plan.fixed_roll == null)",
             None,
             offer,
         )),
@@ -56,13 +56,13 @@ pub const SOYO: CardDef = CardDef::new(
         // while the `Settle` body is parked, so reading it there would already
         // include the dealer's charge. Silent bookkeeping.
         On::Action(Action::SettleBefore(
-            "actor == owner && slot('skill.soyoClear.armed') != 0",
+            "card.placed && (actor == owner && slot('skill.soyoClear.armed') != 0)",
             None,
             arm_waiver,
         ))
         .silent(),
         On::Action(Action::Settle(
-            "actor == owner && slot('skill.soyoClear.armed') != 0",
+            "card.placed && (actor == owner && slot('skill.soyoClear.armed') != 0)",
             None,
             on_settle,
         )),
@@ -70,7 +70,7 @@ pub const SOYO: CardDef = CardDef::new(
         // pins this to the landing the re-colour wrote -- the nested dealer
         // settle has its own `settleAfter` on the agent tile.
         On::Action(Action::SettleAfter(
-            "actor == owner && slot('skill.soyoClear.coloured') == tile.id + 1 && slot('skill.soyoClear.waived') > 0",
+            "card.placed && (actor == owner && slot('skill.soyoClear.coloured') == tile.id + 1 && slot('skill.soyoClear.waived') > 0)",
             None,
             after_settle,
         )),

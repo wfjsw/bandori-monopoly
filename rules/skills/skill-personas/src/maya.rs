@@ -27,13 +27,13 @@ pub const MAYA: CardDef = CardDef::new(
         // The (1) entry carries its own seal guard -- 「[拥有者]不可使用…大和麻弥…的
         // [主动]（1）技能」 (初次演出事故).
         On::Action(Action::DeckAtGameStart(
-            "group_is(owner, 'Pastel✽Palettes')",
+            "card.placed && (group_is(owner, 'Pastel✽Palettes'))",
             Some(press_gate),
             at_start,
         )),
         // [主动]（1） replaces the draw, so it runs at the per-card **before** point.
         On::Action(Action::DrewBefore(
-            "actor == owner && slot('ppFansUp') >= 1",
+            "card.placed && (actor == owner && slot('ppFansUp') >= 1)",
             None,
             on_draw,
         )),

@@ -34,8 +34,8 @@ pub const EVE_BUSHIDO: CardDef = CardDef::new(
     "PP:[若宫伊芙]属于我的武士道！",
     &[
         On::Play("", None, eve_bushido),
-        On::Action(Action::Drew("", Some(drew_guard), drew)),
-        On::Action(Action::SettleBefore("", None, settle_before)),
+        On::Action(Action::Drew("card.placed", Some(drew_guard), drew)),
+        On::Action(Action::SettleBefore("card.placed", None, settle_before)),
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"属于我的武士道！"#)

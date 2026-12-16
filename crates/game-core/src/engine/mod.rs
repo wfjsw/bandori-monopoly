@@ -64,7 +64,7 @@ pub use work::{
     WorkItem,
 };
 pub use world::{
-    CounteractRecord, DeckPlacement, Extreme, FixedFace, Hidden, Lingering, PlayRecord, Scheduled,
+    CounteractRecord, DeckPlacement, Extreme, FixedFace, Hidden, PlayRecord, Scheduled,
     SettleAnswer, SharedWorld, TurnCtx, TurnSnapshot, World, ZoneTransition,
 };
 

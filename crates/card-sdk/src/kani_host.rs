@@ -282,7 +282,6 @@ pub enum Op {
     buy = 264,
     acquire = 265,
     agent_offer = 266,
-    linger = 267,
     card_immune = 268,
     card_mortgage = 269,
     card_text_mentions = 270,

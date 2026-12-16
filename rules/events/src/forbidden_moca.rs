@@ -19,7 +19,11 @@ pub const FORBIDDEN_MOCA: CardDef = CardDef::new(
         // up. `always` deleted (a no-op prefetch); the `value` param is the
         // face being halved (effect), not applicability. G03 R9: a halving
         // stays on the final DiceRollValue pass, gated to move rolls.
-        On::Filter(Filter::DiceRollValue("roll_purpose == 1", None, halve)),
+        On::Filter(Filter::DiceRollValue(
+            "card.placed && (roll_purpose == 1)",
+            None,
+            halve,
+        )),
         On::Schedule("expire", "", None, expire),
     ],
 )
@@ -29,7 +33,9 @@ pub const FORBIDDEN_MOCA: CardDef = CardDef::new(
 .meta(
     &card_sdk::meta::CardMeta::new()
         .name(r#"Forbidden Moca"#)
-        .text(CardText::para(r#"直到你的下个回合结束，场上所有移动掷骰/2，在你的下个回合结束时永久移除此事件！"#))
+        .text(CardText::para(
+            r#"直到你的下个回合结束，场上所有移动掷骰/2，在你的下个回合结束时永久移除此事件！"#,
+        ))
         // sheet cell A20
         .derived(false),
 );

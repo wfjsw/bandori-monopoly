@@ -1297,8 +1297,7 @@ pub fn dispatch(op: Op, a: Args) -> i64 {
         | Op::turn_rolls
         | Op::turn_snapshot
         | Op::turn_start_pos
-        | Op::schedule_turn_end
-        | Op::linger => arm_stub_zero(a),
+        | Op::schedule_turn_end => arm_stub_zero(a),
         Op::targeted_count => world::with_world(|w| {
             let p = a0;
             if p >= 0 && (p as usize) < MAX_PLAYERS {
@@ -3086,10 +3085,6 @@ pub fn arm_set_effective_card_at(a: Args) -> i64 {
 pub fn arm_rent_of(a: Args) -> i64 {
     let [a0, ..] = a;
     world::with_world(|w| w.rent_of(a0)) as i64
-}
-
-pub fn arm_linger(_a: Args) -> i64 {
-    0
 }
 
 pub fn arm_log(a: Args) -> i64 {

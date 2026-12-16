@@ -517,28 +517,6 @@ pub struct TurnCtx {
     /// 100 = full, 50 = half, 0 = free (「本回合加盖房屋变为免费」).
     #[serde(default = "full_build_cost")]
     pub build_cost_pct: i32,
-    /// Turn-scoped lingering card instances (`docs/PURCHASE.md` P5). Each entry
-    /// is `(card_id, owner, expires_turn)`; the entry lives until `expires_turn`
-    /// and is cleared at turn start. This is the hand-card home for 「本回合」
-    /// effects: a card that wants 「本回合购买格子时spend资金降低N」 lingers with a
-    /// `BuyAdd` hook on its own def, and one that wants 「本回合无法加盖房屋」
-    /// lingers carrying `prop::NO_BUILD`.
-    #[serde(default)]
-    pub lingering: Vec<Lingering>,
-}
-
-/// One turn-scoped lingering card instance (`docs/PURCHASE.md`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Lingering {
-    /// The card rule's id (the `CardDef` the instance binds).
-    pub card: String,
-    /// The player the instance acts for.
-    pub owner: i32,
-    /// The turn number it expires on (`0` = this turn only).
-    pub expires: i32,
-    /// Props the instance carries (e.g. `prop::NO_BUILD`).
-    #[serde(default)]
-    pub props: std::collections::BTreeMap<String, i32>,
 }
 
 impl Default for TurnCtx {
@@ -595,7 +573,6 @@ impl Default for TurnCtx {
             build_discount: 0,
             build_discount_layers: 0,
             build_cost_pct: full_build_cost(),
-            lingering: Vec::new(),
         }
     }
 }

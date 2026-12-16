@@ -4,8 +4,12 @@
 //! model without a Kani cfg.
 
 #![allow(clippy::duplicated_attributes)]
-
-#![allow(dead_code, non_snake_case, clippy::needless_range_loop, clippy::ptr_arg)]
+#![allow(
+    dead_code,
+    non_snake_case,
+    clippy::needless_range_loop,
+    clippy::ptr_arg
+)]
 
 use std::env;
 use std::fmt::Write as _;
@@ -323,7 +327,6 @@ const ARRAY_OPS: &[&str] = &[
     "buy",
     "acquire",
     "agent_offer",
-    "linger",
     "card_immune",
     "card_mortgage",
     "card_text_mentions",

@@ -22,7 +22,7 @@ pub const CIRCLE_STAFF: CardDef = CardDef::new(
     // for a 通用 card and with something to discard. Prefix is a residual
     // (string match on the played id); hand size is CEL.
     &[On::Action(Action::Card(
-        "actor == owner && hand(owner) >= 1",
+        "card.placed && (actor == owner && hand(owner) >= 1)",
         Some(is_general_card),
         on_played,
     ))],

@@ -52,7 +52,7 @@ pub const CIRCLE: CardDef = CardDef::new(
         // up and suppresses the pass; a rule swap re-homes both texts with the
         // bodies (`World::governing_square`).
         On::Settle("", None, settle).texts(&[(text_slot::SETTLE, "", "deed.note.circleSettle")]),
-        On::Action(Action::PassTile("", Some(pass_pays), on_pass)).texts(&[(
+        On::Action(Action::PassTile("card.placed", Some(pass_pays), on_pass)).texts(&[(
             text_slot::PASS,
             "",
             "deed.note.circlePass",

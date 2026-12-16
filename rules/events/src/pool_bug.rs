@@ -19,8 +19,8 @@ pub const POOL_BUG: CardDef = CardDef::new(
     "event:卡池BUG",
     &[
         On::Play("", None, play),
-        On::Action(Action::Event("", Some(always), on_event)),
-        On::Action(Action::BuildBefore("", Some(always), before_build)),
+        On::Action(Action::Event("card.placed", Some(always), on_event)),
+        On::Action(Action::BuildBefore("card.placed", Some(always), before_build)),
     ],
 ).rule()
         .meta(&card_sdk::meta::CardMeta::new()

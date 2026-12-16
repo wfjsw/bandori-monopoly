@@ -9,7 +9,6 @@
 //!
 //! not the skill-cost substitution is refunded immediately.
 
-
 use bandori_std::ctx::{self, trigger, CardPile};
 use bandori_std::kind::Actions;
 use card_sdk::{it, CardText};
@@ -29,12 +28,12 @@ pub const TOMORI_NO_LONGER: CardDef = CardDef::new(
         // TODO(ABI) trigger uid: `trigger::card_is` is name-only, so with two
         // copies on the field one copy's raise also runs the other copy's
         // `refill`, which consumes the player-wide `SLOT_COVERING` slot.
-        On::Action(Action::CounterChanged(card_sdk::condition::MINE, Some(refill_guard), refill)),
+        On::Action(Action::CounterChanged("card.placed && (actor == owner)", Some(refill_guard), refill)),
         // （3）「此卡上的奇迹水晶耗尽后，[移除]此卡」 -- swept whenever the
         // count is empty once the refund above had its say, whichever write
         // emptied it (the skill-cost swap, a move, or a decay).
         // `CounterChanged` is name-filtered to `counter::CRYSTALS`.
-        On::Action(Action::CounterChanged("", Some(sweep_guard), sweep)),
+        On::Action(Action::CounterChanged("card.placed", Some(sweep_guard), sweep)),
         // （2）「可移除此卡上的一个[奇迹水晶]以代替此次技能的火罐消耗」 -- a
         // fire-cost substitution. The offer exists only for a positive spend
         // with a crystal to trade; accepting cancels the fire spend and burns
@@ -51,7 +50,7 @@ pub const TOMORI_NO_LONGER: CardDef = CardDef::new(
         // band skill's turn-end drain do not offer it. `fire::spend` opens this
         // window over the whole cost (temp pots included) before any pot
         // moves; one crystal replaces the entire fire cost.
-        On::Action(Actions::ChargePaying("charge_is_skill && actor == owner && card.counter('crystals') >= 1", None, cover)),
+        On::Action(Actions::ChargePaying("card.placed && (charge_is_skill && actor == owner && card.counter('crystals') >= 1)", None, cover)),
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"不再迷茫"#)

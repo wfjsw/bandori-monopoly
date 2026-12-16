@@ -55,13 +55,18 @@ const HALF_PRICE: &str = "skill.tomoriPoem.halfPrice";
 /// their field at all: the borrower carries the one bend and this filter must
 /// stand down wherever both could answer.
 const BORROWED: &str = "skill.tomoriPoem.borrowed";
+const SHOUT: &str = "CRYCHIC:（灯）内心的呐喊";
 
 pub const TOMORI: CardDef = CardDef::new(
     "skill:高松灯:诗超绊",
     &[
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::Pass(bandori_std::guards::OWN_DEED, None, on_pass)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::Pass(
+            "card.placed && (actor == owner && tile_is(tile.id, \"ring\"))",
+            None,
+            on_pass,
+        )),
         // （2）/（3） applicability: a landing within five tiles of the other
         // party. `actor == owner` is （3） (own landing near someone else);
         // `actor != owner` is （2） (someone else's landing near us). Both arms
@@ -69,7 +74,7 @@ pub const TOMORI: CardDef = CardDef::new(
         // The pot-cost split and the fire balance stay residual (dynamic).
         // `dist` / `pos` are CEL natives (docs/GUARDS.md §4.2).
         On::Action(Action::SettleBefore(
-            "tile.id >= 0",
+            "card.placed && (tile.id >= 0)",
             Some(before_settle_applies),
             before_settle,
         ))
@@ -81,17 +86,29 @@ pub const TOMORI: CardDef = CardDef::new(
         // player on the forced settle, the same player again on the owed one.
         // `is_placed` is not required -- the owed settle runs from a schedule,
         // after this instance may be gone.
-        On::Filter(Filter::PaySplitMul("", Some(half_price_applies), on_pay)),
+        On::Filter(Filter::PaySplitMul(
+            "card.placed || slot('skill.tomoriPoem.halfPrice') > 0",
+            Some(half_price_applies),
+            on_pay,
+        )),
         // 「并在自己的下回合结束时[触发结算]」 -- a schedule, not a TurnEnd
         // hook: the moved player need not be this card's owner.
         On::Schedule("owed_settle", "", None, owed_settle),
         // The owed settle's payment happens after `owed_settle` returns (the
         // host request is deferred); drop the half-price latch when it is done.
         // Only a card-forced settle (`settle_redirect`) is that one.
-        On::Action(Action::SettleAfter("", None, clear_owed_paying)),
+        On::Action(Action::SettleAfter(
+            "card.placed || slot('skill.tomoriPoem.halfPrice') > 0",
+            None,
+            clear_owed_paying,
+        )),
         // Drop the once-per-move latch when the move is fully resolved (after
         // any settle), so the next move gets a fresh press.
-        On::Action(Action::MoveResolved("", None, clear_used_this_move)),
+        On::Action(Action::MoveResolved(
+            "card.placed",
+            None,
+            clear_used_this_move,
+        )),
     ],
 )
 .rule()
@@ -257,6 +274,17 @@ fn clear_used_this_move(_player_id: i32) -> card_sdk::Asked {
 /// (`BORROWED`); the two must not compose on one payment.
 fn half_price_applies(_player_id: i32) -> bool {
     let payer = ctx::trigger::player_id();
+    // An unplaced global candidate can answer at the owed settle too. Let the
+    // shout's own bend answer when that card is still on the field.
+    if !ctx::is_placed()
+        && (0..ctx::player_count()).any(|p| {
+            ctx::field_instances(p)
+                .iter()
+                .any(|(_, c)| c.as_str() == SHOUT)
+        })
+    {
+        return false;
+    }
     ctx::trigger::settle_tile() >= 0
         && state::get(payer, HALF_PRICE) > 0
         && state::get(payer, BORROWED) == 0

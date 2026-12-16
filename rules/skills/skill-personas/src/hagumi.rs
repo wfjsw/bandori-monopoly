@@ -46,35 +46,43 @@ pub const HAGUMI: CardDef = CardDef::new(
     "skill:北泽育美:全垒打！",
     &[
         // 「自己的每个回合开始时在“北泽精肉店”生成1个[可乐饼]」 -- the owner's turn start, once.
-        On::Action(Action::TurnStart("actor == owner", None, at_turn_start)),
+        On::Action(Action::TurnStart(
+            "card.placed && (actor == owner)",
+            None,
+            at_turn_start,
+        )),
         // 「其他角色拥有4个[可乐饼]时，自动移除其所有[可乐饼]并使其获得一层[停留]」 -- a
         // standing count clause on the post-commit `markerChanged` event: the
         // holder is the raise seat (`actor`), `owner` is her. A write to any
         // other seat's 可乐饼 trips it; her own gain does not.
         On::Action(Action::MarkerChanged(
-            "actor != owner && counter_is('可乐饼')",
+            "card.placed && (actor != owner && counter_is('可乐饼'))",
             None,
             on_marker_changed,
         )),
         // The sweep's catch-all tick: a held write made while a
         // `markerChanged` dispatch is already open is not re-raised (the
         // depth guard), so the count is re-read once at every turn end.
-        On::Action(Action::TurnEnd("", None, on_turn_end)),
+        On::Action(Action::TurnEnd("card.placed", None, on_turn_end)),
         // 「自己[经过]格子上的[可乐饼]时」 / 「其他角色[经过]格子上的[可乐饼]时」 -- a tile
         // with a croquette is the hook's applicability (`count_marks` is not in
         // the condition vocabulary, so it is the residual guard).
-        On::Action(Action::Pass("", Some(on_pass_has_croquette), on_pass)),
+        On::Action(Action::Pass(
+            "card.placed",
+            Some(on_pass_has_croquette),
+            on_pass,
+        )),
         // 「自己[经过]其他角色时」 -- the passer's step onto a tile another player
         // stands on (行动阶段 12 [经过]). The other player is read off the tile
         // (`passTile` has no `target`).
         On::Action(Action::PassTile(
-            "actor == owner",
+            "card.placed && (actor == owner)",
             Some(passing_a_player),
             on_pass_player,
         )),
         // 「自己的运营阶段：可使用4个[可乐饼]，自己[获得]1000资金」 -- the skill button.
         On::Play("", Some(can_cash), cash),
-        On::Filter(Filter::DiceRollPlan("", None, on_plan)),
+        On::Filter(Filter::DiceRollPlan("card.placed", None, on_plan)),
     ],
 )
 .rule();

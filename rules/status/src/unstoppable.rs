@@ -37,7 +37,7 @@ pub const STATUS_UNSTOPPABLE: CardDef = CardDef::new(
         // self-caused move (`by == actor`) is chosen, not 「受到的」, and never
         // reaches here (the engine does not raise it).
         On::Action(Action::AbnormalChoice(
-            "state(actor,'unstoppable') > 0 && value >= 4 && by != actor",
+            "card.placed && (state(actor,'unstoppable') > 0 && value >= 4 && by != actor)",
             None,
             on_abnormal_choice,
         )),
@@ -46,7 +46,7 @@ pub const STATUS_UNSTOPPABLE: CardDef = CardDef::new(
         // so it does not land and opens no `effect` window. A self-caused move
         // (`by == actor`) is chosen, not 「受到的」, and walks.
         On::Filter(Filter::AbnormalGate(
-            "step == 0 && state(actor,'unstoppable') > 0 && value >= 4 && by != actor",
+            "card.placed && (step == 0 && state(actor,'unstoppable') > 0 && value >= 4 && by != actor)",
             None,
             refuse,
         )),
@@ -56,7 +56,7 @@ pub const STATUS_UNSTOPPABLE: CardDef = CardDef::new(
         // reverse always do; a landed layer (kinds 1-3) does unless the mover
         // is [不可阻挡]; teleport (4) never does.
         On::Filter(Filter::AbnormalGate(
-            "step == 1 && value != 4 && (value >= 5 || state(actor,'unstoppable') == 0)",
+            "card.placed && (step == 1 && value != 4 && (value >= 5 || state(actor,'unstoppable') == 0))",
             None,
             exempt,
         )),

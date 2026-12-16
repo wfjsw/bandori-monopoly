@@ -33,14 +33,14 @@ pub const ASUKAYAMA: CardDef = CardDef::new(
         // `TurnStartBefore`, not `TurnStart`: the deadline must pass even when
         // their turn is auto-skipped (e.g. [除外]), so the event is not
         // stretched by whatever skips the turn.
-        On::Action(Action::TurnStartBefore("", None, no_hand_fold)),
-        On::Action(Action::TurnEnd("", None, no_hand_clear)),
+        On::Action(Action::TurnStartBefore("card.placed", None, no_hand_fold)),
+        On::Action(Action::TurnEnd("card.placed", None, no_hand_clear)),
         // A holder who leaves the match takes the owed clause with them: an
         // out seat gets no `turnEnd`, so the clock would otherwise never end.
-        On::Action(Action::BeforeBankrupt("", None, no_hand_drop_out)),
+        On::Action(Action::BeforeBankrupt("card.placed", None, no_hand_drop_out)),
         // 「不可使用手牌」 -- the play gate. The counter is the whole answer
         // (CEL-only), so the engine applies it to hand-card plays.
-        On::Filter(Filter::PlayGate(NO_HAND_HELD, None, refuse)),
+        On::Filter(Filter::PlayGate("card.placed && (state(actor,'noHand') > 0)", None, refuse)),
     ],
 )
 .rule()

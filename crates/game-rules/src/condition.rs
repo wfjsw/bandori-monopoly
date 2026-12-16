@@ -496,9 +496,7 @@ impl<S: SnapSrc> CondView for SnapView<'_, S> {
             .collect()
     }
     fn tile_id_table(&self) -> Vec<(String, i64)> {
-        collect_tile_ids(self.src)
-            .into_iter()
-            .collect()
+        collect_tile_ids(self.src).into_iter().collect()
     }
     fn tile_kind_list(&self, kind: &str) -> Vec<i64> {
         let count = self.src.tile_count();
@@ -1867,6 +1865,8 @@ pub const SLOT_NAMES: &[&str] = &[
     "want_human_boost",
     // `（灯）诗超绊` due-payment latch (`state::set(player_id, DUE, ...)`).
     "skill.tomoriPoem.due",
+    // Deferred settle payment bend, live after the skill / borrower left play.
+    "skill.tomoriPoem.halfPrice",
     // `（莉莉）坚定决心` passed-this-turn latch (`state::set(player_id, PASSED, ...)`).
     "skill.rimiResolve.passed",
     // `（鸫）素日日常` owed-money latch (`state::set(player_id, OWED, ...)`).
@@ -1915,9 +1915,13 @@ pub const SLOT_NAMES: &[&str] = &[
     // PP fan counters (`skill_groups::fans::{UP,DOWN}` in the state dict).
     "ppFansUp",
     "ppFansDown",
-    // `detour` next-roll 1d6 arm (`state::set(player_id, NEXT_ROLL, 1)`); the
-    // `On::RollPlan` condition is `slot('detour_next_roll') != 0`.
-    "detour_next_roll",
+    // `detour` next-roll 1d6 arm (`state::set(player_id, NEXT_ROLL, ...)`); the
+    // `DiceRollPlan` condition reads the latched value.
+    "latch:detour_next_roll",
+    "latch:tsugu_ycm_discount",
+    "latch:maze_warehouse_free_buy",
+    "latch:council_check_no_build",
+    "latch:nfo_gain",
     // `sayo` / `sayo_play` once-per-turn lock (`state::set(player_id, USED, turn_key)`).
     "skill.sayoThorns.used",
     // `nyamu` flip count (`state::set(player_id, FLIPPED, n)`).

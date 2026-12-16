@@ -22,9 +22,7 @@
 
 use bandori_std::ctx::{self, trigger};
 use bandori_std::kind::Actions;
-use card_sdk::abi::{
-    prop, roll_source, ChainKind, MarkFilter, RollPurpose, TriggerKind,
-};
+use card_sdk::abi::{prop, roll_source, ChainKind, MarkFilter, RollPurpose, TriggerKind};
 use card_sdk::{key, Action, CardDef, Msg, On};
 
 /// The mark kind 「[多惠标记]」 (engine key 「多惠兔子」).
@@ -33,17 +31,17 @@ const RABBIT: &str = "多惠兔子";
 pub const TAE: CardDef = CardDef::new(
     "skill:花园多惠:花园警察，出警！",
     &[
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
         On::Action(Actions::PassRewardAffected(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             on_circle,
         )),
         // 「当你经过有[多惠标记]的格子时」 -- a tile with rabbits is the hook's
         // applicability (residual guard; `condition::MINE` already states the actor).
         On::Action(Action::Pass(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             Some(on_pass_has_rabbits),
             on_pass,
         )),

@@ -32,25 +32,35 @@ const STAY_DEC: &str = "skill.anonStay.dec";
 pub const ANON: CardDef = CardDef::new(
     "skill:千早爱音:重新开始",
     &[
-        On::Action(Action::TurnStartBefore("actor == owner", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
+        On::Action(Action::TurnStartBefore(
+            "card.placed && (actor == owner)",
+            None,
+            declare_cap,
+        ))
+        .silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::Pass(
+            "card.placed && (actor == owner && tile_is(tile.id, \"circle\"))",
+            None,
+            on_pass,
+        )),
         // [主动]（2）「自己[传送]后，可以消耗2个火罐」 -- the offer exists only
         // for the `Teleport` kind and with two pots to spend. Kind is a
         // residual (`AbKind` match); fire is CEL.
         On::Action(Action::Abnormal(
-            "actor == owner && charge(owner) >= 2",
+            "card.placed && (actor == owner && charge(owner) >= 2)",
             Some(on_teleport),
             on_teleport_outcome,
         )),
         // [主动]（1）「自己回合结束时自己的[停留]减少层数时」 -- memo the
         // pending decrease before the tick, then offer at `TurnEnd`.
-        On::Action(Action::TurnEndBefore("actor == owner", None, mark_stay_dec)).silent(),
-        On::Action(Action::TurnEnd(
-            "",
+        On::Action(Action::TurnEndBefore(
+            "card.placed && (actor == owner)",
             None,
-            on_stay_tick,
-        )),
+            mark_stay_dec,
+        ))
+        .silent(),
+        On::Action(Action::TurnEnd("card.placed", None, on_stay_tick)),
     ],
 )
 .rule()

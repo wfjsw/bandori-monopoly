@@ -1663,7 +1663,7 @@ impl World {
     }
 
     /// [`Self::cant_build_on`] without the ownership test: every tile veto
-    /// (buyable flag, `NO_BUILD` placements and lingering, `NO_BUILD_ABOVE`,
+    /// (buyable flag, `NO_BUILD` placements and hand-card latches, `NO_BUILD_ABOVE`,
     /// ring, mortgage, upgrade table, full, out) still applies.
     pub fn guard_buildable(
         &self,
@@ -1685,8 +1685,7 @@ impl World {
         // and the disarming; the reader is the rule instance. Two placements
         // are read, the same shape as the the start square veto: the player's own field
         // instance (a per-player veto) and the tile's rule instance (a per-tile
-        // veto). A hand card's 「本回合无法加盖房屋」 rides a lingering instance
-        // instead -- see below.
+        // A hand card's 「本回合无法加盖房屋」 uses a hand-card latch instead.
         if s.field.iter().any(|f| {
             f.props
                 .get(crate::state::prop::NO_BUILD)
@@ -1724,19 +1723,10 @@ impl World {
         {
             return Some(Msg::new("err.build_blocked"));
         }
-        // 学生会的检查's 「本回合无法加盖房屋」 rides a **lingering** instance
-        // carrying `prop::NO_BUILD` (`docs/PURCHASE.md` P5) -- the hand-card
-        // home for a per-player veto, since a hand play has no field instance
-        // for `ctx::set_prop` to write. It keeps its own message key so the
-        // log line does not move.
-        if self.turn.lingering.iter().any(|l| {
-            l.owner == player_id
-                && l.props
-                    .get(crate::state::prop::NO_BUILD)
-                    .copied()
-                    .unwrap_or(0)
-                    > 0
-        }) {
+        // 学生会的检查's 「本回合无法加盖房屋」 is a hand-card state
+        // condition, keyed to the turn that armed it.
+        let armed = s.state_get("latch:council_check_no_build");
+        if armed != 0 && armed == self.st.round * 100 + self.st.turn + 1 {
             return Some(Msg::new("err.build_denied"));
         }
         // No upgrade past the declared table (a rule may also stamp

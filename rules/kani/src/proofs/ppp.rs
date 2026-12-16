@@ -111,7 +111,7 @@ crate::host_subset!(ppp_dispatch {
     // Move-plan / settle / offer protocol stubs (benign 0).
     set_steps | set_reverse | set_stop_at | set_parity | set_settles
     | set_kind | set_teleport_to | set_start | set_base_dice | set_rent_factor
-    | schedule_turn_end | linger | card_offer_build | can_build_on
+    | schedule_turn_end | card_offer_build | can_build_on
     | set_roller | set_signed | set_settle_tile | set_pay_factor
     | set_no_buy | set_no_build | set_build_anywhere | add_base_dice
     | add_extra_dice | set_min_roll | set_extra_steps | set_more_steps

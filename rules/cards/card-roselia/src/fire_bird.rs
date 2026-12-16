@@ -32,7 +32,7 @@ pub const FIRE_BIRD: CardDef = CardDef::new(
         // `target` may name someone else for the owner's own tile (and vice
         // versa). `tile` rides the pay payload through every split stage.
         On::Filter(Filter::PaySplitMul("card.placed && pay_is_rent && tile.id >= 0 && tile.owner == owner", None, pay_mul)),
-        On::Action(Action::CounterChanged("", Some(crystals_changed_guard), on_crystals_changed)),
+        On::Action(Action::CounterChanged("card.placed", Some(crystals_changed_guard), on_crystals_changed)),
     ],
 ).props(&[(card_sdk::abi::prop::EST_COST, 1600), (card_sdk::abi::prop::SONG, 1)]).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"Fire bird"#)

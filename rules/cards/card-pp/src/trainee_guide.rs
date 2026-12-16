@@ -35,7 +35,7 @@ pub const TRAINEE_GUIDE: CardDef = CardDef::new(
     &[
         On::Play("", None, trainee_guide),
         // 规则书[持续]（2）: 「回合结束时添加1个[奇迹水晶]」 -- the tick only.
-        On::Action(Action::TurnEnd("", Some(turn_end_guard), turn_end)),
+        On::Action(Action::TurnEnd("card.placed", Some(turn_end_guard), turn_end)),
         // 规则书[持续]（3）: 「此卡拥有至少5个[奇迹水晶]时…随后进入弃卡区」 -- a
         // state clause on the crystal count: any write that lands on >= 5
         // leaves the field, including the [手] placement `set_crystals` and the

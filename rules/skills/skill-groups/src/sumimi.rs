@@ -42,7 +42,11 @@ pub const SUMIMI: CardDef = CardDef::new(
         // Both halves of （1） live in the body: add when GOT, else clear.
         // The old `slot('skill.sumimi.got') == 0` guard only ever admitted the
         // clear branch (FINDINGS C-SUMIMI-band-01).
-        On::Action(Action::TurnEndBefore("actor == owner", None, at_turn_end)),
+        On::Action(Action::TurnEndBefore(
+            "card.placed && (actor == owner)",
+            None,
+            at_turn_end,
+        )),
     ],
 )
 .rule();

@@ -54,6 +54,12 @@ pub const COUNCIL_CHECK: CardDef = CardDef::new(
             None,
             on_zone_left,
         )),
+        On::Action(Action::TurnStartBefore(
+            "slot('latch:council_check_no_build') != 0",
+            None,
+            clear_no_build,
+        ))
+        .silent(),
     ],
 ).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"学生会的检查"#)
@@ -62,6 +68,13 @@ pub const COUNCIL_CHECK: CardDef = CardDef::new(
         .text(CardText::of(&[sec(r#""#, &[para(r#"移动结束后，若前后3格内存在你拥有地契的格子：可在[结算]前打出此卡，向抽卡区加入1张“觉悟”。本回合无法加盖房屋，但可支付该格子1层房屋建造价格的一半，将此卡放在该格子上。"#), para(r#"下一个[经过]该格子、且[移动终点]不在该格子的其他玩家，在该格子[强制停下]并进行[结算]。因此卡[强制停下]的玩家，此次[结算]地租价格为原本的一半。"#), para(r#"此卡进入弃卡区时，若[结算]获得的资金小于本卡原应拿到的资金，或未进行[结算]：获得发动此卡消耗的资金。"#)])]))
         // sheet cell E3
         .fields(&[("group", r#"Roselia"#), ("owner", "")]));
+
+const NO_BUILD_KEY: &str = "latch:council_check_no_build";
+
+fn clear_no_build(player_id: i32) -> card_sdk::Asked {
+    ctx::state::set(player_id, NO_BUILD_KEY, 0);
+    Ok(())
+}
 
 fn near(player_id: i32) -> Vec<i32> {
     let pos = ctx::player_pos(player_id);
@@ -94,12 +107,9 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
             .player_id("who", player_id)
             .card("card", "R:[衍生] 觉悟"),
     );
-    // 规则书[反击]: 「本回合无法加盖房屋」 -- a turn-scoped instance carrying `prop::NO_BUILD`
-    // (`docs/PURCHASE.md`), the hand-card home that replaces the old per-player
-    // `noBuild` scratch key. 「本回合」 is the point: it expires at the turn end rather
-    // than lingering.
-    ctx::set_prop(card_sdk::abi::prop::NO_BUILD, 1);
-    ctx::linger(player_id, 0);
+    // 「本回合无法加盖房屋」 is an explicit player-state condition now that
+    // hand-card definitions listen globally.
+    ctx::state::set(player_id, NO_BUILD_KEY, ctx::turn_key());
     let near_tiles = near(player_id);
     let mut spots: Vec<i32> = Vec::with_capacity(8);
     // Same non-specialized, by-reference loop reason as `near`.

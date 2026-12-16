@@ -31,18 +31,18 @@ pub const TSUGUMI: CardDef = CardDef::new(
     "skill:羽泽鸫:伟大的平凡",
     &[
         On::Play("", Some(can_use), use_skill).label("[主动]（1）"),
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::TurnEnd("", Some(afterglow), tick)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::TurnEnd("card.placed", Some(afterglow), tick)),
         // Pure plan reshape; the one-shot latch / CiRCLE-veto arming ride
         // DiceRollAfter (the next event after the plan, before the walk).
         On::Filter(Filter::DiceRollPlan(
-            "actor == owner && slot('skill.tsugumiPlain.owed') != 0",
+            "card.placed && (actor == owner && slot('skill.tsugumiPlain.owed') != 0)",
             None,
             on_plan,
         )),
         On::Action(Action::DiceRollAfter(
-            "actor == owner && slot('skill.tsugumiPlain.owed') != 0",
+            "card.placed && (actor == owner && slot('skill.tsugumiPlain.owed') != 0)",
             None,
             on_plan_after,
         )),

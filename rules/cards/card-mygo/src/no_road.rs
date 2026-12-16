@@ -27,7 +27,7 @@ pub const NO_ROAD: CardDef = CardDef::new(
         // while the exile lasts. The exile tick runs in `turnStartBefore`, so by
         // `turnStart` a live layer count still means exiled; with none left the
         // return teleport has already run and the card retires here.
-        On::Action(Action::TurnStart("", Some(retire_guard), retire)),
+        On::Action(Action::TurnStart("card.placed", Some(retire_guard), retire)),
     ],
 )
 .props(&[(prop::SONG, 1), (prop::DESIGNATES, 1)]).meta(&card_sdk::meta::CardMeta::new()

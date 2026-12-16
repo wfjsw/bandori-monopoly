@@ -23,8 +23,8 @@ pub const SURPRISE_DUEL: CardDef = CardDef::new(
         // 「所有其他玩家的移动方向」 -- a non-drawer mover. `always` deleted
         // (a no-op prefetch); the drawer relation is the residual guard (the
         // instance prop is outside the CEL schema).
-        On::Filter(Filter::DiceRollPlan("", Some(on_plan_others), on_plan)),
-        On::Action(Action::TurnStartBefore("", None, on_turn_start)),
+        On::Filter(Filter::DiceRollPlan("card.placed", Some(on_plan_others), on_plan)),
+        On::Action(Action::TurnStartBefore("card.placed", None, on_turn_start)),
     ],
 ).rule()
 // 「抽到的玩家的下2回合开始时」: the `⌛2` marker the client shows.

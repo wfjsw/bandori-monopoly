@@ -42,23 +42,23 @@ const SPLIT: &str = "skill.kaedeSupport.split.";
 pub const UMIRI: CardDef = CardDef::new(
     "skill:八幡海铃:熟练的支援贝斯手",
     &[
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
         // 状态1's offer: another player's turn start, not in 状态2, and the
         // per-payer 「不会被该效果再次收款」 latch has expired. The latch key is
         // dynamic (`skill.kaedeSupport.cooldown.<seat>`), so it is the residual.
         On::Action(Action::TurnStartBefore(
-            "actor != owner && slot('skillState') != 2",
+            "card.placed && (actor != owner && slot('skillState') != 2)",
             Some(offer_support_open),
             offer_support,
         )),
         On::Action(Action::TurnStartBefore(
-            "actor == owner && slot('skillState') != 2",
+            "card.placed && (actor == owner && slot('skillState') != 2)",
             None,
             at_turn_start,
         )),
         On::Action(Action::TurnEnd(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             at_turn_end,
         ))
@@ -74,12 +74,12 @@ pub const UMIRI: CardDef = CardDef::new(
         //   (the reshape half sees the PaySplitMul-stage figure). Same figure when no
         //   other add/mul modifier touches the rent.
         On::Filter(Filter::PaySplitMul(
-            "slot('skillState') == 2 && pay_is_rent && value > 0 && tile.id >= 0",
+            "card.placed && (slot('skillState') == 2 && pay_is_rent && value > 0 && tile.id >= 0)",
             Some(split_rent_applies),
             split_rent,
         )),
         On::Action(Action::Effect(
-            "slot('skillState') == 2 && pay_is_rent && value > 0 && tile.id >= 0",
+            "card.placed && (slot('skillState') == 2 && pay_is_rent && value > 0 && tile.id >= 0)",
             Some(split_rent_applies),
             split_rent_gain,
         )),

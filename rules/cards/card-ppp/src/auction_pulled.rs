@@ -22,7 +22,7 @@ pub const AUCTION_PULLED: CardDef = CardDef::new(
     // arrival (`HandChanged`, `counted == false`) both place it.
     &[On::Action(Action::Drawn("", None, hook)),
     On::Action(Action::HandChanged("", None, hook)),
-    On::Action(Action::TurnStart("", None, hook))],
+    On::Action(Action::TurnStart("card.placed", None, hook))],
 ).props(&[(card_sdk::abi::prop::EST_COST, 540), (card_sdk::abi::prop::IMMUNE, 1)]).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"拍卖撤下来了"#)
         .raw_name(r#"[衍生]拍卖撤下来了"#)

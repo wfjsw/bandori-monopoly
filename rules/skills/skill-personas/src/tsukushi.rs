@@ -33,12 +33,20 @@ pub const TSUKUSHI: CardDef = CardDef::new(
     "skill:二叶筑紫:交给班长吧",
     &[
         On::Play("", Some(can_cash), cash),
-        On::Action(Action::TurnStartBefore("", None, declare)).silent(),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare)).silent(),
         // [主动]（1）/[主动]（2） interactive redirects. Rides `PaySplitChooseBefore` (v78),
         // restoring the rulebook PaySplitChoose position: the offers sit immediately
         // before the pure `PaySplitChoose` filter stage (per leg on a split).
-        On::Action(Action::PaySplitChooseBefore("", Some(mine), on_gain)),
-        On::Action(Action::PaySplitChooseBefore("", Some(other), on_theirs)),
+        On::Action(Action::PaySplitChooseBefore(
+            "card.placed",
+            Some(mine),
+            on_gain,
+        )),
+        On::Action(Action::PaySplitChooseBefore(
+            "card.placed",
+            Some(other),
+            on_theirs,
+        )),
     ],
 )
 .rule();

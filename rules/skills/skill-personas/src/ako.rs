@@ -32,7 +32,7 @@ use card_sdk::{key, CardDef, Msg, On};
 pub const AKO: CardDef = CardDef::new(
     "skill:宇田川亚子:对帅气的憧憬",
     &[On::Action(Actions::PassRewardAffected(
-        card_sdk::condition::MINE,
+        "card.placed && (actor == owner)",
         None,
         on_circle,
     ))],

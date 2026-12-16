@@ -14,7 +14,7 @@ pub const SOYO_COLORS: CardDef = CardDef::new(
     &[
         On::Play("", Some(cant_play), soyo_colors),
         // 规则书: 「因该效果从在其他颜色的地产商格子触发结算的玩家处收费时，收费在地产商的减半收费基础上额外减半」
-        On::Filter(Filter::PaySplitMul("", Some(on_rent), half_again)),
+        On::Filter(Filter::PaySplitMul("card.placed", Some(on_rent), half_again)),
         // 规则书: 「将此卡放置于你拥有地契的一个格子，该格获得所有颜色」 -- the
         // colour grant lasts while the card is placed.
         On::Action(Action::ZoneLeft("card.placed", None, on_leave)),

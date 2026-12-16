@@ -30,36 +30,36 @@ use card_sdk::{key, Action, CardDef, Msg, On};
 pub const SAKIKO_CRYCHIC: CardDef = CardDef::new(
     "skill:丰川祥子（CRYCHIC）:你愿意和我组建乐队吗？",
     &[
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::Pass("card.placed && (actor == owner && tile_is(tile.id, \"circle\"))", None, on_pass)),
         // [自动]（2）/[主动]（1）「[主要移动]结束时、[结算]前」 -- the
         // move-main fact is the condition; the within-5 geometry is residual
         // (`dist` is not in the condition vocabulary).
         // [主动]（1） 「可使用1个[火罐]…」 -- the self-nudge offer needs a pot. Fire is
         // CEL; split from (2) so the other-mover arm is not gated on it.
         On::Action(Action::SettleBefore(
-            "actor == owner && move.is_main_move && tile.id >= 0 && charge(owner) >= 1",
+            "card.placed && (actor == owner && move.is_main_move && tile.id >= 0 && charge(owner) >= 1)",
             Some(within5),
             before_settle_self,
         )),
         // [自动]（2） 「那名玩家可选择[支付]自己300资金，使其[移动终点]沿最短路径向自己靠近1格」
         // -- the other-mover offer (the mover is prompted to pay).
         On::Action(Action::SettleBefore(
-            "actor != owner && move.is_main_move && tile.id >= 0",
+            "card.placed && (actor != owner && move.is_main_move && tile.id >= 0)",
             Some(within5),
             before_settle_other,
         )),
         // [自动]（3）「自己与其他玩家的距离在5格以内则处于[人偶模式]」 -- any resolve (either side
         // of the distance may have moved) plus the turn-start backstop; the
         // band check and the geometry are the residual.
-        On::Action(Action::MoveResolved("", Some(mujica), sync_state)),
+        On::Action(Action::MoveResolved("card.placed", Some(mujica), sync_state)),
         // The state edge narrates `log.sakiko_crychic_state`, so not `silent`.
-        On::Action(Action::TurnStartBefore("", Some(mujica), sync_state)),
+        On::Action(Action::TurnStartBefore("card.placed", Some(mujica), sync_state)),
         // 「但只有洗牌时可以为你的乐队技能卡上添加奇迹水晶」 -- the carve-out:
         // the add rides `Reshuffled` and writes through the shuffle-tagged
         // host op, so it is distinguishable from every other crystal gain.
-        On::Action(Action::Reshuffled("", Some(mujica_in_two), add_crystal)),
+        On::Action(Action::Reshuffled("card.placed", Some(mujica_in_two), add_crystal)),
     ],
 )
 .rule()

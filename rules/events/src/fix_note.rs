@@ -24,8 +24,8 @@ pub const FIX_NOTE: CardDef = CardDef::new(
     "event:修复公告",
     &[
         On::Play("", None, play),
-        On::Action(Action::BuildBefore("", Some(always), before_build)),
-        On::Action(Action::BuildAfter("", Some(always), after_build)),
+        On::Action(Action::BuildBefore("card.placed", Some(always), before_build)),
+        On::Action(Action::BuildAfter("card.placed", Some(always), after_build)),
     ],
 ).rule()
         .meta(&card_sdk::meta::CardMeta::new()

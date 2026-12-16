@@ -437,14 +437,12 @@ the generic mechanics (`purchase.rs`):
   There is no END-step `st.buy_price` / `st.build_cost` preview. The AI
   (`ai_wants_buy` / `ai_agent_choice`) reads the same quote, so a player who
   can afford only the discounted price is no longer refused.
-* **`linger`.** A hand card binds a turn-scoped instance in `TurnCtx.lingering`
-  (cleared at turn start, carried by `adopt_turn_policy`). It is the hand-card
-  home for 「本回合」 effects: the def's own `BuyAdd` / `BuyMul` / `BuySet` /
-  `BuyAssign` hooks reach the buy pipeline, and a `set_prop` made before
-  `ctx::linger` lands on the instance's props (`prop::NO_BUILD`). The lingering
-  instances hear the same field-hook dispatch as placed cards and board rules.
-  It replaces the retired `TurnCtx` flags (`buy_discount` / `free_buy` /
-  `raze_on_buy`) and the per-player `noBuild` scratch key.
+* **Global card candidates.** Every ordinary card / skill definition has a
+  candidate per player even when it is not placed. A field-only `Action` /
+  `Filter` must state `card.placed` in its own condition; there is no implicit
+  placement condition in the dispatcher. Turn-scoped hand-card effects use
+  explicit state keyed by `turn_key`; no lingering instance or compatibility
+  API is required.
 
 ### The guest's pending state, overlaid (not persisted)
 

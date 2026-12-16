@@ -39,7 +39,7 @@ pub const CENTRIFUGAL: CardDef = CardDef::new(
         // TODO(规则书)（无效化你受到的所有效果）: the book says all effects you
         //   receive -- `ImmuneAll` is only consulted for other players' effects, so
         //   your own effects still land through the shield.
-        On::Filter(Filter::ImmuneAll(card_sdk::condition::MINE, None, immune_all)),
+        On::Filter(Filter::ImmuneAll("card.placed && (actor == owner)", None, immune_all)),
         // 规则书: 「直到下个你的回合开始时」
         On::Action(Action::TurnStart("actor == owner && card.placed", None, turn_start)),
     ],

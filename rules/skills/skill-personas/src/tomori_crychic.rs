@@ -24,11 +24,15 @@ pub const TOMORI_CRYCHIC: CardDef = CardDef::new(
     "skill:高松灯（CRYCHIC）:跌跌撞撞...",
     &[
         On::Play("", Some(can_use), use_skill),
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::Pass(
+            "card.placed && (actor == owner && tile_is(tile.id, \"circle\"))",
+            None,
+            on_pass,
+        )),
         On::Action(Action::DiceRollAfter(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             on_roll,
         )),

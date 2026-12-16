@@ -3227,13 +3227,6 @@ pub fn agent_offer<C: HostCtx>(
     }
 }
 
-pub fn linger<C: HostCtx>(c: &mut C, player_id: i32, expires: i32) -> Result<i32, HostError> {
-    {
-        let req = HostRequest::Linger { player_id, expires };
-        crate::inline::request_or_pause(c, req, crate::inline::Pause::Trap)
-    }
-}
-
 pub fn card_build<C: HostCtx>(c: &mut C, player_id: i32, tile: i32) -> Result<i32, HostError> {
     {
         let req = HostRequest::Build { player_id, tile };

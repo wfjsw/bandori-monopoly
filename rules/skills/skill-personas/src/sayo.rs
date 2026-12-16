@@ -34,13 +34,13 @@ pub const SAYO: CardDef = CardDef::new(
     "skill:冰川纱夜:踏上荆棘之路的觉悟",
     &[
         On::Play("", Some(cant_press), offer),
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::Pass("card.placed && (actor == owner && tile_is(tile.id, \"circle\"))", None, on_pass)),
         // [自动]（1）「每次被别的玩家[经过]时」 -- 行动阶段 12 [经过]
         // (`SETTLE-STAGES.md` §4 M4), the passer's step onto this player's
         // tile -- not the end-tile [重叠].
-        On::Action(Action::PassTile("actor != owner && tile.id == owner.pos", None, on_passed)),
+        On::Action(Action::PassTile("card.placed && (actor != owner && tile.id == owner.pos)", None, on_passed)),
         // [主动]（1）「将非[传送]的主要移动添加1或2格」 -- once per turn, only after a
         // non-teleport main move is determined. The category owns `MoveBefore`;
         // the residual is the any-band `skill_blocked`.

@@ -22,10 +22,10 @@ pub const FATE_TOGETHER: CardDef = CardDef::new(
         On::Play("", None, fate_together),
         // 规则书（1）: 「每当场上任意格子发生一次收款时」 -- the placed card's
         // collection hook.
-        On::Action(Action::PayAfter("", Some(counteract_guard), counteract)),
+        On::Action(Action::PayAfter("card.placed", Some(counteract_guard), counteract)),
         // 规则书（1）: 「直到你的下回合开始」 -- (1) ends and (2) is decided at the
         // owner's next turn start.
-        On::Action(Action::TurnStart("", Some(counteract_guard), counteract)),
+        On::Action(Action::TurnStart("card.placed", Some(counteract_guard), counteract)),
     ],
 )
 // 规则书（1）「直到你的下回合开始」: the `⌛1` marker the client shows.

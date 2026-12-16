@@ -51,14 +51,14 @@ pub const HARUHIKAGE: CardDef = CardDef::new(
         // arm is gated on the latch, not on admission order, so the two cards
         // can never both consume one arm.
         On::Action(Action::DiceRollPlan(
-            "actor == owner && slot('skill.soyoCrychic.armed') != 0 \
-             && slot('skill.soyoCrychic.borrowed') != 0",
+            "card.placed && (actor == owner && slot('skill.soyoCrychic.armed') != 0 \
+             && slot('skill.soyoCrychic.borrowed') != 0)",
             None,
             soyo_plan,
         )),
         On::Action(Action::MoveAfter(
-            "actor == owner && slot('skill.soyoCrychic.armed') != 0 \
-             && slot('skill.soyoCrychic.borrowed') != 0",
+            "card.placed && (actor == owner && slot('skill.soyoCrychic.armed') != 0 \
+             && slot('skill.soyoCrychic.borrowed') != 0)",
             None,
             soyo_after,
         )),

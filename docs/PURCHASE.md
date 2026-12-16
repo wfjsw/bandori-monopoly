@@ -146,15 +146,9 @@ StubRules and the sim run.
   * `acquire(player, from, tile, price)` — 收购: pipeline pay, then assign →
     `bought` → `buyAfter`;
   * `agent_offer(...)`;
-  * `linger(player, expires)` — binds the running card's own def as a
-    turn-scoped instance in `TurnCtx.lingering`. It is cleared at turn start
-    and carried across NeedHost by `adopt_turn_policy`. It is the hand-card
-    home for 「本回合」 effects: the def's own `BuyAdd` / `BuyMul` / `BuySet` /
-    `BuyAssign` hooks reach the buy pipeline, and a `ctx::set_prop` made before
-    the call lands on the instance's props (e.g. `prop::NO_BUILD`). The
-    lingering instances hear the same field-hook dispatch as placed cards and
-    board rules. It replaces the retired `buy_discount` / `free_buy` /
-    `raze_on_buy` flags and the per-player `noBuild` scratch key.
+  * Turn-scoped hand-card effects use explicit state keyed by `turn_key`; their
+    conditions are evaluated by the global candidate dispatcher even when the
+    card is unplaced.
   * `ctx::buy_price(t)` stays as the deed's base value.
 * **`CardRules::buy_quote(&self, w: &World, data: &GameData, q) -> Quote`:**
   `WasmRules` clones the world only when a hooking instance exists, and runs
@@ -169,12 +163,12 @@ StubRules and the sim run.
 
 | source | new | status |
 |---|---|---|
-| @Tsugu ycm (3) | linger + `BuyAdd` −1500 | **done** |
+| @Tsugu ycm (3) | `turn_key` state + `BuyAdd` −1500 | **done** |
 | Roselia band (1)/(2) | `BuyMul` ½ (live-house / first non-LH); `Bought` one-shot unchanged | **done** |
-| 迷宫般的仓库 | linger + `BuySet` 0 + `BuyAssign` houses 0 | **done** |
+| 迷宫般的仓库 | `turn_key` state + `BuySet` 0 + `BuyAssign` houses 0 | **done** |
 | Poppin (3) hill lock | `BuyGate`, every kind, Force included | **done** |
 | rana | native gate reads `plan.no_buy` for Land | **done** |
-| 学生会的检查 noBuild | a linger instance carrying `prop::NO_BUILD` | **done** |
+| 学生会的检查 noBuild | `turn_key` state read by `guard_buildable` | **done** |
 | （soyo）混合的颜色 | tile prop `ANY_COLOR` | **done** |
 | 朝日六花 / Roselia (1) / 游击演出 / soyo | tile prop `colorFor:<p>`; remove `st.tile_colors` and `key::EXTRA_COLOR` | **done** |
 | 巴 收购 | `ctx::acquire` | **done** |
@@ -216,9 +210,9 @@ StubRules and the sim run.
   tomoe_savior port.
 * **P4 — auction.** `BuyGate` filters bidders; the quote base sets AI worth;
   the commit goes through assign + `bought`; money stays direct until ruling 7.
-* **P5 — flags, cards, colours.** `linger`; the card ports; delete the
-  `TurnCtx` flags and the `set_*` APIs, `st.tile_colors` and
-  `key::EXTRA_COLOR`; SAVE_VERSION bump; docs.
+* **P5 — flags, cards, colours.** Explicit `turn_key` state conditions; the
+  card ports; delete the `TurnCtx` flags and the `set_*` APIs, `st.tile_colors`
+  and `key::EXTRA_COLOR`; SAVE_VERSION bump; docs.
 
 ## Risks
 
@@ -226,14 +220,12 @@ StubRules and the sim run.
   fuzz / web-glue before and after as well (+10% budget).
 * **Replay.** `st.buy_price` and the prompt fields enter `save()`, so old
   recordings fail compat on ABI / format; that is acceptable.
-* **`linger`** must cross `adopt_turn_policy`.
 * **Flag-internal tests, rewritten to assert behaviour:**
   * `ras::lock_skill_colors_the_first_deed_like_a_live_house` asserted
     `extraColor:1`; it now asserts the observable consequence (the deed counts
     as a Live House for that player).
   * `q4/snap.rs`, `q4/expiry.rs` recorded `turn.buy_discount` etc.; they now
-    record `turn.lingering` (the mechanism those flags became) and treat it as
-    turn-scoped.
+    record the corresponding turn-scoped state and treat it as turn-scoped.
   * `q4/names.rs`'s `extraColor:` filter goes with the key.
 * **The generic price stages skip `BuyKind::Force`.** `BuyAdd` / `BuyMul` /
   `BuySet` are the engine's generic quote stages; 强制购买 is immune to them

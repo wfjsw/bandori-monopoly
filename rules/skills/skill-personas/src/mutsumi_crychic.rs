@@ -33,18 +33,30 @@ pub const MUTSUMI_CRYCHIC: CardDef = CardDef::new(
     "skill:若叶睦（CRYCHIC）:精致的人偶",
     &[
         On::Play("", Some(can_use), use_skill),
-        On::Action(Action::TurnStartBefore("", None, at_start)),
-        On::Action(Action::DeckAtGameStart("", None, at_start)),
-        On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
-        On::Action(Action::DiceRollAfter("", Some(other), latch)).silent(),
+        On::Action(Action::TurnStartBefore("card.placed", None, at_start)),
+        On::Action(Action::DeckAtGameStart("card.placed", None, at_start)),
+        On::Action(Action::Pass(
+            "card.placed && (actor == owner && tile_is(tile.id, \"circle\"))",
+            None,
+            on_pass,
+        )),
+        On::Action(Action::DiceRollAfter("card.placed", Some(other), latch)).silent(),
         // [自动]（3）「回合结束时手牌数至少为3则进入[人偶模式]，严格小于3则退出」 --
         // own turn end only (`actor == owner`); the band check is the residual
         // (band id is outside the CEL vocabulary).
-        On::Action(Action::TurnEndAfter("actor == owner", Some(mujica), sync_state)),
+        On::Action(Action::TurnEndAfter(
+            "card.placed && (actor == owner)",
+            Some(mujica),
+            sync_state,
+        )),
         // 「但只有洗牌时可以为你的乐队技能卡上添加奇迹水晶」 -- the carve-out:
         // the add rides `Reshuffled` and writes through the shuffle-tagged
         // host op, so it is distinguishable from every other crystal gain.
-        On::Action(Action::Reshuffled("", Some(mujica_in_two), add_crystal)),
+        On::Action(Action::Reshuffled(
+            "card.placed",
+            Some(mujica_in_two),
+            add_crystal,
+        )),
     ],
 )
 .rule()

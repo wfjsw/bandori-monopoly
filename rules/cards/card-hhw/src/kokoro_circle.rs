@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `HHW:（kkr）前往笑容集结的地方！`）:
 //! > （kkr）前往笑容集结的地方！：
@@ -22,15 +21,25 @@ pub const KOKORO_CIRCLE: CardDef = CardDef::new(
         // card that replaces the body skips this entry. `docs/TILES.md` names
         // the long-term home as a collect rule instance on CiRCLE; the
         // `settleBody` hook is the same list entry for now.
-        On::Action(Action::SettleBody("", None, settle_body)),
+        On::Action(Action::SettleBody("card.placed", None, settle_body)),
     ],
-).props(&[(card_sdk::abi::prop::EST_COST, 10000)]).meta(&card_sdk::meta::CardMeta::new()
+)
+.props(&[(card_sdk::abi::prop::EST_COST, 10000)])
+.meta(
+    &card_sdk::meta::CardMeta::new()
         .name(r#"前往笑容集结的地方！"#)
         .raw_name(r#"[弦卷心]前往笑容集结的地方！"#)
         .tags(&[])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"[支付]10000资金，视为买地花费，并将此卡置于CiRCLE上。"#), para(r#"其他玩家在该格子[结算]时：向所有者[支付]6000资金，视为该格子的收款。"#)])]))
+        .text(CardText::of(&[sec(
+            r#""#,
+            &[
+                para(r#"[支付]10000资金，视为买地花费，并将此卡置于CiRCLE上。"#),
+                para(r#"其他玩家在该格子[结算]时：向所有者[支付]6000资金，视为该格子的收款。"#),
+            ],
+        )]))
         // sheet cell F7
-        .fields(&[("group", r#"Hello, Happy World!"#), ("owner", r#"弦卷心"#)]));
+        .fields(&[("group", r#"Hello, Happy World!"#), ("owner", r#"弦卷心"#)]),
+);
 
 fn play(player_id: i32) -> card_sdk::Asked {
     // 规则书: 「[支付]10000资金，视为买地花费」 -- `kind(Buy)` is the 「买地」

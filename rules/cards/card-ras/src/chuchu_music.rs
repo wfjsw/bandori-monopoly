@@ -20,11 +20,11 @@ pub const CHUCHU_MUSIC: CardDef = CardDef::new(
     "RAS:（chuchu）演奏我的音乐吧",
     &[
         On::Play("", Some(cant_play), play),
-        On::Action(Action::TurnEnd("", Some(turn_end_guard), turn_end)),
+        On::Action(Action::TurnEnd("card.placed", Some(turn_end_guard), turn_end)),
         // 规则书: 「此卡奇迹水晶为0时」 -- a state clause on the count, so it rides
         // `CounterChanged` (any write that empties it), not the decay tick.
         On::Action(Action::CounterChanged("actor == owner && card.placed && counter_is('crystals') && card.counter('crystals') == 0 && value <= 0", Some(crystals_empty_guard), crystals_empty)),
-        On::Action(Action::Bought("", Some(buy_after_guard), buy_after)),
+        On::Action(Action::Bought("card.placed", Some(buy_after_guard), buy_after)),
     ],
 )
 // 规则书「将此卡放置于你以外的一名玩家场上」: one named player, so the play has a

@@ -30,14 +30,14 @@ pub const TAKI_CRYCHIC: CardDef = CardDef::new(
     "skill:椎名立希（CRYCHIC）:克服劣等感",
     &[
         On::Action(Action::TurnStartBefore(
-            "actor == owner && slot('skill.takiCrychic.armed') == 0",
+            "card.placed && (actor == owner && slot('skill.takiCrychic.armed') == 0)",
             None,
             at_turn_start,
         ))
         .silent(),
-        On::Action(Action::DiceRollAfter("", None, on_roll)),
+        On::Action(Action::DiceRollAfter("card.placed", None, on_roll)),
         On::Action(Action::CardUsed(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             on_skill_used,
         ))

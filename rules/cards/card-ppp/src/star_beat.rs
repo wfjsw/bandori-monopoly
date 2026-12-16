@@ -25,7 +25,7 @@ pub const STAR_BEAT: CardDef = CardDef::new(
         // residual and only shapes the offer's pool -- it no longer gates the
         // hook. The slot is per player, so only the first placed copy dispatches
         // it.
-        On::Action(Action::SettleAfter("actor == owner && slot('star_beat.layers') > 0", Some(settle_offer_applies), after_settle)),
+        On::Action(Action::SettleAfter("card.placed && (actor == owner && slot('star_beat.layers') > 0)", Some(settle_offer_applies), after_settle)),
         On::Play("", Some(cant_play), play),
     ],
 )

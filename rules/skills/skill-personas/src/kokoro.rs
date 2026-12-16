@@ -26,11 +26,15 @@ pub const KOKORO: CardDef = CardDef::new(
     "skill:弦卷心:弦卷集团",
     &[
         On::Action(Action::TurnStartBefore(
-            "slot('skill.kasumiGroup.start') == 0",
+            "card.placed && (slot('skill.kasumiGroup.start') == 0)",
             None,
             at_start,
         )),
-        On::Action(Action::Pass(bandori_std::guards::OWN_START, None, on_pass)),
+        On::Action(Action::Pass(
+            "card.placed && (actor == owner && tile_is(tile.id, \"circle\"))",
+            None,
+            on_pass,
+        )),
     ],
 )
 .rule();

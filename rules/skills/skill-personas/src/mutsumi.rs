@@ -48,7 +48,7 @@ pub const MUTSUMI: CardDef = CardDef::new(
     &[
         On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
         On::Action(Action::TurnStartBefore(
-            "actor == owner && slot('skillState') != 2",
+            "card.placed && (actor == owner && slot('skillState') != 2)",
             None,
             at_turn_start,
         )),
@@ -57,7 +57,7 @@ pub const MUTSUMI: CardDef = CardDef::new(
         // the owner's own play only (body).
         On::Action(Action::CardPlayed("card.placed", None, on_play)).quiet_when_empty(),
         On::Action(Action::TurnEnd(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             at_turn_end,
         )),
@@ -99,11 +99,12 @@ fn at_turn_start(player_id: i32) -> card_sdk::Asked {
             player_id,
             &Msg::new(key!("mutsumi_title")),
             &Msg::new(key!("mutsumi_enter")),
-        )? {
-            state::set(player_id, state_key::SKILL_STATE, 2);
-            enter_state2(player_id);
-            ctx::log(player_id, &Msg::new(key!("mutsumi_two")));
-        }
+        )?
+    {
+        state::set(player_id, state_key::SKILL_STATE, 2);
+        enter_state2(player_id);
+        ctx::log(player_id, &Msg::new(key!("mutsumi_two")));
+    }
     Ok(())
 }
 
@@ -204,9 +205,7 @@ fn exit_state2(player_id: i32) {
 
 /// 「[睦状态]：回合结束时，如果自己的手牌数小于等于1，则退出[人偶模式]并减少1层」.
 fn at_turn_end(player_id: i32) -> card_sdk::Asked {
-    if state::get(player_id, state_key::SKILL_STATE) == 2
-        && ctx::hand_size(player_id) <= 1
-    {
+    if state::get(player_id, state_key::SKILL_STATE) == 2 && ctx::hand_size(player_id) <= 1 {
         state::set(player_id, state_key::SKILL_STATE, 1);
         exit_state2(player_id);
         ctx::log(player_id, &Msg::new(key!("mutsumi_left")));

@@ -39,7 +39,7 @@ pub const POPPIN: CardDef = CardDef::new(
     "skill:Poppin' Party:星之鼓动",
     &[
         On::Action(Action::TurnStartBefore(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             None,
             at_turn_start,
         ))
@@ -47,13 +47,13 @@ pub const POPPIN: CardDef = CardDef::new(
         // [自动]（3）「游戏开始时所有Poppin' Party角色视为同时拥有"星之鼓动山丘"」.
         // A deed write is a visible outcome (`ctx::set_owner`), so the entry is
         // not `silent`.
-        On::Action(Action::DeckAtGameStart("", None, grant_ownership)),
+        On::Action(Action::DeckAtGameStart("card.placed", None, grant_ownership)),
         // [自动]（1）'s 「[经过]第#1，#16，#31，#46号格子时」 is the hook's applicability,
         // not its effect. The four spots are fixed tile ids, so the OR is the
         // condition (docs/GUARDS.md §0); a body that ran and immediately
         // returned still flashed -- one per step of every walk.
         On::Action(Action::Pass(
-            "actor == owner && (tile.id == 1 || tile.id == 16 || tile.id == 31 || tile.id == 46)",
+            "card.placed && (actor == owner && (tile.id == 1 || tile.id == 16 || tile.id == 31 || tile.id == 46))",
             None,
             on_pass,
         )),
@@ -61,7 +61,7 @@ pub const POPPIN: CardDef = CardDef::new(
         // CiRCLE/build vetoes, anyone else's settle on 星之鼓动山丘 splits rent.
         // The guard admits exactly those two shapes (docs/GUARDS.md three-layer).
         On::Action(Action::SettleBefore(
-            "",
+            "card.placed",
             Some(before_settle_applies),
             before_settle,
         )),
@@ -87,7 +87,7 @@ pub const POPPIN: CardDef = CardDef::new(
         // guard, a derived scan outside the CEL schema (docs/GUARDS.md §4.2c).
         // Gate payload so the denial reason rides `reason`.
         On::Filter(Filter::BuyGate(
-            "tile.id == tile_named('星之鼓动山丘')",
+            "card.placed && (tile.id == tile_named('星之鼓动山丘'))",
             Some(lock_hill_applies),
             lock_hill,
         )),

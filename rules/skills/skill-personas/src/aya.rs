@@ -32,7 +32,7 @@ pub const AYA: CardDef = CardDef::new(
         // The (1) entry carries its own seal guard -- 「[拥有者]不可使用丸山彩…的
         // [主动]（1）技能」 (初次演出事故).
         On::Action(Action::DeckAtGameStart(
-            "group_is(owner, 'Pastel✽Palettes')",
+            "card.placed && (group_is(owner, 'Pastel✽Palettes'))",
             Some(press_gate),
             at_start,
         )),
@@ -45,7 +45,7 @@ pub const AYA: CardDef = CardDef::new(
         // position: the interactive `ask_number` + `set_pay_amount` sits
         // immediately before the pure `PayCombinedAdd` filter stage (pre-split).
         On::Action(Action::PayCombinedAddBefore(
-            "value > 0 && slot('ppFansUp') >= 1",
+            "card.placed && (value > 0 && slot('ppFansUp') >= 1)",
             Some(mine),
             on_pay,
         )),

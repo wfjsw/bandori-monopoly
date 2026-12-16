@@ -32,17 +32,17 @@ pub const MASKING: CardDef = CardDef::new(
     "skill:佐藤益木:与燃烧的红色一起驰骋",
     &[
         On::Play("", Some(can_use), use_skill),
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
         // 「领取完CiRCLE奖励后」 -- the reward arms the latch.
-        On::Action(Actions::PassRewardAffected("actor == owner", None, arm))
+        On::Action(Actions::PassRewardAffected("card.placed && (actor == owner)", None, arm))
             .silent(),
         // [自动]（1）「每次领取完CiRCLE奖励后首次[经过]“白雪学园”或“银河拉面馆”
         // 之一时」 -- the two named tiles are the hook's applicability
         // (`tile_named` is in the condition vocabulary); the latch makes it the
         // first pass only.
         On::Action(Action::Pass(
-            "actor == owner && state(owner, 'skill.maskingBurn.after') > 0 && (tile.id == tile_named('白雪学园') || tile.id == tile_named('银河拉面馆'))",
+            "card.placed && (actor == owner && state(owner, 'skill.maskingBurn.after') > 0 && (tile.id == tile_named('白雪学园') || tile.id == tile_named('银河拉面馆')))",
             None,
             on_pass,
         )),

@@ -500,8 +500,6 @@ pub enum HostRequest {
         tile: i32,
         kind: i32,
     },
-    /// v40: bind the running card as a turn-scoped lingering instance.
-    Linger { player_id: i32, expires: i32 },
     /// Pay and raise one house on `tile`.
     Build { player_id: i32, tile: i32 },
     /// v114: the general build verb. Runs the full pipeline (gate, hooks,
@@ -955,10 +953,6 @@ impl From<&HostRequest> for game_core::engine::JournalRequest {
                 agent: *agent,
                 tile: *tile,
                 kind: *kind,
-            },
-            HostRequest::Linger { player_id, expires } => J::Linger {
-                player_id: *player_id,
-                expires: *expires,
             },
             HostRequest::Build { player_id, tile } => J::Build {
                 player_id: *player_id,
@@ -1591,6 +1585,9 @@ pub fn gate_open_over<'a>(
         let sc = scope.get_or_insert_with(|| crate::condition::window_scope(win));
         let cand = rules_cond::CandidateCtx {
             owner: win.actor,
+            // CEL-only gates are asked of the placed rule instance, not of
+            // the synthetic unplaced ordinary-card candidates.
+            card_placed: true,
             ..Default::default()
         };
         if crate::condition::condition_allows(Some(p), Some(sc), &cand) {
@@ -6754,13 +6751,6 @@ fn build_linker<W: CardWorld>(engine: &Engine) -> Result<Linker<HostState<W>>, E
         "agent_offer",
         |mut c: C<W>, player_id: i32, agent: i32, tile: i32, kind: i32| -> Result<i32, Error> {
             hostfns::agent_offer(&mut c, player_id, agent, tile, kind).map_err(HostError::into_err)
-        },
-    )?;
-    l.func_wrap(
-        m,
-        "linger",
-        |mut c: C<W>, player_id: i32, expires: i32| -> Result<i32, Error> {
-            hostfns::linger(&mut c, player_id, expires).map_err(HostError::into_err)
         },
     )?;
     l.func_wrap(

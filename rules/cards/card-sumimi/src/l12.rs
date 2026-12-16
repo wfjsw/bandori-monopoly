@@ -34,24 +34,54 @@ pub const L12: CardDef = CardDef::new(
         On::Play("", None, l12),
         // A whole `fire::spend` is one event, even when temp and pool pots
         // each emit their own `markerSpent` row.
-        On::Action(Actions::ChargePaying("card.placed && actor == owner", None, charge_paying)),
+        On::Action(Actions::ChargePaying(
+            "card.placed && actor == owner",
+            None,
+            charge_paying,
+        )),
         // 规则书[持续]（2）: 「每当你消耗火罐时，为此卡添加一个[奇迹水晶]」
-        On::Action(Action::MarkerSpent("", Some(fire_spent_guard), fire_spent)),
+        On::Action(Action::MarkerSpent(
+            "card.placed",
+            Some(fire_spent_guard),
+            fire_spent,
+        )),
         // 规则书[持续]（3）: 「当此卡上拥有6个[奇迹水晶]时，将此卡返回手牌。」 -- a
         // state trigger on the counter, so a crystal put here by another card
         // counts as much as this card's own fire spend.
         On::Action(Action::CounterChanged(
             "card.placed && counter_is('crystals') && card.counter('crystals') >= 6",
             Some(back_guard),
-            back)),
+            back,
+        )),
     ],
 )
-.meta(&card_sdk::meta::CardMeta::new()
+.meta(
+    &card_sdk::meta::CardMeta::new()
         .name(r#""#)
         .raw_name(r#"unnamed"#)
         .tags(&[r#"手"#, r#"持续"#])
-        .text(CardText::of(&[sec(r#"[手]："#, &[para(r#"依次进行以下操作："#), steps(&[r#"从弃卡区或抽卡区选择1张“Sumimi”卡，加入手牌。"#, r#"将此卡置于自身场上。"#])]), sec(r#"[持续]："#, &[items(&[it(r#"[拥有者]的手牌数量上限减少1。"#), it(r#"每当你使用[火罐]时：为此卡添加1个[奇迹水晶]。"#), it(r#"此卡拥有6个[奇迹水晶]时：将此卡返回手牌。"#)])])]))
-        .fields(&[("group", r#"Sumimi"#), ("owner", "")])) // 规则书[持续]（1）: 「[拥有者]手卡上限数量减1。」 -- the `handLimitDelta`
+        .text(CardText::of(&[
+            sec(
+                r#"[手]："#,
+                &[
+                    para(r#"依次进行以下操作："#),
+                    steps(&[
+                        r#"从弃卡区或抽卡区选择1张“Sumimi”卡，加入手牌。"#,
+                        r#"将此卡置于自身场上。"#,
+                    ]),
+                ],
+            ),
+            sec(
+                r#"[持续]："#,
+                &[items(&[
+                    it(r#"[拥有者]的手牌数量上限减少1。"#),
+                    it(r#"每当你使用[火罐]时：为此卡添加1个[奇迹水晶]。"#),
+                    it(r#"此卡拥有6个[奇迹水晶]时：将此卡返回手牌。"#),
+                ])],
+            ),
+        ]))
+        .fields(&[("group", r#"Sumimi"#), ("owner", "")]),
+) // 规则书[持续]（1）: 「[拥有者]手卡上限数量减1。」 -- the `handLimitDelta`
 .props(&[(prop::HAND_LIMIT_DELTA, -1)]);
 
 const ID: &str = "Sumimi:#L12";

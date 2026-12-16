@@ -37,7 +37,7 @@ pub const STARRY_NIGHT: CardDef = CardDef::new(
         )),
         // 规则书（3）: 「此卡上的每个[奇迹水晶]移除时此卡拥有者获得1000资金」 -- and
         // 规则书（1）: 「此卡没有[奇迹水晶]时加入弃卡区」.
-        On::Action(Action::CounterChanged("", Some(crystals_changed_guard), on_crystals_changed)),
+        On::Action(Action::CounterChanged("card.placed", Some(crystals_changed_guard), on_crystals_changed)),
     ],
 ).props(&[(card_sdk::abi::prop::EST_COST, 1000)]).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"蝴蝶飞舞的星月夜"#)
@@ -152,13 +152,14 @@ fn hook(player_id: i32) -> card_sdk::Asked {
             }
         }
         TriggerKind::PassTile
-            if trigger::player_id() == player_id && ctx::is_start(trigger::tile()) => {
-                ctx::log(
-                    player_id,
-                    &Msg::new(key!("starry_night_circle")).player_id("who", player_id),
-                );
-                remove_crystal(player_id)?;
-            }
+            if trigger::player_id() == player_id && ctx::is_start(trigger::tile()) =>
+        {
+            ctx::log(
+                player_id,
+                &Msg::new(key!("starry_night_circle")).player_id("who", player_id),
+            );
+            remove_crystal(player_id)?;
+        }
         _ => {}
     }
     Ok(())

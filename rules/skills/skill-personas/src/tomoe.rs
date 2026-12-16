@@ -36,13 +36,13 @@ pub const TOMOE: CardDef = CardDef::new(
     "skill:宇田川巴:豚骨酱油拉面大姐",
     &[
         On::Play("", Some(can_use), use_skill).label("[主动]（1）"),
-        On::Action(Action::TurnStartBefore("", None, declare_cap)).silent(),
-        On::Action(Action::DeckAtGameStart("", None, declare_cap)).silent(),
-        On::Action(Action::TurnEnd("", Some(afterglow), tick)),
+        On::Action(Action::TurnStartBefore("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::DeckAtGameStart("card.placed", None, declare_cap)).silent(),
+        On::Action(Action::TurnEnd("card.placed", Some(afterglow), tick)),
         // [巴]状态 -- 「经过CiRCLE时移除」 the latch: a lap (the
         // owner's pass over the start square) re-arms the press.
         On::Action(Action::Pass(
-            bandori_std::guards::OWN_START,
+            "card.placed && (actor == owner && tile_is(tile.id, \"circle\"))",
             None,
             clear_used,
         ))

@@ -43,7 +43,7 @@ pub const HHW: CardDef = CardDef::new(
         // the interactive `ask_yes` + `set_pay_amount` + state/crystal writes sit
         // immediately before the pure `PaySplitChoose` filter stage.
         On::Action(Action::PaySplitChooseBefore(
-            "actor == owner && target >= 0 && target != owner && pay_is_rent",
+            "card.placed && (actor == owner && target >= 0 && target != owner && pay_is_rent)",
             None,
             on_pay_choose,
         )),
@@ -57,7 +57,7 @@ pub const HHW: CardDef = CardDef::new(
         )),
         // [主动]（2） a recorded amount to spend down.
         On::Action(Action::BuildBefore(
-            card_sdk::condition::MINE,
+            "card.placed && (actor == owner)",
             Some(has_saved),
             before_build,
         )),

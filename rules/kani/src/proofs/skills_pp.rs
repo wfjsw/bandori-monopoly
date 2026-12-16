@@ -100,7 +100,7 @@ crate::host_subset!(skills_pp_dispatch {
     msg_sender_seat => arm_msg_sender_seat,
     msg_text => arm_msg_text,
     trig_value => arm_trig_value,
-    set_steps | set_settles | set_stop_at | schedule_turn_end | linger
+    set_steps | set_settles | set_stop_at | schedule_turn_end
     | card_offer_build | can_build_on => arm_protocol_stub,
     run_planned_move => arm_card_move,
     // v108 plan flags / walk control / geometry readers (G04).
@@ -730,9 +730,8 @@ fn first_accident_02_iff_at(me: i32) {
         1,
         me,
     ) /* Hook TurnStartBefore */);
-    let borrowed = world::with_world(|ww| {
-        ww.key_get(me, crate::intern::intern("skill.hinaLottery.borrowed"))
-    });
+    let borrowed =
+        world::with_world(|ww| ww.key_get(me, crate::intern::intern("skill.hinaLottery.borrowed")));
     crate::kassert!(
         borrowed < 0,
         "C-PP-first-accident-02: sealed hina (2) must not borrow"
