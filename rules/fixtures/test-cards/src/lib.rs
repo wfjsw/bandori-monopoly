@@ -4579,7 +4579,7 @@ const ZONER: CardDef = CardDef::new(
             zoner_flipped_after,
         )),
         On::Action(Action::HandChanged(
-            "card.placed || trigger_card == card.id",
+            "card.placed || (actor == owner && trigger_card == card.id)",
             None,
             zoner_hand_changed,
         )),
@@ -4595,7 +4595,7 @@ const ZONER: CardDef = CardDef::new(
             zoner_discarded,
         )),
         On::Action(Action::OpeningHandDealt(
-            "card.placed || trigger_card == card.id",
+            "card.placed || (actor == owner && trigger_card == card.id)",
             None,
             zoner_dealt,
         )),

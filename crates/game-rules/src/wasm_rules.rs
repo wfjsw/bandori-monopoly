@@ -8861,6 +8861,11 @@ impl<M: CardModules> RulesBridge<M> {
                                 let Some(idx) = self.ruleset.card(&id) else {
                                     continue;
                                 };
+                                // The direct own-card drive above already ran
+                                // this synthetic candidate for this seat.
+                                if uid < 0 && drove_unplaced.contains(&(player_id as i32, idx)) {
+                                    continue;
+                                }
                                 if std::env::var("DBG_CT").is_ok() && id.contains("不再迷茫") {
                                     eprintln!(
                                         "DBG_CT field cand uid={uid} id={id} kind={kind:?} hooks={}",

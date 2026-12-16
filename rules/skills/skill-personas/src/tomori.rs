@@ -55,6 +55,7 @@ const HALF_PRICE: &str = "skill.tomoriPoem.halfPrice";
 /// their field at all: the borrower carries the one bend and this filter must
 /// stand down wherever both could answer.
 const BORROWED: &str = "skill.tomoriPoem.borrowed";
+const POEM: &str = "skill:高松灯:诗超绊";
 const SHOUT: &str = "CRYCHIC:（灯）内心的呐喊";
 
 pub const TOMORI: CardDef = CardDef::new(
@@ -280,7 +281,7 @@ fn half_price_applies(_player_id: i32) -> bool {
         && (0..ctx::player_count()).any(|p| {
             ctx::field_instances(p)
                 .iter()
-                .any(|(_, c)| c.as_str() == SHOUT)
+                .any(|(_, c)| c.as_str() == POEM || c.as_str() == SHOUT)
         })
     {
         return false;

@@ -20,8 +20,16 @@ pub const AUCTION_PULLED: CardDef = CardDef::new(
     "PPP:[衍生]拍卖撤下来了",
     // 规则书: 「此卡加入手牌时」 -- a draw (`Drawn`) and any uncounted hand
     // arrival (`HandChanged`, `counted == false`) both place it.
-    &[On::Action(Action::Drawn("", None, hook)),
-    On::Action(Action::HandChanged("", None, hook)),
+    &[On::Action(Action::Drawn(
+        "actor == owner && trigger_card == card.id",
+        None,
+        hook,
+    )),
+    On::Action(Action::HandChanged(
+        "actor == owner && trigger_card == card.id",
+        None,
+        hook,
+    )),
     On::Action(Action::TurnStart("card.placed", None, hook))],
 ).props(&[(card_sdk::abi::prop::EST_COST, 540), (card_sdk::abi::prop::IMMUNE, 1)]).meta(&card_sdk::meta::CardMeta::new()
         .name(r#"拍卖撤下来了"#)

@@ -17,15 +17,27 @@ pub const SAME_SKY: CardDef = CardDef::new(
     "AG:朝同一片天空迈进",
     &[
         On::Action(
-            Action::Drawn("trigger_card == card.id", None, counteract)
-                .counter_reason(key!("same_sky_when")),
+            Action::Drawn(
+                "actor == owner && trigger_card == card.id",
+                None,
+                counteract,
+            )
+            .counter_reason(key!("same_sky_when")),
         ),
         // 规则书: 「开局时抽到此卡，将此卡洗回」 -- the deal itself, while the copy is in
         // the opening hand.
-        On::Action(Action::OpeningHandDealt("", None, return_at_opening)),
+        On::Action(Action::OpeningHandDealt(
+            "actor == owner && trigger_card == card.id",
+            None,
+            return_at_opening,
+        )),
         // Implementation behavior: the opening mulligan redraw is an uncounted
         // `handChanged` with cause `Mulligan`; the card's formal body is silent about it.
-        On::Action(Action::HandChanged("", None, after_mulligan)),
+        On::Action(Action::HandChanged(
+            "actor == owner && trigger_card == card.id",
+            None,
+            after_mulligan,
+        )),
     ],
 )
 .meta(
