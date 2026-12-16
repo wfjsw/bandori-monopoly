@@ -1243,11 +1243,9 @@ fn main() {
         }
     }
     out.me.sort_by_key(|a| a.me.clone());
-    out.seat_groups
-        .sort_by_key(|a| (a.seat, a.me.clone()));
+    out.seat_groups.sort_by_key(|a| (a.seat, a.me.clone()));
     out.groups.sort_by_key(|a| a.me.clone());
-    out.exact
-        .sort_by_key(|a| (a.seat, a.me.clone()));
+    out.exact.sort_by_key(|a| (a.seat, a.me.clone()));
 
     if let Some(dir) = cfg.out.parent() {
         let _ = std::fs::create_dir_all(dir);

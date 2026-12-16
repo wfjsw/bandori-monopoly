@@ -840,6 +840,30 @@ are `tile_in` classes.
 Prompts can carry an AI preference (`ask_tiles`'s `ai` hint, or the prompt
 fallback when it is -1).
 
+### Selective state / props prefetch (ABI v126)
+
+`On::prefetch(state_keys, prop_keys)` declares the source-known keys that
+entry may read. Body entries load them after `body_enter` and its `cardFired`
+hooks; guards, costs, declarations and filters load them before execution.
+The host bulk-loads the keys for the invocation's `player_id` and the running
+instance's `uid`; the guest then reads them from its run-local cache instead of
+making one ABI call per key. Other entries do not pay for this entry's set.
+
+```rust
+pub const DETOUR: CardDef = CardDef::new("AG:回家的路上绕个道", &[
+    On::Filter(Filter::DiceRollPlan(condition, None, next_roll))
+        .prefetch(&["detour_reverse"], &[]),
+]);
+```
+
+Declarations are an optimization, not a correctness contract. Other players,
+other instance uids, dynamically constructed keys and undeclared keys still
+use the original host ABI. Direct state/prop writes update matching cached
+values with the host's stored result; a host / nested call that may change the
+world invalidates the cache, and each replay pass prefetches afresh. Do not
+prefetch every key blindly: a short entry with few reads can pay more for the
+bulk request than for the individual calls.
+
 ## Named counters and bound units (ABI v51)
 
 Every tile mark and player token is a **unit of some card instance's named

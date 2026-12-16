@@ -339,8 +339,7 @@ impl FilterPayload for RollValue {
                 // last writer win (`moca_half` x `no_expectation` composed
                 // 7 -> 5, dropping the half). Same idiom as the roll skills
                 // (`move_roll().unwrap_or(value())`).
-                value: crate::ctx::trigger::move_roll()
-                    .unwrap_or_else(crate::ctx::trigger::value),
+                value: crate::ctx::trigger::move_roll().unwrap_or_else(crate::ctx::trigger::value),
                 purpose: crate::ctx::trigger::roll_payload()
                     .map(|r| r.purpose)
                     .unwrap_or(0),

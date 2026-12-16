@@ -174,6 +174,7 @@ const ARRAY_OPS: &[&str] = &[
     "state_get",
     "state_set",
     "state_add",
+    "prefetch",
     "group_pool",
     "add_group_pool",
     "group_skill",

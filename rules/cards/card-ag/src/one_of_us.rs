@@ -44,11 +44,13 @@ pub const ONE_OF_US: CardDef = CardDef::new(
             "card.placed",
             Some(before_out_applies),
             before_out
-        )),
+        ))
+        .prefetch(&[], &[PARTNER]),
         // 规则书: 「将两张被指定地契放置在该卡上并转移到存活方的游戏区」 -- the
         // card leaves with the bankrupt seat's clear; its own leave hook is the
         // fallback when `before_out` could not rehome a deed.
-        On::Action(Action::ZoneLeft("card.placed", None, on_leave)),
+        On::Action(Action::ZoneLeft("card.placed", None, on_leave))
+            .prefetch(&[], &[OUT, MINE, THEIRS]),
         // 「先在地契原主人方结算完成，之后被分享方资金直接增加」 -- the settle
         // runs to completion at the original owner (`tileResolved`, the
         // 「结算完成时」 terminal, `SETTLE-STAGES.md` §4 M5) and only then does
@@ -58,14 +60,17 @@ pub const ONE_OF_US: CardDef = CardDef::new(
             "card.placed && pay_is_rent && value > 0",
             Some(measure_rent_guard),
             measure_rent
-        )).silent(),
+        ))
+        .silent()
+        .prefetch(&[], &[PARTNER, MINE, THEIRS]),
         // The split only speaks when a designated deed produced income.
         // Runs before the silent consume below so it can read the measured rent.
         On::Action(Action::TileResolved(
             "card.placed",
             Some(share_at_resolved_applies),
             share_at_resolved
-        )),
+        ))
+        .prefetch(&[], &[PARTNER, RENT, MINE, THEIRS]),
         // Consume the measured rent every resolve (bookkeeping) so a
         // skipped split cannot leak into a later settle. `quiet_when_empty`
         // rather than `silent`: it shares a TileResolved drive with the
@@ -81,7 +86,8 @@ pub const ONE_OF_US: CardDef = CardDef::new(
 // 规则书[手]: 「[指定]双方各1块地契」 -- both deeds go through
 // `ctx::target_tile`, so the play has a [指定] target and 网络链接异常 clause 1
 // applies.
-.props(&[(prop::SONG, 1), (prop::DESIGNATES, 1)]).meta(&card_sdk::meta::CardMeta::new()
+.props(&[(prop::SONG, 1), (prop::DESIGNATES, 1)])
+.meta(&card_sdk::meta::CardMeta::new()
         .name(r#"ONE OF US"#)
         .raw_name(r#"ONE OF US"#)
         .tags(&[])

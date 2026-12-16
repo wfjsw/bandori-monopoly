@@ -59,7 +59,9 @@ mod world;
 /// through.
 pub mod condition;
 
-pub use card_sdk::abi::{AbKind, CardPile, MoveKind, OnKind, PromptKind, TriggerKind, ABI_VERSION};
+pub use card_sdk::abi::{
+    AbKind, CardPile, ManifestOn, MoveKind, OnKind, PromptKind, TriggerKind, ABI_VERSION,
+};
 pub use condition::{
     admits, admits_condition, admits_gate, CompiledCondition, PrecompiledCond, PrecompiledConds,
     PRECOMPILED_CONDS_VERSION,

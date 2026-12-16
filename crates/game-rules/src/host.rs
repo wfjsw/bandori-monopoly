@@ -6196,6 +6196,20 @@ fn build_linker<W: CardWorld>(engine: &Engine) -> Result<Linker<HostState<W>>, E
     )?;
     l.func_wrap(
         m,
+        "prefetch",
+        |mut c: C<W>,
+         player_id: i32,
+         req_ptr: i32,
+         req_len: i32,
+         out_ptr: i32,
+         cap: i32|
+         -> Result<i32, Error> {
+            hostfns::prefetch(&mut c, player_id, req_ptr, req_len, out_ptr, cap)
+                .map_err(HostError::into_err)
+        },
+    )?;
+    l.func_wrap(
+        m,
         "group_pool",
         |mut c: C<W>, player_id: i32, np: i32, nl: i32| -> Result<i32, Error> {
             hostfns::group_pool(&mut c, player_id, np, nl).map_err(HostError::into_err)

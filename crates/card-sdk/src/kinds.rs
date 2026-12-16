@@ -104,6 +104,10 @@ pub struct FilterEntry {
     pub header: crate::abi::Presentation,
     /// See [`crate::PlayEntry::texts`].
     pub texts: &'static [(&'static str, &'static str, &'static str)],
+    /// See [`crate::PlayEntry::prefetch_state`].
+    pub prefetch_state: &'static [&'static str],
+    /// See [`crate::PlayEntry::prefetch_props`].
+    pub prefetch_props: &'static [&'static str],
 }
 
 // Safety: `body` always points at a `fn` item in static code (constructed by
@@ -145,6 +149,10 @@ pub struct ActionEntry {
     pub header: crate::abi::Presentation,
     /// See [`crate::PlayEntry::texts`].
     pub texts: &'static [(&'static str, &'static str, &'static str)],
+    /// See [`crate::PlayEntry::prefetch_state`].
+    pub prefetch_state: &'static [&'static str],
+    /// See [`crate::PlayEntry::prefetch_props`].
+    pub prefetch_props: &'static [&'static str],
 }
 
 impl ActionEntry {
@@ -180,6 +188,8 @@ pub const fn filter_value(
         flash: crate::abi::Flash::Auto,
         header: crate::abi::Presentation::Visible,
         texts: &[],
+        prefetch_state: &[],
+        prefetch_props: &[],
     }
 }
 
@@ -203,6 +213,8 @@ pub const fn filter_flag(
         flash: crate::abi::Flash::Auto,
         header: crate::abi::Presentation::Visible,
         texts: &[],
+        prefetch_state: &[],
+        prefetch_props: &[],
     }
 }
 
@@ -228,6 +240,8 @@ pub const fn filter_payload<P: FilterPayload>(
         flash: crate::abi::Flash::Auto,
         header: crate::abi::Presentation::Visible,
         texts: &[],
+        prefetch_state: &[],
+        prefetch_props: &[],
     }
 }
 
@@ -255,6 +269,8 @@ pub const fn action(
         flash: crate::abi::Flash::Auto,
         header: crate::abi::Presentation::Visible,
         texts: &[],
+        prefetch_state: &[],
+        prefetch_props: &[],
     }
 }
 

@@ -2000,6 +2000,46 @@ pub fn state_add<C: HostCtx>(
     Ok(c.st_mut().w().state_add(player_id, &key, delta))
 }
 
+/// One guest-declared batch: full state rows for this seat, props for the
+/// instance current at entry, and that uid. Values follow request order.
+pub fn prefetch<C: HostCtx>(
+    c: &mut C,
+    player_id: i32,
+    req_ptr: i32,
+    req_len: i32,
+    out_ptr: i32,
+    cap: i32,
+) -> Result<i32, HostError> {
+    let bytes = c.read_guest(req_ptr, req_len)?;
+    let request: abi::PrefetchRequest = postcard::from_bytes(&bytes)
+        .map_err(|_| HostError::trap("guest prefetch request is not postcard"))?;
+    let uid = c.st().wr().self_uid();
+    let state = request
+        .state
+        .iter()
+        .map(|key| {
+            let v = c.st().wr().state_var(player_id, key);
+            abi::PrefetchState {
+                value: v.value,
+                max: v.max,
+                expires: match v.expires {
+                    None => 0,
+                    Some(game_core::state::Tick::TurnStart) => 1,
+                    Some(game_core::state::Tick::TurnEnd) => 2,
+                },
+                flags: v.flags as i32,
+            }
+        })
+        .collect();
+    let props = request
+        .props
+        .iter()
+        .map(|key| c.st().wr().prop_at(uid, key))
+        .collect();
+    let reply = abi::PrefetchReply { uid, state, props };
+    write_postcard(c, &reply, out_ptr, cap, "prefetch")
+}
+
 // `group_pool` / `add_group_pool` remain on the guest surface: a named pool on
 // the group-skill field instance (see `ops.rs` `group_skill_uid`).
 pub fn group_pool<C: HostCtx>(

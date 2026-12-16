@@ -872,6 +872,7 @@ pub fn dispatch(op: Op, a: Args) -> i64 {
         Op::state_get => arm_state_get(a),
         Op::state_set => arm_state_set(a),
         Op::state_add => arm_state_add(a),
+        Op::prefetch => arm_protocol_stub(a),
         Op::raise_after => arm_raise_after(a),
         Op::held_names => arm_tok_names(a),
 

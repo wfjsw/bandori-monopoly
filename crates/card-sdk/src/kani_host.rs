@@ -543,6 +543,8 @@ pub enum Op {
     event_card_ids = 512,
     // C-Q68: 「起始地点」 -- the pre-abnormal position.
     abnormal_origin = 513,
+    // v126: selective state/prop bulk read.
+    prefetch = 514,
 }
 
 /// Six i32 wire slots, matching the ABI's arg convention.

@@ -260,7 +260,6 @@ impl Table {
     /// (`docs/BOT-DRIVE.md`). Advanced keeps `ai` off here too -- the seat is
     /// held for an external driver and its prompts time out to the fallback.
     pub fn make_bot(&mut self, who: usize, mentality: game_core::state::BotMentality) {
-        
         let p = &mut self.m.world_mut().st.players[who];
         p.bot = true;
         p.mentality = mentality;

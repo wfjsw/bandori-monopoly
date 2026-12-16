@@ -915,6 +915,11 @@ mod abi {
             link_name = "ruleset_state_add"
         )]
         pub fn state_add(player_id: i32, ptr: i32, len: i32, delta: i32) -> i32;
+        #[cfg_attr(
+            any(not(target_arch = "wasm32"), feature = "native-rules"),
+            link_name = "ruleset_prefetch"
+        )]
+        pub fn prefetch(player_id: i32, req_ptr: i32, req_len: i32, out_ptr: i32, cap: i32) -> i32;
         // slot/set_slot/inc_slot retired: sugar over state_get/set/add (no
         // dedicated export). state_set_flags rides state_set field FLAGS.
         // pots & status

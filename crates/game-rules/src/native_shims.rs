@@ -284,6 +284,8 @@ pub trait HostOps {
     fn op_state_set(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
     /// `ruleset_state_add`
     fn op_state_add(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
+    /// `ruleset_prefetch`
+    fn op_prefetch(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
     /// `ruleset_group_pool`
     fn op_group_pool(&mut self, a: [i32; 6]) -> Result<i64, HostError>;
     /// `ruleset_add_group_pool`
@@ -1432,6 +1434,9 @@ impl<C: crate::host::HostCtx> HostOps for C {
     }
     fn op_state_add(&mut self, a: [i32; 6]) -> Result<i64, HostError> {
         Ok(crate::hostfns::state_add(self, a[0], a[1], a[2], a[3])? as i64)
+    }
+    fn op_prefetch(&mut self, a: [i32; 6]) -> Result<i64, HostError> {
+        Ok(crate::hostfns::prefetch(self, a[0], a[1], a[2], a[3], a[4])? as i64)
     }
     fn op_group_pool(&mut self, a: [i32; 6]) -> Result<i64, HostError> {
         Ok(crate::hostfns::group_pool(self, a[0], a[1], a[2])? as i64)
@@ -3832,6 +3837,22 @@ pub unsafe extern "C-unwind" fn ruleset_state_add(
 ) -> i32 {
     with_host(
         |h| match h.op_state_add([player_id, ptr, len, delta, 0, 0]) {
+            Ok(v) => v as i32,
+            Err(e) => abort_host(e),
+        },
+    )
+}
+
+#[no_mangle]
+pub unsafe extern "C-unwind" fn ruleset_prefetch(
+    player_id: i32,
+    req_ptr: i32,
+    req_len: i32,
+    out_ptr: i32,
+    cap: i32,
+) -> i32 {
+    with_host(
+        |h| match h.op_prefetch([player_id, req_ptr, req_len, out_ptr, cap, 0]) {
             Ok(v) => v as i32,
             Err(e) => abort_host(e),
         },

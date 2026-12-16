@@ -26,7 +26,16 @@ pub use game_kinds::Dest;
 /// `Vec<NameId>` (`out.push(intern("PP:…"))`).
 pub use crate::intern::{intern, NameId};
 
+#[doc(hidden)]
+pub mod prefetch;
 pub mod sys;
+
+/// Invalidate the current invocation after a raw host writer. Card bodies
+/// normally use typed ctx writers, which call this themselves.
+#[doc(hidden)]
+pub fn invalidate_prefetch() {
+    prefetch::invalidate();
+}
 
 #[cfg(target_arch = "wasm32")]
 #[cfg_attr(kani, inline(always))]
@@ -475,11 +484,14 @@ pub fn rent_houses_of(tile: i32) -> i32 {
 /// Set the tile's house count directly (house transfer effects).
 pub fn set_houses(tile: i32, n: i32) {
     unsafe { sys::set_houses(tile, n) }
+    prefetch::invalidate();
 }
 
 /// Move the house count by `n`; returns the new count.
 pub fn add_house(tile: i32, n: i32) -> i32 {
-    unsafe { sys::add_house(tile, n) }
+    let out = unsafe { sys::add_house(tile, n) };
+    prefetch::invalidate();
+    out
 }
 
 /// Is the deed mortgaged?
@@ -490,12 +502,14 @@ pub fn mortgaged_of(tile: i32) -> bool {
 /// Mortgage or redeem a deed outright (transfer effects; no money moves).
 pub fn set_mortgaged(tile: i32, v: bool) {
     unsafe { sys::set_mortgaged(tile, v as i32) }
+    prefetch::invalidate();
 }
 
 /// Hand a deed to another player outright (deed transfer effects). The caller
 /// logs the transfer.
 pub fn set_owner(tile: i32, player_id: i32) {
     unsafe { sys::set_owner(tile, player_id) }
+    prefetch::invalidate();
 }
 
 /// Undirected ring distance between two tiles.
@@ -1342,7 +1356,9 @@ pub fn place_card(player_id: i32, card: &str, note: &Msg) -> i32 {
 pub fn place_card_at(player_id: i32, card: &str, note: &Msg) -> i32 {
     let (cp, cl) = s(card);
     let (p, l) = msg_bytes(note);
-    unsafe { sys::place_card_at(player_id, cp, cl, p, l) }
+    let uid = unsafe { sys::place_card_at(player_id, cp, cl, p, l) };
+    prefetch::invalidate();
+    uid
 }
 
 /// 「将此卡放置在场上」 -- [`set_dest`]`(`[`Dest::Field`]`)` then [`place_card`],
@@ -1385,12 +1401,14 @@ pub fn set_transfer_to_dest(to: i32, dest: Dest, cause: ZoneChangeCause) {
 /// or `None` when it was not in play.
 pub fn send_to_dest(dest: Dest, cause: ZoneChangeCause) -> Option<i32> {
     let v = unsafe { sys::send_to_dest(dest as i32, cause.as_i32()) };
+    prefetch::invalidate();
     (v >= 0).then_some(v)
 }
 
 /// [`send_to_dest`] aimed at another player's pile: `to` is whose.
 pub fn transfer_to_dest(to: i32, dest: Dest, cause: ZoneChangeCause) -> Option<i32> {
     let v = unsafe { sys::transfer_to_dest(to, dest as i32, cause.as_i32()) };
+    prefetch::invalidate();
     (v >= 0).then_some(v)
 }
 
@@ -1402,13 +1420,16 @@ pub fn set_dest_unwatched(dest: Dest) {
 /// Move a player without settling (no [触发结算] at the landing).
 pub fn teleport_to(player_id: i32, tile: i32) {
     unsafe { sys::teleport_to(player_id, tile) }
+    prefetch::invalidate();
 }
 
 /// Take **this instance** off the field; returns the owner it left (or -1).
 /// [`unplace_card_named`] is the form for some *other* card.
 #[cfg_attr(kani, inline(always))]
 pub fn unplace_self() -> i32 {
-    unsafe { sys::unplace_card() }
+    let out = unsafe { sys::unplace_card() };
+    prefetch::invalidate();
+    out
 }
 
 /// Expire the active event `id` (`docs/EVENTS.md`): unbind its rule instance
@@ -1419,6 +1440,7 @@ pub fn unplace_self() -> i32 {
 pub fn event_expire(id: &str, removed: bool) {
     let (p, l) = s(id);
     unsafe { sys::event_expire(p, l, removed as i32) }
+    prefetch::invalidate();
 }
 
 /// Is `id` active and face-up? 「此卡在场上则…」
@@ -1624,7 +1646,7 @@ pub fn is_placed() -> bool {
 #[cfg_attr(kani, inline(always))]
 pub fn prop(key: &str) -> i32 {
     let (p, l) = s(key);
-    unsafe { sys::self_prop(p, l) }
+    prefetch::self_prop(key, p, l)
 }
 
 /// Write a **property** on the running rule instance. What a card that bends a
@@ -1634,7 +1656,9 @@ pub fn prop(key: &str) -> i32 {
 pub fn set_prop(key: &str, value: i32) -> i32 {
     crate::pure::refuse_if_filter("ctx::set_prop");
     let (p, l) = s(key);
-    unsafe { sys::set_self_prop(p, l, value) }
+    let out = unsafe { sys::set_self_prop(p, l, value) };
+    prefetch::write_self_prop(key, out);
+    out
 }
 
 /// A **property of the rule instance governing `tile`** (`docs/TILES.md`) --
@@ -1664,7 +1688,9 @@ pub fn tile_prop_state(tile: i32, key: &str) -> i32 {
 #[cfg_attr(kani, inline(always))]
 pub fn set_tile_prop(tile: i32, key: &str, value: i32) -> i32 {
     let (p, l) = s(key);
-    unsafe { sys::set_tile_prop(tile, p, l, value) }
+    let out = unsafe { sys::set_tile_prop(tile, p, l, value) };
+    prefetch::invalidate();
+    out
 }
 
 /// One declared property of the instance at `uid` (`FieldCard::props`,
@@ -1673,14 +1699,16 @@ pub fn set_tile_prop(tile: i32, key: &str, value: i32) -> i32 {
 #[cfg_attr(kani, inline(always))]
 pub fn prop_at(uid: i32, key: &str) -> i32 {
     let (p, l) = s(key);
-    unsafe { sys::prop_at(uid, p, l) }
+    prefetch::prop_at(uid, key, p, l)
 }
 
 /// Write [`prop_at`] on the instance at `uid`. Returns the stored value.
 #[cfg_attr(kani, inline(always))]
 pub fn set_prop_at(uid: i32, key: &str, value: i32) -> i32 {
     let (p, l) = s(key);
-    unsafe { sys::set_prop_at(uid, p, l, value) }
+    let out = unsafe { sys::set_prop_at(uid, p, l, value) };
+    prefetch::write_prop(uid, key, out);
+    out
 }
 
 /// 「那格视为与…交换位置」 -- bind **this instance's** slot to `partner`, one
@@ -1741,7 +1769,9 @@ pub fn add_counter(name: &str, n: i32, max: i32) -> Result<i32, Prompt> {
 #[cfg_attr(kani, inline(always))]
 pub fn set_counter(name: &str, n: i32) -> i32 {
     let (p, l) = s(name);
-    unsafe { sys::set_counter_self(p, l, n) }
+    let out = unsafe { sys::set_counter_self(p, l, n) };
+    prefetch::invalidate();
+    out
 }
 
 /// The hard per-instance maximum stored for the counter `name` on `uid` (`0` =
@@ -1759,7 +1789,9 @@ pub fn counter_max_at(uid: i32, name: &str) -> i32 {
 #[cfg_attr(kani, inline(always))]
 pub fn set_counter_max_at(uid: i32, name: &str, max: i32) -> i32 {
     let (p, l) = s(name);
-    unsafe { sys::set_counter_max_at(uid, p, l, max) }
+    let out = unsafe { sys::set_counter_max_at(uid, p, l, max) };
+    prefetch::invalidate();
+    out
 }
 
 /// On-card named counter of the instance at `uid`.
@@ -1778,7 +1810,9 @@ pub fn counter_at(uid: i32, name: &str) -> i32 {
 pub fn add_counter_at(uid: i32, name: &str, n: i32, max: i32) -> i32 {
     crate::pure::refuse_if_filter("ctx::add_counter_at");
     let (p, l) = s(name);
-    unsafe { sys::add_counter_at(uid, p, l, n, max) }
+    let out = unsafe { sys::add_counter_at(uid, p, l, n, max) };
+    prefetch::invalidate();
+    out
 }
 
 /// On-card named counter of the placed card `card` on `player`'s field
@@ -1796,7 +1830,9 @@ pub fn card_counter(player_id: i32, card: &str, name: &str) -> i32 {
 pub fn add_card_counter(player_id: i32, card: &str, name: &str, n: i32, max: i32) -> i32 {
     let (cp, cl) = s(card);
     let (np, nl) = s(name);
-    unsafe { sys::add_card_counter(player_id, cp, cl, np, nl, n, max) }
+    let out = unsafe { sys::add_card_counter(player_id, cp, cl, np, nl, n, max) };
+    prefetch::invalidate();
+    out
 }
 
 // -- bound units (tile marks / held tokens) --------------------------------
@@ -1830,7 +1866,7 @@ pub fn place_mark(
     let (kp, kl) = s(kind);
     let (cp, cl) = s(category);
     let (np, nl) = msg_bytes(note);
-    crate::abi::MarkRef::from(unsafe {
+    let out = crate::abi::MarkRef::from(unsafe {
         sys::place_mark(
             tile,
             kp,
@@ -1844,7 +1880,9 @@ pub fn place_mark(
             np,
             nl,
         )
-    })
+    });
+    prefetch::invalidate();
+    out
 }
 
 /// Place **one** paired mark spanning tiles `a` and `b` (the miracle-crystal
@@ -1869,7 +1907,7 @@ pub fn place_mark_pair(
     let (kp, kl) = s(kind);
     let (cp, cl) = s(category);
     let (np, nl) = msg_bytes(note);
-    unsafe {
+    let out = unsafe {
         sys::place_mark_pair(
             a,
             b,
@@ -1884,7 +1922,9 @@ pub fn place_mark_pair(
             np,
             nl,
         ) != 0
-    }
+    };
+    prefetch::invalidate();
+    out
 }
 
 /// Units on `tile` matching `filter` (empty kind/category, `mark::ANY` owner
@@ -1897,14 +1937,18 @@ pub fn count_marks(tile: i32, filter: &crate::abi::MarkFilter) -> i32 {
 /// Move one matching mark's count by `delta`; the row drops at 0.
 pub fn bump_mark(tile: i32, filter: &crate::abi::MarkFilter, delta: i32) -> i32 {
     let (fp, fl) = mf(filter);
-    unsafe { sys::bump_mark_f(tile, fp, fl, delta) }
+    let out = unsafe { sys::bump_mark_f(tile, fp, fl, delta) };
+    prefetch::invalidate();
+    out
 }
 
 /// Drop every matching mark on `tile` (`-1` = every tile, one log line);
 /// returns rows removed.
 pub fn remove_marks(tile: i32, filter: &crate::abi::MarkFilter) -> i32 {
     let (fp, fl) = mf(filter);
-    unsafe { sys::remove_marks_f(tile, fp, fl) }
+    let out = unsafe { sys::remove_marks_f(tile, fp, fl) };
+    prefetch::invalidate();
+    out
 }
 
 /// Provenance (`TileMark.src`) of the first matching mark on `tile`, or -1.
@@ -1943,7 +1987,9 @@ pub fn mark_alive(r: crate::abi::MarkRef) -> bool {
 /// Drop the exact mark row at `r`. Returns whether that row was present.
 #[cfg_attr(kani, inline(always))]
 pub fn remove_mark(r: crate::abi::MarkRef) -> bool {
-    unsafe { sys::remove_mark(r.into()) != 0 }
+    let out = unsafe { sys::remove_mark(r.into()) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Units of **this** instance's counter `kind` bound to `tile`.
@@ -2077,7 +2123,9 @@ pub fn move_units(
     n: i32,
 ) -> i32 {
     let (p, l) = s(name);
-    unsafe { sys::move_units(p, l, from_tile, from_player, to_tile, to_player, n) }
+    let out = unsafe { sys::move_units(p, l, from_tile, from_player, to_tile, to_player, n) };
+    prefetch::invalidate();
+    out
 }
 
 /// Announce the body about to run as `card` (the one dispatcher `rt::on` calls;
@@ -2091,7 +2139,11 @@ pub fn move_units(
 /// raises are walked *after* it returns, so the guest cannot time the pop).
 pub fn body_enter(card: &str) -> i32 {
     let (p, l) = s(card);
-    unsafe { sys::body_enter(p, l) }
+    let out = unsafe { sys::body_enter(p, l) };
+    // The host's cardFired raise can run nested hooks before this body;
+    // those hooks may mutate the same state or current-instance props.
+    prefetch::invalidate();
+    out
 }
 
 /// Close the body's scope. Called after every [`body_enter`] that ran or
@@ -2304,6 +2356,7 @@ pub fn held_count(player_id: i32, name: &str) -> i32 {
 pub fn set_held(player_id: i32, name: &str, value: i32, max: i32, instance: i32) {
     let (p, l) = s(name);
     unsafe { sys::set_held_name(p, l, player_id, value, max, instance) }
+    prefetch::invalidate();
 }
 
 /// Live ceiling stored on the held row (`0` = uncapped / undeclared).
@@ -2370,7 +2423,7 @@ pub fn add_held_id(
 /// (the marker helpers do) or ignore it. There is no engine-side
 /// `match key`, and a raw [`Self::set`] / [`Self::add`] is never clamped.
 pub mod state {
-    use super::{s, sys};
+    use super::{prefetch, s, sys};
 
     /// Which column of a state item.
     pub const VALUE: i32 = 0;
@@ -2390,12 +2443,14 @@ pub mod state {
 
     fn get_field(player_id: i32, key: &str, field: i32) -> i32 {
         let (p, l) = s(key);
-        unsafe { sys::state_get(player_id, p, l, field) }
+        prefetch::state_get(player_id, key, field, p, l)
     }
 
     fn set_field(player_id: i32, key: &str, field: i32, value: i32) -> i32 {
         let (p, l) = s(key);
-        unsafe { sys::state_set(player_id, p, l, field, value) }
+        let out = unsafe { sys::state_set(player_id, p, l, field, value) };
+        prefetch::write_state(player_id, key, field, out);
+        out
     }
 
     /// The value.
@@ -2422,7 +2477,9 @@ pub mod state {
     /// Move the value by `delta` raw. No clamping, no logging.
     pub fn add(player_id: i32, key: &str, delta: i32) -> i32 {
         let (p, l) = s(key);
-        unsafe { sys::state_add(player_id, p, l, delta) }
+        let out = unsafe { sys::state_add(player_id, p, l, delta) };
+        prefetch::write_state(player_id, key, VALUE, out);
+        out
     }
 
     /// Raise (or lower) the cap. Does not touch the value -- the caller is the
@@ -2483,7 +2540,9 @@ pub fn inc_slot(player_id: i32, key: &str, n: i32) -> i32 {
 /// change; `buy()` raises the same hook itself. The run's own player is the
 /// cause (`t.by_card`).
 pub fn raise_bought(player_id: i32, tile: i32) -> bool {
-    unsafe { sys::raise_bought(player_id, tile) != 0 }
+    let out = unsafe { sys::raise_bought(player_id, tile) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Run an auction over `tile` among every present player who may pay, starting
@@ -2583,6 +2642,7 @@ pub fn end_turn_now(player_id: i32) {
 /// [主要移动] and consumes the main-move slot.
 pub fn teleport_as(player_id: i32, tile: i32, settles: bool, is_main_move: bool) {
     unsafe { sys::teleport_as(player_id, tile, settles as i32, is_main_move as i32) }
+    prefetch::invalidate();
 }
 
 /// [`log`] with an explicit event kind (`"status"` for host skip / over lines).
@@ -2630,7 +2690,9 @@ pub fn cant_move(player_id: i32) -> Option<Msg> {
 /// the engine runs the move (it may prompt, and the usual move triggers fire)
 /// and the effect continues after it. Like `play_card`, the run pauses for it.
 pub fn run_planned_move(player_id: i32) -> bool {
-    unsafe { sys::run_planned_move(player_id) != 0 }
+    let out = unsafe { sys::run_planned_move(player_id) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 // ------------------------------------------------------------- named markers
@@ -2697,6 +2759,7 @@ pub fn set_dice_immune(on: bool) -> bool {
 /// call funnels through here so the sentinel becomes `Err(Prompt)` once and the
 /// card body just `?`s it.
 fn asked(i: i32) -> Result<i32, Prompt> {
+    prefetch::invalidate();
     if i == crate::abi::EXIT_NEED_INPUT {
         Err(Prompt)
     } else {
@@ -4839,7 +4902,9 @@ pub mod effect {
 #[cfg_attr(kani, inline(always))]
 pub fn unplace_card_named(player_id: i32, card: &str) -> bool {
     let (p, l) = s(card);
-    unsafe { sys::unplace_card_named(player_id, p, l) != 0 }
+    let out = unsafe { sys::unplace_card_named(player_id, p, l) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Names of the player's non-zero counters whose name starts with `prefix`.
@@ -4890,14 +4955,18 @@ pub fn held_names(player_id: i32, prefix: &str) -> Vec<NameId> {
 /// when a field card guarded it, the player is immune, or they are
 /// the cannot-be-stopped counter. Call this **before** applying the effect, and skip on `false`.
 pub fn gate(player_id: i32, kind: crate::abi::AbKind) -> bool {
-    unsafe { sys::gate(player_id, kind.as_i32()) != 0 }
+    let out = unsafe { sys::gate(player_id, kind.as_i32()) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// A full [触发结算] of `tile` for this player. The player does
 /// not move; the tile's own effect resolves. `is_main_move` marks it as the turn's
 /// landing (it writes `landed`).
 pub fn settle_tile_at(player_id: i32, tile: i32, is_main_move: bool) -> bool {
-    unsafe { sys::settle_tile_at(player_id, tile, is_main_move as i32) != 0 }
+    let out = unsafe { sys::settle_tile_at(player_id, tile, is_main_move as i32) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Prompt to build on one of `tiles`, then build there.
@@ -4908,7 +4977,9 @@ pub fn card_offer_build(player_id: i32, tiles: &[i32]) -> bool {
         buf[i * 4..i * 4 + 4].copy_from_slice(&t.to_le_bytes());
     }
     let (p, l) = in_bytes(&buf);
-    unsafe { sys::card_offer_build(player_id, p, l) != 0 }
+    let out = unsafe { sys::card_offer_build(player_id, p, l) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Sum the planned move's dice tables into one face, without the [反击] window.
@@ -4973,7 +5044,9 @@ pub fn set_build_cost_pct(pct: i32) {
 #[cfg_attr(kani, inline(always))]
 pub fn set_card_face_down(player_id: i32, card: &str, down: bool) -> bool {
     let (cp, cl) = s(card);
-    unsafe { sys::set_card_face_down(player_id, cp, cl, down as i32) != 0 }
+    let out = unsafe { sys::set_card_face_down(player_id, cp, cl, down as i32) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Is this placed card face-down? Field filters use this half of the
@@ -4998,7 +5071,9 @@ pub fn can_build_on(player_id: i32, tile: i32) -> bool {
 /// `true` only when the deed actually changed hands (HOST-06 / ABI v53):
 /// `false` on `BuyGate` / `buyBefore` cancel, already owned, unpaid quote or money.
 pub fn card_buy(player_id: i32, tile: i32) -> bool {
-    unsafe { sys::card_buy(player_id, tile) != 0 }
+    let out = unsafe { sys::card_buy(player_id, tile) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Batched purchase quote (`docs/PURCHASE.md`): what would `player_id` be
@@ -5041,14 +5116,18 @@ pub fn ai_agent_choice(player_id: i32, tiles: &[i32]) -> i32 {
 /// money pipeline, Force / Acquire name the owner as payee, Auction is the
 /// direct win). `true` only when the deed actually changed hands (HOST-06).
 pub fn buy(player_id: i32, tile: i32, kind: i32) -> bool {
-    unsafe { sys::buy(player_id, tile, kind) != 0 }
+    let out = unsafe { sys::buy(player_id, tile, kind) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// 「收购」 -- take `tile` from `from` at `price`: pipeline pay, then assign →
 /// `bought` → `buyAfter` (`docs/PURCHASE.md`). `true` only when the deed
 /// actually changed hands (HOST-06).
 pub fn acquire(player_id: i32, from: i32, tile: i32, price: i32) -> bool {
-    unsafe { sys::acquire(player_id, from, tile, price) != 0 }
+    let out = unsafe { sys::acquire(player_id, from, tile, price) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// The agent offer's chosen branch: buy (`kind = 0`), build (`kind = 1`) or
@@ -5056,7 +5135,9 @@ pub fn acquire(player_id: i32, from: i32, tile: i32, price: i32) -> bool {
 /// `agent` tile's colour set. `true` only when that branch actually committed
 /// (HOST-06).
 pub fn agent_offer(player_id: i32, agent: i32, tile: i32, kind: i32) -> bool {
-    unsafe { sys::agent_offer(player_id, agent, tile, kind) != 0 }
+    let out = unsafe { sys::agent_offer(player_id, agent, tile, kind) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Is this placed field card immune to **any** effect?
@@ -5074,7 +5155,9 @@ pub fn card_immune(player_id: i32, card: &str) -> bool {
 /// went onto mortgage (HOST-06).
 #[cfg_attr(kani, inline(always))]
 pub fn card_mortgage(player_id: i32, tile: i32) -> bool {
-    unsafe { sys::card_mortgage(player_id, tile) != 0 }
+    let out = unsafe { sys::card_mortgage(player_id, tile) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Mechanism half of a mortgage the tile rule already approved: flip the
@@ -5083,7 +5166,9 @@ pub fn card_mortgage(player_id: i32, tile: i32) -> bool {
 /// (`0` when the deed was already mortgaged / not owned).
 #[cfg_attr(kani, inline(always))]
 pub fn commit_mortgage(player_id: i32, tile: i32, amount: i32) -> i32 {
-    unsafe { sys::commit_mortgage(player_id, tile, amount) }
+    let out = unsafe { sys::commit_mortgage(player_id, tile, amount) };
+    prefetch::invalidate();
+    out
 }
 
 /// Mechanism half of a redeem the tile rule already approved: clear the
@@ -5112,7 +5197,9 @@ pub fn pay_build(player_id: i32, tile: i32, amount: i32) -> Result<i32, Prompt> 
 /// the tile body already decided owner / houses / mortgaged (e.g. from a
 /// `BuyAssign` filter fold).
 pub fn assign_deed(player_id: i32, tile: i32, owner: i32, houses: i32, mortgaged: bool) -> i32 {
-    unsafe { sys::assign_deed(player_id, tile, owner, houses, mortgaged as i32) }
+    let out = unsafe { sys::assign_deed(player_id, tile, owner, houses, mortgaged as i32) };
+    prefetch::invalidate();
+    out
 }
 
 /// Does this card's rule text mention `needle`? 「所有效果包含[奇迹水晶]的卡」
@@ -5170,7 +5257,9 @@ pub fn rent_quote(payer: i32, tile: i32) -> i32 {
 pub fn place_card_on(player_id: i32, tile: i32, card: &str, note: &Msg) -> i32 {
     let (cp, cl) = s(card);
     let (p, l) = msg_bytes(note);
-    unsafe { sys::place_card_on(player_id, tile, cp, cl, p, l) }
+    let uid = unsafe { sys::place_card_on(player_id, tile, cp, cl, p, l) };
+    prefetch::invalidate();
+    uid
 }
 
 /// Did the play being resolved come from the hand? `false` when the card was
@@ -5196,7 +5285,9 @@ pub fn set_build_discount(n: i32, layers: i32) {
 #[cfg_attr(kani, inline(always))]
 pub fn set_card_immune(player_id: i32, card: &str, on: bool) -> bool {
     let (cp, cl) = s(card);
-    unsafe { sys::set_card_immune(player_id, cp, cl, on as i32) != 0 }
+    let out = unsafe { sys::set_card_immune(player_id, cp, cl, on as i32) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Move a placed field card to `tile`. The card is already
@@ -5205,7 +5296,9 @@ pub fn set_card_immune(player_id: i32, card: &str, on: bool) -> bool {
 #[cfg_attr(kani, inline(always))]
 pub fn set_card_tile(player_id: i32, card: &str, tile: i32) -> bool {
     let (cp, cl) = s(card);
-    unsafe { sys::set_card_tile(player_id, cp, cl, tile) != 0 }
+    let out = unsafe { sys::set_card_tile(player_id, cp, cl, tile) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Force the play's number ranges to their theoretical max (`1`) or min
@@ -5285,7 +5378,9 @@ pub fn turn_start_pos(player_id: i32) -> i32 {
 /// `true` only when a house was added (HOST-06): `false` on
 /// `cant_build_on` / `buildBefore` cancel / unpaid cost / max houses.
 pub fn card_build(player_id: i32, tile: i32) -> bool {
-    unsafe { sys::card_build(player_id, tile) != 0 }
+    let out = unsafe { sys::card_build(player_id, tile) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// The price a house on `tile` would actually cost this turn:
@@ -5323,7 +5418,7 @@ pub fn card_build_as(
     denominator: i32,
     owner_required: bool,
 ) -> bool {
-    unsafe {
+    let out = unsafe {
         sys::card_build_as(
             player_id,
             tile,
@@ -5333,7 +5428,9 @@ pub fn card_build_as(
             denominator,
             owner_required as i32,
         ) != 0
-    }
+    };
+    prefetch::invalidate();
+    out
 }
 
 /// Where **this instance** sits, or -1 for "with its owner" / gone.
@@ -5345,7 +5442,9 @@ pub fn self_tile() -> Option<i32> {
 
 /// Move **this instance** to `tile` (-1 = back with its owner).
 pub fn set_self_tile(tile: i32) -> bool {
-    unsafe { sys::set_self_tile(tile) != 0 }
+    let out = unsafe { sys::set_self_tile(tile) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Is **this instance** face-down?
@@ -5355,7 +5454,9 @@ pub fn self_face_down() -> bool {
 
 /// Flip **this instance**; returns whether it is on the field.
 pub fn set_self_face_down(on: bool, cause: ZoneChangeCause) -> bool {
-    unsafe { sys::set_self_face_down(on as i32, cause.as_i32()) != 0 }
+    let out = unsafe { sys::set_self_face_down(on as i32, cause.as_i32()) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Is **this instance** marked 「不受任何效果影响」?
@@ -5365,13 +5466,17 @@ pub fn self_immune() -> bool {
 
 /// Mark **this instance** 「不受任何效果影响」; returns whether it is on the field.
 pub fn set_self_immune(on: bool) -> bool {
-    unsafe { sys::set_self_immune(on as i32) != 0 }
+    let out = unsafe { sys::set_self_immune(on as i32) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Mark **this instance** 「不受除拥有者以外的效果影响」; returns whether it
 /// is on the field.
 pub fn set_self_immune_except_owner(on: bool) -> bool {
-    unsafe { sys::set_self_immune_except_owner(on as i32) != 0 }
+    let out = unsafe { sys::set_self_immune_except_owner(on as i32) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Every card instance on `player_id`'s field, as `(uid, id)` in placement
@@ -5445,7 +5550,9 @@ pub fn extra_of(player_id: i32, card: &str) -> i32 {
 /// it left (`-1` when it was not in play). `destination` is a `Dest` code;
 /// `Dest::Field` keeps it in play (a no-op move).
 pub fn unplace_at(uid: i32, destination: Dest, cause: ZoneChangeCause) -> i32 {
-    unsafe { sys::unplace_at(uid, destination as i32, cause.as_i32()) }
+    let out = unsafe { sys::unplace_at(uid, destination as i32, cause.as_i32()) };
+    prefetch::invalidate();
+    out
 }
 
 /// The zone of an instance; [`Zone::Nowhere`] for an unknown `uid`.
@@ -5503,19 +5610,25 @@ pub fn instance_owner(instance: i32) -> i32 {
 
 /// Set the real owner without moving the row (「视为拥有」); `false` when dead.
 pub fn set_instance_owner(instance: i32, owner: i32) -> bool {
-    unsafe { sys::set_instance_owner(instance, owner) != 0 }
+    let out = unsafe { sys::set_instance_owner(instance, owner) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Record that `instance` was made by `creator` (`-1` clears); `false` when
 /// `instance` is dead.
 pub fn set_created_by_at(instance: i32, creator: i32) -> bool {
-    unsafe { sys::set_created_by_at(instance, creator) != 0 }
+    let out = unsafe { sys::set_created_by_at(instance, creator) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Mark the instance as not having taken effect (or clear the mark). The
 /// writer also reads the bit at the next Graveyard entry; `false` when dead.
 pub fn set_ineffective_at(instance: i32, ineffective: bool) -> bool {
-    unsafe { sys::set_ineffective_at(instance, ineffective as i32) != 0 }
+    let out = unsafe { sys::set_ineffective_at(instance, ineffective as i32) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Has the instance not taken effect?
@@ -5534,26 +5647,34 @@ pub fn earliest_owned_tile(player_id: i32) -> i32 {
 /// refused (a cycle, a dead host, no copy).
 pub fn attach_card(host: i32, card: &str, cause: ZoneChangeCause, face_down: bool) -> i32 {
     let (p, l) = s(card);
-    unsafe { sys::attach_card(host, p, l, cause.as_i32(), face_down as i32) }
+    let out = unsafe { sys::attach_card(host, p, l, cause.as_i32(), face_down as i32) };
+    prefetch::invalidate();
+    out
 }
 
 /// Take `instance` off its host into `dest`; answers the instance's owner,
 /// `-1` when it was not attached.
 pub fn detach_card(instance: i32, dest: Dest, cause: ZoneChangeCause) -> i32 {
-    unsafe { sys::detach_card(instance, dest as i32, cause.as_i32()) }
+    let out = unsafe { sys::detach_card(instance, dest as i32, cause.as_i32()) };
+    prefetch::invalidate();
+    out
 }
 
 /// Move the deed row on `tile` to `owner` unchanged (identity, counters and
 /// crystals stay). `false` when the tile has no row.
 pub fn rehome_card(tile: i32, owner: i32) -> bool {
-    unsafe { sys::rehome_card(tile, owner) != 0 }
+    let out = unsafe { sys::rehome_card(tile, owner) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Remove `card` from `player`'s hand and run its play now. `false` when the
 /// card is not in that hand.
 pub fn play_hand_card(player: i32, card: &str) -> bool {
     let (p, l) = s(card);
-    unsafe { sys::play_hand_card(player, p, l) != 0 }
+    let out = unsafe { sys::play_hand_card(player, p, l) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Where the instance at `uid` sits (`Some(-1)` = with its owner, `None` = gone).
@@ -5564,7 +5685,9 @@ pub fn tile_of(uid: i32) -> Option<i32> {
 
 /// Move the instance at `uid` to `tile` (-1 = back with its owner).
 pub fn set_tile_at(uid: i32, tile: i32) -> bool {
-    unsafe { sys::set_tile_at(uid, tile) != 0 }
+    let out = unsafe { sys::set_tile_at(uid, tile) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// The card whose **printed surface** the instance at `uid` runs -- the
@@ -5614,7 +5737,9 @@ pub fn set_effective_card_at(uid: i32, card: &str) -> bool {
     // `s` is the name-handle facade (the intern handle under Kani, the arena
     // bytes on wasm) -- a raw `as_ptr` is untagged and the host model traps.
     let (p, l) = s(card);
-    unsafe { sys::set_effective_card_at(uid, p, l) != 0 }
+    let out = unsafe { sys::set_effective_card_at(uid, p, l) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Did **this body** place the instance at `uid` in the current run? True for
@@ -5634,7 +5759,9 @@ pub fn is_face_down_at(uid: i32) -> bool {
 /// Flip the instance at `uid`; returns whether it exists. `cause` says why
 /// (the flip's own `cardFaceFlipped` hooks may read it).
 pub fn set_face_down_at(uid: i32, on: bool, cause: ZoneChangeCause) -> bool {
-    unsafe { sys::set_face_down_at(uid, on as i32, cause.as_i32()) != 0 }
+    let out = unsafe { sys::set_face_down_at(uid, on as i32, cause.as_i32()) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// Is the instance at `uid` marked 「不受任何效果影响」?
@@ -5653,7 +5780,9 @@ pub fn is_immune_from_at(uid: i32, by: i32) -> bool {
 
 /// Mark the instance at `uid` 「不受任何效果影响」; returns whether it exists.
 pub fn set_immune_at(uid: i32, on: bool) -> bool {
-    unsafe { sys::set_immune_at(uid, on as i32) != 0 }
+    let out = unsafe { sys::set_immune_at(uid, on as i32) != 0 };
+    prefetch::invalidate();
+    out
 }
 
 /// The uid of the instance named `name` on `player_id`'s field, or `None`.

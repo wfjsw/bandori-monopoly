@@ -1081,11 +1081,14 @@ use crate::intern::NameId;
 ///    the release marker; the kinds are `tileEffectBefore` (135),
 ///    `houseRemoved` (136) and `houseAdd` / `houseRemove` / `ownerSet`
 ///    (137-139).
-/// v125: **`abnormal_origin` read** (C-Q68). The square a seat stood on before
-///    the turn's first abnormal landing (`-1` = none), so 「回到起始地点」 can
+/// v125: **`abnormal_origin` read** (C-Q68). The square a seat stood on before the
+///    turn's first abnormal landing (`-1` = none), so 「回到起始地点」 can
 ///    restore the pre-move position instead of the turn-start one. Additive
 ///    import; SAVE_VERSION unchanged (the field is `serde(default)`).
-pub const ABI_VERSION: i32 = 125;
+/// v126: **selective prefetch**. `On::prefetch` declares per-player state
+/// keys and current-instance prop keys for one entry; `ruleset_prefetch` returns
+/// all of them plus the current uid in one call. Manifest and SAVE_VERSION unchanged.
+pub const ABI_VERSION: i32 = 126;
 
 /// Board axis codes for `nearest_tile_on_axis` / `farthest_tile_on_axis`.
 pub mod axis {
@@ -3991,6 +3994,32 @@ pub fn pack(ptr: u32, len: u32) -> i64 {
 pub fn unpack(v: i64) -> (u32, u32) {
     let v = v as u64;
     ((v >> 32) as u32, (v & 0xFFFF_FFFF) as u32)
+}
+
+/// Guest request for one invocation's selective state/prop reads (ABI v126).
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PrefetchRequest {
+    pub state: Vec<String>,
+    pub props: Vec<String>,
+}
+
+/// Full state columns in the same wire space as `ruleset_state_get`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PrefetchState {
+    pub value: i32,
+    pub max: i32,
+    /// `0` = never, `1` = turn start, `2` = turn end.
+    pub expires: i32,
+    pub flags: i32,
+}
+
+/// Ordered reply: state and props have the request's key order.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PrefetchReply {
+    /// `self_uid` when the host answered the bulk read.
+    pub uid: i32,
+    pub state: Vec<PrefetchState>,
+    pub props: Vec<i32>,
 }
 
 /// One entry of the guest card manifest (`rt::manifest`). The index in the

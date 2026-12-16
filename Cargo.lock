@@ -388,7 +388,9 @@ name = "card-sdk"
 version = "0.1.0"
 dependencies = [
  "bitflags",
+ "game-core",
  "game-kinds",
+ "game-rules",
  "postcard",
  "serde",
 ]

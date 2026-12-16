@@ -364,6 +364,7 @@ impl CardDef {
             gate_msgs: self.gate_msgs,
             gate_skip_msgs: self.gate_skip_msgs,
             exemption_prop: self.exemption_prop,
+            ..self
         }
     }
 
@@ -584,6 +585,10 @@ pub struct PlayEntry {
     pub guard: Option<fn(player_id: i32) -> Option<Msg>>,
     /// The effect, erased. See [`BodyShape`] / [`BodyDrive`].
     pub body: *const (),
+    /// Invocation `player_id` state keys to fetch in one bulk host call.
+    pub prefetch_state: &'static [&'static str],
+    /// Current-instance property keys to fetch alongside [`Self::prefetch_state`].
+    pub prefetch_props: &'static [&'static str],
     /// Monomorphized driver; casts `body` back to its fn type.
     pub drive: BodyDrive,
     /// Which fn type `body` is.
@@ -677,6 +682,10 @@ pub struct CounteractEntry {
     pub effect: crate::abi::AnswerEffect,
     /// Dispatch the copied card's entry (`On::copies_previous`). v112.
     pub copies_previous: bool,
+    /// See [`PlayEntry::prefetch_state`].
+    pub prefetch_state: &'static [&'static str],
+    /// See [`PlayEntry::prefetch_props`].
+    pub prefetch_props: &'static [&'static str],
 }
 
 /// Shared by Settle / Mortgage / Redeem / Buy / Build -- the docs already say
@@ -707,6 +716,10 @@ pub struct RuleEntry {
     pub header: crate::abi::Presentation,
     /// See [`PlayEntry::texts`].
     pub texts: &'static [TextRow],
+    /// See [`PlayEntry::prefetch_state`].
+    pub prefetch_state: &'static [&'static str],
+    /// See [`PlayEntry::prefetch_props`].
+    pub prefetch_props: &'static [&'static str],
 }
 
 /// Cross-card message entry ([`On::Message`]).
@@ -738,6 +751,10 @@ pub struct MessageEntry {
     pub header: crate::abi::Presentation,
     /// See [`PlayEntry::texts`].
     pub texts: &'static [TextRow],
+    /// See [`PlayEntry::prefetch_state`].
+    pub prefetch_state: &'static [&'static str],
+    /// See [`PlayEntry::prefetch_props`].
+    pub prefetch_props: &'static [&'static str],
 }
 
 // The `body` pointer is code, not data: immutable and never freed (the same
@@ -966,6 +983,8 @@ impl On {
             flash: crate::abi::Flash::Auto,
             header: crate::abi::Presentation::Visible,
             texts: &[],
+            prefetch_state: &[],
+            prefetch_props: &[],
             cost: None,
         })
     }
@@ -1009,6 +1028,8 @@ impl On {
             flash: crate::abi::Flash::Auto,
             header: crate::abi::Presentation::Visible,
             texts: &[],
+            prefetch_state: &[],
+            prefetch_props: &[],
             numeric: crate::abi::NumericShape::Any,
             pay_shape: crate::abi::AnswerPayShape::Any,
             effect: crate::abi::AnswerEffect::NONE,
@@ -1092,6 +1113,8 @@ impl On {
             flash: crate::abi::Flash::Auto,
             header: crate::abi::Presentation::Visible,
             texts: &[],
+            prefetch_state: &[],
+            prefetch_props: &[],
         })
     }
 
@@ -1115,6 +1138,8 @@ impl On {
             flash: crate::abi::Flash::Auto,
             header: crate::abi::Presentation::Visible,
             texts: &[],
+            prefetch_state: &[],
+            prefetch_props: &[],
         })
     }
 
@@ -1138,6 +1163,8 @@ impl On {
             flash: crate::abi::Flash::Auto,
             header: crate::abi::Presentation::Visible,
             texts: &[],
+            prefetch_state: &[],
+            prefetch_props: &[],
         })
     }
 
@@ -1161,6 +1188,8 @@ impl On {
             flash: crate::abi::Flash::Auto,
             header: crate::abi::Presentation::Visible,
             texts: &[],
+            prefetch_state: &[],
+            prefetch_props: &[],
         })
     }
 
@@ -1184,6 +1213,8 @@ impl On {
             flash: crate::abi::Flash::Auto,
             header: crate::abi::Presentation::Visible,
             texts: &[],
+            prefetch_state: &[],
+            prefetch_props: &[],
         })
     }
 
@@ -1209,6 +1240,8 @@ impl On {
             flash: crate::abi::Flash::Auto,
             header: crate::abi::Presentation::Visible,
             texts: &[],
+            prefetch_state: &[],
+            prefetch_props: &[],
         })
     }
 
@@ -1237,7 +1270,34 @@ impl On {
             flash: crate::abi::Flash::Auto,
             header: crate::abi::Presentation::Visible,
             texts: &[],
+            prefetch_state: &[],
+            prefetch_props: &[],
         })
+    }
+
+    on_entry_field! {
+        /// Invocation `player_id` state keys to fetch in one bulk host call.
+        prefetch_state, prefetch_state, &'static [&'static str],
+        /// This entry's declared state prefetch keys.
+        prefetch_state_of
+    }
+
+    on_entry_field! {
+        /// Current-instance property keys to fetch alongside the state keys.
+        prefetch_props, prefetch_props, &'static [&'static str],
+        /// This entry's declared current-instance property prefetch keys.
+        prefetch_props_of
+    }
+
+    /// Fetch these state keys for the invocation's player and these props for
+    /// the current instance in one host call when this entry is entered. Body
+    /// entries load after `body_enter`. Replaces earlier lists.
+    pub const fn prefetch(
+        self,
+        state: &'static [&'static str],
+        props: &'static [&'static str],
+    ) -> Self {
+        self.prefetch_state(state).prefetch_props(props)
     }
 
     on_entry_field! {

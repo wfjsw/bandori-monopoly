@@ -34,10 +34,14 @@ guest = []
 # buffer arena (the host is `NativeHost`, which always reads the arena).
 # No new deps. See docs/BOT.md §3.6.
 native-rules = []
-# cfg(kani) only: static bump GlobalAlloc (experimental, see kani_alloc.rs).
+# `cfg(kani)` only: static bump GlobalAlloc (experimental, see kani_alloc.rs).
 kani-bump = []
 # `#[cfg(kani)]` items only exist for the proof harnesses; ordinary
 # build/check/test compiles them out and check-cfg flags the name as unknown.
 # Declare it so non-Kani builds stay quiet while real cfg typos still warn.
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+
+[dev-dependencies]
+game-rules = { path = "../game-rules" }
+game-core = { path = "../game-core" }

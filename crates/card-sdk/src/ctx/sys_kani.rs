@@ -643,6 +643,10 @@ pub fn state_add(player_id: i32, ptr: i32, len: i32, delta: i32) -> i32 {
     kani_host::call_i32(Op::state_add, [player_id, ptr, len, delta, 0, 0])
 }
 
+pub fn prefetch(player_id: i32, req_ptr: i32, req_len: i32, out_ptr: i32, cap: i32) -> i32 {
+    kani_host::call_i32(Op::prefetch, [player_id, req_ptr, req_len, out_ptr, cap, 0])
+}
+
 pub fn group_pool(player_id: i32, np: i32, nl: i32) -> i32 {
     kani_host::call_i32(Op::group_pool, [player_id, np, nl, 0, 0, 0])
 }

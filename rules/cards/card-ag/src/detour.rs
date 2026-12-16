@@ -74,7 +74,8 @@ pub const DETOUR: CardDef = CardDef::new(
         // counteraction armed it.
         // > [主动]（1）进行一次 “afterglow”式的移动（视为使用一次初始Afterglow角色的
         // > [主动]（1）效果），并将下一次的移动掷骰变更为1d6
-        On::Filter(Filter::DiceRollPlan("slot('latch:detour_next_roll') != 0 && slot('latch:detour_next_roll') == turn_key", None, next_roll)),
+        On::Filter(Filter::DiceRollPlan("slot('latch:detour_next_roll') != 0 && slot('latch:detour_next_roll') == turn_key", None, next_roll))
+            .prefetch(&[REVERSE], &[]),
         // One-shot consume of the armed next-roll rewrite, on the roll that the
         // plan just built (`diceRollPlan` -> the roll -> `diceRollValue` ->
         // `diceRollAfter`).

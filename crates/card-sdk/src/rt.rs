@@ -18,7 +18,6 @@ pub fn manifest(bands: &'static [&'static [CardDef]]) -> i64 {
             on: c
                 .on
                 .iter()
-                
                 .map(|o| ManifestOn {
                     kind: o.kind() as i32,
                     triggers: o.triggers(),
@@ -248,8 +247,16 @@ pub fn on(
     // exit or unwind (`C-unwind` runs `Drop`).
     #[cfg(any(not(target_arch = "wasm32"), feature = "native-rules"))]
     let _native_frame = crate::native::enter();
-    let Some(o) = card(bands, idx).on.get(entry.max(0) as usize) else {
+    let def = card(bands, idx);
+    let Some(o) = def.on.get(entry.max(0) as usize) else {
         panic!("bad entry {entry} on card {idx}")
+    };
+    // Guards, costs and declare have no body_enter. Body and filter entries
+    // create their frame at the point their body actually runs.
+    let _prefetch_frame = if matches!(op, export::OP_GUARD | export::OP_COST | export::OP_DECLARE) {
+        Some(crate::ctx::prefetch::enter(o, player_id))
+    } else {
+        None
     };
     match (*o, op) {
         (
@@ -312,6 +319,7 @@ pub fn on(
         // of `body` and the host IO. See `payload::drive_*`. Filters never
         // declare.
         (On::Filter(e), _) => {
+            let _prefetch_frame = crate::ctx::prefetch::enter(o, player_id);
             (e.drive)(player_id, e.body);
             0
         }
@@ -349,7 +357,7 @@ pub fn on(
             // One body dispatcher: every host- or guest-started body enters a
             // resolution frame (the `cardFired` raise and the `resolving`
             // table) and leaves it on both the success and the ask path.
-            let cid = card(bands, idx).id;
+            let cid = def.id;
             let entered = crate::ctx::body_enter(cid);
             if entered == 0 {
                 return 0;
@@ -361,6 +369,7 @@ pub fn on(
             if entered == crate::abi::EXIT_NEED_INPUT {
                 return crate::abi::EXIT_NEED_INPUT as i64;
             }
+            let _prefetch_frame = crate::ctx::prefetch::enter(o, player_id);
             let out = match drive(player_id, body) {
                 Ok(()) => 0,
                 // Asked: the host reads the published question and re-runs us
@@ -376,7 +385,7 @@ pub fn on(
             out
         }
         (On::Action(e), _) => {
-            let cid = card(bands, idx).id;
+            let cid = def.id;
             let entered = crate::ctx::body_enter(cid);
             if entered == 0 {
                 return 0;
@@ -388,6 +397,7 @@ pub fn on(
             if entered == crate::abi::EXIT_NEED_INPUT {
                 return crate::abi::EXIT_NEED_INPUT as i64;
             }
+            let _prefetch_frame = crate::ctx::prefetch::enter(o, player_id);
             let out = match (e.drive)(player_id, e.body) {
                 Ok(()) => 0,
                 Err(crate::Prompt) => crate::abi::EXIT_NEED_INPUT as i64,
