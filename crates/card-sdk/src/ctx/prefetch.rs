@@ -1022,6 +1022,35 @@ mod tests {
         Ok(())
     }
 
+    fn direct_writes_body(player_id: i32) -> crate::Asked {
+        crate::ctx::set_mortgaged(0, true);
+        let _ = crate::ctx::set_card_face_down(player_id, "TEST:x", true);
+        let _ = crate::ctx::set_card_immune(player_id, "TEST:x", true);
+        let _ = crate::ctx::set_card_tile(player_id, "TEST:x", 0);
+        let _ = crate::ctx::set_self_tile(0);
+        let _ = crate::ctx::set_self_immune(true);
+        let _ = crate::ctx::set_self_immune_except_owner(true);
+        let _ = crate::ctx::set_counter("c", 1);
+        let _ = crate::ctx::set_counter_max_at(7, "c", 1);
+        let _ = crate::ctx::add_counter_at(7, "c", 1, 0);
+        let _ = crate::ctx::add_card_counter(player_id, "TEST:x", "c", 1, 0);
+        let note = Msg::new("note");
+        let _ = crate::ctx::place_mark(0, "c", "", 0, 7, 1, &note, crate::abi::Stack::Fresh);
+        let _ =
+            crate::ctx::place_mark_pair(0, 1, "c", "", 0, 7, 1, &note, crate::abi::Stack::Fresh);
+        let _ = crate::ctx::bump_mark(0, &crate::abi::MarkFilter::any(), 1);
+        let _ = crate::ctx::remove_marks(0, &crate::abi::MarkFilter::any());
+        let _ = crate::ctx::remove_mark(crate::abi::MarkRef::NONE);
+        let _ = crate::ctx::move_units("c", -1, -1, -1, -1, 1);
+        OUT.with(|out| {
+            out.borrow_mut().extend([
+                crate::ctx::state::get(player_id, "a"),
+                crate::ctx::prop("p"),
+            ]);
+        });
+        Ok(())
+    }
+
     static CARDS: &[crate::CardDef] = &[
         crate::CardDef::new(
             "TEST:read",
@@ -1066,6 +1095,10 @@ mod tests {
         crate::CardDef::new(
             "TEST:negative-uid",
             &[On::Play("", None, negative_uid_body).prefetch(&["a"], &["p"])],
+        ),
+        crate::CardDef::new(
+            "TEST:direct-writes",
+            &[On::Play("", None, direct_writes_body).prefetch(&["a"], &["p"])],
         ),
     ];
     static BANDS: &[&[crate::CardDef]] = &[CARDS];
@@ -1214,6 +1247,14 @@ mod tests {
         with_host(|host| host.uid = -1);
         run(10);
         assert_eq!(out(), [0]);
+    }
+
+    #[test]
+    fn direct_noncached_writes_preserve_prefetch() {
+        reset();
+        run(11);
+        assert_eq!(out(), [11, 5]);
+        assert_eq!(counts(), (1, 0, 0, 1, 0));
     }
 
     #[test]

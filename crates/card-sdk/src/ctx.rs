@@ -502,7 +502,6 @@ pub fn mortgaged_of(tile: i32) -> bool {
 /// Mortgage or redeem a deed outright (transfer effects; no money moves).
 pub fn set_mortgaged(tile: i32, v: bool) {
     unsafe { sys::set_mortgaged(tile, v as i32) }
-    prefetch::invalidate();
 }
 
 /// Hand a deed to another player outright (deed transfer effects). The caller
@@ -1770,7 +1769,6 @@ pub fn add_counter(name: &str, n: i32, max: i32) -> Result<i32, Prompt> {
 pub fn set_counter(name: &str, n: i32) -> i32 {
     let (p, l) = s(name);
     let out = unsafe { sys::set_counter_self(p, l, n) };
-    prefetch::invalidate();
     out
 }
 
@@ -1790,7 +1788,6 @@ pub fn counter_max_at(uid: i32, name: &str) -> i32 {
 pub fn set_counter_max_at(uid: i32, name: &str, max: i32) -> i32 {
     let (p, l) = s(name);
     let out = unsafe { sys::set_counter_max_at(uid, p, l, max) };
-    prefetch::invalidate();
     out
 }
 
@@ -1811,7 +1808,6 @@ pub fn add_counter_at(uid: i32, name: &str, n: i32, max: i32) -> i32 {
     crate::pure::refuse_if_filter("ctx::add_counter_at");
     let (p, l) = s(name);
     let out = unsafe { sys::add_counter_at(uid, p, l, n, max) };
-    prefetch::invalidate();
     out
 }
 
@@ -1831,7 +1827,6 @@ pub fn add_card_counter(player_id: i32, card: &str, name: &str, n: i32, max: i32
     let (cp, cl) = s(card);
     let (np, nl) = s(name);
     let out = unsafe { sys::add_card_counter(player_id, cp, cl, np, nl, n, max) };
-    prefetch::invalidate();
     out
 }
 
@@ -1881,7 +1876,6 @@ pub fn place_mark(
             nl,
         )
     });
-    prefetch::invalidate();
     out
 }
 
@@ -1923,7 +1917,6 @@ pub fn place_mark_pair(
             nl,
         ) != 0
     };
-    prefetch::invalidate();
     out
 }
 
@@ -1938,7 +1931,6 @@ pub fn count_marks(tile: i32, filter: &crate::abi::MarkFilter) -> i32 {
 pub fn bump_mark(tile: i32, filter: &crate::abi::MarkFilter, delta: i32) -> i32 {
     let (fp, fl) = mf(filter);
     let out = unsafe { sys::bump_mark_f(tile, fp, fl, delta) };
-    prefetch::invalidate();
     out
 }
 
@@ -1947,7 +1939,6 @@ pub fn bump_mark(tile: i32, filter: &crate::abi::MarkFilter, delta: i32) -> i32 
 pub fn remove_marks(tile: i32, filter: &crate::abi::MarkFilter) -> i32 {
     let (fp, fl) = mf(filter);
     let out = unsafe { sys::remove_marks_f(tile, fp, fl) };
-    prefetch::invalidate();
     out
 }
 
@@ -1988,7 +1979,6 @@ pub fn mark_alive(r: crate::abi::MarkRef) -> bool {
 #[cfg_attr(kani, inline(always))]
 pub fn remove_mark(r: crate::abi::MarkRef) -> bool {
     let out = unsafe { sys::remove_mark(r.into()) != 0 };
-    prefetch::invalidate();
     out
 }
 
@@ -2124,7 +2114,6 @@ pub fn move_units(
 ) -> i32 {
     let (p, l) = s(name);
     let out = unsafe { sys::move_units(p, l, from_tile, from_player, to_tile, to_player, n) };
-    prefetch::invalidate();
     out
 }
 
@@ -2140,9 +2129,8 @@ pub fn move_units(
 pub fn body_enter(card: &str) -> i32 {
     let (p, l) = s(card);
     let out = unsafe { sys::body_enter(p, l) };
-    // The host's cardFired raise can run nested hooks before this body;
-    // those hooks may mutate the same state or current-instance props.
-    prefetch::invalidate();
+    // Body entries prefetch after this call; parent frames are invalidated by
+    // the surrounding nested-call / `asked` path.
     out
 }
 
@@ -5045,7 +5033,6 @@ pub fn set_build_cost_pct(pct: i32) {
 pub fn set_card_face_down(player_id: i32, card: &str, down: bool) -> bool {
     let (cp, cl) = s(card);
     let out = unsafe { sys::set_card_face_down(player_id, cp, cl, down as i32) != 0 };
-    prefetch::invalidate();
     out
 }
 
@@ -5286,7 +5273,6 @@ pub fn set_build_discount(n: i32, layers: i32) {
 pub fn set_card_immune(player_id: i32, card: &str, on: bool) -> bool {
     let (cp, cl) = s(card);
     let out = unsafe { sys::set_card_immune(player_id, cp, cl, on as i32) != 0 };
-    prefetch::invalidate();
     out
 }
 
@@ -5297,7 +5283,6 @@ pub fn set_card_immune(player_id: i32, card: &str, on: bool) -> bool {
 pub fn set_card_tile(player_id: i32, card: &str, tile: i32) -> bool {
     let (cp, cl) = s(card);
     let out = unsafe { sys::set_card_tile(player_id, cp, cl, tile) != 0 };
-    prefetch::invalidate();
     out
 }
 
@@ -5443,7 +5428,6 @@ pub fn self_tile() -> Option<i32> {
 /// Move **this instance** to `tile` (-1 = back with its owner).
 pub fn set_self_tile(tile: i32) -> bool {
     let out = unsafe { sys::set_self_tile(tile) != 0 };
-    prefetch::invalidate();
     out
 }
 
@@ -5467,7 +5451,6 @@ pub fn self_immune() -> bool {
 /// Mark **this instance** 「不受任何效果影响」; returns whether it is on the field.
 pub fn set_self_immune(on: bool) -> bool {
     let out = unsafe { sys::set_self_immune(on as i32) != 0 };
-    prefetch::invalidate();
     out
 }
 
@@ -5475,7 +5458,6 @@ pub fn set_self_immune(on: bool) -> bool {
 /// is on the field.
 pub fn set_self_immune_except_owner(on: bool) -> bool {
     let out = unsafe { sys::set_self_immune_except_owner(on as i32) != 0 };
-    prefetch::invalidate();
     out
 }
 
