@@ -4,14 +4,30 @@
 //! (`docs/CARDS.md` "Per-step hooks").
 //!
 //! * 濑田薰 (1) passes any tile: no header, no gain line, the pot still lands;
-//! * 凑友希那 (3) drops every pot off RiNG: no line, the pots still go;
+//! * 凑友希那 (3) drops every pot off RiNG: empty activations stay quiet, while
+//!   a real pot loss keeps one activation header and its line;
 //! * PPP:Tomorrow's Door hops per tile: no line, the card still advances;
 //! * a narrowed entry (PPP:（香澄）大家我都喜欢哦 -- its own tile) still
 //!   announces.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -28,7 +44,7 @@ fn drain(t: &mut Table) {
 fn card_events(t: &Table, mark: i32, card: &str) -> Vec<MatchEvent> {
     t.events_since(mark)
         .into_iter()
-        .filter(|e| e.r#type == "card" && e.card == card)
+        .filter(|e| e.r#type == "card" && !e.kind.is_empty() && e.card == card)
         .collect()
 }
 
@@ -59,7 +75,8 @@ fn kaoru_per_pass_pot_is_silent() {
     assert_eq!(t.charge(0), 2, "both passes still gained their pot");
 }
 
-/// 凑友希那 (3): every pot is lost on the first non-RiNG step, with no line.
+/// 凑友希那 (3): every pot is lost on the first non-RiNG step. Empty activations
+/// stay quiet; this real loss keeps one activation header and its line.
 #[test]
 fn yukina_pot_drop_is_silent() {
     let mut t = Table::new(&["凑友希那", "花园多惠"]);
@@ -73,14 +90,15 @@ fn yukina_pot_drop_is_silent() {
     t.roll(0).unwrap();
     drain(&mut t);
     let skill = "skill:凑友希那:来练习吧";
-    assert!(
-        card_events(&t, mark, skill).is_empty(),
-        "no header per step: {:?}",
+    assert_eq!(
+        card_events(&t, mark, skill).len(),
+        1,
+        "one activation header for the real pot loss: {:?}",
         t.recent_keys(20)
     );
     assert!(
-        !t.keys_since(mark).iter().any(|k| k.contains("yukina_lost")),
-        "no pot-loss line per step: {:?}",
+        t.keys_since(mark).iter().any(|k| k.contains("yukina_lost")),
+        "the real pot-loss line survives: {:?}",
         t.recent_keys(20)
     );
     assert_eq!(t.charge(0), 0, "the pots are still gone");

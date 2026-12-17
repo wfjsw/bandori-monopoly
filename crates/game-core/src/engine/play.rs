@@ -2000,7 +2000,11 @@ impl PlayCtx<'_> {
     /// (with the engine's own reason) when the tile cannot take a house.
     /// `true` when a house was added. HOST-06.
     pub fn card_build(&mut self, player_id: usize, tile: usize) -> Flow<bool> {
-        self.build_task(player_id, tile, BuildPlan::default(), true)
+        let previous_must = self.build_must;
+        self.build_must = true;
+        let result = self.build_task(player_id, tile, BuildPlan::default(), true);
+        self.build_must = previous_must;
+        result
     }
 
     /// A card-stated build (设计 5.3): `charge` is a wire `BuildCharge`,
@@ -2016,7 +2020,9 @@ impl PlayCtx<'_> {
         denominator: i32,
         owner_required: bool,
     ) -> Flow<bool> {
-        self.build_task(
+        let previous_must = self.build_must;
+        self.build_must = true;
+        let result = self.build_task(
             player_id,
             tile,
             BuildPlan {
@@ -2026,7 +2032,9 @@ impl PlayCtx<'_> {
                 denominator,
             },
             owner_required,
-        )
+        );
+        self.build_must = previous_must;
+        result
     }
 
     /// The price a house on `t` would actually cost this turn -- no payer side
@@ -2081,7 +2089,11 @@ impl PlayCtx<'_> {
         let Some(&t) = usize::try_from(pick).ok().and_then(|p| options.get(p)) else {
             return Ok(false);
         };
-        self.deed_build(player_id, t)
+        let previous_must = self.build_must;
+        self.build_must = true;
+        let result = self.deed_build(player_id, t);
+        self.build_must = previous_must;
+        result
     }
 
     /// Mortgage one of the player's deeds, forced by a
@@ -2275,7 +2287,10 @@ impl PlayCtx<'_> {
         // goes nowhere. `run_planned_roll` already clamps a main move; this
         // covers a card's side move onto a staying player (a forced move onto
         // them would otherwise take one step and settle there).
-        let steps = if self.move_gate_closed(i) {
+        // The main roll's gate already ran before this window. A status gained
+        // in `moveBefore` must not cancel the walk that was just planned; side
+        // moves still need their start-time gate check here.
+        let steps = if !m.is_main_move && self.move_gate_closed(i) {
             m.settles = false;
             // The withheld main-move settle stays withheld: only a card's
             // `Settle` answer runs it at the turn end.
@@ -2283,6 +2298,7 @@ impl PlayCtx<'_> {
         } else {
             steps
         };
+        let gate_open_after_move_before = !self.move_gate_closed(i);
         m.total = steps.abs() + m.extra_steps.max(0);
         m.remaining = m.total;
         // Snapshot the log-line fields: the loop below writes `m.total` /
@@ -2333,9 +2349,15 @@ impl PlayCtx<'_> {
             e.to = pos;
             e.dice = if m.is_main_move { steps.abs() } else { 0 };
             self.wait(if m.is_main_move { 1.2 } else { 0.3 });
-            // C-Q20: 0 steps enters no new tile, so it is not a [pass] and has
-            // no [overlap] check. Teleports keep their own endpoint [pass] +
-            // [overlap] path, including a same-tile teleport.
+            // Zero steps enters no new tile, so there is no [pass]. The move
+            // still ends on its current tile and raises [overlap] there;
+            // teleports use the same endpoint rule on their own path.
+            if !self.out(i) && self.playing() {
+                self.overlap_at(m, pos as usize)?;
+                if self.out(i) || !self.playing() {
+                    return Ok(());
+                }
+            }
             self.move_after(m)?;
             if self.out(i) || !self.playing() {
                 return Ok(());
@@ -2471,7 +2493,7 @@ impl PlayCtx<'_> {
             // (rules.txt 48), so it never costs the next turn as well.
             // [不可阻挡] / `moveExempt` keep the gate open; the ruleset owns
             // the condition.
-            if remaining > 0 && self.move_gate_closed(i) {
+            if remaining > 0 && gate_open_after_move_before && self.move_gate_closed(i) {
                 m.stopped = true;
                 m.stopped_by_gate = true;
                 self.w.plan_mut().stopped = true;
@@ -2490,6 +2512,11 @@ impl PlayCtx<'_> {
                     && self.move_settle_answer(i) == SettleAnswer::Unanswered
                 {
                     m.settles = false;
+                    // Unlike a turn that started immobile, the mid-walk ruling
+                    // defers this stop square's settle by default.
+                    if self.w.blocked_settle_answer(i) == SettleAnswer::Unanswered {
+                        self.w.set_blocked_settle_answer(i, SettleAnswer::Settle);
+                    }
                 }
                 self.w.log(
                     "status",
@@ -4252,7 +4279,9 @@ impl PlayCtx<'_> {
             p.typ = Some(PayEvent::Lose);
             p.tile = Some(t);
             p.source = "src.build";
-            p.must = true;
+            // Ordinary and dealer builds are optional; card-offer builds set
+            // this flag so accepting one still raises funds or goes bankrupt.
+            p.must = self.build_must;
             p.allow_mortgage = true;
             p.text = Some(
                 Msg::new("log.paid_for_house")

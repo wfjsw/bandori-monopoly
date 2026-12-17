@@ -341,7 +341,7 @@ fn mortgaged_land_can_be_force_bought_at_double() {
 }
 
 #[test]
-fn zero_step_walk_has_no_pass_or_overlap() {
+fn zero_step_walk_has_overlap_without_pass() {
     let (d, mut w) = setup(2);
     let at = first(&d, |x| x.is_buyable()) as i32;
     w.st.players[0].pos = at;
@@ -359,7 +359,7 @@ fn zero_step_walk_has_no_pass_or_overlap() {
     });
     assert!(p.is_none());
     assert_eq!(w2.st.players[0].pos, at);
-    for kind in ["passTile", "pass", "passPlayer"] {
+    for kind in ["passTile", "pass"] {
         assert!(
             !w2.recent
                 .iter()
@@ -368,6 +368,12 @@ fn zero_step_walk_has_no_pass_or_overlap() {
             keys(&w2)
         );
     }
+    assert!(
+        w2.recent.iter().any(|e| e.msg.key() == "log.overlap")
+            && w2.recent.iter().any(|e| e.msg.key() == "marker.passPlayer"),
+        "0 steps raises overlap/passPlayer on the current tile: {:?}",
+        keys(&w2)
+    );
 }
 
 #[test]

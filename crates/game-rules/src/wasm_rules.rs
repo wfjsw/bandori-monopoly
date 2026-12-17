@@ -6818,7 +6818,7 @@ impl<M: CardModules> RulesBridge<M> {
                         .i("kind", kind as i64),
                 );
                 let did = match kind {
-                    1 => cx.card_build(p, t)?,
+                    1 => cx.build(p, t)?,
                     2 => {
                         // The agent's 「half-charge的settle」 on another player's deed.
                         cx.card_pay_rent(p, t, true)?;
@@ -7162,7 +7162,7 @@ impl<M: CardModules> RulesBridge<M> {
                 p.typ = Some(game_core::engine::PayEvent::Lose);
                 p.tile = Some(tile.max(0) as usize);
                 p.source = "src.build";
-                p.must = true;
+                p.must = cx.build_must;
                 p.allow_mortgage = true;
                 p.text = Some(
                     crate::Msg::new("log.paid_for_house")
@@ -15099,10 +15099,10 @@ impl<M: CardModules> CardRules for RulesBridge<M> {
             flash_cued: false,
             flash_ordinal: 0,
         };
-        // One condition window for the whole quote: every hook starts from the
-        // same pre-quote world (`run.world`, never written back), so the
-        // snapshot is built once instead of once per instance per tile -- it
-        // was ~90% of a quote.
+        // One condition window per tile/stage: every hook starts from the same
+        // pre-quote world (`run.world`, never written back), but the trigger
+        // changes with the tile and buy stage, so rebuild the window once per
+        // stage rather than once per instance.
         let mut scope: Option<rules_cond::WindowScope> = None;
         q.tiles
             .iter()
@@ -15115,6 +15115,9 @@ impl<M: CardModules> CardRules for RulesBridge<M> {
                     };
                 }
                 let mut at = |run: &mut Run, kind: TriggerKind, price: i32| {
+                    // The trigger changes with each tile and buy stage; a cached
+                    // condition window is valid only for that trigger as well.
+                    scope = None;
                     let mut trig = buy_trigger(kind, q, t, price, st, w.turn.activation_ordinal);
                     let list = if forced || stacks(kind) {
                         &instances

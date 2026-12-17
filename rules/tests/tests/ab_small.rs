@@ -7,12 +7,28 @@
 //! * LOY-ANON-01: a capped re-link pays nothing (place-or-refuse stays atomic).
 //! * LOY-THANKS-01: a pay-gated (stunned) seat still gets the 「所有其他玩家」 offer.
 //! * CD-02: the folded `crystals_changed_of` guard still fires the j11 drain.
-//! * FIRE-TOKENS-1: a v22 save's `state["charge"]` / `["tempFire"]` fold into
-//!   held-token rows bound to the persona-skill instance.
+//! * FIRE-TOKENS-1: a v23 save carrying the v22 fire-state shape folds
+//!   `state["charge"]` / `["tempFire"]` into held-token rows bound to the
+//!   persona-skill instance.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -237,12 +253,13 @@ fn j11_leaves_when_the_last_crystal_is_removed() {
 }
 
 // =====================================================================
-// FIRE-TOKENS-1 -- a v22 save folds the legacy fire state
+// FIRE-TOKENS-1 -- a v23 save folds the v22 fire state
 // =====================================================================
 
-/// The version before this one kept 火罐 / temp pots in keyed state. A v22
-/// save folds each into a token row of the persona-skill instance (value +
-/// `StateVar.max`), drops the dead key, and only creates a missing row.
+/// The version before this one kept 火罐 / temp pots in keyed state. A v23
+/// save with that v22 shape folds each into a token row of the persona-skill
+/// instance (value + `StateVar.max`), drops the dead key, and only creates a
+/// missing row.
 #[test]
 fn a_v22_save_folds_legacy_fire_state_into_token_rows() {
     let mut t = Table::vanilla(2);
@@ -275,11 +292,12 @@ fn a_v22_save_folds_legacy_fire_state_into_token_rows() {
         },
     );
     let mut v: serde_json::Value = serde_json::from_str(&t.m.save()).unwrap();
-    v["version"] = 22.into();
+    // SAVE_VERSION 25 accepts v23, v24 and v25; v22 is now outside it.
+    v["version"] = 23.into();
     v["world"]["st"]["players"][0]["tokens"] = serde_json::json!([]);
 
     let restored =
-        game_core::engine::Match::restore(data(), rules(), &v.to_string()).expect("v22 restores");
+        game_core::engine::Match::restore(data(), rules(), &v.to_string()).expect("v23 restores");
     let p = &restored.state().players[0];
     let charge = p
         .tokens
@@ -299,7 +317,7 @@ fn a_v22_save_folds_legacy_fire_state_into_token_rows() {
         "name": "charge", "value": 9, "instance": -1, "max": 0
     }]);
     let restored =
-        game_core::engine::Match::restore(data(), rules(), &v2.to_string()).expect("v22 restores");
+        game_core::engine::Match::restore(data(), rules(), &v2.to_string()).expect("v23 restores");
     let p = &restored.state().players[0];
     assert_eq!(p.token("charge"), 9, "the live row is not overwritten");
     assert_eq!(p.state_get("charge"), 0);
@@ -308,7 +326,7 @@ fn a_v22_save_folds_legacy_fire_state_into_token_rows() {
     let mut v3 = v.clone();
     v3["world"]["st"]["players"][0]["field"] = serde_json::json!([]);
     let restored =
-        game_core::engine::Match::restore(data(), rules(), &v3.to_string()).expect("v22 restores");
+        game_core::engine::Match::restore(data(), rules(), &v3.to_string()).expect("v23 restores");
     let p = &restored.state().players[0];
     assert_eq!(p.token("charge"), 3);
     assert_eq!(
@@ -320,11 +338,11 @@ fn a_v22_save_folds_legacy_fire_state_into_token_rows() {
         None
     );
 
-    // Exactly one older version is a migration source.
+    // v22 is now outside the current version window.
     let mut v4 = v.clone();
-    v4["version"] = 21.into();
+    v4["version"] = 22.into();
     let err = game_core::engine::Match::restore(data(), rules(), &v4.to_string())
         .err()
-        .expect("a v21 save is refused");
+        .expect("a v22 save is refused");
     assert_eq!(err.key(), "err.save_version");
 }

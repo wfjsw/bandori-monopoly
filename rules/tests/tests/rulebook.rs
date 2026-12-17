@@ -985,11 +985,10 @@ fn t06b_same_tile_teleport_fires_overlap_then_settle() {
     assert!(t.money(0) < 10_000, "the rent moved: {}", t.money(0));
 }
 
-// C-Q20: 0 steps enters no new tile, so it is not [经过] and therefore does
-// not raise [重叠]. A same-tile teleport is different: it still passes its
-// endpoint and overlaps there (t06b).
+// C-Q20: 0 steps enters no new tile, so it is not [经过]. E14 separately says
+// 「原地[传送]/移动(移动0格)时触发[重叠]」, so the current tile still overlaps.
 #[test]
-fn t06c_zero_step_move_does_not_pass_or_overlap() {
+fn t06c_zero_step_move_overlaps_without_passing() {
     // 不要背负期待 cuts a d20 of 1 to 0 without an extra teleport/settle
     // effect, so any overlap here belongs to the 0-step walk itself.
     let mut t = Table::vanilla(2);
@@ -1003,10 +1002,9 @@ fn t06c_zero_step_move_does_not_pass_or_overlap() {
     assert_eq!(t.pos(0), 10, "0-step move stayed put");
     let keys = t.keys_since(mark);
     assert!(
-        !keys
-            .iter()
+        keys.iter()
             .any(|k| k.contains("passPlayer") || k.contains("overlap")),
-        "no [重叠] window on a 0-step move: {keys:?}"
+        "the current tile raises [重叠] on a 0-step move: {keys:?}"
     );
     // [经过] is checked by the engine hook test below; a 0-step walk does not
     // raise it, unlike a teleport's endpoint.
