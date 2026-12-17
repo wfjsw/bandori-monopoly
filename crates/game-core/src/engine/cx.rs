@@ -646,6 +646,9 @@ pub struct PlayCtx<'a> {
     /// Set by [`Self::pay_total`], read by the legs, brackets across nested
     /// money pipelines. Transient.
     pub pay_split_decl: Option<super::play::SplitDecl>,
+    /// Card-offer builds keep their mandatory fundraising behavior; ordinary
+    /// and dealer builds use the optional mortgage path. Transient.
+    pub build_must: bool,
     /// Nested `state` [反击] settlement depth. A counter's own skill-state
     /// toggles must not open another window (ping-pong). Transient.
     pub state_raise_depth: u32,
@@ -3691,6 +3694,7 @@ impl<'a> PlayCtx<'a> {
             settle_stack: Vec::new(),
             ledger_exec: 0,
             pay_split_decl: None,
+            build_must: false,
             state_raise_depth: 0,
             marker_raise_depth: 0,
             in_teleport_tail: false,

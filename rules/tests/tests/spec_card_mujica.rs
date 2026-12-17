@@ -10,8 +10,24 @@
 //! character skills (`the roster` `band == "Ave Mujica"`), and the
 //! band skill `假面之下的真实` (`the roster`).
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 
 use rules_spec::{forall, frame, Clause, Step, Table};
 
@@ -394,7 +410,8 @@ fn rain_stay_amount(step: &Step<'_>) -> Result<(), String> {
     Ok(())
 }
 
-/// C-MUJICA-心の雨-03 -- nobody gained [停留] -> user +1 [晕眩] and +1000.
+/// C-MUJICA-心の雨-03 -- nobody gained [停留] -> user +1 [晕眩]; its fresh
+/// 无法收付款 also cancels the same body's +1000.
 fn rain_miss_self_stun(step: &Step<'_>) -> Result<(), String> {
     let played = step.act_is_card(RAIN);
     if !played {
@@ -418,9 +435,9 @@ fn rain_miss_self_stun(step: &Step<'_>) -> Result<(), String> {
                 "no stay landed: user stun gained {stun_gained}, expected 1 ([晕眩])"
             ));
         }
-        if money_gained != 1000 {
+        if money_gained != 0 {
             return Err(format!(
-                "no stay landed: user money gained {money_gained}, expected 1000"
+                "no stay landed: user money gained {money_gained}, expected 0 after fresh stun"
             ));
         }
     } else if stun_gained != 0 || money_gained != 0 {
@@ -474,8 +491,9 @@ fn rain_contract() {
                     t.state(0, "stun")
                 ));
             }
-            if t.money(0) != 10_000 + 1000 {
-                return Err(format!("miss: user money {}, expected 11000", t.money(0)));
+            // Rulebook 49: the fresh 晕眩 cancels the same body's +1000.
+            if t.money(0) != 10_000 {
+                return Err(format!("miss: user money {}, expected 10000", t.money(0)));
             }
         } else {
             if t.state(0, "stun") != 0 {

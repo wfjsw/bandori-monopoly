@@ -5,9 +5,24 @@
 //! disagree the row is `#[ignore]`d with the row id, per
 //! `docs/rulebook/TEST-FINDINGS.md`.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -471,9 +486,9 @@ fn g02_kokoro_6000_carries_circle_tile() {
     t.strip_skills();
     t.clean();
     let circle = tile("CiRCLE");
-    // P0: the door in its play area, owns CiRCLE, 2 houses on the hill.
-    t.own(0, &[circle]);
-    door_to_play_area(&mut t, 0);
+    // P2 owns CiRCLE and the Door in its play area; P0 pays the 6,000 to P1.
+    t.own(2, &[circle]);
+    door_to_play_area(&mut t, 2);
     t.own(0, &[tile("星之鼓动山丘")]);
     t.set_houses(tile("星之鼓动山丘"), 2);
     // P1 keeps the 6000 (the card sits on CiRCLE), P2 splits on tile 0.
@@ -499,7 +514,11 @@ fn g02_kokoro_6000_carries_circle_tile() {
     );
     // The 6,000 is CiRCLE's own collection, so both tile-keyed riders see it:
     // the split halves the payer's charge and the tax lands on the owner.
-    assert_eq!(t.m.world().paid_in_settle_by(0), 3000, "half of the 6,000");
+    assert_eq!(
+        t.m.world().paid_in_settle_by(0),
+        3200,
+        "half of the 6,000 plus the 200 Door tax"
+    );
     assert_eq!(t.money(1) - before.1, 3000, "the owner's half");
     assert!(
         t.money(2) - before.2 > 1500,

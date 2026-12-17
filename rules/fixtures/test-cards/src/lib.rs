@@ -1311,6 +1311,8 @@ fn cond_live_bump(player_id: i32, v: PlanValue) -> PlanValue {
 }
 
 fn cond_live_see(player_id: i32, v: PlanValue) -> PlanValue {
+    // Passive plan filters are silent; make the second write observable.
+    ctx::set_slot(player_id, "cond.live", 2);
     ctx::log(player_id, &Msg::new(key!("cond_live_see")));
     v
 }

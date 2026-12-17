@@ -52,7 +52,7 @@ pub const YUKINA: CardDef = CardDef::new(
             None,
             on_pass,
         ))
-        .silent(),
+        .quiet_when_empty(),
         // [主动]（2）「当其他玩家移动[经过]您时」 -- 行动阶段 12 [经过], per step
         // (`SETTLE-STAGES.md` §4 M4), not the end-tile [重叠]. The guard reads
         // the mover and the tile being entered, so it is `passed_by`, not `mine`.
