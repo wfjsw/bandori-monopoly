@@ -19,3 +19,14 @@ constraint is added. Existing given/family name fields remain separate. The
 IDP completion form also permits a display name and defaults it to
 `givenName familyName`. The BFF already prefers OIDC `nickname` (mapped from
 Zitadel display name), so the application account receives this one name.
+
+## Production deployment
+
+The deployed source and build patch is `../login-v2-single-display-name/` on
+production, with the same patch recorded in this Git worktree under
+`login-v2-single-display-name/`. This directory is the earlier alternative
+patch (kept as reference); it also has first/last internally. Production uses
+one public `displayName` in the server action and fills given/family/nick/display.
+The OIDC app must assert userinfo in the ID token for the BFF's existing
+claim mapping; the production helper is
+`login-v2-single-display-name/set-oidc-userinfo-assertion.sh`.

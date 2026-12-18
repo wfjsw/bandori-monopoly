@@ -1,0 +1,723 @@
+diff --git a/apps/login/locales/ar.json b/apps/login/locales/ar.json
+index 89696f5..6a470f0 100644
+--- a/apps/login/locales/ar.json
++++ b/apps/login/locales/ar.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "الاسم الأول",
+       "lastname": "اسم العائلة",
+-      "email": "البريد الإلكتروني"
++      "email": "البريد الإلكتروني",
++      "displayName": "الاسم الأول"
+     },
+     "required": {
+       "firstname": "هذا الحقل مطلوب",
+       "lastname": "هذا الحقل مطلوب",
+-      "email": "هذا الحقل مطلوب"
++      "email": "هذا الحقل مطلوب",
++      "displayName": "هذا الحقل مطلوب"
+     },
+     "errors": {
+       "couldNotCreateUser": "تعذر إنشاء المستخدم",
+diff --git a/apps/login/locales/de.json b/apps/login/locales/de.json
+index 9597728..ac96a0c 100644
+--- a/apps/login/locales/de.json
++++ b/apps/login/locales/de.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "Vorname",
+       "lastname": "Nachname",
+-      "email": "E-Mail"
++      "email": "E-Mail",
++      "displayName": "Vorname"
+     },
+     "required": {
+       "firstname": "Dieses Feld ist erforderlich",
+       "lastname": "Dieses Feld ist erforderlich",
+-      "email": "Dieses Feld ist erforderlich"
++      "email": "Dieses Feld ist erforderlich",
++      "displayName": "Dieses Feld ist erforderlich"
+     },
+     "errors": {
+       "couldNotCreateUser": "Benutzer konnte nicht erstellt werden",
+diff --git a/apps/login/locales/en.json b/apps/login/locales/en.json
+index aa0a3ee..c47f898 100644
+--- a/apps/login/locales/en.json
++++ b/apps/login/locales/en.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "First name",
+       "lastname": "Last name",
+-      "email": "E-mail"
++      "email": "E-mail",
++      "displayName": "Display name"
+     },
+     "required": {
+       "firstname": "This field is required",
+       "lastname": "This field is required",
+-      "email": "This field is required"
++      "email": "This field is required",
++      "displayName": "This field is required"
+     },
+     "errors": {
+       "couldNotCreateUser": "Could not create user",
+diff --git a/apps/login/locales/es.json b/apps/login/locales/es.json
+index 758b6ac..f1bdb66 100644
+--- a/apps/login/locales/es.json
++++ b/apps/login/locales/es.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "Nombre",
+       "lastname": "Apellidos",
+-      "email": "Correo electrónico"
++      "email": "Correo electrónico",
++      "displayName": "Nombre"
+     },
+     "required": {
+       "firstname": "Este campo es obligatorio",
+       "lastname": "Este campo es obligatorio",
+-      "email": "Este campo es obligatorio"
++      "email": "Este campo es obligatorio",
++      "displayName": "Este campo es obligatorio"
+     },
+     "errors": {
+       "couldNotCreateUser": "No se pudo crear el usuario",
+diff --git a/apps/login/locales/fr.json b/apps/login/locales/fr.json
+index 41b3608..0ec34cf 100644
+--- a/apps/login/locales/fr.json
++++ b/apps/login/locales/fr.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "Prénom",
+       "lastname": "Nom",
+-      "email": "E-mail"
++      "email": "E-mail",
++      "displayName": "Prénom"
+     },
+     "required": {
+       "firstname": "Ce champ est requis",
+       "lastname": "Ce champ est requis",
+-      "email": "Ce champ est requis"
++      "email": "Ce champ est requis",
++      "displayName": "Ce champ est requis"
+     },
+     "errors": {
+       "couldNotCreateUser": "Impossible de créer l'utilisateur",
+diff --git a/apps/login/locales/hu.json b/apps/login/locales/hu.json
+index a5c639f..9a5d4b2 100644
+--- a/apps/login/locales/hu.json
++++ b/apps/login/locales/hu.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "Keresztnév",
+       "lastname": "Vezetéknév",
+-      "email": "E-mail cím"
++      "email": "E-mail cím",
++      "displayName": "Keresztnév"
+     },
+     "required": {
+       "firstname": "Ez a mező kötelező",
+       "lastname": "Ez a mező kötelező",
+-      "email": "Ez a mező kötelező"
++      "email": "Ez a mező kötelező",
++      "displayName": "Ez a mező kötelező"
+     },
+     "errors": {
+       "couldNotCreateUser": "Nem sikerült létrehozni a felhasználót",
+diff --git a/apps/login/locales/it.json b/apps/login/locales/it.json
+index 115705a..61028cd 100644
+--- a/apps/login/locales/it.json
++++ b/apps/login/locales/it.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "Nome",
+       "lastname": "Cognome",
+-      "email": "E-mail"
++      "email": "E-mail",
++      "displayName": "Nome"
+     },
+     "required": {
+       "firstname": "Questo campo è obbligatorio",
+       "lastname": "Questo campo è obbligatorio",
+-      "email": "Questo campo è obbligatorio"
++      "email": "Questo campo è obbligatorio",
++      "displayName": "Questo campo è obbligatorio"
+     },
+     "errors": {
+       "couldNotCreateUser": "Impossibile creare l'utente",
+diff --git a/apps/login/locales/ja.json b/apps/login/locales/ja.json
+index 9dcc842..a3663f3 100644
+--- a/apps/login/locales/ja.json
++++ b/apps/login/locales/ja.json
+@@ -361,12 +361,14 @@
+     "labels": {
+       "firstname": "名",
+       "lastname": "姓",
+-      "email": "メールアドレス"
++      "email": "メールアドレス",
++      "displayName": "表示名"
+     },
+     "required": {
+       "firstname": "必須項目です",
+       "lastname": "必須項目です",
+-      "email": "必須項目です"
++      "email": "必須項目です",
++      "displayName": "必須項目です"
+     },
+     "errors": {
+       "couldNotCreateUser": "ユーザーを作成できませんでした",
+diff --git a/apps/login/locales/nl.json b/apps/login/locales/nl.json
+index f83011b..0890842 100644
+--- a/apps/login/locales/nl.json
++++ b/apps/login/locales/nl.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "Voornaam",
+       "lastname": "Achternaam",
+-      "email": "E-Mail"
++      "email": "E-Mail",
++      "displayName": "Voornaam"
+     },
+     "required": {
+       "firstname": "Dit veld is verplicht",
+       "lastname": "Dit veld is verplicht",
+-      "email": "Dit veld is verplicht"
++      "email": "Dit veld is verplicht",
++      "displayName": "Dit veld is verplicht"
+     },
+     "errors": {
+       "couldNotCreateUser": "Kon gebruiker niet aanmaken",
+diff --git a/apps/login/locales/pl.json b/apps/login/locales/pl.json
+index b064b63..c8e4b9c 100644
+--- a/apps/login/locales/pl.json
++++ b/apps/login/locales/pl.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "Imię",
+       "lastname": "Nazwisko",
+-      "email": "E-mail"
++      "email": "E-mail",
++      "displayName": "Imię"
+     },
+     "required": {
+       "firstname": "To pole jest wymagane",
+       "lastname": "To pole jest wymagane",
+-      "email": "To pole jest wymagane"
++      "email": "To pole jest wymagane",
++      "displayName": "To pole jest wymagane"
+     },
+     "errors": {
+       "couldNotCreateUser": "Nie udało się utworzyć użytkownika",
+diff --git a/apps/login/locales/pt.json b/apps/login/locales/pt.json
+index a7f0082..0fcad7c 100644
+--- a/apps/login/locales/pt.json
++++ b/apps/login/locales/pt.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "Nome",
+       "lastname": "Sobrenome",
+-      "email": "E-mail"
++      "email": "E-mail",
++      "displayName": "Nome"
+     },
+     "required": {
+       "firstname": "Este campo é obrigatório",
+       "lastname": "Este campo é obrigatório",
+-      "email": "Este campo é obrigatório"
++      "email": "Este campo é obrigatório",
++      "displayName": "Este campo é obrigatório"
+     },
+     "errors": {
+       "couldNotCreateUser": "Não foi possível criar o usuário",
+diff --git a/apps/login/locales/ru.json b/apps/login/locales/ru.json
+index caa0f09..4fa3976 100644
+--- a/apps/login/locales/ru.json
++++ b/apps/login/locales/ru.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "Имя",
+       "lastname": "Фамилия",
+-      "email": "Электронная почта"
++      "email": "Электронная почта",
++      "displayName": "Имя"
+     },
+     "required": {
+       "firstname": "Это поле обязательно для заполнения",
+       "lastname": "Это поле обязательно для заполнения",
+-      "email": "Это поле обязательно для заполнения"
++      "email": "Это поле обязательно для заполнения",
++      "displayName": "Это поле обязательно для заполнения"
+     },
+     "errors": {
+       "couldNotCreateUser": "Не удалось создать пользователя",
+diff --git a/apps/login/locales/tr.json b/apps/login/locales/tr.json
+index aecc405..a450811 100644
+--- a/apps/login/locales/tr.json
++++ b/apps/login/locales/tr.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "Ad",
+       "lastname": "Soyad",
+-      "email": "E-posta"
++      "email": "E-posta",
++      "displayName": "Ad"
+     },
+     "required": {
+       "firstname": "Bu alan zorunludur",
+       "lastname": "Bu alan zorunludur",
+-      "email": "Bu alan zorunludur"
++      "email": "Bu alan zorunludur",
++      "displayName": "Bu alan zorunludur"
+     },
+     "errors": {
+       "couldNotCreateUser": "Kullanıcı oluşturulamadı",
+diff --git a/apps/login/locales/uk.json b/apps/login/locales/uk.json
+index 0006160..1392d48 100644
+--- a/apps/login/locales/uk.json
++++ b/apps/login/locales/uk.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "Ім'я",
+       "lastname": "Прізвище",
+-      "email": "Електронна пошта"
++      "email": "Електронна пошта",
++      "displayName": "Ім'я"
+     },
+     "required": {
+       "firstname": "Це поле обов'язкове",
+       "lastname": "Це поле обов'язкове",
+-      "email": "Це поле обов'язкове"
++      "email": "Це поле обов'язкове",
++      "displayName": "Це поле обов'язкове"
+     },
+     "errors": {
+       "couldNotCreateUser": "Не вдалося створити користувача",
+diff --git a/apps/login/locales/zh.json b/apps/login/locales/zh.json
+index 1d71e21..fbc0471 100644
+--- a/apps/login/locales/zh.json
++++ b/apps/login/locales/zh.json
+@@ -368,12 +368,14 @@
+     "labels": {
+       "firstname": "名字",
+       "lastname": "姓氏",
+-      "email": "电子邮箱"
++      "email": "电子邮箱",
++      "displayName": "显示名"
+     },
+     "required": {
+       "firstname": "此字段为必填项",
+       "lastname": "此字段为必填项",
+-      "email": "此字段为必填项"
++      "email": "此字段为必填项",
++      "displayName": "此字段为必填项"
+     },
+     "errors": {
+       "couldNotCreateUser": "无法创建用户",
+diff --git a/apps/login/src/app/(login)/register/page.tsx b/apps/login/src/app/(login)/register/page.tsx
+index 2b3b538..7eb9536 100644
+--- a/apps/login/src/app/(login)/register/page.tsx
++++ b/apps/login/src/app/(login)/register/page.tsx
+@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
+ export default async function Page(props: { searchParams: Promise<Record<string | number | symbol, string | undefined>> }) {
+   const searchParams = await props.searchParams;
+ 
+-  let { firstname, lastname, email, organization, requestId } = searchParams;
++  let { displayName, email, organization, requestId } = searchParams;
+ 
+   const _headers = await headers();
+   const { serviceConfig } = getServiceConfig(_headers);
+@@ -105,8 +105,7 @@ export default async function Page(props: { searchParams: Promise<Record<string
+             idpCount={!loginSettings?.allowExternalIdp ? 0 : identityProviders.length}
+             legal={legal}
+             organization={organization}
+-            firstname={firstname}
+-            lastname={lastname}
++            displayName={displayName}
+             email={email}
+             requestId={requestId}
+             loginSettings={loginSettings}
+diff --git a/apps/login/src/app/(login)/register/password/page.tsx b/apps/login/src/app/(login)/register/password/page.tsx
+index daef0f2..51e1a02 100644
+--- a/apps/login/src/app/(login)/register/password/page.tsx
++++ b/apps/login/src/app/(login)/register/password/page.tsx
+@@ -15,7 +15,7 @@ import { headers } from "next/headers";
+ export default async function Page(props: { searchParams: Promise<Record<string | number | symbol, string | undefined>> }) {
+   const searchParams = await props.searchParams;
+ 
+-  let { firstname, lastname, email, organization, requestId } = searchParams;
++  let { displayName, email, organization, requestId } = searchParams;
+ 
+   const _headers = await headers();
+   const { serviceConfig } = getServiceConfig(_headers);
+@@ -27,7 +27,7 @@ export default async function Page(props: { searchParams: Promise<Record<string
+     }
+   }
+ 
+-  const missingData = !firstname || !lastname || !email || !organization;
++  const missingData = !displayName?.trim() || !email || !organization;
+ 
+   const legal = await getLegalAndSupportSettings({ serviceConfig, organization });
+   const passwordComplexitySettings = await getPasswordComplexitySettings({ serviceConfig, organization });
+@@ -64,8 +64,7 @@ export default async function Page(props: { searchParams: Promise<Record<string
+           <SetRegisterPasswordForm
+             passwordComplexitySettings={passwordComplexitySettings}
+             email={email}
+-            firstname={firstname}
+-            lastname={lastname}
++            displayName={displayName as string}
+             organization={organization as string} // organization is guaranteed to be a string here otherwise we would have returned earlier
+             requestId={requestId}
+           ></SetRegisterPasswordForm>
+diff --git a/apps/login/src/components/register-form-idp-incomplete.tsx b/apps/login/src/components/register-form-idp-incomplete.tsx
+index 0ab2651..3fcf202 100644
+--- a/apps/login/src/components/register-form-idp-incomplete.tsx
++++ b/apps/login/src/components/register-form-idp-incomplete.tsx
+@@ -70,8 +70,7 @@ export function RegisterFormIDPIncomplete({
+         registerUserAndLinkToIDP({
+           idpUserName: idpUserName ? idpUserName : values.username,
+           email: values.email,
+-          firstName: values.firstname,
+-          lastName: values.lastname,
++          displayName: `${values.firstname} ${values.lastname}`.trim(),
+           organization: organization,
+           requestId: requestId,
+           idpIntent: idpIntent,
+diff --git a/apps/login/src/components/register-form.test.tsx b/apps/login/src/components/register-form.test.tsx
+index 7fdd1f2..04bf639 100644
+--- a/apps/login/src/components/register-form.test.tsx
++++ b/apps/login/src/components/register-form.test.tsx
+@@ -25,8 +25,9 @@ const defaultLegal = create(LegalAndSupportSettingsSchema, {});
+ describe("RegisterForm", () => {
+   afterEach(cleanup);
+ 
+-  test("should autofocus the firstname input on mount", () => {
++  test("should autofocus the only display-name input on mount", () => {
+     const { getByTestId } = render(<RegisterForm legal={defaultLegal} organization="org-1" idpCount={0} />);
+-    expect(getByTestId("firstname-text-input")).toHaveFocus();
++    expect(getByTestId("display-name-text-input")).toHaveFocus();
++    expect(document.querySelectorAll("input[type=text]")).toHaveLength(1);
+   });
+ });
+diff --git a/apps/login/src/components/register-form.tsx b/apps/login/src/components/register-form.tsx
+index 7c818a7..70cb198 100644
+--- a/apps/login/src/components/register-form.tsx
++++ b/apps/login/src/components/register-form.tsx
+@@ -20,16 +20,14 @@ import { Translated } from "./translated";
+ 
+ type Inputs =
+   | {
+-      firstname: string;
+-      lastname: string;
++      displayName: string;
+       email: string;
+     }
+   | FieldValues;
+ 
+ type Props = {
+   legal: LegalAndSupportSettings;
+-  firstname?: string;
+-  lastname?: string;
++  displayName?: string;
+   email?: string;
+   organization: string;
+   requestId?: string;
+@@ -37,22 +35,12 @@ type Props = {
+   idpCount: number;
+ };
+ 
+-export function RegisterForm({
+-  legal,
+-  email,
+-  firstname,
+-  lastname,
+-  organization,
+-  requestId,
+-  loginSettings,
+-  idpCount = 0,
+-}: Props) {
++export function RegisterForm({ legal, email, displayName, organization, requestId, loginSettings, idpCount = 0 }: Props) {
+   const { register, handleSubmit, formState } = useForm<Inputs>({
+     mode: "onChange",
+     defaultValues: {
+       email: email ?? "",
+-      firstname: firstname ?? "",
+-      lastname: lastname ?? "",
++      displayName: displayName ?? "",
+     },
+   });
+ 
+@@ -71,8 +59,7 @@ export function RegisterForm({
+       const response = await runAction(() =>
+         registerUser({
+           email: values.email,
+-          firstName: values.firstname,
+-          lastName: values.lastname,
++          displayName: values.displayName,
+           organization: organization,
+           requestId: requestId,
+         }),
+@@ -118,31 +105,23 @@ export function RegisterForm({
+   return (
+     <>
+       <form className="w-full">
+-        <div className="mb-4 grid grid-cols-2 gap-4">
++        <div className="mb-4 grid grid-cols-1 gap-4">
+           <div className="">
+             <TextInput
+-              type="firstname"
+-              autoComplete="firstname"
++              type="text"
++              autoComplete="nickname"
+               autoFocus
+               required
+-              {...register("firstname", { required: t("required.firstname") })}
+-              label={t("labels.firstname")}
+-              error={errors.firstname?.message as string}
+-              data-testid="firstname-text-input"
++              {...register("displayName", {
++                required: t("required.displayName"),
++                validate: (value) => value.trim().length > 0 || t("required.displayName"),
++              })}
++              label={t("labels.displayName")}
++              error={errors.displayName?.message as string}
++              data-testid="display-name-text-input"
+             />
+           </div>
+           <div className="">
+-            <TextInput
+-              type="lastname"
+-              autoComplete="lastname"
+-              required
+-              {...register("lastname", { required: t("required.lastname") })}
+-              label={t("labels.lastname")}
+-              error={errors.lastname?.message as string}
+-              data-testid="lastname-text-input"
+-            />
+-          </div>
+-          <div className="col-span-2">
+             <TextInput
+               type="email"
+               autoComplete="email"
+diff --git a/apps/login/src/components/set-register-password-form.tsx b/apps/login/src/components/set-register-password-form.tsx
+index bd85e36..c1e6a99 100644
+--- a/apps/login/src/components/set-register-password-form.tsx
++++ b/apps/login/src/components/set-register-password-form.tsx
+@@ -27,26 +27,17 @@ type Inputs =
+ type Props = {
+   passwordComplexitySettings: PasswordComplexitySettings;
+   email: string;
+-  firstname: string;
+-  lastname: string;
++  displayName: string;
+   organization: string;
+   requestId?: string;
+ };
+ 
+-export function SetRegisterPasswordForm({
+-  passwordComplexitySettings,
+-  email,
+-  firstname,
+-  lastname,
+-  organization,
+-  requestId,
+-}: Props) {
++export function SetRegisterPasswordForm({ passwordComplexitySettings, email, displayName, organization, requestId }: Props) {
+   const { register, handleSubmit, watch, formState } = useForm<Inputs>({
+     mode: "onChange",
+     defaultValues: {
+       email: email ?? "",
+-      firstname: firstname ?? "",
+-      lastname: lastname ?? "",
++      displayName: displayName ?? "",
+     },
+   });
+ 
+@@ -64,8 +55,7 @@ export function SetRegisterPasswordForm({
+       const response = await runAction(() =>
+         registerUser({
+           email: email,
+-          firstName: firstname,
+-          lastName: lastname,
++          displayName: displayName,
+           organization: organization,
+           requestId: requestId,
+           password: values.password,
+diff --git a/apps/login/src/lib/actions/register.test.ts b/apps/login/src/lib/actions/register.test.ts
+index 66a0627..ba9c10e 100644
+--- a/apps/login/src/lib/actions/register.test.ts
++++ b/apps/login/src/lib/actions/register.test.ts
+@@ -1,4 +1,4 @@
+-import { registerUserAndLinkToIDP } from "@/lib/actions/register";
++import { registerUser, registerUserAndLinkToIDP } from "@/lib/actions/register";
+ import { beforeEach, describe, expect, test, vi } from "vitest";
+ 
+ vi.mock("@/lib/server/zitadel", () => ({
+@@ -51,8 +51,7 @@ vi.mock("next/headers", () => ({
+ 
+ const command = {
+   email: "new@example.com",
+-  firstName: "New",
+-  lastName: "User",
++  displayName: "New User",
+   organization: "org-1",
+   idpIntent: { idpIntentId: "intent-1", idpIntentToken: "intent-token-1" },
+   idpUserName: "typed-name",
+@@ -114,3 +113,33 @@ describe("registerUserAndLinkToIDP", () => {
+     expect(zitadel.addIDPLink).not.toHaveBeenCalled();
+   });
+ });
++
++describe("registerUser single display name", () => {
++  let zitadel: any;
++  let cookies: any;
++  beforeEach(async () => {
++    vi.clearAllMocks();
++    zitadel = vi.mocked(await import("@/lib/server/zitadel"));
++    cookies = vi.mocked(await import("@/lib/server/session-cookie"));
++    zitadel.getLoginSettings.mockResolvedValue({ allowRegister: true });
++    zitadel.addHumanUser.mockResolvedValue({ userId: "new-user" });
++    cookies.createSessionAndUpdateCookie.mockResolvedValue({
++      session: {
++        id: "session-1",
++        factors: { user: { id: "new-user", loginName: "new-user@example.com", organizationId: "org-1" } },
++      },
++    });
++  });
++
++  test("passes the display name without changing the unique email username", async () => {
++    await registerUser({ displayName: "Two Words", email: "new@example.com", organization: "org-1" });
++    expect(zitadel.addHumanUser).toHaveBeenCalledWith(
++      expect.objectContaining({ displayName: "Two Words", email: "new@example.com" }),
++    );
++  });
++
++  test("rejects a whitespace-only display name before creating the user", async () => {
++    await registerUser({ displayName: "   ", email: "new@example.com", organization: "org-1" });
++    expect(zitadel.addHumanUser).not.toHaveBeenCalled();
++  });
++});
+diff --git a/apps/login/src/lib/actions/register.ts b/apps/login/src/lib/actions/register.ts
+index 8276547..2e55d84 100644
+--- a/apps/login/src/lib/actions/register.ts
++++ b/apps/login/src/lib/actions/register.ts
+@@ -55,8 +55,7 @@ async function createSessionWithRetry(command: { checks: Checks; requestId: stri
+ 
+ type RegisterUserCommand = {
+   email: string;
+-  firstName: string;
+-  lastName: string;
++  displayName: string;
+   password?: string;
+   organization: string;
+   requestId?: string;
+@@ -88,17 +87,18 @@ export async function registerUser(
+     return { error: t("errors.localAuthenticationNotAllowed") };
+   }
+ 
+-  const addResponse = await addHumanUser({
+-    serviceConfig,
+-    email: command.email,
+-    firstName: command.firstName,
+-    lastName: command.lastName,
+-    password: command.password ? command.password : undefined,
+-    organization: command.organization,
+-  }).catch((error) => {
+-    logger.error("Failed to create user", { error });
+-    return null;
+-  });
++  const addResponse =
++    command.displayName.trim() &&
++    (await addHumanUser({
++      serviceConfig,
++      email: command.email,
++      displayName: command.displayName,
++      password: command.password ? command.password : undefined,
++      organization: command.organization,
++    }).catch((error) => {
++      logger.error("Failed to create user", { error });
++      return null;
++    }));
+ 
+   if (!addResponse) {
+     return { error: t("errors.couldNotCreateUser") };
+@@ -188,8 +188,7 @@ export async function registerUser(
+ 
+ type RegisterUserAndLinkToIDPommand = {
+   email: string;
+-  firstName: string;
+-  lastName: string;
++  displayName: string;
+   organization: string;
+   requestId?: string;
+   idpIntent: {
+@@ -251,8 +250,7 @@ export async function registerUserAndLinkToIDP(
+   const addUserResponse = await addHumanUser({
+     serviceConfig,
+     email: command.email,
+-    firstName: command.firstName,
+-    lastName: command.lastName,
++    displayName: command.displayName,
+     organization: command.organization,
+   });
+ 
+diff --git a/apps/login/src/lib/server/zitadel.test.ts b/apps/login/src/lib/server/zitadel.test.ts
+index e0b2848..7493389 100644
+--- a/apps/login/src/lib/server/zitadel.test.ts
++++ b/apps/login/src/lib/server/zitadel.test.ts
+@@ -31,14 +31,18 @@ describe("addHumanUser", () => {
+     await addHumanUser({
+       serviceConfig: { baseUrl: "https://api.example.com" },
+       email: "user@example.com",
+-      firstName: "Test",
+-      lastName: "User",
++      displayName: "Test User",
+       organization: "test-org",
+     });
+ 
+     expect(add).toHaveBeenCalledWith(
+       expect.objectContaining({
+-        profile: expect.objectContaining({ givenName: "Test", familyName: "User", preferredLanguage: locale }),
++        profile: expect.objectContaining({
++          givenName: "Test User",
++          familyName: "Test User",
++          displayName: "Test User",
++          preferredLanguage: locale,
++        }),
+       }),
+     );
+   });
+diff --git a/apps/login/src/lib/server/zitadel.ts b/apps/login/src/lib/server/zitadel.ts
+index aa9043a..2952511 100644
+--- a/apps/login/src/lib/server/zitadel.ts
++++ b/apps/login/src/lib/server/zitadel.ts
+@@ -456,14 +456,13 @@ export async function listSessions({ serviceConfig, ids }: ListSessionsCommand)
+ }
+ 
+ export type AddHumanUserData = WithServiceConfig<{
+-  firstName: string;
+-  lastName: string;
++  displayName: string;
+   email: string;
+   password?: string;
+   organization: string;
+ }>;
+ 
+-export async function addHumanUser({ serviceConfig, email, firstName, lastName, password, organization }: AddHumanUserData) {
++export async function addHumanUser({ serviceConfig, email, displayName, password, organization }: AddHumanUserData) {
+   const userService: Client<typeof UserService> = await createServiceForHost(UserService, serviceConfig);
+ 
+   let addHumanUserRequest: AddHumanUserRequest = create(AddHumanUserRequestSchema, {
+@@ -475,7 +474,13 @@ export async function addHumanUser({ serviceConfig, email, firstName, lastName,
+       },
+     },
+     username: email,
+-    profile: { givenName: firstName, familyName: lastName, preferredLanguage: await getLocale() },
++    profile: {
++      givenName: displayName,
++      familyName: displayName,
++      nickName: displayName,
++      displayName,
++      preferredLanguage: await getLocale(),
++    },
+     passwordType: password ? { case: "password", value: { password } } : undefined,
+   });

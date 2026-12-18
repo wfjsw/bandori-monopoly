@@ -1,0 +1,5 @@
+Zitadel upstream: https://github.com/zitadel/zitadel/tree/v4.22.1
+Source commit: 1b27e35f3973b17da0ce04e6bbef114264401837
+Patch: zitadel-v4.22.1-single-display-name.patch
+Build: corepack pnpm install --frozen-lockfile; corepack pnpm --dir packages/zitadel-proto exec buf generate ../../proto; corepack pnpm --dir packages/zitadel-client run build; corepack pnpm --dir apps/login run build
+Build: 28 focused tests passed; Node v24.22.1; pnpm 10.28.2
