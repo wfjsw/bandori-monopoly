@@ -49,6 +49,7 @@ export function Account({ localName }: { localName: string }) {
     setMessage("");
     try {
       if (cloudMissing) {
+        if (cloud.revision > 0 && !await ask(tr("account.overwriteTitle"), tr("account.overwriteAsk"), tr("account.save"))) return;
         const result = await importCloudProfile(getProfile(), session.csrfToken);
         setCloud({ profile: result.profile, revision: result.revision });
         setMessage(result.conflict ? tr("account.saveConflict") : tr("account.saved"));
@@ -59,7 +60,6 @@ export function Account({ localName }: { localName: string }) {
       }
     } catch (e) {
       const conflict = e instanceof Error && "status" in e && e.status === 409;
-      if (conflict) await refresh();
       setError(conflict ? tr("account.saveConflict") : errorMessage(e));
     } finally {
       setBusy(null);

@@ -909,9 +909,11 @@
   "account.restoreAsk": "用账号存档替换此浏览器中的本地存档？",
   "account.saved": "已保存到账号。",
   "account.restored": "已恢复到本地存档。",
-  "account.saveConflict": "账号存档已有更新，已显示最新存档；请核对后再保存。",
+  "account.saveConflict": "登录时保留了账号存档；选择恢复，或再次保存以本地存档覆盖。",
   "account.loggedOut": "已退出账号；本地存档仍然保留。",
   "account.networkError": "网络连接失败，请稍后重试。",
   "account.requestError": "请求失败（{{status}}）",
-  "account.invalidResponse": "账号信息有误，请刷新重试。"
+  "account.invalidResponse": "账号信息有误，请刷新重试。",
+  "account.overwriteTitle": "覆盖账号存档",
+  "account.overwriteAsk": "账号中已有另一份存档。确定用此浏览器中的本地存档覆盖它吗？"
 }

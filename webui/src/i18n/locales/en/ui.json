@@ -911,9 +911,11 @@
   "account.restoreAsk": "Replace the local save in this browser with your account save?",
   "account.saved": "Saved to your account.",
   "account.restored": "Restored to your local save.",
-  "account.saveConflict": "Your account save was updated elsewhere. The latest save is shown; check it before saving again.",
+  "account.saveConflict": "Your existing account save was kept during login. Restore it, or save again to replace it with this local save.",
   "account.loggedOut": "Logged out. Your local save is still here.",
   "account.networkError": "Network error. Please try again.",
   "account.requestError": "Request failed ({{status}})",
-  "account.invalidResponse": "The account response was invalid. Please refresh and try again."
+  "account.invalidResponse": "The account response was invalid. Please refresh and try again.",
+  "account.overwriteTitle": "Replace account save",
+  "account.overwriteAsk": "Your account already has another save. Replace it with the local save in this browser?"
 }
