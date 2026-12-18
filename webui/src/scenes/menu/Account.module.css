@@ -1,0 +1,13 @@
+.account { padding: 12px; border-radius: var(--r-md); background: var(--light-pill); display: flex; flex-direction: column; gap: 10px; }
+.heading { display: flex; align-items: center; gap: 8px; }
+.heading i { color: var(--pink); }
+.heading h3 { margin: 0; font-size: 17px; }
+.retry { margin-left: auto; padding: 4px 8px; color: var(--pink); font-size: 13px; }
+.retry:disabled { opacity: .5; }
+.local, .cloud { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.local b, .cloud b { overflow-wrap: anywhere; }
+.local small, .cloud small { color: var(--sub); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hint, .status, .error { margin: 0; font-size: 13px; }
+.hint { color: var(--sub); }
+.error { color: var(--danger); }

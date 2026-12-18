@@ -13,7 +13,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use profile_server::store::Store;
-use profile_server::{random_secret, App};
+use profile_server::{
+    oidc::{Oidc, OidcConfig},
+    random_secret, App,
+};
 
 fn arg(name: &str, env: &str, default: &str) -> String {
     let args: Vec<String> = std::env::args().collect();
@@ -45,7 +48,26 @@ async fn main() {
     let store = Store::open(&data_dir)
         .unwrap_or_else(|e| panic!("cannot open {}: {e}", data_dir.display()));
     eprintln!("profile data: {}", data_dir.display());
+    let oidc = if let Ok(issuer) = std::env::var("BM_OIDC_ISSUER") {
+        Some(
+            Oidc::new(OidcConfig {
+                issuer,
+                client_id: std::env::var("BM_OIDC_CLIENT_ID").expect("BM_OIDC_CLIENT_ID"),
+                client_secret: std::env::var("BM_OIDC_CLIENT_SECRET")
+                    .expect("BM_OIDC_CLIENT_SECRET"),
+                redirect_uri: std::env::var("BM_OIDC_REDIRECT_URI").expect("BM_OIDC_REDIRECT_URI"),
+                app_origin: std::env::var("BM_APP_ORIGIN").expect("BM_APP_ORIGIN"),
+                project_id: std::env::var("BM_OIDC_PROJECT_ID").expect("BM_OIDC_PROJECT_ID"),
+            })
+            .expect("OIDC client"),
+        )
+    } else {
+        None
+    };
+    let sessions = profile_server::session::SessionStore::open(&data_dir).expect("session store");
     let app = Arc::new(App {
+        sessions,
+        oidc,
         store,
         secret: secret.into_bytes(),
         started: profile_server::now(),

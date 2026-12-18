@@ -25,6 +25,8 @@ pub struct Account {
     pub cn_id: String,
     #[serde(default)]
     pub profile: Option<String>,
+    #[serde(default)]
+    pub profile_revision: u64,
     pub created: u64,
     pub last_seen: u64,
 }
@@ -55,11 +57,7 @@ pub struct Upload {
     pub created: u64,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-struct Doc<T> {
-    #[serde(default = "Vec::new")]
-    items: Vec<T>,
-}
+pub type Doc<T> = read_doc::Doc<T>;
 
 impl<T> Default for Doc<T> {
     fn default() -> Self {
@@ -67,28 +65,32 @@ impl<T> Default for Doc<T> {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IdentityLink {
+    pub issuer: String,
+    pub subject: String,
+    pub account_id: String,
+    pub created: u64,
+    pub last_login: u64,
+}
+
 pub struct Store {
     dir: PathBuf,
     accounts: Mutex<Doc<Account>>,
+    links: Mutex<Doc<IdentityLink>>,
     servers: Mutex<Doc<GameServer>>,
     uploads: Mutex<Doc<Upload>>,
 }
 
-fn read_doc<T: for<'de> Deserialize<'de>>(path: &Path) -> Doc<T> {
-    match std::fs::read_to_string(path) {
-        Ok(s) => serde_json::from_str(&s).unwrap_or_else(|e| {
-            eprintln!("{}: bad JSON ({e}); starting empty", path.display());
-            Doc::default()
-        }),
-        Err(_) => Doc::default(),
-    }
-}
-
-fn write_doc<T: Serialize>(path: &Path, doc: &Doc<T>) -> Result<(), String> {
+fn write_doc<T: Serialize, D: std::ops::Deref<Target = read_doc::Doc<T>>>(
+    path: &Path,
+    doc: &D,
+) -> Result<(), String> {
     let parent = path.parent().ok_or("no parent directory")?;
     std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let tmp = path.with_extension("json.tmp");
-    let text = serde_json::to_string_pretty(doc).map_err(|e| e.to_string())?;
+    let text = serde_json::to_string_pretty(&**doc).map_err(|e| e.to_string())?;
     {
         let mut f = std::fs::File::create(&tmp).map_err(|e| e.to_string())?;
         f.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
@@ -101,12 +103,14 @@ impl Store {
     pub fn open(dir: impl Into<PathBuf>) -> Result<Self, String> {
         let dir = dir.into();
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let accounts = read_doc(&dir.join("accounts.json"));
-        let servers = read_doc(&dir.join("servers.json"));
-        let uploads = read_doc(&dir.join("uploads.json"));
+        let accounts = read_doc::read(&dir.join("accounts.json"))?;
+        let links = read_doc::read(&dir.join("identity-links.json"))?;
+        let servers = read_doc::read(&dir.join("servers.json"))?;
+        let uploads = read_doc::read(&dir.join("uploads.json"))?;
         Ok(Self {
             dir,
             accounts: Mutex::new(accounts),
+            links: Mutex::new(links),
             servers: Mutex::new(servers),
             uploads: Mutex::new(uploads),
         })
@@ -169,6 +173,7 @@ impl Store {
             persona: persona.to_string(),
             cn_id: cn_id.to_string(),
             profile: None,
+            profile_revision: 0,
             created: now,
             last_seen: now,
         };
@@ -187,11 +192,86 @@ impl Store {
         Ok(a)
     }
 
-    pub fn set_profile(&self, id: &str, profile: String) -> ApiResult<()> {
-        let mut a = self.account(id).ok_or_else(ApiError::unauthorized)?;
+    pub fn set_profile(&self, id: &str, profile: String) -> ApiResult<u64> {
+        self.set_profile_revision(id, profile, None).map(|(_, r)| r)
+    }
+
+    pub fn set_profile_revision(
+        &self,
+        id: &str,
+        profile: String,
+        expected: Option<u64>,
+    ) -> ApiResult<(Account, u64)> {
+        let mut doc = self.accounts.lock().unwrap();
+        let a = doc
+            .items
+            .iter_mut()
+            .find(|a| a.id == id)
+            .ok_or_else(ApiError::unauthorized)?;
+        if expected.is_some_and(|r| r != a.profile_revision) {
+            return Err(ApiError::new(
+                axum::http::StatusCode::CONFLICT,
+                "err.profile.conflict",
+            ));
+        }
         a.profile = Some(profile);
+        a.profile_revision += 1;
         a.last_seen = crate::now();
-        self.update_account(a).map(|_| ())
+        let a = a.clone();
+        write_doc(&self.account_path(), &doc).map_err(ApiError::internal)?;
+        Ok((a.clone(), a.profile_revision))
+    }
+
+    pub fn ensure_identity(
+        &self,
+        issuer: &str,
+        subject: &str,
+        display_name: &str,
+        now: u64,
+    ) -> ApiResult<Account> {
+        let mut links = self.links.lock().unwrap();
+        let mut accounts = self.accounts.lock().unwrap();
+        if let Some(link) = links
+            .items
+            .iter_mut()
+            .find(|l| l.issuer == issuer && l.subject == subject)
+        {
+            link.last_login = now;
+            let account = accounts
+                .items
+                .iter_mut()
+                .find(|a| a.id == link.account_id)
+                .ok_or_else(|| ApiError::internal("missing linked account"))?;
+            account.last_seen = now;
+            let a = account.clone();
+            write_doc(&self.account_path(), &accounts).map_err(ApiError::internal)?;
+            write_doc(&self.dir.join("identity-links.json"), &links).map_err(ApiError::internal)?;
+            return Ok(a);
+        }
+        let a = Account {
+            id: random_hex(12),
+            name: game_core::net::clean_name(display_name),
+            persona: String::new(),
+            cn_id: String::new(),
+            profile: None,
+            profile_revision: 0,
+            created: now,
+            last_seen: now,
+        };
+        if a.name.is_empty() {
+            return Err(ApiError::bad("err.name_required"));
+        }
+        accounts.items.push(a.clone());
+        links.items.push(IdentityLink {
+            issuer: issuer.into(),
+            subject: subject.into(),
+            account_id: a.id.clone(),
+            created: now,
+            last_login: now,
+        });
+        write_doc(&self.account_path(), &accounts).map_err(ApiError::internal)?;
+        write_doc(&self.dir.join("identity-links.json"), &links).map_err(ApiError::internal)?;
+        Ok(a)
     }
 
     pub fn servers(&self) -> Vec<GameServer> {
@@ -317,6 +397,30 @@ fn safe_filename(name: &str) -> String {
 }
 
 /// `n` random bytes as hex.
+pub mod read_doc {
+    use super::*;
+    #[derive(Serialize, Deserialize)]
+    pub struct Doc<T> {
+        #[serde(default = "Vec::new")]
+        pub items: Vec<T>,
+    }
+    pub fn read<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<Doc<T>, String> {
+        match std::fs::read_to_string(path) {
+            Ok(s) => {
+                serde_json::from_str(&s).map_err(|e| format!("{}: bad JSON: {e}", path.display()))
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Doc { items: Vec::new() }),
+            Err(e) => Err(format!("{}: {e}", path.display())),
+        }
+    }
+}
+pub mod write_doc {
+    use super::*;
+    pub fn write<T: Serialize>(path: &Path, doc: &read_doc::Doc<T>) -> Result<(), String> {
+        write_doc(path, &doc)
+    }
+}
+
 pub fn random_hex(n: usize) -> String {
     let mut buf = vec![0u8; n];
     getrandom::fill(&mut buf).expect("system randomness");

@@ -1,0 +1,298 @@
+//! Durable, opaque local application sessions and login transactions.
+//!
+//! Cookies contain only random identifiers. The server-side JSON document is
+//! atomically replaced under one mutex; the OIDC refresh token is never sent
+//! to the browser or written into URLs. This is deliberately a single-process
+//! store: the production profile unit owns its data directory.
+
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use crate::error::ApiError;
+use crate::error::ApiResult;
+use crate::store::{random_hex, read_doc as docs, write_doc as writes};
+
+pub const SESSION_COOKIE: &str = "__Host-bm_session";
+pub const SESSION_TTL: u64 = 7 * 24 * 60 * 60;
+pub const TRANSACTION_TTL: u64 = 10 * 60;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Transaction {
+    pub state: String,
+    pub nonce: String,
+    pub verifier: String,
+    pub browser: String,
+    pub return_to: String,
+    pub expires: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LocalSession {
+    pub id: String,
+    pub account_id: String,
+    pub csrf: String,
+    pub issuer: String,
+    pub subject: String,
+    pub access_token: Option<String>,
+    pub refresh_token: Option<String>,
+    pub idp_session_id: Option<String>,
+    pub expires: u64,
+    pub created: u64,
+}
+
+#[derive(Default)]
+struct State {
+    transactions: Vec<Transaction>,
+    sessions: Vec<LocalSession>,
+}
+
+pub struct SessionStore {
+    dir: std::path::PathBuf,
+    state: Mutex<State>,
+}
+
+impl SessionStore {
+    pub fn open(dir: &std::path::Path) -> Result<Self, String> {
+        let transactions: docs::Doc<Transaction> =
+            docs::read(&dir.join("login-transactions.json"))?;
+        let sessions: docs::Doc<LocalSession> = docs::read(&dir.join("sessions.json"))?;
+        Ok(Self {
+            dir: dir.into(),
+            state: Mutex::new(State {
+                transactions: transactions.items,
+                sessions: sessions.items,
+            }),
+        })
+    }
+
+    pub fn create_transaction(
+        &self,
+        return_to: &str,
+        now: u64,
+    ) -> ApiResult<(Transaction, String)> {
+        let tx = Transaction {
+            state: random_hex(24),
+            nonce: random_hex(24),
+            verifier: random_hex(32),
+            browser: random_hex(24),
+            return_to: return_to.into(),
+            expires: now + TRANSACTION_TTL,
+        };
+        let mut s = self.state.lock().unwrap();
+        s.transactions.retain(|t| t.expires > now);
+        s.transactions.push(tx.clone());
+        writes::write(
+            &self.dir.join("login-transactions.json"),
+            &docs::Doc {
+                items: s.transactions.clone(),
+            },
+        )
+        .map_err(ApiError::internal)?;
+        Ok((tx.clone(), tx.browser.clone()))
+    }
+
+    pub async fn update_verifier(
+        &self,
+        tx: &Transaction,
+        verifier: &str,
+    ) -> ApiResult<Transaction> {
+        let mut s = self.state.lock().unwrap();
+        let slot = s
+            .transactions
+            .iter_mut()
+            .find(|t| t.state == tx.state)
+            .ok_or_else(|| ApiError::bad("err.auth.transaction"))?;
+        slot.verifier = verifier.to_string();
+        let tx = slot.clone();
+        writes::write(
+            &self.dir.join("login-transactions.json"),
+            &docs::Doc {
+                items: s.transactions.clone(),
+            },
+        )
+        .map_err(ApiError::internal)?;
+        Ok(tx)
+    }
+
+    /// Atomically consume a state. A replay cannot create a second account.
+    pub fn consume_transaction(
+        &self,
+        state: &str,
+        browser: &str,
+        now: u64,
+    ) -> ApiResult<Transaction> {
+        let mut s = self.state.lock().unwrap();
+        let Some(pos) = s
+            .transactions
+            .iter()
+            .position(|t| t.state == state && t.browser == browser && t.expires > now)
+        else {
+            return Err(ApiError::bad("err.auth.transaction"));
+        };
+        let tx = s.transactions.remove(pos);
+        writes::write(
+            &self.dir.join("login-transactions.json"),
+            &docs::Doc {
+                items: s.transactions.clone(),
+            },
+        )
+        .map_err(ApiError::internal)?;
+        Ok(tx)
+    }
+
+    pub fn create_session(
+        &self,
+        account_id: &str,
+        issuer: &str,
+        subject: &str,
+        access_token: Option<String>,
+        refresh_token: Option<String>,
+        idp_session_id: Option<String>,
+        now: u64,
+    ) -> ApiResult<LocalSession> {
+        let session = LocalSession {
+            id: random_hex(32),
+            account_id: account_id.into(),
+            csrf: random_hex(24),
+            issuer: issuer.into(),
+            subject: subject.into(),
+            access_token,
+            refresh_token,
+            idp_session_id,
+            expires: now + SESSION_TTL,
+            created: now,
+        };
+        let mut s = self.state.lock().unwrap();
+        s.sessions.retain(|x| x.expires > now);
+        s.sessions.push(session.clone());
+        writes::write(
+            &self.dir.join("sessions.json"),
+            &docs::Doc {
+                items: s.sessions.clone(),
+            },
+        )
+        .map_err(ApiError::internal)?;
+        Ok(session)
+    }
+
+    pub fn session(&self, id: &str, now: u64) -> Option<LocalSession> {
+        let s = self.state.lock().unwrap();
+        s.sessions
+            .iter()
+            .find(|x| x.id == id && x.expires > now)
+            .cloned()
+    }
+
+    pub fn remove_session(&self, id: &str) -> ApiResult<Option<LocalSession>> {
+        let mut s = self.state.lock().unwrap();
+        let Some(pos) = s.sessions.iter().position(|x| x.id == id) else {
+            return Ok(None);
+        };
+        let session = s.sessions.remove(pos);
+        writes::write(
+            &self.dir.join("sessions.json"),
+            &docs::Doc {
+                items: s.sessions.clone(),
+            },
+        )
+        .map_err(ApiError::internal)?;
+        Ok(Some(session))
+    }
+
+    pub fn replace_refresh(
+        &self,
+        id: &str,
+        access_token: Option<String>,
+        refresh_token: Option<String>,
+    ) -> ApiResult<()> {
+        let mut s = self.state.lock().unwrap();
+        let Some(session) = s.sessions.iter_mut().find(|x| x.id == id) else {
+            return Ok(());
+        };
+        session.access_token = access_token;
+        if let Some(token) = refresh_token {
+            session.refresh_token = Some(token);
+        }
+        writes::write(
+            &self.dir.join("sessions.json"),
+            &docs::Doc {
+                items: s.sessions.clone(),
+            },
+        )
+        .map_err(ApiError::internal)
+    }
+}
+
+pub fn cookie_value(headers: &axum::http::HeaderMap, name: &str) -> Option<String> {
+    for value in headers.get_all(axum::http::header::COOKIE) {
+        let Ok(value) = value.to_str() else {
+            continue;
+        };
+        for part in value.split(';') {
+            let Some((key, value)) = part.trim().split_once('=') else {
+                continue;
+            };
+            if key == name {
+                return Some(value.to_string());
+            }
+        }
+    }
+    None
+}
+
+/// Bind the browser to a login transaction without putting the verifier in the cookie.
+pub fn browser_cookie(browser: &str) -> String {
+    format!("__Host-bm_oidc={browser}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600")
+}
+
+pub fn session_cookie(id: &str) -> String {
+    format!("{SESSION_COOKIE}={id}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age={SESSION_TTL}")
+}
+
+pub fn clear_session_cookie() -> String {
+    format!("{SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0")
+}
+
+pub fn clear_browser_cookie() -> String {
+    "__Host-bm_oidc=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0".into()
+}
+
+/// Store a digest of the raw token in a separate diagnostic, never the secret.
+pub fn token_digest(token: &str) -> String {
+    let digest = Sha256::digest(token.as_bytes());
+    digest.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn transactions_are_single_use_and_browser_bound() {
+        let dir = std::env::temp_dir().join(format!("bm-sessions-{}", random_hex(8)));
+        std::fs::create_dir_all(&dir).unwrap();
+        let s = SessionStore::open(&dir).unwrap();
+        let (tx, browser) = s.create_transaction("/menu", 10).unwrap();
+        assert!(s.consume_transaction(&tx.state, "wrong", 10).is_err());
+        assert_eq!(
+            s.consume_transaction(&tx.state, &browser, 10)
+                .unwrap()
+                .return_to,
+            "/menu"
+        );
+        assert!(s.consume_transaction(&tx.state, &browser, 10).is_err());
+        assert_eq!(
+            s.create_session("a", "i", "s", None, None, None, 10)
+                .unwrap()
+                .account_id,
+            "a"
+        );
+        let reopened = SessionStore::open(&dir).unwrap();
+        assert!(reopened
+            .consume_transaction(&tx.state, &browser, 10)
+            .is_err());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

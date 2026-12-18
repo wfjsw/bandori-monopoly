@@ -13,6 +13,8 @@ async fn spawn(dir: &std::path::Path) -> String {
         store: Store::open(dir).unwrap(),
         secret: SECRET.to_vec(),
         started: profile_server::now(),
+        sessions: profile_server::session::SessionStore::open(&dir).unwrap(),
+        oidc: None,
     });
     let router = profile_server::router(app, None, None);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -99,6 +101,8 @@ async fn an_upload_id_traverses_to_the_data_root_but_no_further() {
         store: Store::open(&dir).unwrap(),
         secret: SECRET.to_vec(),
         started: profile_server::now(),
+        sessions: profile_server::session::SessionStore::open(&dir).unwrap(),
+        oidc: None,
     });
     app.store
         .ensure_account("Owner", "", "", profile_server::now())

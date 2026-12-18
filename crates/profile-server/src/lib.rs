@@ -37,6 +37,8 @@
 
 pub mod auth;
 pub mod error;
+pub mod oidc;
+pub mod session;
 pub mod store;
 
 use std::path::PathBuf;
@@ -70,6 +72,8 @@ pub struct App {
     pub store: Store,
     pub secret: Vec<u8>,
     pub started: u64,
+    pub sessions: session::SessionStore,
+    pub oidc: Option<oidc::Oidc>,
 }
 
 pub fn now() -> u64 {
@@ -86,12 +90,25 @@ pub struct SessionRequest {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(Clone)]
 pub struct AccountView {
     pub id: String,
     pub name: String,
     pub persona: String,
     pub cn_id: String,
     pub has_profile: bool,
+}
+
+impl From<&store::Account> for AccountView {
+    fn from(a: &store::Account) -> Self {
+        Self {
+            id: a.id.clone(),
+            name: a.name.clone(),
+            persona: a.persona.clone(),
+            cn_id: a.cn_id.clone(),
+            has_profile: a.profile.is_some(),
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -181,6 +198,8 @@ pub async fn logout() -> impl IntoResponse {
 #[derive(Debug, Serialize)]
 pub struct ProfileView {
     pub profile: Option<String>,
+    pub revision: u64,
+    pub account_id: String,
 }
 
 pub async fn get_profile(State(app): S, Auth(claims): Auth) -> ApiResult<Json<ProfileView>> {
@@ -188,12 +207,18 @@ pub async fn get_profile(State(app): S, Auth(claims): Auth) -> ApiResult<Json<Pr
         .store
         .account(&claims.sub)
         .ok_or_else(ApiError::unauthorized)?;
-    Ok(Json(ProfileView { profile: a.profile }))
+    Ok(Json(ProfileView {
+        profile: a.profile,
+        revision: a.profile_revision,
+        account_id: a.id,
+    }))
 }
 
 #[derive(Debug, Deserialize)]
 pub struct ProfileReq {
     pub profile: String,
+    #[serde(rename = "baseRevision")]
+    pub base_revision: Option<u64>,
 }
 
 pub async fn put_profile(
@@ -204,8 +229,12 @@ pub async fn put_profile(
     if req.profile.len() > MAX_PROFILE {
         return Err(ApiError::bad("err.profile.too_large"));
     }
-    app.store.set_profile(&claims.sub, req.profile)?;
-    Ok(Json(serde_json::json!({ "ok": true })))
+    let (_, revision) =
+        app.store
+            .set_profile_revision(&claims.sub, req.profile, req.base_revision)?;
+    Ok(Json(
+        serde_json::json!({ "ok": true, "revision": revision }),
+    ))
 }
 
 pub async fn list_servers(State(app): S) -> Json<Vec<GameServer>> {
@@ -372,6 +401,13 @@ pub fn router(app: Arc<App>, static_dir: Option<PathBuf>, game_data: Option<Path
         .route("/api/health", get(health))
         .route("/api/session", post(create_session).get(get_session))
         .route("/api/logout", post(logout))
+        .route("/api/auth/login", get(oidc::login))
+        .route("/api/auth/oidc/callback", get(oidc::callback))
+        .route("/api/auth/session", get(oidc::auth_session))
+        .route("/api/auth/logout", post(oidc::auth_logout))
+        .route("/api/auth/profile/import", post(oidc::import_profile))
+        .route("/api/auth/refresh", post(oidc::refresh))
+        .route("/logged-out", get(oidc::logout_page))
         .route("/api/profile", get(get_profile).put(put_profile))
         .route("/api/servers", get(list_servers).post(add_server))
         .route("/api/servers/{id}", delete(remove_server))
