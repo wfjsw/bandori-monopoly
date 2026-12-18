@@ -889,7 +889,7 @@
   "account.guestPlay": "Not logged in · Local save",
   "account.loginOptional": "Log in & save",
   "account.serverGuest": "Guest",
-  "account.signedIn": "Logged in",
+  "account.signedIn": "Logged in: ",
   "account.title": "Account & saves",
   "account.localSolo": "Local solo save (IndexedDB)",
   "account.localHint": "Play without logging in; your save stays in this browser",
