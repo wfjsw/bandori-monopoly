@@ -485,7 +485,11 @@ pub fn router(app: Arc<App>, static_dir: Option<PathBuf>, game_data: Option<Path
     let cors = CorsLayer::new()
         .allow_origin(Any)
         .allow_methods(Any)
-        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE]);
+        .allow_headers([
+            header::AUTHORIZATION,
+            header::CONTENT_TYPE,
+            header::HeaderName::from_static("x-csrf-token"),
+        ]);
     let mut router = Router::new()
         .route("/api/health", get(health))
         .route("/api/session", post(create_session).get(get_session))

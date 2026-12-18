@@ -126,6 +126,65 @@ async fn oidc_cookie_reads_and_writes_profile_with_csrf() {
 }
 
 #[tokio::test]
+async fn csrf_header_is_allowed_by_cors_and_still_verified() {
+    let dir = tempdir();
+    let account = Store::open(&dir)
+        .unwrap()
+        .ensure_identity(
+            "https://issuer.example",
+            "cors-user",
+            "CORS",
+            profile_server::now(),
+        )
+        .unwrap();
+    let (id, csrf) = oidc_session(&dir, &account.id);
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let cookie = format!("__Host-bm_session={id}");
+
+    let response = http
+        .request(reqwest::Method::OPTIONS, format!("{base}/api/profile"))
+        .header("Origin", "https://app.example")
+        .header("Access-Control-Request-Method", "PUT")
+        .header("Access-Control-Request-Headers", "x-csrf-token")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let allowed = response
+        .headers()
+        .get("Access-Control-Allow-Headers")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    assert!(
+        allowed
+            .split(',')
+            .any(|header| header.trim().eq_ignore_ascii_case("x-csrf-token")),
+        "preflight must allow X-CSRF-Token, got {allowed:?}"
+    );
+
+    for token in [None, Some("wrong-token"), Some(csrf.as_str())] {
+        let mut request = http
+            .put(format!("{base}/api/profile"))
+            .header("Cookie", &cookie)
+            .json(&json!({"profile": {"coins": 7}, "baseRevision": 0}));
+        if let Some(token) = token {
+            request = request.header("X-CSRF-Token", token);
+        }
+        let response = request.send().await.unwrap();
+        assert_eq!(
+            response.status(),
+            if token == Some(csrf.as_str()) {
+                200
+            } else {
+                403
+            }
+        );
+    }
+}
+
+#[tokio::test]
 async fn oidc_cookie_can_import_an_object_profile() {
     let dir = tempdir();
     let account = Store::open(&dir)
