@@ -34,7 +34,10 @@ fn new_match(ctx: &Ctx, seed: u64) -> String {
         {"id": 2, "player": "P2", "bot": true},
         {"id": 3, "player": "P3", "bot": true},
     ]);
-    let v = handle(ctx, json!({"op": "new", "members": members, "mode": 0, "seed": seed}));
+    let v = handle(
+        ctx,
+        json!({"op": "new", "members": members, "mode": 0, "seed": seed}),
+    );
     assert_eq!(v["ok"], json!(true), "new: {v}");
     v["state"].as_str().expect("state string").to_string()
 }

@@ -34,7 +34,16 @@ pub const NYAMU_CARD: CardDef = CardDef::new(
         .name(r#"unnamed"#)
         .raw_name(r#"[祐天寺若麦]unnamed"#)
         .tags(&[])
-        .text(CardText::items(&[it(r#"将此卡放置于场上。"#), it_sub(r#""#, &[r#"每当此卡将从正面翻至背面时：可选择使用2个[火罐]。"#, r#"每当此卡将从背面翻至正面时：此卡的[拥有者]抽1张卡。"#])]))
+        .text(CardText::items(&[
+            it(r#"将此卡放置于场上。"#),
+            it_sub(
+                r#""#,
+                &[
+                    r#"每当此卡将从正面翻至背面时：可选择使用2个[火罐]。"#,
+                    r#"每当此卡将从背面翻至正面时：此卡的[拥有者]抽1张卡。"#,
+                ],
+            ),
+        ]))
         // sheet cell J15
         .fields(&[("group", r#"Ave Mujica"#), ("owner", r#"祐天寺若麦"#)]),
 );
@@ -62,7 +71,8 @@ fn flip_down(player_id: i32) -> card_sdk::Asked {
     )? {
         return Ok(());
     }
-    // 规则书: 「使用2个[火罐]」 -- a cost paid from the pool.
+    // 规则书 (NYAMU-01): 「使用2个[火罐]」 is only a cost; flipping face-down
+    // grants no additional benefit beyond the printed face-up draw clause.
     bandori_std::fire::spend(player_id, 2, &Msg::new(key!("nyamu_flip_lost")))?;
     ctx::log(player_id, &Msg::new(key!("nyamu_flip_lost")));
     Ok(())

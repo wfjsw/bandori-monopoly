@@ -1,10 +1,24 @@
 //! Status interplay: §4 `S*` of `docs/rulebook/CROSS-TESTS.md`.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
-
 #![allow(clippy::while_let_loop)]
 
 mod common;
@@ -325,7 +339,11 @@ fn s08_sakiko_absorbs_statuses() {
     t.set_state(0, "stun", 1);
     t.end(0).unwrap();
     drain(&mut t);
-    assert_eq!(t.charge(0), 3, "the wear tops up the unpaid stun layer only");
+    assert_eq!(
+        t.charge(0),
+        3,
+        "the wear tops up the unpaid stun layer only"
+    );
 }
 
 // =====================================================================

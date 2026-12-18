@@ -31,12 +31,9 @@ fn play(_player_id: i32) -> card_sdk::Asked {
             continue;
         }
         // 规则书: 「如果选择[传送]需支付500资金」 -- the jump costs 500.
-        // TODO(规则书): a player who chose [传送] but holds under 500 -- does the
-        // payment prompt / force debt, or does the choice fizzle? Reading as
-        // "cannot pay -> no teleport" (no debt taken).
-        if ctx::money_of(p) < 500 {
-            continue;
-        }
+        // C-Q40d: even a short payer enters the mandatory payment flow, which
+        // offers the normal raise-funds / mortgage process instead of skipping
+        // the choice silently.
         ctx::pay(p, 500, &Msg::new("log.event.lulu_pay"))?;
         // 规则书: 「并喊出“噜噜噜！”（只要玩家嗓子允许，必须喊出“噜噜噜！”）」
         // -- out-of-game flavour; log the shout, no mechanic.

@@ -478,7 +478,6 @@
   "log.roll": "{{who}} rolled {{n}}{{by}}{{nores}}{{still}}",
   "log.rule_to_deck": "{{card}} (a rule entity) is put into the draw pile",
   "log.rule_to_hand": "{{card}} (a rule entity) is put into a hand",
-  "log.settle_depth_cap": "Nested settlement stopped at depth {{n}} (runaway settle loop)",
   "log.settle_redirect_cap": "{{who}}'s settlement was re-targeted {{n}} times -- settling where they stand",
   "log.spend_charge": "{{who}} spent {{n}} fire ({{reason}}), {{charge}}/{{max}} left",
   "log.fire_temp_pay": "{{who}} used a temporary fire pot and paid {{to}} {{n}}",

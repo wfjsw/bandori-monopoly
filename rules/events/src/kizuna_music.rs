@@ -18,16 +18,23 @@ pub const KIZUNA_MUSIC: CardDef = CardDef::new("event:Kizuna Music", &[On::Play(
             .derived(false));
 
 /// 「X为所有玩家卡组里卡名为歌名的卡数量的总数」 -- every song-title card in
-/// every player's draw pile. The song marker is the static card property
+/// every player's owned card pool. The song marker is the static card property
 /// [`prop::SONG`] on the twenty song-title cards.
-/// TODO(规则书): 「卡组」 is read as the draw pile (`CardPile::Deck`). If it
-/// means the player's whole card pool, hand / discard / field are short here.
+/// C-Q40c: the whole pool is hand, deck, discard and field; inspection cards
+/// are already in the deck, so they are not counted twice.
 fn song_count() -> i32 {
     let mut n = 0;
     for p in all_players() {
-        for c in ctx::cards_in(p, CardPile::Deck) {
-            if ctx::card_prop(c.as_str(), prop::SONG) != 0 {
-                n += 1;
+        for pile in [
+            CardPile::Hand,
+            CardPile::Deck,
+            CardPile::Graveyard,
+            CardPile::Field,
+        ] {
+            for c in ctx::cards_in(p, pile) {
+                if ctx::card_prop(c.as_str(), prop::SONG) != 0 {
+                    n += 1;
+                }
             }
         }
     }

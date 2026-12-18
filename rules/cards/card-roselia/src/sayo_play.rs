@@ -55,12 +55,10 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     // `!skill_blocked` is the residual guard.
     // Announce the user's character skill. Running its press body again would
     // add a second paid skill offer before this card's free extension.
-    // TODO(规则书)（视为使用1次此卡[使用者]的技能）: 使用一次技能 = the skill's
-    //   press body, whose [主动]（1） gates on `charge(owner) >= 6` and spends 6 个[火罐]
-    //   -- we only announce it and keep the +1/+2 and the `sayoThorns.used`
-    //   latch inline, at no [火罐] cost. Whether 「视为使用」 pays is an open
-    //   ruling (`card-ag/src/detour.rs` TODO on the same wording);
-    //   `ctx::invoke_skill` would run the body.
+    // 规则书 (C-Q83)（视为使用1次此卡[使用者]的技能）: this is a free use -- do
+    // not check or spend the skill's usual 6 [火罐]. Announce the skill and keep
+    // the +1/+2 and the `sayoThorns.used` latch inline; running the press body
+    // would also add a second paid offer before this card's free extension.
     // TODO(ABI)（视为使用一次此卡使用者的技能）: no skill-use raise exists --
     //   v35 `invoke_skill` deliberately raises none (that raise belongs to the
     //   player's own press, `use_skill`), so 「使用角色技能时」 listeners never

@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `CRYCHIC:（soyo）回到曾经`）:
 //! > （soyo）回到曾经：

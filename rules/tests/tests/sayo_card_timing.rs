@@ -1,8 +1,23 @@
 //! Sayo chooses distance, then its payment, before declaring either source.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 mod common;
 use common::*;
@@ -96,6 +111,7 @@ fn either_extension_applies_after_card_payment_without_a_third_prompt() {
         drain(&mut t);
         assert_eq!(t.pos(0), 6 + extra as usize);
         assert_eq!(t.m.world().turn.main_steps, 5 + extra);
+        // C-Q83: the card's free use needs no fire and spends none.
         assert_eq!(t.charge(0), 0);
         assert!(t.prompt().is_none(), "{}", t.dump_prompt());
     }

@@ -29,10 +29,17 @@
 //!   would fail closed rather than silently pass.
 //! * `between` is not used by any inventory guard source.
 
-#![allow(clippy::duplicated_attributes, unused_parens, clippy::manual_clamp, unreachable_patterns)]
-
-#![allow(dead_code, clippy::field_reassign_with_default, clippy::needless_range_loop)]
-
+#![allow(
+    clippy::duplicated_attributes,
+    unused_parens,
+    clippy::manual_clamp,
+    unreachable_patterns
+)]
+#![allow(
+    dead_code,
+    clippy::field_reassign_with_default,
+    clippy::needless_range_loop
+)]
 #![allow(clippy::field_reassign_with_default)]
 
 use game_core::engine::rules::{Dir, Effect, RollSource};
@@ -1328,10 +1335,7 @@ fn fixtures_flip_the_guards_they_target() {
         assert!(!prod_eval(aya, &f2, 0), "fixture 2: value==0 → aya false");
 
         let f3 = fixture_tile_kinds();
-        assert!(
-            !prod_eval(is_start, &f3, 0),
-            "tile 8 is ring, not circle"
-        );
+        assert!(!prod_eval(is_start, &f3, 0), "tile 8 is ring, not circle");
         // Circle tile 0:
         let mut f3b = f3.clone();
         f3b.trig.tile = 0;

@@ -3,9 +3,24 @@
 //! Spec: `target/scratch/rb/sumimi.md` (live sheet text). Do not read
 //! `rules/cards/**` -- these tests check behaviour against the text only.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -684,7 +699,9 @@ fn hina_sumimi_marker_lowers_then_refunds_the_cap() {
     t.roll(0).unwrap();
     rest(&mut t);
     drain(&mut t);
-    if let Err(e) = t.end(0) { panic!("end err {e}: {:?}", t.recent_keys(8)); }
+    if let Err(e) = t.end(0) {
+        panic!("end err {e}: {:?}", t.recent_keys(8));
+    }
     drain(&mut t);
     until_turn(&mut t, 1);
     t.set_pos(1, (tile + 60 - 2) % 60);

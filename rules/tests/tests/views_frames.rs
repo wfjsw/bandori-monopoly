@@ -2,9 +2,24 @@
 //! `views()` uses: one seat-independent pass per batch, one cheap overlay per
 //! seat. The overlay must reproduce the single-call answer exactly.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -47,12 +62,20 @@ fn the_viewer_overlay_reproduces_the_single_call() {
     let mut t = Table::new(&cs);
     let base = t.m.tile_quotes_base();
     for member in 1..=t.n as i32 {
-        assert_eq!(t.m.tile_quotes(member), t.m.tile_quotes_from(&base, member), "before any deed");
+        assert_eq!(
+            t.m.tile_quotes(member),
+            t.m.tile_quotes_from(&base, member),
+            "before any deed"
+        );
     }
     arrange(&mut t);
     let base = t.m.tile_quotes_base();
     for member in 1..=t.n as i32 {
-        assert_eq!(t.m.tile_quotes(member), t.m.tile_quotes_from(&base, member), "member {member}");
+        assert_eq!(
+            t.m.tile_quotes(member),
+            t.m.tile_quotes_from(&base, member),
+            "member {member}"
+        );
     }
 }
 
@@ -92,8 +115,6 @@ fn bench_frame_work() {
     let old_ms = t0.elapsed().as_secs_f64() * 1000.0;
     println!("quotes: base={base_ms:.2}ms old(10 seats)={old_ms:.2}ms new(base+10)={new_ms:.2}ms");
 }
-
-
 
 #[test]
 fn duplicate_copies_do_not_change_a_quote() {

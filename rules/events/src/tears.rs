@@ -18,9 +18,8 @@ pub const TEARS: CardDef = CardDef::new("event:泪水的含义", &[On::Play("", 
             // sheet cell A22
             .derived(false));
 
-/// 「同色」 -- the two players share a colour group on their deeds.
-/// TODO(规则书): 「同色地契」 is one colour in common, or the same single deed
-/// colour pair? Read here as "at least one colour both own a deed in".
+/// 「同色」 -- C-Q40f: any one colour group in common is enough; the complete
+/// colour sets do not need to match.
 fn share_color(a: i32, b: i32) -> bool {
     let mut colors_a: Vec<i32> = Vec::new();
     for t in ctx::owned_tiles(a) {

@@ -281,10 +281,7 @@ pub fn g_move_02(step: &Step<'_>) -> Result<(), String> {
                     ));
                 }
                 let path = segment_path(from, to, value, n)?;
-                if value != 0
-                    && (value.unsigned_abs() as usize) < n
-                    && path.contains(&from)
-                {
+                if value != 0 && (value.unsigned_abs() as usize) < n && path.contains(&from) {
                     return Err(format!(
                         "path {:?} of {from} -> {to} by {value} includes the start before a full lap",
                         path

@@ -15,13 +15,26 @@ use card_sdk::abi::{roll_source, RollPurpose};
 use card_sdk::CardText;
 use card_sdk::{ctx, key, para, sec, CardDef, Msg, On};
 
-pub const HEART_RAIN: CardDef = CardDef::new("Mujica:心の雨", &[On::Play("", None, heart_rain)]).meta(&card_sdk::meta::CardMeta::new()
-        .name(r#"心の雨"#)
-        .raw_name(r#"心の雨"#)
-        .tags(&[])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"使你前方20格内的所有玩家各自[投掷]1d20，并根据各自的结果获得对应效果："#), para(r#"- 结果小于等于3：获得2层[停留]。"#), para(r#"- 结果大于3且小于等于12：获得1层[停留]。"#), para(r#"若未能使任何玩家获得[停留]，自己获得1层[眩晕]，并获得1000资金。"#)])]))
-        // sheet cell J10
-        .fields(&[("group", r#"Ave Mujica"#), ("owner", "")]));
+pub const HEART_RAIN: CardDef = CardDef::new("Mujica:心の雨", &[On::Play("", None, heart_rain)])
+    .meta(
+        &card_sdk::meta::CardMeta::new()
+            .name(r#"心の雨"#)
+            .raw_name(r#"心の雨"#)
+            .tags(&[])
+            .text(CardText::of(&[sec(
+                r#""#,
+                &[
+                    para(
+                        r#"使你前方20格内的所有玩家各自[投掷]1d20，并根据各自的结果获得对应效果："#,
+                    ),
+                    para(r#"- 结果小于等于3：获得2层[停留]。"#),
+                    para(r#"- 结果大于3且小于等于12：获得1层[停留]。"#),
+                    para(r#"若未能使任何玩家获得[停留]，自己获得1层[眩晕]，并获得1000资金。"#),
+                ],
+            )]))
+            // sheet cell J10
+            .fields(&[("group", r#"Ave Mujica"#), ("owner", "")]),
+    );
 
 fn heart_rain(player_id: i32) -> card_sdk::Asked {
     let me = ctx::player_pos(player_id);

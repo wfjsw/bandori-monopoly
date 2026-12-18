@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `RAS:Repaint`）:
 //! > Repaint：

@@ -3,11 +3,25 @@
 //! Spec: `target/scratch/rb/mujica.md` (live sheet text). Do not read
 //! `rules/cards/**` -- these tests check behaviour against the text only.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
-
 #![allow(clippy::while_let_loop)]
 
 mod common;
@@ -224,6 +238,21 @@ fn dice_cast_places_on_field() {
 }
 
 #[test]
+fn dice_cast_allows_two_plays_in_the_same_turn() {
+    let mut t = Table::vanilla(2);
+    const ID: &str = "Mujica:骰子已经掷下";
+    t.give(0, &[ID, ID]);
+    t.play(0, ID).unwrap();
+    drain(&mut t);
+    t.play(0, ID).unwrap();
+    drain(&mut t);
+    // 规则书 (C-Q31): no once-per-turn limit; both copies are placed.
+    let n = t.field(0).iter().filter(|f| f.card == ID).count();
+    assert_eq!(n, 2, "two same-turn plays: {:?}", t.field_ids(0));
+    assert!(t.hand(0).is_empty());
+}
+
+#[test]
 fn dice_cast_goes_to_discard_at_turn_end() {
     let mut t = Table::vanilla(2);
     t.give_play(0, "Mujica:骰子已经掷下").unwrap();
@@ -235,6 +264,22 @@ fn dice_cast_goes_to_discard_at_turn_end() {
     // 规则书: 「回合结束后放入弃牌堆」
     assert!(!t.on_field(0, "Mujica:骰子已经掷下"));
     assert!(t.draw_pile(0).contains(&"Mujica:骰子已经掷下".to_string()));
+}
+
+// LINGER-10: 「本回合」 is exactly one actual turn, even when the next turn
+// belongs to the same player as an extra turn.
+#[test]
+fn dice_cast_discards_at_the_first_turn_end_before_an_extra_turn() {
+    let mut t = Table::vanilla(2);
+    t.give_play(0, "Mujica:骰子已经掷下").unwrap();
+    t.m.world_mut().extra_turns.push(0);
+    t.dice(&[3]);
+    t.roll(0).unwrap();
+    drain(&mut t);
+    t.end(0).unwrap();
+    drain(&mut t);
+    assert_eq!(t.turn(), 0, "the extra turn belongs to P0");
+    assert!(!t.on_field(0, "Mujica:骰子已经掷下"));
 }
 
 #[test]
@@ -997,7 +1042,11 @@ fn mutsumi_loses_all_fire_on_her_own_play() {
     t.give_play(0, "TEST:echo").unwrap();
     drain(&mut t);
     assert_eq!(t.charge(0), 0, "all fire is gone");
-    assert_eq!(t.state(0, "skill.mutsumiActor.lastPlay"), 1, "own seat latched");
+    assert_eq!(
+        t.state(0, "skill.mutsumiActor.lastPlay"),
+        1,
+        "own seat latched"
+    );
 }
 
 /// 規則书 [主動]（1）: 「可使用6个[火罐]，自己[抽卡]1张」 -- five pots plus the
@@ -1554,10 +1603,15 @@ fn nyamu_flip_down_may_lose_two_fire() {
     drain(&mut t);
     t.set_fire(0, 3, 9);
     t.play(0, "TEST:flipDown").unwrap();
+    let hand_before = t.hand(0).len();
+    let money_before = t.money(0);
     // 「可选择」 -- take the loss.
     answer_opt(&mut t, 0, "ask.yes");
     drain(&mut t);
     assert_eq!(t.charge(0), 1, "lost 2 fire of 3");
+    // NYAMU-01: the 2 fire are only a cost; no draw or money benefit follows.
+    assert_eq!(t.hand(0).len(), hand_before);
+    assert_eq!(t.money(0), money_before);
     let uid = nyamu_uid(&t);
     assert!(t.field(0).iter().any(|f| f.uid == uid && f.face_down));
 }

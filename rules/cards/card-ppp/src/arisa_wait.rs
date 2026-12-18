@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `PPP:（有咲）等等等一下`）:
 //! > （有咲）等等等一下：

@@ -12,21 +12,13 @@ use card_sdk::abi::ChainKind;
 use card_sdk::CardText;
 use card_sdk::{key, para, sec, Action, CardDef, Msg, On};
 
-/// Once-per-turn placement latch. A hand play reaches `cast` through `play`;
-/// the played card's own `counteract` follow-up also reaches the entry (and
-/// early-returns there), and a real counter use reaches `cast`. `is_placed` is
-/// uid-based and reads false on both hand paths (the hand play has
-/// `current_uid = -1`), so this turn-key slot is the `cant_play` gate and the
-/// in-body once-guard. The [反击] offer side is gated separately by the
-/// `noCounteractTurn` slot `cast` arms.
-const PLACED: &str = "diceCastPlaced";
-
 const ID: &str = "Mujica:骰子已经掷下";
 
 pub const DICE_CAST: CardDef = CardDef::new(
     "Mujica:骰子已经掷下",
     &[
-        On::Play("", Some(cant_play), play),
+        // 规则书 (C-Q31): no once-per-turn limit; each copy is placed independently.
+        On::Play("", None, play),
         // TODO(规则书)[judgement]: 规则书: 「此卡本身可以被[反击]」 -- the play window
         // stays open for counters before `cast` sets the lock (the lock is armed in the
         // body). Open as C-Q31 / CH-09.
@@ -46,13 +38,6 @@ pub const DICE_CAST: CardDef = CardDef::new(
         .text(CardText::of(&[sec(r#""#, &[para(r#"将此卡放置于自身场上。本回合内，所有其他玩家无法从手牌中使用[反击]。回合结束后，将此卡放入弃卡区。"#), para(r#"此卡本身可以被[反击]。"#)])]))
         // sheet cell J6
         .fields(&[("group", r#"Ave Mujica"#), ("owner", "")]));
-
-fn cant_play(player_id: i32) -> Option<Msg> {
-    if ctx::slot(player_id, PLACED) == ctx::turn_key() {
-        return Some(Msg::new(key!("x_in_play")));
-    }
-    None // playable
-}
 
 fn play(player_id: i32) -> card_sdk::Asked {
     cast(player_id);
@@ -74,14 +59,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
 
 fn cast(player_id: i32) {
     ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Effect);
-    // Place at most once per turn (see `PLACED`). `is_placed` is uid-based and
-    // reads false on a hand play, so it cannot be the once-guard here.
-    if ctx::slot(player_id, PLACED) == ctx::turn_key() {
-        return;
-    }
-    ctx::set_slot(player_id, PLACED, ctx::turn_key());
-    // 规则书: 「回合结束后放入弃牌堆」 -- it expires at the very next turn end
-    // (the `⌛1` face marker is the card's static `TURNS_LEFT` prop).
+    // 规则书 (C-Q31): every activation places its own copy; no turn latch.
     ctx::place_card(player_id, ID, &Msg::new(key!("dice_cast_note")));
     // 规则书: 「本回合内所有其他玩家无法从手牌中使用[反击]」 -- the engine's
     // `can_counteract_now` honours `state_key::NO_COUNTERACT_TURN` as the
@@ -99,9 +77,6 @@ fn cast(player_id: i32) {
 fn turn_end(player_id: i32) -> card_sdk::Asked {
     if ctx::slot(player_id, state_key::NO_COUNTERACT_TURN) == ctx::turn_key() {
         ctx::set_slot(player_id, state_key::NO_COUNTERACT_TURN, 0);
-    }
-    if ctx::slot(player_id, PLACED) == ctx::turn_key() {
-        ctx::set_slot(player_id, PLACED, 0);
     }
     ctx::set_dest(ctx::Dest::Graveyard, card_sdk::abi::ZoneChangeCause::Effect);
     ctx::log(

@@ -4,9 +4,24 @@
 //! Everything is observed on match state (money, houses, owners, field cards,
 //! prompts, log keys), never on engine internals.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -156,6 +171,18 @@ fn set_swap(t: &mut Table, who: usize, card: &str, partner: usize) {
         .insert(card_sdk::abi::prop::SWAPPED_TILE.into(), partner as i32);
 }
 
+fn set_rule_swap(t: &mut Table, uid: i32, first: usize, second: usize) {
+    let f = t.m.world_mut().st.players[0]
+        .field
+        .iter_mut()
+        .find(|f| f.uid == uid)
+        .expect("rule-swap card placed");
+    f.props
+        .insert(card_sdk::abi::prop::RULE_SWAP_A.into(), first as i32);
+    f.props
+        .insert(card_sdk::abi::prop::RULE_SWAP_B.into(), second as i32);
+}
+
 fn keys(t: &Table) -> Vec<String> {
     t.recent_keys(60)
 }
@@ -216,6 +243,29 @@ fn g09_marina_not_offered_on_a_plain_circle() {
         "no extra -> no window: {:?}",
         t.recent_keys(25)
     );
+}
+
+#[test]
+fn g09_marina_is_offered_only_on_original_circle() {
+    let cafe = tile("CiRCLE 咖啡厅");
+    for (at, expected) in [(CIRCLE, true), (cafe, false)] {
+        let mut t = Table::vanilla(2);
+        t.set_character_raw(0, "月岛麻里奈");
+        t.give(0, &[MARINA]);
+        // Move the CiRCLE rule to the cafe, and put extras on both squares.
+        place_on_tile(&mut t, 0, "TEST:tile_id_probe", CIRCLE);
+        place_on_tile(&mut t, 0, "TEST:tile_id_probe", cafe);
+        let event = t.place_raw(0, "event:协助CiRCLE重建");
+        set_rule_swap(&mut t, event, CIRCLE, cafe);
+        t.set_pos(0, (at + 60 - 1) % 60);
+        t.dice(&[2]);
+        t.roll(0).unwrap();
+        assert_eq!(
+            walk_watching(&mut t, MARINA, false),
+            expected,
+            "C-Q53: only the physical CiRCLE, not its migrated rule: {at}"
+        );
+    }
 }
 
 #[test]

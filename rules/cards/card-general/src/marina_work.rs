@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `通用:[月岛麻里奈]今天也要加油工作喔`）:
 //! > [月岛麻里奈]今天也要加油工作喔：
@@ -18,7 +17,8 @@ pub const MARINA_WORK: CardDef = CardDef::new(
         // is a `&'static str`, so it cannot be a constant reference) and adds
         // the 「#1格子」 test -- 「受到其他效果影响」 is what the window is:
         // an extra to suppress. `tile.id` is the governing tile, so a swapped
-        // start tile still passes.
+        // start tile still passes. C-Q53: the identity is the original
+        // physical CiRCLE, not the cafe after a rule swap.
         On::Counteract(
             &[ChainKind::TileEffectBefore],
             "actor == owner && tile_is(tile.id, \"circle\")",

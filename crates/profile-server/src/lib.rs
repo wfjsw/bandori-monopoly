@@ -221,7 +221,6 @@ pub struct NewServer {
     pub note: String,
 }
 
-
 /// Mutations require a session (a free, name-only one): the directory is
 /// shared, so anonymous clients must not be able to wipe or inject entries.
 pub async fn add_server(
@@ -286,7 +285,6 @@ pub struct UploadQuery {
     pub name: String,
     pub kind: String,
 }
-
 
 /// `POST /api/uploads?name=build.tar.gz&kind=ruleset` -- raw body. The name is
 /// only a label; the server cleans it before using it as a path component.

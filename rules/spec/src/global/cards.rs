@@ -699,9 +699,10 @@ pub fn g_cards_12(step: &Step<'_>) -> Result<(), String> {
         // Derived events are 「永久移除」 rather than recycled (engine +
         // 「[衍生]」 cards never return to the starting deck -- different rule).
         if step.data.event(id).map(|e| e.derived).unwrap_or(false)
-            && step.post.event_removed.iter().any(|e| e == id) {
-                continue;
-            }
+            && step.post.event_removed.iter().any(|e| e == id)
+        {
+            continue;
+        }
         // 「事件结算后进入事件弃卡区」 -- but the same window may then take
         // the emptied discard as a new pile (G-CARDS-13). So the event is
         // legal in event_discard, on the active list, [移除]d, **or** already

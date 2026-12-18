@@ -22,19 +22,11 @@ pub const ELEGANT_SHOUT: CardDef = CardDef::new(
         // lands outside the drawer's own turn); `condition::MINE` is the drawer
         // (「你」).
         //
-        // 规则书[反击]: 「当你在回合外受到抽卡效果时」 -- 「受到」 excludes a draw
-        // you caused yourself (a placed card's own hook, e.g. the chuchu crystal
-        // decay, reports its holder as both drawer and `by`). The cause is
-        // `by_card` (`by`), never `actor` -- on this link `actor` *is* the drawer
-        // (the raise's own `player_id`), so `target != actor` would read true
-        // every time.
-        On::Counteract(
-            &[ChainKind::DrawOut],
-            "actor == owner && by != actor",
-            None,
-            counteract,
-        )
-        .counter_reason(key!("elegant_shout_when")),
+        // 规则书[反击] (C-Q70): 「受到抽卡效果」 includes both self-caused and
+        // externally caused draws, so the `DrawOut` link needs no `by != actor`
+        // restriction. On this link `actor` is the drawer.
+        On::Counteract(&[ChainKind::DrawOut], "actor == owner", None, counteract)
+            .counter_reason(key!("elegant_shout_when")),
         // 规则书[反击]: 「你的下回合结束时抽一张卡」 -- the deferred draw runs in
         // the `at_end` handler below.
         On::Schedule("at_end", "", None, at_end),
@@ -45,7 +37,9 @@ pub const ELEGANT_SHOUT: CardDef = CardDef::new(
         .name(r#"优雅的呐喊"#)
         .raw_name(r#"优雅的呐喊"#)
         .tags(&[r#"反击"#])
-        .text(CardText::para(r#"[反击]你在自己的回合外受到抽卡效果时：可打出此卡，在你的下回合结束时抽1张卡。"#))
+        .text(CardText::para(
+            r#"[反击]你在自己的回合外受到抽卡效果时：可打出此卡，在你的下回合结束时抽1张卡。"#,
+        ))
         // sheet cell M6
         .fields(&[("group", r#"CRYCHIC"#), ("owner", "")]),
 );

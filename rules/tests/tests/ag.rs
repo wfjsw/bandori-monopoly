@@ -560,6 +560,25 @@ fn ran_card_returns_to_start_after_abnormal() {
     assert_eq!(t.pos(0), 0, "P0 never moved");
 }
 
+/// 规则书 (C-Q32): the card has no once-per-turn limit, so a second abnormal
+/// effect in the same turn offers the second copy as well.
+#[test]
+fn ran_card_allows_two_counters_in_the_same_turn() {
+    let mut t = Table::new(&["美竹兰", "花园多惠"]);
+    t.clean();
+    t.begin_turn(1);
+    const ID: &str = "AG:(兰) 像往常一样";
+    t.set_hand(0, &[ID, ID]);
+    t.set_hand(1, &["TEST:teleporter", "TEST:teleporter"]);
+    for _ in 0..2 {
+        t.play(1, "TEST:teleporter").unwrap();
+        assert!(t.counteract_offered(ID), "{}", t.dump_prompt());
+        t.counteract(0, ID).unwrap();
+        skip_all(&mut t);
+    }
+    assert!(t.hand(0).is_empty(), "both copies were used");
+}
+
 /// 规则书: 「回到起始地点并取消所有受到的效果（不进行任何结算）」 -- the money
 /// the turn cost and every deed / house / mortgage change are put back from
 /// the turn-start snapshot, and the return itself settles nothing.

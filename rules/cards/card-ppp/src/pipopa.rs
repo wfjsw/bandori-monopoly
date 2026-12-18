@@ -18,7 +18,17 @@ pub const PIPOPA: CardDef = CardDef::new("PPP:[衍生]Pipopa", &[On::Play("", No
         .raw_name(r#"[衍生]Pipopa"#)
         .derived(true)
         .tags(&[r#"手"#, r#"衍生"#])
-        .text(CardText::of(&[sec(r#"[手]："#, &[para(r#"依次进行以下操作："#), steps(&[r#"获得1000资金。"#, r#"将1张“Popipapapipopa”放置在自身场上。"#, r#"[移除]此卡。"#])])]))
+        .text(CardText::of(&[sec(
+            r#"[手]："#,
+            &[
+                para(r#"依次进行以下操作："#),
+                steps(&[
+                    r#"获得1000资金。"#,
+                    r#"将1张“Popipapapipopa”放置在自身场上。"#,
+                    r#"[移除]此卡。"#,
+                ]),
+            ],
+        )]))
         // sheet cell B3
         .fields(&[("group", r#"Poppin' Party"#), ("owner", "")]),
 );

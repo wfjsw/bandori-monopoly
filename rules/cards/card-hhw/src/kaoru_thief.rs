@@ -136,12 +136,11 @@ fn turn_end(_player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
-///
-/// TODO(规则书): 「（充能3，衰减1）」 names the charge and the decay but never says what
-/// happens at 0, while every other crystal card spells out 「数量为0时，将此卡置入弃卡区」. leaving a
-/// spent card on the field. Residual guard -- the name is also
-/// `counter_is('crystals')` in the condition (kept here as well). Card identity is
-/// already in the CEL condition (`trigger_card == card.id`).
+/// 规则书 (C-Q35): when decay reduces the charge to 0, put this card in the
+/// graveyard rather than leaving the spent card on the field. Residual guard --
+/// the name is also `counter_is('crystals')` in the condition (kept here as
+/// well). Card identity is already in the CEL condition
+/// (`trigger_card == card.id`).
 fn crystals_changed_guard(_player_id: i32) -> bool {
     // The entry's condition already pins `trigger_card == card.id`; the
     // shared base adds the same `card_is` on the live raise.

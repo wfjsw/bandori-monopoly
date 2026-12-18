@@ -377,7 +377,7 @@ fn ref_between(w: &TestWorld, p: i32, roll: i32, dir: i32) -> i32 {
             }
             let fwd = ((q - start) % n + n) % n;
             let d = if backward { (n - fwd) % n } else { fwd };
-            (1..=roll).contains(&d)
+            (1..roll).contains(&d)
         })
         .count() as i32
 }

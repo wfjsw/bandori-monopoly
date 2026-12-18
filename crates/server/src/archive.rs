@@ -217,7 +217,10 @@ fn read_meta(path: &Path) -> Result<Option<ArchiveMeta>, String> {
 /// sees either the old file or the complete new one.
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let dir = path.parent().ok_or_else(|| "no parent".to_string())?;
-    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("record");
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("record");
     let tmp = dir.join(format!(".{name}.{}.tmp", std::process::id()));
     {
         let mut f = fs::File::create(&tmp).map_err(|e| io(e, &tmp))?;
@@ -232,7 +235,12 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
 
 /// The download file name for an archived match.
 pub fn download_name(meta: &ArchiveMeta) -> String {
-    format!("bdrec-{}-{}-{}.bdrec", meta.room, stamp(&meta.created), meta.id)
+    format!(
+        "bdrec-{}-{}-{}.bdrec",
+        meta.room,
+        stamp(&meta.created),
+        meta.id
+    )
 }
 
 #[cfg(test)]
@@ -267,8 +275,10 @@ mod tests {
     fn save_list_get_roundtrip_newest_first() {
         let dir = tmp("list");
         let a = Archive::new(dir.clone());
-        a.save(&meta("R", "m1", "2026-01-01 10:00"), b"one").unwrap();
-        a.save(&meta("R", "m2", "2026-01-02 10:00"), b"two").unwrap();
+        a.save(&meta("R", "m1", "2026-01-01 10:00"), b"one")
+            .unwrap();
+        a.save(&meta("R", "m2", "2026-01-02 10:00"), b"two")
+            .unwrap();
         a.save(&meta("R", "m3", "2026-01-02 10:00"), b"three")
             .unwrap();
 
@@ -288,7 +298,8 @@ mod tests {
     fn a_sidecar_without_bytes_is_not_listed() {
         let dir = tmp("orphan");
         let a = Archive::new(dir.clone());
-        a.save(&meta("R", "m1", "2026-01-01 10:00"), b"one").unwrap();
+        a.save(&meta("R", "m1", "2026-01-01 10:00"), b"one")
+            .unwrap();
         fs::remove_file(a.rec_path("R", "m1")).unwrap();
         assert!(a.list("R").unwrap().is_empty());
         assert!(a.get("R", "m1").unwrap().is_none());
@@ -299,7 +310,8 @@ mod tests {
     fn unsafe_components_stay_inside_the_root() {
         let dir = tmp("safe");
         let a = Archive::new(dir.clone());
-        a.save(&meta("R", "m1", "2026-01-01 10:00"), b"one").unwrap();
+        a.save(&meta("R", "m1", "2026-01-01 10:00"), b"one")
+            .unwrap();
         assert!(a.get("../R", "m1").unwrap().is_none());
         assert!(!safe("../R"));
         assert!(safe("aB3-_"));

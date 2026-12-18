@@ -120,6 +120,22 @@ pub fn personas() -> Vec<String> {
     data().personas.iter().map(|c| c.name.clone()).collect()
 }
 
+/// Only the `TEST:*` fixtures, without shipped-card global gates.
+pub fn fixture_rules() -> Arc<WasmRules> {
+    game_rules::set_kind_flags(bandori_std::kind::kind_hook_only());
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../dist/fixtures");
+    let index: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(dir.join("index.json")).expect("run node tools/build-ruleset.mjs"),
+    )
+    .unwrap();
+    let mut b = Ruleset::builder();
+    for m in index["modules"].as_array().unwrap() {
+        b.add(&std::fs::read(dir.join(m["file"].as_str().unwrap())).unwrap())
+            .unwrap();
+    }
+    Arc::new(WasmRules::new(b.build().unwrap(), data()))
+}
+
 pub struct Table {
     pub m: Match,
     pub n: usize,
@@ -226,6 +242,20 @@ impl Table {
         seed: u64,
         mode: MatchMode,
     ) -> Self {
+        Self::with_data_and_rules(data, chars, seed, mode, rules())
+    }
+
+    pub fn with_rules(chars: &[&str], rules: Arc<WasmRules>) -> Self {
+        Self::with_data_and_rules(data(), chars, SEED, MatchMode::Solo, rules)
+    }
+
+    fn with_data_and_rules(
+        data: Arc<game_core::data::GameData>,
+        chars: &[&str],
+        seed: u64,
+        mode: MatchMode,
+        rules: Arc<WasmRules>,
+    ) -> Self {
         let n = chars.len();
         assert!((2..=10).contains(&n), "2..=10 players");
         let members: Vec<RoomMember> = (1..=n as i32)
@@ -236,7 +266,7 @@ impl Table {
                 ..Default::default()
             })
             .collect();
-        let mut m = Match::new(data, rules(), &members, seed, mode, ScoreWeights::default());
+        let mut m = Match::new(data, rules, &members, seed, mode, ScoreWeights::default());
         // Undo the random seating so seat == player number.
         {
             let w = m.world_mut();

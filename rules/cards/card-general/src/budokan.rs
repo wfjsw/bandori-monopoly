@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `通用:登上武道馆`）:
 //! > 登上武道馆：

@@ -1,4 +1,3 @@
-
 #![allow(clippy::duplicated_attributes, clippy::question_mark)]
 // Shared `On::*` registration parser (Phase 4 typed DSL).
 //
@@ -15,7 +14,6 @@
 // Included by `build.rs` (body trampolines) and `tests/on_parse.rs` (loud-miss
 // guards). Retired spellings (`On::FilterFlag`, `On::FilterValue`, `FilterBody`)
 // are hard errors: a silent miss is the bug this parser exists to prevent.
-
 #![allow(dead_code)] // build.rs uses a subset; the test target uses the rest.
 
 use std::collections::HashMap;

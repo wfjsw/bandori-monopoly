@@ -26,7 +26,9 @@ pub const RINNE_RAIN: CardDef = CardDef::new(
         .name(r#"轮符雨"#)
         .raw_name(r#"轮符雨"#)
         .tags(&[])
-        .text(CardText::para(r#"使自己获得一层[停留]并在回合结束时额外进行一次[结算]。"#))
+        .text(CardText::para(
+            r#"使自己获得一层[停留]并在回合结束时额外进行一次[结算]。"#,
+        ))
         // sheet cell I4
         .fields(&[("group", r#"MyGO!!!!!"#), ("owner", "")]),
 );

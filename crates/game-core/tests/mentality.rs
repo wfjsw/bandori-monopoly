@@ -33,7 +33,6 @@ fn new_match(
     seed: u64,
     rules: Arc<dyn game_core::engine::CardRules>,
 ) -> Match {
-    
     Match::new(
         data(),
         rules,

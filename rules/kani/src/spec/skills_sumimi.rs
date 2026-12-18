@@ -58,9 +58,10 @@ pub fn band_crystal_add_ok(
                 }
             }
             Effect::SetState { player: p, key, n }
-                if *p == owner && *key == state_key && *n == 0 && !clear => {
-                    clear = true;
-                }
+                if *p == owner && *key == state_key && *n == 0 && !clear =>
+            {
+                clear = true;
+            }
             _ => return false,
         }
     }

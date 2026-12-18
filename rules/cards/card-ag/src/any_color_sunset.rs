@@ -26,13 +26,26 @@ use card_sdk::ctx::NameId;
 use card_sdk::{key, para, sec, CardDef, CardText, Msg, On};
 
 pub const ANY_COLOR_SUNSET: CardDef =
-    CardDef::new("AG:无论是何种颜色的夕阳", &[On::Play("", None, play)]).meta(&card_sdk::meta::CardMeta::new()
-        .name(r#"无论是何种颜色的夕阳"#)
-        .raw_name(r#"无论是何种颜色的夕阳"#)
-        .tags(&[])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"[投掷]1d6，根据结果获得对应效果。若结果严格大于6，从1开始重新计数。"#), para(r#"- 结果为1：立刻获得1500资金。"#), para(r#"- 结果为2：从弃卡区中选择1张卡，放置到抽卡区顶部。"#), para(r#"- 结果为3：抽1张卡。"#), para(r#"- 结果为4：选择补满[火罐]，或获得2000资金。"#), para(r#"- 结果为5：从弃卡区中选择1张卡，加入手牌。"#), para(r#"- 结果为6：选择结果1至5对应效果中的3个效果触发。"#)])]))
-        // sheet cell C8
-        .fields(&[("group", r#"Afterglow"#), ("owner", "")]));
+    CardDef::new("AG:无论是何种颜色的夕阳", &[On::Play("", None, play)]).meta(
+        &card_sdk::meta::CardMeta::new()
+            .name(r#"无论是何种颜色的夕阳"#)
+            .raw_name(r#"无论是何种颜色的夕阳"#)
+            .tags(&[])
+            .text(CardText::of(&[sec(
+                r#""#,
+                &[
+                    para(r#"[投掷]1d6，根据结果获得对应效果。若结果严格大于6，从1开始重新计数。"#),
+                    para(r#"- 结果为1：立刻获得1500资金。"#),
+                    para(r#"- 结果为2：从弃卡区中选择1张卡，放置到抽卡区顶部。"#),
+                    para(r#"- 结果为3：抽1张卡。"#),
+                    para(r#"- 结果为4：选择补满[火罐]，或获得2000资金。"#),
+                    para(r#"- 结果为5：从弃卡区中选择1张卡，加入手牌。"#),
+                    para(r#"- 结果为6：选择结果1至5对应效果中的3个效果触发。"#),
+                ],
+            )]))
+            // sheet cell C8
+            .fields(&[("group", r#"Afterglow"#), ("owner", "")]),
+    );
 
 fn play(player_id: i32) -> card_sdk::Asked {
     // 规则书: 「投掷1d6并根据结果获得对应效果」; 「若结果严格大于6，则从1开始重新计数」

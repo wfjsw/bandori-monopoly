@@ -378,13 +378,6 @@ const DEST_UNSET: i32 = -1;
 /// plenty for a legal exchange. A deeper nest is a runaway net.
 const MAX_COUNTERACT_DEPTH: u32 = 16;
 
-/// Hard cap on the offers one seat gets in a single visit of the ask cycle
-/// (ruling 2026-10-07: a seat keeps the floor until it passes or runs out of
-/// eligible counteractions). The offer set shrinks as cards are declared, so a
-/// visit terminates on its own; the cap is a runaway guard, not a design limit.
-/// TODO(规则书): the book states no per-visit bound.
-const MAX_COUNTERACT_PER_VISIT: u32 = 16;
-
 /// Piles and randomness at a host boundary. Replaying a card starts from the
 /// pre-draw piles, then adopts each completed request at its original
 /// statement. A discard/redraw effect cannot discard its freshly drawn hand.
@@ -5964,7 +5957,7 @@ impl<M: CardModules> RulesBridge<M> {
                         is_main_move,
                     } = req
                     {
-                        if cx.is_draining_work() {
+                        if cx.is_draining_work() && !resumed {
                             let player_id = player_id.max(0) as usize;
                             let tile = tile.max(0) as usize;
                             let mut log2 = log.clone();
@@ -5990,6 +5983,7 @@ impl<M: CardModules> RulesBridge<M> {
                             // drive itself.
                             cx.push_work(game_core::engine::ResumeFnWork {
                                 f: Box::new(move |cx| {
+                                    cx.restore_guests_to(overlay_base, drive_id);
                                     if uid_own >= 0 {
                                         cx.reentrant_hooks.push(uid_own);
                                     }
@@ -6065,12 +6059,10 @@ impl<M: CardModules> RulesBridge<M> {
                             );
                             cx.push_work(game_core::engine::SettleWork { frame: fr });
                             let _ = who;
-                            // A STACK-01 suspend **resumes** this drive; its
-                            // write-through lines must survive. The overlays
-                            // go back first: the resume re-enters in a fresh
-                            // scope, so a leaked one would never be popped and
-                            // the re-run would read its own first attempt.
-                            cx.restore_guests_to(overlay_base, drive_id);
+                            // A STACK-01 suspend keeps the overlay live through
+                            // the nested settle; restore it when the resume work
+                            // runs so the fresh body scope does not re-read its
+                            // own first attempt.
                             return Err(game_core::engine::Halt::suspended());
                         }
                     }
@@ -6139,17 +6131,23 @@ impl<M: CardModules> RulesBridge<M> {
                         }
                         _ => None,
                     };
-                    let applied = self.apply_host_request(
-                        cx,
-                        &mut run,
-                        req,
-                        journal_start.unwrap_or(game_core::engine::JournalStart::Push),
-                        &mut log,
-                        &mut overlay,
-                        call.clone(),
-                        uid,
-                        card_id,
-                    );
+                    let applied = if resumed && matches!(&req, HostRequest::SettleAt { .. }) {
+                        // The nested settle already ran before ResumeFnWork;
+                        // replaying the body must not enqueue it a second time.
+                        Ok(1)
+                    } else {
+                        self.apply_host_request(
+                            cx,
+                            &mut run,
+                            req,
+                            journal_start.unwrap_or(game_core::engine::JournalStart::Push),
+                            &mut log,
+                            &mut overlay,
+                            call.clone(),
+                            uid,
+                            card_id,
+                        )
+                    };
                     let v = match applied {
                         Ok(v) => {
                             // The effect landed on **live**; the guest copy
@@ -10225,9 +10223,9 @@ impl<M: CardModules> RulesBridge<M> {
     /// counter's declarer), recursively; answers become timings in turn. Newest
     /// first keeps answering consistent with LIFO resolution -- the newest
     /// counter settles first, so it is the one answered first. Termination is
-    /// natural (a declaration removes a card from a hand);
-    /// `MAX_COUNTERACT_DEPTH` / `MAX_COUNTERACT_PER_VISIT` are the runaway
-    /// guards.
+    /// natural (a declaration removes a card from a hand). `MAX_COUNTERACT_DEPTH`
+    /// is the nested-round runaway guard; each visit ends only on a pass or when
+    /// no eligible counteraction remains.
     ///
     /// # Resolution
     ///
@@ -10300,12 +10298,9 @@ impl<M: CardModules> RulesBridge<M> {
             settled: false,
         }]);
 
-        // Hard bound: the tree is only as deep and as wide as the hands
-        // involved, so this is a runaway guard, not a design limit. One round
-        // is at most (declarations + a quiet lap) visits, each visit at most
-        // `MAX_COUNTERACT_PER_VISIT` offers, over `MAX_COUNTERACT_DEPTH + 1`
-        // rounds.
-        let mut budget = (MAX_COUNTERACT_DEPTH + 1) * n as u32 * (MAX_COUNTERACT_PER_VISIT + 1) + 8;
+        // The chain's `u32` link sequence numbers are the only runaway bound:
+        // a visit itself has no fixed offer limit.
+        let mut budget = u32::MAX;
         // 真奈 join (CH-05): the block is created at declaration in
         // `build_round`, so there is no hand pre-scan and no cleanup pass.
         self.build_round(cx, &mut chain, 0, depth, &mut budget, None)?;
@@ -10372,7 +10367,7 @@ impl<M: CardModules> RulesBridge<M> {
             if can_counteract_now(cx, cursor)
                 || self.has_field_counter(cx, cursor, &chain[timing].link)
             {
-                for _ in 0..MAX_COUNTERACT_PER_VISIT {
+                loop {
                     if *budget == 0 {
                         break 'visits;
                     }
@@ -11354,8 +11349,7 @@ impl<M: CardModules> RulesBridge<M> {
                 cur = chain[cur].link.answers as usize;
                 depth += 1;
             }
-            let n = cx.state().players.len() as u32;
-            let mut budget = (MAX_COUNTERACT_DEPTH + 1) * n * (MAX_COUNTERACT_PER_VISIT + 1) + 8;
+            let mut budget = u32::MAX;
             let start = chain.len();
             self.build_round(cx, chain, at, depth, &mut budget, Some(&offered))?;
             // The report lives on the opener's own link: take the declared /

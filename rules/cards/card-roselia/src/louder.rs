@@ -18,7 +18,9 @@ pub const LOUDER: CardDef = CardDef::new("R:（ykn）louder", &[On::Play("", Non
             .name(r#"louder"#)
             .raw_name(r#"[凑友希那]louder"#)
             .tags(&[])
-            .text(CardText::para(r#"每次打出此卡时：使RiNG的价格基础乘数增加5。"#))
+            .text(CardText::para(
+                r#"每次打出此卡时：使RiNG的价格基础乘数增加5。"#,
+            ))
             // sheet cell E2
             .fields(&[("group", r#"Roselia"#), ("owner", r#"凑友希那"#)]),
     );

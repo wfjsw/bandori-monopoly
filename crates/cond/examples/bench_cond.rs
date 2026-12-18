@@ -223,7 +223,6 @@ fn main() {
     // eager (a CEL Context wants owned 'static values, so lazy still has to
     // thread a pointer through a side channel).
     {
-        
         let cand0 = candidate(0);
         let probe = rules_cond::SnapshotView {
             win: &win,

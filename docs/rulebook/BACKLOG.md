@@ -91,14 +91,6 @@ questions are in the appendix.
   - `crates/game-rules/src/wasm_rules.rs:7657-7668` (generic card payments use `PayKind::Card`; `Card` and `Loss` are eligible for scaling)
 - **question**: C-Q17.
 
-## LINGER-10 — 「本回合」 linger in an extra turn / another player's turn
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: medium
-- **suggested batch**: settle stages
-- **locations**: `crates/game-core/src/engine/play.rs:885-887`
-- **current**: turn-keyed hand-card effects last exactly one turn (ruling 10); legacy `TurnCtx.lingering` is retained for ABI / replay compatibility.
-
 ## CH-09 — dice_cast 「此卡本身可以被[反击]」
 - **kind**: rulebook divergence
 - **class**: C
@@ -106,12 +98,9 @@ questions are in the appendix.
 - **suggested batch**: counteraction windows
 - **locations**
   - `rules/cards/card-mujica/src/dice_cast.rs:29-33` (`TODO(规则书)[judgement]`)
-- **related**: the turn-key `PLACED` latch also backs `cant_play` (`x_in_play`,
-  `:50-53`), so a second copy in hand is refused in the same turn although the
-  cell prints no once-per-turn cap; the `noCounteractTurn` latch is still the
-  other seats' hand-counter block (`:86-90`). Probe: a second copy fails
-  `Err("cards:card-mujica.x_in_play")`. The reverse-order counter play landed
-  with G06; `rules/tests/tests/cross_chain.rs:752` `c15_dice_cast_itself_countered` is green.
+- **related**: the `noCounteractTurn` latch is the other seats' hand-counter
+  block (`:86-90`). The reverse-order counter play landed with G06;
+  `rules/tests/tests/cross_chain.rs:752` `c15_dice_cast_itself_countered` is green.
 - **question**: C-Q31 (must other [反击]s still answer this card's own play window?).
 
 ## SKILL-10 — misaki 「额外视为CiRCLE」
@@ -129,17 +118,6 @@ questions are in the appendix.
 - **severity**: medium
 - **locations**: `rules/cards/card-morfonica/src/starry_night.rs:27,49,167` — narrowed
   to the main move's free roll; forced-move rolls never see the rider. Text says 「每次」.
-
-## DRAW-OUT-01 — 「受到抽卡效果」 includes self-caused out-of-turn draws?
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: medium
-- **suggested batch**: draw/discard pipeline
-- **locations**: `crates/game-rules/src/wasm_rules.rs:7425-7432`
-- **current**: `drawOut` records the causing player in `by_card`; the card's
-  `by != actor` guard excludes a self-caused out-of-turn draw. The rulebook
-  wording 「受到抽卡效果」 still needs a ruling.
-- **question**: C-Q70.
 
 ## DETOUR-01 — 「"afterglow"式的移动」 under-specified; plan mapping
 - **kind**: rulebook divergence
@@ -161,15 +139,6 @@ questions are in the appendix.
   pins the add-anyway reading). Contrast `starry_night` / `eve`, which refuse
   over a fixed face.
 
-## CH-10 — ran_as_usual (1) once-per-turn gate
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: low
-- **suggested batch**: counteraction windows
-- **locations**
-  - `rules/cards/card-ag/src/ran_as_usual.rs:20-28` (an unprinted once-per-turn gate; `slot('asUsualTurn') != turn_key`)
-- **question**: C-Q32.
-
 ## CRYSTAL-05 — 育美标记 circle-tile case (not in the rulebook text)
 - **kind**: rulebook divergence
 - **class**: C
@@ -179,29 +148,15 @@ questions are in the appendix.
   - `rules/cards/card-hhw/src/hagumi_marks.rs:211-215` (circle-tile behaviour not in the rulebook text; held)
 - **question**: C-Q34.
 
-## CRYSTAL-06 — 薰 charge/decay 「（充能3，衰减1）」 has no 0-clause
+## EVENT-03 — event text gaps (one-shot / event lifetime)
 - **kind**: rulebook divergence
 - **class**: C
-- **severity**: low
-- **suggested batch**: HHW cards
-- **locations**
-  - `rules/cards/card-hhw/src/kaoru_thief.rs:130-146` (keeps decay-out behaviour)
-- **question**: C-Q35.
-
-## EVENT-03 — event text gaps (one-shot / count / 卡组 / 下2回合 / 同色)
-- **kind**: rulebook divergence
-- **class**: C (several small)
 - **severity**: low
 - **suggested batch**: events
 - **locations**
   - `rules/events/src/embers.rs:126,200` (spread one-shot vs repeating; copies removed but event stays)
-  - `rules/events/src/fix_note.rs:45` (「累计…加盖后将此卡移除」 — 3 builds vs 1)
-  - `rules/events/src/kizuna_music.rs:23` (「卡组」 = draw pile vs whole card pool)
-  - `rules/events/src/lulu.rs:34,43` (under-500 teleport: payment prompt / force debt / fizzle; real-world shout)
-  - `rules/events/src/surprise_duel.rs:42` (「下2回合」 window)
-  - `rules/events/src/tears.rs:22` (「同色地契」)
   - `rules/events/src/circle_rebuild.rs:111-115` (priority vs placement order — B if we add priority; the tile-swap half closed as ABI-13)
-- **questions**: C-Q40 (batch; the 弦卷地产 tie-break, old 40g, is closed — bids must
+- **questions**: C-Q40 (40a remains open; the 弦卷地产 tie-break, old 40g, is closed — bids must
   clear the standing bid by ≥100, `crates/game-core/src/engine/mod.rs:2881`).
 
 ## STA-03 — `noHand` 2→1→0 dance is engine behaviour, not a quoted clause
@@ -224,15 +179,6 @@ questions are in the appendix.
 - **suggested batch**: skills: PP
 - **locations**: `rules/skills/skill-personas/src/aya.rs:130-133`
 - **current**: the slice. Per-seat remaining-Y would let overflow crystals fire.
-
-## NYAMU-01 — flip-to-back spend of 2 fire pots has no stated benefit
-- **kind**: rulebook divergence
-- **class**: C
-- **severity**: low
-- **suggested batch**: skills: Mujica
-- **locations**: `rules/cards/card-mujica/src/nyamu_card.rs:45-67` (no in-source id tag survives)
-- **rulebook**: 「每当此卡将从正面翻至背面时：可选择使用2个[火罐]」 — the clause
-  does not say what spending the 2 fire pots buys (the text is silent).
 
 ## AYA-LONG-01 — the 最低0 floor's scope
 - **kind**: rulebook gap
@@ -259,21 +205,6 @@ questions are in the appendix.
 - **suggested batch**: payment pipeline
 - **locations**: `crates/game-core/src/engine/play.rs:4066-4071`
 - **current**: whether it also bars a card-driven (`BuyKind::Card`) buy is undecided (ruling 6).
-
-## GUARD-PERVISIT — book states no per-visit counteract bound
-- **kind**: rulebook gap
-- **class**: C
-- **severity**: low
-- **suggested batch**: counteraction windows
-- **locations**: `crates/game-rules/src/wasm_rules.rs:378` (`MAX_COUNTERACT_PER_VISIT = 16`)
-
-## GUARD-SETTLE-DEPTH — book states no settle-depth bound
-- **kind**: rulebook gap
-- **class**: C
-- **severity**: low
-- **suggested batch**: engine: settle recursion / stack safety
-- **locations**: `crates/game-core/src/engine/play.rs:47-48` (`MAX_SETTLE_DEPTH = 64`)
-- **cross-link**: STACK-01 (the queue, not this rulebook bound, is the stack-safety mechanism).
 
 ## DONUT-VOID-01 — 一人两个甜甜圈 has no clause for a barred acquisition
 - **kind**: rulebook gap
@@ -320,14 +251,8 @@ Does 「until your next turn start」 end at the first turn start after, includi
 **C-Q31 (CH-09, dice_cast).**
 「此卡本身可以被[反击]」: must other [反击]s still answer this card's own play window before the lock is set? (The reverse-order counter play landed with G06; the ruling question remains.)
 
-**C-Q32 (CH-10, ran_as_usual once-per-turn).**
-An unprinted once-per-turn gate applies to （兰）像往常一样 「此卡可以当反击使用」 that the passage does not name. Keep the limit (narrows), or drop it (text has no per-turn limit)? Engine now: kept.
-
 **C-Q34 (CRYSTAL-05, 育美标记).**
 A circle-tile case (remove every 育美标记 and gain 1,000 per mark 「经过起点」) is held, not implemented: `hagumi_marks.rs` has generic `PassTile` handling but no dedicated CiRCLE branch, and the rulebook text does not carry it. Should the case be added?
-
-**C-Q35 (CRYSTAL-06, 薰 charge/decay).**
-「（充能3，衰减1）」 names the charge and the decay but never says what happens at 0 (every other crystal card says 「为0时置入弃牌堆」). Keep decay-out, or leave the spent card on the field?
 
 **C-Q37 (SKILL-10, misaki).**
 「下次经过"弦卷集团"前可将"弦卷集团"格子额外视为CiRCLE」: what does 「额外视为CiRCLE」 pay on top of the tile's own effect? And is the override per-player tile-kind (not colour)?
@@ -336,13 +261,7 @@ A circle-tile case (remove every 育美标记 and gain 1,000 per mark 「经过�
 「所有玩家[传送]到飞鸟山公园。然后抽到此卡的玩家移动1d20」 — the walk is settle-free too (ruled; the jump and the walk both pass through without resolving a landing; the walk still [pass]-resolves).
 
 **C-Q40 (EVENT-03, event text gaps).**
-Batch of event ambiguities — please answer each:
 (40a) 余烬: does the spread repeat on later turn starts of the drawer, or one-shot? Does the event itself leave play when the copies are removed?
-(40b) 修复笔记: 「累计…加盖后将此卡移除」 — is that 3 builds (one per designated tile) or a single build anywhere on them?
-(40c) Kizuna Music: 「卡组」 = the draw pile only, or the player's whole card pool?
-(40d) 露露: a player who chose [传送] but holds under 500 — payment prompt / force debt, or does the choice fizzle?
-(40e) 惊喜决斗: 「下2回合」 = the turn after next (engine now), or a two-turn window that expires at the first start?
-(40f) 泪: 「同色地契」 = one colour in common, or the same single deed colour pair?
 (40g) 弦卷地产: ~~「出价最大」 tie-break~~ — closed: a bid must clear the standing bid by ≥100 (`crates/game-core/src/engine/mod.rs:2881`).
 (40h) 圆 rebuild: ~~「该改变[结算]的效果优先于其他任何改变[结算]的效果」 — real priority, or placement order~~ — closed: real priority.
 
@@ -358,13 +277,6 @@ Engine now: first-to-claim (`trigger::cancelled()`); field hooks run in seat ord
 **C-Q47 (1d2 polarity).**
 `HHW:（薰）怪盗hello happy`「[投掷]1d2确定前后方向」: for the direction die, is 前/后 **face 1 / face 2**, or **odd / even**? The port reads odd = reverse. The die-vs-d6-parity half closed as W3-KAORU-02 (ABI v124, `PlanValue.direction` + `direction_roll` roll a real 1d2), so only the polarity mapping is left.
 
-**C-Q53 (marina-window-guard) — updated.** *(filed 2026-10-28; rows 881, 882; `rules/cards/card-general/src/marina_work.rs`)*
-[经过]#1格子且#1格子受到其他效果影响时
-
-Current: `ChainKind::TileEffectBefore` with `tile_is(tile.id, "circle")` (`:22-25`), so non-circle passes (incl. the re-homed cafe) no longer offer it.
-
-Decision needed: Which passed tile counts as #1 (CiRCLE or its re-homed cafe), and what counts as 「受到其他效果影响」?
-
 **C-Q54 (tsugu-step-3-before-2).** *(filed 2026-10-28; rows 853, 854; `rules/cards/card-general/src/tsugu_ycm.rs`)*
 投掷3d10并根据结果依次进行以下操作：
 
@@ -378,13 +290,6 @@ Decision needed: Does 「依次」 install (3)'s −1500 only after (2)'s option
 Current: Picking the move when `move_blocked` is set (or no station tile) pays 1000 instead; latent today because the whole-card gate already requires the main move.
 
 Decision needed: When (4)'s player picks the teleport but the main move is already gone, does the 1000 gain silently substitute, or is the choice taken against availability?
-
-**C-Q56 (tritone-payee-unnamed).** *(filed 2026-10-28; rows 388, 1266, 1349; `rules/cards/card-morfonica/src/tritone.rs`)*
-弃置此卡并支付由此卡获得的资金
-
-Current: `ctx::pay(player_id, owed, ...)` pays the bank (`to: -1`); the cell names no payee.
-
-Decision needed: Who receives 「支付由此卡获得的资金」 — the bank, or the players the money was gained from?
 
 **C-Q57 (garden-unstoppable-extra-halves).** *(filed 2026-10-28; rows 405; `rules/cards/card-morfonica/src/tsukushi_garden.rs`)*
 直到下个你的回合开始时，你无法被异常移动
@@ -435,40 +340,12 @@ Current: PLANS has four entries but only three distinct skills; Moca's teleport 
 
 Decision needed: Which 「(2) effect of an initial Afterglow character」 does the card use — a fixed four-entry plan list, or any/one of the five (which would add Moca's teleport and Tsugumi's reverse)?
 
-**C-Q66 (misaki-endpoint).** *(filed 2026-10-28; rows 300; `rules/cards/card-hhw/src/misaki_card.rs`)*
-位于你的移动起点与预定移动终点之间
-
-Current: `(1..=roll)` includes the planned end tile while the start (d == 0) is excluded -- asymmetrical.
-
-Decision needed: Does 「位于你的移动起点与预定移动终点之间」 include the planned destination tile while excluding the start, or exclude both endpoints?
-
-**C-Q67 (misaki-neighbour).** *(filed 2026-10-28; rows 1096; `rules/cards/card-hhw/src/misaki_card.rs`)*
-那格及相邻2格上的所有其他玩家[支付]你500资金
-
-Current: `for d in -2..=2` charges two tiles on each side plus the target tile.
-
-Decision needed: Does 「那格及相邻2格」 mean the target tile plus its two neighbours (3 tiles) or two tiles on each side of it (5 tiles)?
-
-**C-Q70 (out-of-turn-self-caused-draw).** *(filed 2026-10-28; rows 1000, 55; `rules/cards/card-crychic/src/elegant_shout.rs`, `crates/game-rules/src/wasm_rules.rs`)*
-当你在回合外受到抽卡效果时打出
-
-Current: `drawOut` stamps `by_card = call.player_id()`; `elegant_shout`'s `by != actor` guard excludes self-caused out-of-turn draws.
-
-Decision needed: Does 「受到抽卡效果」 cover a draw the player causes themself during another player's turn, or only an externally caused draw?
-
 **C-Q71 (myown-offer-gate).** *(filed 2026-10-28; rows 1179; `rules/cards/card-crychic/src/my_own_problem.rs`)*
 若受到[异常移动效果]影响，此卡不生效
 
 Current: The guard is `can_counteract` (the offer filter), so the card is never offered once an abnormal move already hit; the body also re-checks and logs 不生效.
 
 Decision needed: Should 「此卡不生效」 leave the card unoffered (a spent, played no-op) or let it be played and resolve as a no-op?
-
-**C-Q72 (aya-empty-discard-condition).** *(filed 2026-10-28; rows 1541; `rules/cards/card-pp/src/aya_longing.rs`)*
-[手]：将此卡放置在[使用者]的[场地]并将弃卡区中的一张卡加入手卡。
-
-Current: On::Play("", None, aya_longing); empty graveyard returns after placing (`:93-95`).
-
-Decision needed: Is a non-empty discard a legality condition that blocks the play, or does the play legally resolve with only its placement half?
 
 **C-Q75 (hey-kids-fee-scope).** *(filed 2026-10-28; rows 755, 1476, 760; `rules/cards/card-ras/src/hey_kids.rs`, `docs/rulebook/COVERAGE.md`)*
 随后，你失去“转移后各格房屋造价总和－获得房屋数量×500”的资金。
@@ -504,13 +381,6 @@ Decision needed: Does the mover's 结果为10以上 floor re-apply after Repaint
 Current: No trigger::value() check, so the card discards and pays 500×X although the tile collected nothing; in a reflected rent only the 0-value parent pay carries target == owner.
 
 Decision needed: Does 「收费后」 require the tile to have collected something, or does a fully counteracted / blocked / reflected pay still fire the 500×X?
-
-**C-Q83 (sayo-cost-open).** *(filed 2026-10-28; rows 681, 1376; `rules/cards/card-roselia/src/sayo_play.rs`)*
-[反击]时机合适时打出此卡，视为使用1次此卡使用者的技能
-
-Current: The condition has no charge(owner) >= 6 and the body never spends 6 火罐, so the card grants +1/+2 at 0 pots; tests pin the free behaviour.
-
-Decision needed: Does 「视为使用一次技能」 pay the skill's cost (its ≥6 火罐 gate and 6-pot spend), or is the use free?
 
 **C-Q85 (lisa-bond-stage-ambiguity).** *(filed 2026-10-28; rows 694; `rules/cards/card-roselia/src/lisa_bond.rs`)*
 当你使用技能进行传送后

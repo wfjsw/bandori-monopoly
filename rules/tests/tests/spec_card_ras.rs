@@ -34,8 +34,24 @@
 //!
 //! Character / band quotes live on the individual test fns.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 
 use rules_spec::{forall, frame, Clause, Rng, Step, Table};
 
@@ -86,7 +102,11 @@ fn until_turn(t: &mut Table, who: usize) {
         }
         drain(t);
     }
-    panic!("never reached turn {who} 运营 (at {} step {})", t.turn(), t.step());
+    panic!(
+        "never reached turn {who} 运营 (at {} step {})",
+        t.turn(),
+        t.step()
+    );
 }
 
 /// A livehouse tile per OPEN-livehouse (board `group == 6`).
@@ -1527,7 +1547,11 @@ fn masking_fire_contract() {
     drain(&mut t);
     assert_eq!(t.pos(0), 18, "landed on 白雪学园");
     assert_eq!(t.charge(0), 1, "the first pass after the reward pays");
-    assert_eq!(t.state(0, "skill.maskingBurn.after"), 0, "the latch is spent");
+    assert_eq!(
+        t.state(0, "skill.maskingBurn.after"),
+        0,
+        "the latch is spent"
+    );
 
     // Negative: a second pass with no fresh CiRCLE reward gives nothing.
     t.begin_turn(1);

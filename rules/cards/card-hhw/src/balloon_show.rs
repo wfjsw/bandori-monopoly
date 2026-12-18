@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `HHW:热气球演出`）:
 //! > 热气球演出：
@@ -13,13 +12,25 @@ use card_sdk::CardText;
 use card_sdk::{ctx, key, para, sec, steps, CardDef, Msg, On};
 
 pub const BALLOON_SHOW: CardDef =
-    CardDef::new("HHW:热气球演出", &[On::Play("", Some(cant_play), play)]).meta(&card_sdk::meta::CardMeta::new()
-        .name(r#"热气球演出"#)
-        .raw_name(r#"热气球演出"#)
-        .tags(&[])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"依次进行以下操作："#), steps(&[r#"[投掷]4次3d20mod60，并记录各次结果。"#, r#"选择其中1个结果，[传送]至该结果对应序号的格子。"#]), para(r#"此次[传送]视为你的[主要移动]。"#)])]))
-        // sheet cell F11
-        .fields(&[("group", r#"Hello, Happy World!"#), ("owner", "")]));
+    CardDef::new("HHW:热气球演出", &[On::Play("", Some(cant_play), play)]).meta(
+        &card_sdk::meta::CardMeta::new()
+            .name(r#"热气球演出"#)
+            .raw_name(r#"热气球演出"#)
+            .tags(&[])
+            .text(CardText::of(&[sec(
+                r#""#,
+                &[
+                    para(r#"依次进行以下操作："#),
+                    steps(&[
+                        r#"[投掷]4次3d20mod60，并记录各次结果。"#,
+                        r#"选择其中1个结果，[传送]至该结果对应序号的格子。"#,
+                    ]),
+                    para(r#"此次[传送]视为你的[主要移动]。"#),
+                ],
+            )]))
+            // sheet cell F11
+            .fields(&[("group", r#"Hello, Happy World!"#), ("owner", "")]),
+    );
 
 fn cant_play(player_id: i32) -> Option<Msg> {
     rules_status::move_blocked(player_id)

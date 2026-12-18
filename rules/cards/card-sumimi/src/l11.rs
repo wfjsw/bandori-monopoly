@@ -27,14 +27,25 @@ pub const L11: CardDef = CardDef::new(
         On::Action(Action::CounterChanged(
             "card.placed && counter_is('crystals') && card.counter('crystals') <= 0 && value <= 0",
             Some(crystals_changed_guard),
-            sweep)),
+            sweep,
+        )),
     ],
-).meta(&card_sdk::meta::CardMeta::new()
+)
+.meta(
+    &card_sdk::meta::CardMeta::new()
         .name(r#""#)
         .raw_name(r#"unnamed"#)
         .tags(&[])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"将此卡置于自身场上，并为此卡添加2个[奇迹水晶]。"#), para(r#"每当乐队技能需要移除[奇迹水晶]时：可改为移除此卡上的1个[奇迹水晶]。"#), para(r#"此卡的[奇迹水晶]数量为0时，将此卡放入弃卡区。"#)])]))
-        .fields(&[("group", r#"Sumimi"#), ("owner", "")]));
+        .text(CardText::of(&[sec(
+            r#""#,
+            &[
+                para(r#"将此卡置于自身场上，并为此卡添加2个[奇迹水晶]。"#),
+                para(r#"每当乐队技能需要移除[奇迹水晶]时：可改为移除此卡上的1个[奇迹水晶]。"#),
+                para(r#"此卡的[奇迹水晶]数量为0时，将此卡放入弃卡区。"#),
+            ],
+        )]))
+        .fields(&[("group", r#"Sumimi"#), ("owner", "")]),
+);
 
 fn l11(player_id: i32) -> card_sdk::Asked {
     ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Play);

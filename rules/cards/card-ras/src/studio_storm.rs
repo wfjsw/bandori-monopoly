@@ -138,7 +138,8 @@ fn settle_body(player_id: i32) -> card_sdk::Asked {
     // A mortgaged tile's ordinary settle is a forced-buy offer, so the
     // corresponding charge is the force-buy figure rather than rent.
     if ctx::mortgaged_of(tile) {
-        let force_price = 2 * (ctx::tile_price(tile) + ctx::houses_of(tile) * ctx::build_cost(tile));
+        let force_price =
+            2 * (ctx::tile_price(tile) + ctx::houses_of(tile) * ctx::build_cost(tile));
         let amount = force_price * (4 - x) / 4;
         let _ = ctx::PayCommand::new(
             trigger::player_id(),

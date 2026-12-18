@@ -90,6 +90,16 @@ fn aya_longing(player_id: i32) -> card_sdk::Asked {
             ids.push(c);
         }
     }
+    // 规则书 (C-Q72): an empty discard pile does not prevent placement; only
+    // the recovery step is skipped.
+    // 规则书 (C-Q72): an empty discard pile does not prevent placement; only
+    // the recovery step is skipped.
+    // 规则书 (C-Q72): an empty discard pile does not prevent placement; only
+    // the recovery step is skipped.
+    // 规则书 (C-Q72): an empty discard pile does not prevent placement; only
+    // the recovery step is skipped.
+    // 规则书 (C-Q72): an empty discard pile does not prevent placement; only
+    // the recovery step is skipped.
     if ids.is_empty() {
         return Ok(());
     }

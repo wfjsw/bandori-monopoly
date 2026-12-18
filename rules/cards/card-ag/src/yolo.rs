@@ -33,7 +33,9 @@ pub const YOLO: CardDef = CardDef::new(
         .name(r#"Y.O.L.O"#)
         .raw_name(r#"Y.O.L.O"#)
         .tags(&[])
-        .text(CardText::para(r#"你的任意[投掷]结果结算前：打出此卡，并[投掷]1d4，使原[投掷]结果增加此次1d4的结果。"#))
+        .text(CardText::para(
+            r#"你的任意[投掷]结果结算前：打出此卡，并[投掷]1d4，使原[投掷]结果增加此次1d4的结果。"#,
+        ))
         // sheet cell C3
         .fields(&[("group", r#"Afterglow"#), ("owner", "")]),
 );

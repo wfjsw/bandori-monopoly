@@ -22,8 +22,8 @@ fn main() {
     let bytes = std::fs::read(&rec_path).expect("read record");
     let rec = decode_record(&bytes).expect("decode record");
     let stamp = ctx.stamp();
-    let mut rp =
-        Replayer::new_with_stamp(ctx.data.clone(), ctx.rules.clone(), &rec, &stamp, true).expect("replayer");
+    let mut rp = Replayer::new_with_stamp(ctx.data.clone(), ctx.rules.clone(), &rec, &stamp, true)
+        .expect("replayer");
     let target = (rp.total_ticks() as f64 * frac) as u64;
     eprintln!("total_ticks={} target={}", rp.total_ticks(), target);
     let t0 = Instant::now();
@@ -43,9 +43,25 @@ fn main() {
 
     let t = Instant::now();
     let extras = m.view_extras(member);
-    println!("view_extras {:?} ({} bytes)", t.elapsed(), extras.to_string().len());
+    println!(
+        "view_extras {:?} ({} bytes)",
+        t.elapsed(),
+        extras.to_string().len()
+    );
 
-    macro_rules! timed { ($name:literal, $e:expr) => {{ let t = Instant::now(); let v = $e; println!("{} {:?} ({} bytes)", $name, t.elapsed(), serde_json::to_string(&v).map(|s| s.len()).unwrap_or(0)); v }} }
+    macro_rules! timed {
+        ($name:literal, $e:expr) => {{
+            let t = Instant::now();
+            let v = $e;
+            println!(
+                "{} {:?} ({} bytes)",
+                $name,
+                t.elapsed(),
+                serde_json::to_string(&v).map(|s| s.len()).unwrap_or(0)
+            );
+            v
+        }};
+    }
     let state = timed!("state2", m.state());
     let hand = timed!("hand_of", m.hand_of(member));
     let notes = timed!("hand_notes", m.hand_notes_of(member));
@@ -91,10 +107,15 @@ fn main() {
         ))
     } else if st.step == stage::OPS && st.turn >= 0 {
         let seat = st.roller.max(st.turn) as usize;
-        st.players
-            .get(seat)
-            .filter(|p| p.bot)
-            .map(|p| (p.member, NetMessage { act: "roll".into(), ..Default::default() }))
+        st.players.get(seat).filter(|p| p.bot).map(|p| {
+            (
+                p.member,
+                NetMessage {
+                    act: "roll".into(),
+                    ..Default::default()
+                },
+            )
+        })
     } else {
         None
     };

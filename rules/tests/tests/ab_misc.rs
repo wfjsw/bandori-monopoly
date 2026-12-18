@@ -5,9 +5,24 @@
 //! quotes the rulebook clause it checks. They are black-box: the card or the
 //! engine behaviour, never an internal call.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -206,6 +221,24 @@ fn kaoru_direction_face_2_walks_forward() {
         "even direction = forward 3 from 30: {:?}",
         t.recent_keys(20)
     );
+}
+
+/// 规则书 (C-Q35): 「充能3，衰减1」 reaches zero at the third decay and the
+/// card is then put in the graveyard rather than left on the field.
+#[test]
+fn kaoru_decay_to_zero_discards_the_card() {
+    let mut t = kaoru_table(1);
+    // Keep the deck nonempty so to_discard's immediate refill does not move
+    // the discarded card straight back into the draw pile.
+    t.set_draw(0, &["R:[衍生] 压"]);
+    t.give_play(0, KAORU).unwrap();
+    drain(&mut t);
+    t.set_crystals(0, KAORU, 1);
+    t.m.world_mut().st.skip_move = true;
+    t.end(0).unwrap();
+    drain(&mut t);
+    assert!(!t.on_field(0, KAORU));
+    assert!(t.discard(0).contains(&KAORU.to_string()));
 }
 
 // =====================================================================

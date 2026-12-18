@@ -157,7 +157,6 @@ pub struct CounterParams {
     pub by_kind: BTreeMap<String, i32>,
 }
 
-
 /// Every tunable the standard heuristic reads (`docs/BOT.md` §3.8).
 ///
 /// Flat and versioned; integers / milli-fractions only (no floats in the

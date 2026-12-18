@@ -15,13 +15,25 @@ use card_sdk::CardText;
 use card_sdk::{key, para, sec, steps, CardDef, Msg, On};
 
 pub const SMILE_PATROL: CardDef =
-    CardDef::new("HHW:微笑巡逻队", &[On::Play("", Some(cant_play), play)]).meta(&card_sdk::meta::CardMeta::new()
-        .name(r#"微笑巡逻队"#)
-        .raw_name(r#"微笑巡逻队"#)
-        .tags(&[])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"依次进行以下操作："#), steps(&[r#"付款，在任意1个自己的格子加盖1层房屋。"#, r#"[投掷]3d20。"#, r#"若结果数字对应的格子可建造，在该格子额外免费加盖1层房屋。"#])])]))
-        // sheet cell F6
-        .fields(&[("group", r#"Hello, Happy World!"#), ("owner", "")]));
+    CardDef::new("HHW:微笑巡逻队", &[On::Play("", Some(cant_play), play)]).meta(
+        &card_sdk::meta::CardMeta::new()
+            .name(r#"微笑巡逻队"#)
+            .raw_name(r#"微笑巡逻队"#)
+            .tags(&[])
+            .text(CardText::of(&[sec(
+                r#""#,
+                &[
+                    para(r#"依次进行以下操作："#),
+                    steps(&[
+                        r#"付款，在任意1个自己的格子加盖1层房屋。"#,
+                        r#"[投掷]3d20。"#,
+                        r#"若结果数字对应的格子可建造，在该格子额外免费加盖1层房屋。"#,
+                    ]),
+                ],
+            )]))
+            // sheet cell F6
+            .fields(&[("group", r#"Hello, Happy World!"#), ("owner", "")]),
+    );
 
 fn cant_play(player_id: i32) -> Option<Msg> {
     // TODO(规则书)（付款，在任意1个自己的格子加盖1层房屋）: 规则书未给打出条件 -- 我们要求至少有一格自己的可加盖且付得起的格子才可打出，否则拒绝；免费

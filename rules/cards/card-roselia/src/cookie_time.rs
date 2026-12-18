@@ -17,7 +17,16 @@ pub const COOKIE_TIME: CardDef = CardDef::new("R:曲奇时间", &[On::Play("", S
             .name(r#"曲奇时间"#)
             .raw_name(r#"曲奇时间"#)
             .tags(&[])
-            .text(CardText::of(&[sec(r#""#, &[para(r#"依次进行以下操作："#), steps(&[r#"将自己弃卡区的全部卡返回抽卡区，并洗切。"#, r#"获得500×X资金；X为上述操作返回的卡的总数。"#])])]))
+            .text(CardText::of(&[sec(
+                r#""#,
+                &[
+                    para(r#"依次进行以下操作："#),
+                    steps(&[
+                        r#"将自己弃卡区的全部卡返回抽卡区，并洗切。"#,
+                        r#"获得500×X资金；X为上述操作返回的卡的总数。"#,
+                    ]),
+                ],
+            )]))
             // sheet cell E5
             .fields(&[("group", r#"Roselia"#), ("owner", "")]),
     );

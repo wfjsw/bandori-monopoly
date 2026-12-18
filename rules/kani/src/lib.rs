@@ -16,9 +16,17 @@
 #![allow(dead_code, static_mut_refs, unreachable_patterns)]
 #![allow(clippy::unreachable, clippy::manual_clamp, clippy::unnecessary_cast)]
 #![allow(clippy::too_many_arguments, clippy::needless_range_loop)]
-#![allow(clippy::doc_lazy_continuation, clippy::doc_overindented_list_items, unused_doc_comments)]
-#![allow(clippy::empty_line_after_doc_comments, clippy::if_same_then_else, unused_assignments, unreachable_code)]
-
+#![allow(
+    clippy::doc_lazy_continuation,
+    clippy::doc_overindented_list_items,
+    unused_doc_comments
+)]
+#![allow(
+    clippy::empty_line_after_doc_comments,
+    clippy::if_same_then_else,
+    unused_assignments,
+    unreachable_code
+)]
 #![allow(clippy::field_reassign_with_default)]
 
 pub mod board;

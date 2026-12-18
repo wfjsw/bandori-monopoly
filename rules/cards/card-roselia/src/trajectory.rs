@@ -19,15 +19,34 @@ use card_sdk::{key, CardDef, Msg, On};
 
 pub const TRAJECTORY: CardDef = CardDef::new(
     "R:轨迹",
-    &[On::Counteract(&[ChainKind::Bankrupt], "", Some(can_counteract), counteract).counter_reason(key!("trajectory_when"))],
+    &[
+        On::Counteract(&[ChainKind::Bankrupt], "", Some(can_counteract), counteract)
+            .counter_reason(key!("trajectory_when")),
+    ],
 )
-.props(&[(card_sdk::abi::prop::SONG, 1)]).meta(&card_sdk::meta::CardMeta::new()
+.props(&[(card_sdk::abi::prop::SONG, 1)])
+.meta(
+    &card_sdk::meta::CardMeta::new()
         .name(r#"轨迹"#)
         .raw_name(r#"轨迹"#)
         .tags(&[r#"反击"#, r#"特"#])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"[反击][特]"#), items(&[it_sub(r#"场上有玩家[破产]时，依次进行以下操作："#, &[r#"展示此卡。"#, r#"获得那名玩家的任意1张地契，自动免费赎回。"#, r#"拆除该地契对应格子上的所有房屋。"#])])])]))
+        .text(CardText::of(&[sec(
+            r#""#,
+            &[
+                para(r#"[反击][特]"#),
+                items(&[it_sub(
+                    r#"场上有玩家[破产]时，依次进行以下操作："#,
+                    &[
+                        r#"展示此卡。"#,
+                        r#"获得那名玩家的任意1张地契，自动免费赎回。"#,
+                        r#"拆除该地契对应格子上的所有房屋。"#,
+                    ],
+                )]),
+            ],
+        )]))
         // sheet cell E15
-        .fields(&[("group", r#"Roselia"#), ("owner", "")]));
+        .fields(&[("group", r#"Roselia"#), ("owner", "")]),
+);
 
 /// 规则书（1）[反击]: 「在场上有玩家破产时，展示此卡」
 fn can_counteract(player_id: i32) -> bool {

@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `Mor:勇气展翅高飞之时`）:
 //! > 勇气展翅高飞之时：

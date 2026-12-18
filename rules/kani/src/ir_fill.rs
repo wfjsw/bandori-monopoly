@@ -1205,10 +1205,9 @@ pub fn guard_needs(gid: usize) -> GuardNeeds {
                                     // is the tile-name id hash).
                                     if node.payload <= FnId::TileNamed as i64 {
                                         n.note_named(arg.payload);
-                                    } else if seat_arg && j == 0
-                                        && n.seat_const < 0 {
-                                            n.seat_const = arg.payload;
-                                        }
+                                    } else if seat_arg && j == 0 && n.seat_const < 0 {
+                                        n.seat_const = arg.payload;
+                                    }
                                     // `state(p, 'key')`: the key is a const
                                     // `id_of` hash (arg 1). The light fill
                                     // carries the whole finite key set, so

@@ -308,16 +308,7 @@ fn run_ismcts(data: &Arc<GameData>, rules: Arc<dyn CardRules>, o: &Opts) -> RunS
                 }
                 m.tick(0.25);
                 if o.ponder {
-                    ponder_next(
-                        data,
-                        &rules,
-                        &m,
-                        member,
-                        seat,
-                        o,
-                        &mut ponder_cache,
-                        &mut s,
-                    );
+                    ponder_next(data, &rules, &m, member, seat, o, &mut ponder_cache, &mut s);
                 }
                 continue;
             }
@@ -340,16 +331,7 @@ fn run_ismcts(data: &Arc<GameData>, rules: Arc<dyn CardRules>, o: &Opts) -> RunS
                     }
                     m.tick(0.25);
                     if o.ponder {
-                        ponder_next(
-                            data,
-                            &rules,
-                            &m,
-                            member,
-                            seat,
-                            o,
-                            &mut ponder_cache,
-                            &mut s,
-                        );
+                        ponder_next(data, &rules, &m, member, seat, o, &mut ponder_cache, &mut s);
                     }
                     continue;
                 }
@@ -399,16 +381,7 @@ fn run_ismcts(data: &Arc<GameData>, rules: Arc<dyn CardRules>, o: &Opts) -> RunS
             }
             m.tick(0.25);
             if o.ponder {
-                ponder_next(
-                    data,
-                    &rules,
-                    &m,
-                    member,
-                    seat,
-                    o,
-                    &mut ponder_cache,
-                    &mut s,
-                );
+                ponder_next(data, &rules, &m, member, seat, o, &mut ponder_cache, &mut s);
             }
         }
         let (r, sc, rd) = end_summary(&m);

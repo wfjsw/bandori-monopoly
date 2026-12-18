@@ -26,7 +26,9 @@ pub const SIGNPOST: CardDef = CardDef::new(
         .name(r#"向着未来的路标"#)
         .raw_name(r#"向着未来的路标"#)
         .tags(&[])
-        .text(CardText::para(r#"将本回合的[主要移动]设为移动60格，不触发[结算]。回合结束时，[消耗]1000资金。"#))
+        .text(CardText::para(
+            r#"将本回合的[主要移动]设为移动60格，不触发[结算]。回合结束时，[消耗]1000资金。"#,
+        ))
         // sheet cell B14
         .fields(&[("group", r#"Poppin' Party"#), ("owner", "")]),
 );

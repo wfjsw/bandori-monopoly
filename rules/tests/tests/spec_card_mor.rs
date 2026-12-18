@@ -10,9 +10,24 @@
 //! Older TEST-FINDINGS §4 / §6 Morfonica notes (纯真振翅 follow-on roll,
 //! 星月夜 even-roll offer, NNM multi-activation) are green here.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 use rules_spec::{forall, frame, Clause, Step, Table};
@@ -1692,14 +1707,13 @@ fn wing_teleports_20_then_rolls() {
         let final_expect = (jumped + 3) % 60;
         // The no-settle half is absolute: the +20 landing itself pays nobody
         // (p1 owns `jumped`, not `final_expect`).
-        if (t.money(0) != money0 || t.money(1) != money1)
-            && final_expect != jumped {
-                return Err(format!(
-                    "C-MOR-wing-01: money moved at the no-settle teleport \
+        if (t.money(0) != money0 || t.money(1) != money1) && final_expect != jumped {
+            return Err(format!(
+                "C-MOR-wing-01: money moved at the no-settle teleport \
                      (landed {landed}, expected {final_expect} after the roll; \
                      jumped={jumped})"
-                ));
-            }
+            ));
+        }
         // C-MOR-wing-02: 「立刻进行移动掷骰」 -- the landing must be jumped+3.
         if landed != final_expect {
             return Err(format!(

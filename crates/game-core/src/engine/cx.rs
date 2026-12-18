@@ -731,9 +731,6 @@ pub struct PlayCtx<'a> {
     /// STACK-01: skip this many `drive` calls on the next counteract
     /// walk (they already completed before a nested-settle suspend).
     pub(crate) drive_skip: u32,
-    /// Settles started in the current `drain_work` pump (STACK-01
-    /// rulebook cap [`MAX_SETTLE_DEPTH`]).
-    pub(crate) settle_ops: u32,
 }
 
 /// The play-gate memo: verdicts keyed by `(player, card id)`, valid only for
@@ -3714,7 +3711,6 @@ impl<'a> PlayCtx<'a> {
             chain_keepalive: Vec::new(),
             last_drive_fate: None,
             drive_skip: 0,
-            settle_ops: 0,
         }
     }
 

@@ -381,6 +381,33 @@ fn lulu_decline_leaves_everyone_put() {
     assert_eq!(t.money(1), 10_000);
 }
 
+#[test]
+fn lulu_short_payment_opens_raise_funds() {
+    let mut t = Table::vanilla(2);
+    let fund = tile("购物中心");
+    t.own(0, &[fund]);
+    t.set_money(0, 100);
+    draw_event_card(&mut t, 0, "很噜的感觉", &[]);
+    t.answer(0, 0).unwrap(); // choose the teleport
+    let p = t.expect_prompt();
+    assert_eq!(
+        p.kind, "mortgage",
+        "C-Q40d: the short payment opens the flow"
+    );
+    t.answer_items(0, &[&fund.to_string()]).unwrap();
+    drain(&mut t);
+    assert_eq!(
+        t.pos(0),
+        tile("快餐店"),
+        "the chosen teleport still resolves"
+    );
+    assert_eq!(t.money(0), 1_100, "100 + 1500 mortgage - 500");
+    assert!(
+        t.mortgaged(fund),
+        "the shortfall was funded through the prompt"
+    );
+}
+
 // =====================================================================
 // A5 前往哈比内尔王国旅游
 // 「每个玩家获得X层[除外]，每名玩家回合开始时移除1层[除外]，结束后传送到
@@ -648,10 +675,18 @@ fn circle_rebuild_priority_case(rebuild_first: bool) {
         }
     }
 
-    assert_eq!(t.state(1, "stay"), 2, "rebuild's choice won: {:?}", t.recent_keys(20));
+    assert_eq!(
+        t.state(1, "stay"),
+        2,
+        "rebuild's choice won: {:?}",
+        t.recent_keys(20)
+    );
     assert_eq!(t.houses(circle), 1, "Hey Kids did not replace the body");
     assert_eq!(t.houses(target), 0, "Hey Kids did not move a house");
-    assert!(t.hand(0).contains(&HEY_KIDS.to_string()), "the other replacement stayed in hand");
+    assert!(
+        t.hand(0).contains(&HEY_KIDS.to_string()),
+        "the other replacement stayed in hand"
+    );
 }
 
 #[test]
@@ -1891,6 +1926,24 @@ fn tears_all_different_pays_300_around_the_table() {
     assert_eq!(t.money(2), 10_000 - 300 + 300);
 }
 
+#[test]
+fn tears_any_shared_colour_is_enough() {
+    let mut t = Table::vanilla(3);
+    let g1 = tiles_of_group(1);
+    let g2 = tiles_of_group(2);
+    let g7 = tiles_of_group(7);
+    let g10 = tiles_of_group(10);
+    // The colour sets differ: only group 1 overlaps. C-Q40f selects any
+    // shared colour, rather than requiring identical colour combinations.
+    t.own(0, &[g1[0], g7[0]]);
+    t.own(1, &[g1[1], g10[0]]);
+    t.own(2, &[g2[0]]);
+    draw_event_quiet(&mut t, 0, "泪水的含义", &[]);
+    assert_eq!(t.money(0), 10_000 + 700 + 300);
+    assert_eq!(t.money(1), 10_000 - 700 - 300);
+    assert_eq!(t.money(2), 10_000 + 300 - 300);
+}
+
 // =====================================================================
 // A23 Kizuna Music
 // 「触发此卡的玩家投掷X+1d20并所有玩家依次[传送]到投掷结果mod60所对应的格子
@@ -1918,6 +1971,22 @@ fn kizuna_music_without_song_cards_is_just_the_d20() {
     draw_event_quiet(&mut t, 0, "Kizuna Music", &[12]);
     assert_eq!(t.pos(0), 12, "X=0: {:?}", t.recent_keys(16));
     assert_eq!(t.pos(1), 12);
+}
+
+#[test]
+fn kizuna_music_counts_songs_in_every_owned_zone() {
+    let mut t = Table::vanilla(2);
+    // The cafe draws GREAT first, leaving one song in P0's deck. P0 also has
+    // one song in hand and one in discard; P1 has one on the field.
+    t.set_draw(0, &["通用:GREAT", "PPP:Returns"]);
+    t.set_hand(0, &["PPP:STAR BEAT!"]);
+    t.set_discard(0, &["AG:宣战布告"]);
+    t.place_raw(1, "PPP:Returns");
+    draw_event_quiet(&mut t, 0, "Kizuna Music", &[7]);
+    assert_eq!(t.pos(0), 11, "(4+7) mod 60 = 11: {:?}", t.recent_keys(16));
+    assert_eq!(t.pos(1), 11);
+    assert_eq!(t.state(0, "exile"), 1);
+    assert_eq!(t.state(1, "exile"), 1);
 }
 
 // =====================================================================
@@ -2055,6 +2124,28 @@ fn fix_note_removes_itself_after_the_designated_builds() {
         !t.event_in_play("修复公告"),
         "removed after the designated builds: {:?}",
         t.event_discard()
+    );
+}
+
+#[test]
+fn fix_note_counts_three_builds_on_any_distribution() {
+    let mut t = Table::vanilla(2);
+    draw_event_quiet(&mut t, 0, "修复公告", &[]);
+    let land = tiles_with_house_cost(2000)[0];
+    for i in 0..3 {
+        t.own(0, &[land]);
+        t.set_houses(land, 0);
+        t.set_money(0, 10_000);
+        settle_on(&mut t, 0, land);
+        t.build(0).expect("build");
+        drain(&mut t);
+        if i < 2 {
+            assert!(t.event_in_play("修复公告"), "still counting build {i}");
+        }
+    }
+    assert!(
+        !t.event_in_play("修复公告"),
+        "C-Q40b: three builds on one designated tile are sufficient"
     );
 }
 

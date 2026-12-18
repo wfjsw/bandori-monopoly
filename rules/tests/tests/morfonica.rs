@@ -201,6 +201,7 @@ fn tritone_countdown_discards_and_pays_back() {
         "the marker ticks on an opponent's end too"
     );
     // Turn-end #3: 1 -> 0 -> 「弃置此卡并支付由此卡获得的资金」.
+    let payee_before_repayment = t.money(1);
     t.begin_turn(0);
     t.dice(&[1]);
     t.roll(0).unwrap();
@@ -213,6 +214,11 @@ fn tritone_countdown_discards_and_pays_back() {
         t.field_ids(0)
     );
     assert_eq!(t.money(0), 10_000 - 140, "pays back the 140 it gained");
+    assert_eq!(
+        t.money(1),
+        payee_before_repayment,
+        "C-Q56: repayment goes to the bank, not the original payee"
+    );
 }
 
 // --------------------------------------------------- 夏日合宿

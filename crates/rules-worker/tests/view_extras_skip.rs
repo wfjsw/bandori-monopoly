@@ -117,7 +117,11 @@ fn bot_views_skip_the_tile_quotes() {
         json!({"op": "view", "state": state, "member": 1, "needExtras": true}),
     );
     assert_eq!(v["ok"], json!(true), "view: {v}");
-    assert_eq!(v["view"]["tileQuotes"], Value::Null, "bot frame paid for quotes");
+    assert_eq!(
+        v["view"]["tileQuotes"],
+        Value::Null,
+        "bot frame paid for quotes"
+    );
 
     let human = handle(&ctx, json!({"op": "view", "state": state, "member": 1}));
     assert_eq!(human["ok"], json!(true), "view: {human}");

@@ -42,10 +42,8 @@ fn always(_player_id: i32) -> bool {
 /// -- the first two tiles in board order whose house cost (`TileData.house`,
 /// stamped as `prop::HOUSE`) is 2000, and the first whose house cost is 1500.
 /// 「加盖金额减半」 and 「累计在上述格子上加盖后被将此卡移除」 then key off that set.
-/// TODO(规则书): 「累计…加盖后将此卡移除」 does not say how many builds settle
-/// the count. This body takes 3 (one per designated tile) and expires when the
-/// total builds on those tiles reach 3; a single build anywhere on them is the
-/// other plausible reading.
+/// C-Q40b: the total is three builds on the designated tiles, freely
+/// distributed across them (not necessarily one on each tile).
 fn play(player_id: i32) -> card_sdk::Asked {
     keep();
     let mut t0 = -1;

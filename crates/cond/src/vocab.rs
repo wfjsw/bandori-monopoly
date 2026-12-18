@@ -109,19 +109,13 @@ pub enum FuncKind {
     /// `f(a: int, b: int) -> int` over a baked `(a, b) -> v` map; missing = 0.
     /// The geometry scans (`players_on`, `next_dist`, …) whose fill loops the
     /// view's seats / tiles.
-    BinInt {
-        var: &'static str,
-        fill: BinIntFill,
-    },
+    BinInt { var: &'static str, fill: BinIntFill },
     /// `f(x: int) -> bool` -- a pure predicate over one int (no view, no
     /// table). `repeated_digits` is the only user.
     IntPred { calc: fn(i64) -> bool },
     /// `f(tile: int, kind: string) -> bool` over a baked kind -> tile list
     /// (`tile_is` is the only user).
-    TileIs {
-        var: &'static str,
-        fill: TileIsFill,
-    },
+    TileIs { var: &'static str, fill: TileIsFill },
     /// `f(tile: int, attr: string) -> int` over a baked `(tile, attr) -> v` map
     /// (`tile_attr` is the only user).
     TileAttr {
@@ -130,10 +124,7 @@ pub enum FuncKind {
     },
     /// `f(player: int, tile: int, class: string) -> bool` over baked true
     /// `(player, tile, class)` triples (`tile_in` is the only user).
-    TileIn {
-        var: &'static str,
-        fill: TileInFill,
-    },
+    TileIn { var: &'static str, fill: TileInFill },
     /// `f(seat: int, key: string) -> int` over a baked `(seat, key) -> v` map
     /// (`state` is the only user). Missing = 0. Mirrors [`FuncKind::TileAttr`].
     SeatStrInt {

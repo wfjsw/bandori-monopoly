@@ -38,9 +38,8 @@ pub const SURPRISE_DUEL: CardDef = CardDef::new(
 /// 规则书: 「将此卡放置于场地中央，抽到的玩家的下2回合开始时放入事件弃卡区」
 /// -- keep the event and remember who drew it; the turn-start hook below counts
 /// their turns and files it away on the second.
-/// TODO(规则书): 「下2回合」 -- the start of their 2nd turn from now (implemented)
-/// versus a two-turn window that expires at the first start? Reading as
-/// 「下2回合」 = the turn after next.
+/// C-Q40e: 「下2回合」 is the start of their second turn from now, a single
+/// expiry rather than a two-turn window.
 fn play(player_id: i32) -> card_sdk::Asked {
     keep();
     ctx::set_prop(DRAWER, player_id);

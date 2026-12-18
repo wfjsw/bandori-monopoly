@@ -28,14 +28,28 @@ pub const PROUD_LIGHT: CardDef = CardDef::new(
         &[ChainKind::PassTile],
         card_sdk::condition::MINE,
         Some(can_counteract),
-        counteract).counter_reason(key!("proud_light_when"))],
-).meta(&card_sdk::meta::CardMeta::new()
+        counteract,
+    )
+    .counter_reason(key!("proud_light_when"))],
+)
+.meta(
+    &card_sdk::meta::CardMeta::new()
         .name(r#"刻入天穹傲岸的烈光"#)
         .raw_name(r#"刻入天穹傲岸的烈光"#)
         .tags(&[r#"反击"#])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"[反击]当你[经过]一名角色时：你可以打出此卡，依次进行以下操作："#), steps(&[r#"对方[支付]你等于对方最贵格子基础购买价格一半的资金。"#, r#"你[支付]对方等于你最贵格子基础购买价格一半的资金。"#])])]))
+        .text(CardText::of(&[sec(
+            r#""#,
+            &[
+                para(r#"[反击]当你[经过]一名角色时：你可以打出此卡，依次进行以下操作："#),
+                steps(&[
+                    r#"对方[支付]你等于对方最贵格子基础购买价格一半的资金。"#,
+                    r#"你[支付]对方等于你最贵格子基础购买价格一半的资金。"#,
+                ]),
+            ],
+        )]))
         // sheet cell C13
-        .fields(&[("group", r#"Afterglow"#), ("owner", "")]));
+        .fields(&[("group", r#"Afterglow"#), ("owner", "")]),
+);
 
 fn best_price(player_id: i32) -> i32 {
     ctx::owned_tiles(player_id)

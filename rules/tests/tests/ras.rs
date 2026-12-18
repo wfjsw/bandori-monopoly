@@ -6,9 +6,24 @@
 //! Disagreements with the rulebook keep the book's assertion and are marked
 //! `#[ignore = "DISCREPANCY: ..."]`.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -901,7 +916,10 @@ fn storm_part2_distance_uses_absolute_index_difference() {
     t.dice(&[1]);
     t.roll(1).unwrap();
     drain(&mut t);
-    assert!(t.on_field(0, "RAS:练习室里的风暴"), "X=43 exceeds the two crystals");
+    assert!(
+        t.on_field(0, "RAS:练习室里的风暴"),
+        "X=43 exceeds the two crystals"
+    );
     assert_eq!(t.money(0), 24_000, "no charge outside absolute distance");
 }
 
@@ -1582,7 +1600,11 @@ fn masking_skill_gains_fire_on_named_tiles() {
     drain(&mut t);
     assert_eq!(t.pos(0), SHIRAYUKI);
     assert_eq!(t.charge(0), 1, "landed on 白雪学园");
-    assert_eq!(t.state(0, "skill.maskingBurn.after"), 0, "the latch is spent");
+    assert_eq!(
+        t.state(0, "skill.maskingBurn.after"),
+        0,
+        "the latch is spent"
+    );
     // A later turn over 银河拉面馆 gives nothing: the first pass already ran.
     t.begin_turn(1);
     drain(&mut t);

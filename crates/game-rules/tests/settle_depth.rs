@@ -21,6 +21,10 @@ fn settle_chain_on_small_stack() {
     t.set_pos(0, 3);
     t.dice(&[2]);
     place_on_tile(&mut t, 0, "TEST:settleNest", 5);
+    // Another seat owns the nested tile: a declined buy would otherwise replay
+    // the whole routine from the outer move once per nested settle.
+    t.m.world_mut().st.owners[5] = 1;
+    t.set_money(0, 1_000_000);
     t.set_counters(0, "TEST:settleNest", DEPTH);
 
     // 2 MiB: two thirds of a `spawn_blocking` worker, a quarter of main. The
@@ -53,9 +57,9 @@ fn settle_chain_on_small_stack() {
                 }
                 eprintln!("drained {n} prompts");
                 let left = t.counters(0, "TEST:settleNest").unwrap_or(0);
-                assert!(
-                    left < DEPTH,
-                    "settle chain did not run (named counters still {left})"
+                assert_eq!(
+                    left, 0,
+                    "all {DEPTH} settles complete, including those beyond 64"
                 );
             })
             .expect("spawn 2 MiB thread")

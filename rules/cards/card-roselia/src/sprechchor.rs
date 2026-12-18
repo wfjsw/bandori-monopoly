@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `R:Sprechchor`）:
 //! > Sprechchor：
@@ -13,13 +12,25 @@ use card_sdk::{key, para, sec, steps, CardDef, Msg, On};
 
 pub const SPRECHCHOR: CardDef =
     CardDef::new("R:Sprechchor", &[On::Play("", Some(cant_play), sprechchor)])
-        .props(&[(card_sdk::abi::prop::SONG, 1)]).meta(&card_sdk::meta::CardMeta::new()
-        .name(r#"Sprechchor"#)
-        .raw_name(r#"Sprechchor"#)
-        .tags(&[])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"在Live House格子开始回合时：可打出此卡，依次进行以下操作："#), steps(&[r#"[投掷]1d20。"#, r#"获得1000+X×120资金；X为此次[投掷]结果。"#])])]))
-        // sheet cell E14
-        .fields(&[("group", r#"Roselia"#), ("owner", "")]));
+        .props(&[(card_sdk::abi::prop::SONG, 1)])
+        .meta(
+            &card_sdk::meta::CardMeta::new()
+                .name(r#"Sprechchor"#)
+                .raw_name(r#"Sprechchor"#)
+                .tags(&[])
+                .text(CardText::of(&[sec(
+                    r#""#,
+                    &[
+                        para(r#"在Live House格子开始回合时：可打出此卡，依次进行以下操作："#),
+                        steps(&[
+                            r#"[投掷]1d20。"#,
+                            r#"获得1000+X×120资金；X为此次[投掷]结果。"#,
+                        ]),
+                    ],
+                )]))
+                // sheet cell E14
+                .fields(&[("group", r#"Roselia"#), ("owner", "")]),
+        );
 
 fn cant_play(player_id: i32) -> Option<Msg> {
     // 规则书: 「开始回合时」 / 「可打出此卡」 -- the turn-start window: the main move

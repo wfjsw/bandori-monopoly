@@ -995,12 +995,12 @@ fn on_path_counts_my_deeds() {
 
 #[test]
 fn between_counts_rivals_in_span() {
-    // Seat 0 at 0, roll 5, dir forward -> span 1..=5. Rivals at 2, 5, 11.
-    // 11 is behind (fwd 11) -> out. 2 and 5 are in -> 2.
+    // Seat 0 at 0, roll 5, dir forward -> span 1..5. Rivals at 2, 5, 11.
+    // 11 is behind (fwd 11) -> out; 2 is in, planned endpoint 5 is excluded -> 1.
     let mut w = geo_win(12, &[0, 2, 5, 11], &[-1; 12]);
     w.mv.roll = Some(5);
     w.mv.dir = 1;
-    assert!(compile("between(0) == 2").unwrap().eval(&w, &cand(0)));
+    assert!(compile("between(0) == 1").unwrap().eval(&w, &cand(0)));
     // Backward: span is 1..=5 behind -> 11 (bwd 1) is in, 2 (bwd 10) and 5
     // (bwd 7) are out -> 1.
     w.mv.dir = -1;

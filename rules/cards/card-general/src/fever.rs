@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `通用:[衍生]FEVER!`）:
 //! > [衍生]FEVER!：

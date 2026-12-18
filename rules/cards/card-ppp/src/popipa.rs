@@ -17,7 +17,17 @@ pub const POPIPA: CardDef = CardDef::new("PPP:Popipa", &[On::Play("", None, popi
         .name(r#"Popipa"#)
         .raw_name(r#"Popipa"#)
         .tags(&[r#"手"#])
-        .text(CardText::of(&[sec(r#"[手]："#, &[para(r#"依次进行以下操作："#), steps(&[r#"获得1000资金，并将1张“Pipopa”加入抽卡区。"#, r#"抽1张卡。"#, r#"[移除]此卡。"#])])]))
+        .text(CardText::of(&[sec(
+            r#"[手]："#,
+            &[
+                para(r#"依次进行以下操作："#),
+                steps(&[
+                    r#"获得1000资金，并将1张“Pipopa”加入抽卡区。"#,
+                    r#"抽1张卡。"#,
+                    r#"[移除]此卡。"#,
+                ]),
+            ],
+        )]))
         // sheet cell B2
         .fields(&[("group", r#"Poppin' Party"#), ("owner", "")]),
 );

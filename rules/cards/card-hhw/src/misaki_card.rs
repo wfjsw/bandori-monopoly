@@ -51,10 +51,9 @@ fn between(player_id: i32) -> Vec<i32> {
     for p in ctx::others(player_id) {
         let fwd = ctx::tile_forward(start, ctx::player_pos(p));
         let d = if backward { (n - fwd) % n } else { fwd };
-        // TODO(规则书)（预定[移动终点]）: 「之间」 may exclude the planned end --
-        //   we include `d == roll` (the start, d == 0, is excluded), so the
-        //   two ends are treated asymmetrically.
-        if (1..=roll).contains(&d) {
+        // C-Q66: 「之间」 excludes both the start (d == 0) and the planned
+        // end (d == roll).
+        if (1..roll).contains(&d) {
             list.push(p);
         }
     }
@@ -102,8 +101,7 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
     if n <= 0 {
         return Ok(());
     }
-    // TODO(规则书)（那格及相邻2格）: the book can be read as the two tiles adjacent
-    //   to 那格 (3 tiles) -- we charge ±2 (5 tiles). OPEN-HHW-NEIGHBOUR.
+    // C-Q67: 「那格及相邻2格」 is the target plus two on each side (5 tiles).
     for d in -2..=2 {
         let t = (to + d).rem_euclid(n);
         for p in ctx::players_on(t, player_id) {

@@ -6,9 +6,24 @@
 //! through `game_core::deck` (the `act("deck")` path's own gate), everything
 //! else through real presses and settles on the fixture roster.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -390,10 +405,22 @@ fn lisa_intervening_grant_does_not_extend_the_first_batch() {
         1,
         "the first grant expires at its second start, not the second grant's"
     );
-    assert_eq!(t.state(1, "fire.tempProvider"), 1, "the second batch remains");
-    assert_eq!(t.state(1, "fire.tempCount"), 1, "only the second batch remains");
+    assert_eq!(
+        t.state(1, "fire.tempProvider"),
+        1,
+        "the second batch remains"
+    );
+    assert_eq!(
+        t.state(1, "fire.tempCount"),
+        1,
+        "only the second batch remains"
+    );
     t.begin_turn(0);
-    assert_eq!(t.token(1, TEMP), 0, "the second grant has its own second start");
+    assert_eq!(
+        t.token(1, TEMP),
+        0,
+        "the second grant has its own second start"
+    );
     assert_eq!(t.state(1, "fire.tempProvider"), 0);
 }
 
@@ -407,11 +434,23 @@ fn lisa_partial_spend_preserves_the_later_batch_expiry() {
     t.begin_turn(1);
     t.give_play(1, "TEST:spendFire").unwrap();
     drain(&mut t);
-    assert_eq!(t.token(1, TEMP), 1, "one pot was spent from the earlier batch");
+    assert_eq!(
+        t.token(1, TEMP),
+        1,
+        "one pot was spent from the earlier batch"
+    );
     t.begin_turn(0);
-    assert_eq!(t.token(1, TEMP), 1, "the later batch still has one start left");
+    assert_eq!(
+        t.token(1, TEMP),
+        1,
+        "the later batch still has one start left"
+    );
     t.begin_turn(0);
-    assert_eq!(t.token(1, TEMP), 0, "the later batch expires on its own schedule");
+    assert_eq!(
+        t.token(1, TEMP),
+        0,
+        "the later batch expires on its own schedule"
+    );
     assert_eq!(t.state(1, "fire.tempProvider"), 0);
 }
 
@@ -741,11 +780,19 @@ fn taki_only_offers_crystal_cards_and_latches() {
     let sid = t.skill_id(0, "决定练习日的会议");
     t.skill(0, &sid).unwrap();
     let p = t.expect_prompt();
-    assert_eq!(p.options.len(), 1, "only the crystal-bearing copy: {}", t.dump_prompt());
+    assert_eq!(
+        p.options.len(),
+        1,
+        "only the crystal-bearing copy: {}",
+        t.dump_prompt()
+    );
     t.answer_one(0).unwrap();
     drain(&mut t);
     assert_eq!(t.crystals(0, card), Some(2), "one crystal added");
     t.set_fire(0, 2, 5);
     let err = t.skill(0, &sid).unwrap_err();
-    assert!(err.contains("taki_holding_riki"), "refused while holding [立希]: {err}");
+    assert!(
+        err.contains("taki_holding_riki"),
+        "refused while holding [立希]: {err}"
+    );
 }

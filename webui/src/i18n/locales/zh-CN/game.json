@@ -478,7 +478,6 @@
   "log.roll": "{{who}} 掷出了 {{n}}{{by}}{{nores}}{{still}}",
   "log.rule_to_deck": "{{card}}（规则实体）被放入牌堆",
   "log.rule_to_hand": "{{card}}（规则实体）被放入手牌",
-  "log.settle_depth_cap": "嵌套结算在深度 {{n}} 处停止（结算死循环）",
   "log.settle_redirect_cap": "{{who}} 的结算被改向 {{n}} 次，停在原地结算",
   "log.spend_charge": "{{who}} 消耗 {{n}} 火罐（{{reason}}），剩余 {{charge}}/{{max}}",
   "log.fire_temp_pay": "{{who}} 使用了临时火罐，向 {{to}} 支付 {{n}} 资金",

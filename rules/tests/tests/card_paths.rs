@@ -9,9 +9,24 @@
 //! with the rulebook keep the book's assertion and are marked
 //! `#[ignore = "DISCREPANCY: ..."]`.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -162,7 +177,10 @@ fn tomoe_savior_hands_the_deed_over_at_half_price() {
         "the deed is handed over: events {:?}",
         t.recent_keys(12)
     );
-    assert!(t.mortgaged(shop), "C-Q4(4c): acquisition retains the mortgage");
+    assert!(
+        t.mortgaged(shop),
+        "C-Q4(4c): acquisition retains the mortgage"
+    );
     // 「支付常规收购价一半的价格」 -- half of 山吹面包房's force-buy
     // 2 * (2000 + 0 * 1000) = 4000, i.e. the 2000 land price with no houses.
     // The mortgager keeps their own 「抵押后[获得]地契购买价格50%的资金」 payout
@@ -284,7 +302,10 @@ fn tomoe_savior_buy_listener_hears_the_acquisition() {
     drain(&mut t);
     // The listener runs, but the retained mortgage makes its free build fail.
     assert_eq!(t.owner(shop), Some(0), "events {:?}", t.keys_since(mk));
-    assert!(t.mortgaged(shop), "C-Q4(4c): the acquisition keeps the mortgage");
+    assert!(
+        t.mortgaged(shop),
+        "C-Q4(4c): the acquisition keeps the mortgage"
+    );
     let keys = t.keys_since(mk);
     assert!(
         keys.iter().any(|k| k == "err.build_mortgaged"),
@@ -503,7 +524,8 @@ fn mutsumi_never_2_defaults_to_the_graveyard() {
     answer_q(&mut t, 0, k).unwrap();
     drain(&mut t);
     assert!(
-        t.discard(0).contains(&"CRYCHIC:（睦）从没有觉得...".to_string()),
+        t.discard(0)
+            .contains(&"CRYCHIC:（睦）从没有觉得...".to_string()),
         "(2) prints no [移除], so the played card uses the default graveyard: {:?}",
         t.discard(0)
     );
@@ -626,7 +648,8 @@ fn mutsumi_never_2_band_2_removes_the_crychic_cards() {
     // 「与你所有区域的所有"CRYCHIC"卡」 removes the other cards, while the
     // played card itself uses (2)'s default graveyard destination.
     assert!(
-        t.discard(0).contains(&"CRYCHIC:（睦）从没有觉得...".to_string()),
+        t.discard(0)
+            .contains(&"CRYCHIC:（睦）从没有觉得...".to_string()),
         "the played card defaults to the graveyard: {:?}",
         t.discard(0)
     );

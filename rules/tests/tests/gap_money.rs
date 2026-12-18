@@ -2,9 +2,24 @@
 //! §6 G1. Black-box: expectations from the sheet extracts
 //! (`target/scratch/rb/*.md`) and `data/rules.txt`.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -335,7 +350,11 @@ fn g04_half_share_then_cancel_one_payer() {
     let share = ceil10(2000 / 3);
     // The surviving halved payer pays ceil10(share/2); the cancelled one pays
     // 0 and P3 keeps the pre-drop share.
-    assert_eq!(t.money(1), 10_000 - ceil10(share / 2), "P1 pays {share}/2↑10");
+    assert_eq!(
+        t.money(1),
+        10_000 - ceil10(share / 2),
+        "P1 pays {share}/2↑10"
+    );
     assert_eq!(t.money(2), 10_000, "P2 pays nothing");
     assert_eq!(
         t.money(3),

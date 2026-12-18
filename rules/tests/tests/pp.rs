@@ -8,9 +8,24 @@
 //! spends and what TITLE IDOL / 同一个梦想 write. Book assertions about
 //! 「乐队卡」 target that pool.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -2352,6 +2367,19 @@ fn aya_exclusive_places_and_recycles() {
     assert!(t.hand(0).contains(&"通用:GREAT".to_string()));
 }
 
+/// 规则书 (C-Q72): an empty discard pile does not prevent placement; the
+/// recovery step is simply skipped.
+#[test]
+fn aya_exclusive_places_with_empty_discard() {
+    let mut t = Table::vanilla(2);
+    t.set_character_raw(0, "丸山彩");
+    t.set_discard(0, &[]);
+    t.give_play(0, "PP:[丸山彩]憧憬的前方").unwrap();
+    drain(&mut t);
+    assert!(t.on_field(0, "PP:[丸山彩]憧憬的前方"));
+    assert!(t.hand(0).is_empty(), "nothing to recover");
+}
+
 /// 规则书[持续]（1）: 「如果[拥有者]的资金数是所有存活玩家中最少则[拥有者]
 /// [消耗]或[支付]时将金额降低X（最低0）；X为100」 -- the owner pays, and the
 /// shave lands as a `PaySplitAdd` amount modifier.
@@ -2464,7 +2492,11 @@ fn chisato_designation_cancel_stops_current_split_not_later_reshuffle() {
     assert_eq!(t.money(1), 9_160, "P1 pays both shares");
     assert_eq!(t.money(2), 9_830, "P2 pays only the reshuffle share");
     assert_eq!(t.money(3), 9_160, "P3 pays both shares");
-    assert_eq!(t.money(0), 11_850, "the cancelled 670 leg is the only missing income");
+    assert_eq!(
+        t.money(0),
+        11_850,
+        "the cancelled 670 leg is the only missing income"
+    );
 }
 
 /// 规则书: 「（2）每回合开始时必须进行1次投掷1d4…获得以下角色的（2）技能」(冰川日菜)
@@ -2869,7 +2901,13 @@ fn place_accident(t: &mut Table, who: usize) {
     let props = rules().card_props("PP:初次演出事故");
     let slot = core::cell::Cell::new(-1);
     t.m.edit_world(|w| {
-        slot.set(w.place_card(&d, who as i32, "PP:初次演出事故", Msg::default(), props.clone()));
+        slot.set(w.place_card(
+            &d,
+            who as i32,
+            "PP:初次演出事故",
+            Msg::default(),
+            props.clone(),
+        ));
     });
     let uid = slot.get();
     for tag in ACCIDENT_SEALS {
@@ -3036,4 +3074,3 @@ fn accident_leaves_a_band_skill_usable() {
         t.turn_played()
     );
 }
-

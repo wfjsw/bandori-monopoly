@@ -3,11 +3,25 @@
 //! Spec: `target/scratch/rb/crychic.md` (live sheet text). Do not read
 //! `rules/cards/**` -- these tests check behaviour against the text only.
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
-
 #![allow(clippy::while_let_loop)]
 
 mod common;
@@ -273,7 +287,10 @@ fn haruhikage_draw_special(money: i32, spare: &[&str]) -> Option<String> {
 fn haruhikage_draw_two_special() -> Option<String> {
     let mut t = Table::vanilla(2);
     t.set_money(0, 25_000);
-    t.set_hand(0, &["R:[衍生] 压", "R:[衍生] 压", "R:[衍生] 压", "R:[衍生] 压"]);
+    t.set_hand(
+        0,
+        &["R:[衍生] 压", "R:[衍生] 压", "R:[衍生] 压", "R:[衍生] 压"],
+    );
     t.set_draw(0, &["R:[衍生] 压", "CRYCHIC:春日影", "R:[衍生] 压"]);
     drain(&mut t);
     t.give(0, &["TEST:drawTwo"]);
@@ -816,6 +833,35 @@ fn elegant_shout_offered_on_out_of_turn_effect_draw() {
     );
 }
 
+/// 规则书 (C-Q70): 「受到抽卡效果」 includes a draw caused by the holder's
+/// own card effect, not only one caused by another player.
+#[test]
+fn elegant_shout_offered_on_self_caused_out_of_turn_draw() {
+    let mut t = Table::vanilla(2);
+    t.set_hand(0, &["CRYCHIC:优雅的呐喊"]);
+    t.set_draw(0, &["PPP:Popipa"]);
+    t.give_play(0, "TEST:drawOnTurnEnd").unwrap();
+    drain(&mut t);
+    assert!(t.on_field(0, "TEST:drawOnTurnEnd"), "{:?}", t.field_ids(0));
+    t.begin_turn(1);
+    assert_eq!(t.turn(), 1);
+    t.m.world_mut().st.skip_move = true;
+    t.end(1).unwrap();
+    assert!(
+        t.counteract_offered("CRYCHIC:优雅的呐喊"),
+        "self-caused out-of-turn draw opens [反击]: {}",
+        t.dump_prompt()
+    );
+    t.counteract(0, "CRYCHIC:优雅的呐喊").unwrap();
+    drain(&mut t);
+    assert_eq!(
+        t.hand(0),
+        vec!["PPP:Popipa".to_string()],
+        "the counter was spent and its draw arrived: {:?}",
+        t.recent_keys(20)
+    );
+}
+
 /// 规则书: 「当你在回合外受到抽卡效果时」 -- a self draw on your own turn is
 /// not 回合外 and must not offer the counteraction.
 #[test]
@@ -1352,7 +1398,11 @@ fn mutsumi_crychic_threshold_reads_only_at_turn_end() {
     t.play(0, "TEST:drawer").unwrap();
     drain(&mut t);
     assert_eq!(t.hand(0).len(), 3, "hand is three");
-    assert_eq!(t.state(0, "skillState"), 1, "HandChanged alone changes nothing");
+    assert_eq!(
+        t.state(0, "skillState"),
+        1,
+        "HandChanged alone changes nothing"
+    );
     // Clear the pending move, then the turn end re-reads the hand (3 >= 3).
     t.dice(&[1]);
     t.roll(0).unwrap();
@@ -1638,11 +1688,23 @@ fn interaction_debut_success_lock_preserves_payee_and_paid_counters() {
     t.roll(0).unwrap();
     drain(&mut t);
     let rent = data().tiles[9].rent[1];
-    assert_eq!(t.money(0), 10_000, "the locked payer's balance is unchanged");
+    assert_eq!(
+        t.money(0),
+        10_000,
+        "the locked payer's balance is unchanged"
+    );
     assert_eq!(t.money(1), 10_000 + rent, "the rival receives the rent");
     assert_eq!(t.m.world().losses_this_turn(0), 0, "the payer lost nothing");
-    assert_eq!(t.m.world().gains_this_turn(1), 1, "the payee's gain counter ran");
-    assert_eq!(t.m.world().paid_in_settle_by(0), rent, "the paid counter ran");
+    assert_eq!(
+        t.m.world().gains_this_turn(1),
+        1,
+        "the payee's gain counter ran"
+    );
+    assert_eq!(
+        t.m.world().paid_in_settle_by(0),
+        rent,
+        "the paid counter ran"
+    );
     assert!(
         t.keys_since(mark).iter().any(|k| k.ends_with("paid_seen")),
         "the paid event was visible: {:?}",

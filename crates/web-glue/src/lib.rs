@@ -762,7 +762,11 @@ struct QuoteSource<'a> {
 }
 
 impl QuoteSource<'_> {
-    fn of(&self, m: &game_core::engine::Match, member: i32) -> Vec<Option<game_core::state::TileQuote>> {
+    fn of(
+        &self,
+        m: &game_core::engine::Match,
+        member: i32,
+    ) -> Vec<Option<game_core::state::TileQuote>> {
         let Some(cache) = self.cache else {
             return m.tile_quotes_from(&self.base, member);
         };
@@ -800,7 +804,10 @@ impl<'a> FrameShared<'a> {
             cx: m.view_cx(),
             played,
             cards_played,
-            quotes: quotes.then(|| QuoteSource { base: m.tile_quotes_base(), cache }),
+            quotes: quotes.then(|| QuoteSource {
+                base: m.tile_quotes_base(),
+                cache,
+            }),
         }
     }
 }
@@ -958,7 +965,10 @@ impl SoloMatch {
     pub fn restore_with_record(&self, save: &str, rec: &str) -> Result<SoloMatch, JsError> {
         let m = RecordedMatch::restore(data()?, rules()?, save, rec)
             .map_err(|e| JsError::new(&e.to_string()))?;
-        Ok(SoloMatch { m, quotes: RefCell::default() })
+        Ok(SoloMatch {
+            m,
+            quotes: RefCell::default(),
+        })
     }
 
     /// The whole match as JSON, for `restore`.

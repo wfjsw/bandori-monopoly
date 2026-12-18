@@ -508,7 +508,8 @@ impl CondView for SnapshotView<'_> {
                 }
                 let fwd = ((q - start) % n + n) % n;
                 let d = if backward { (n - fwd) % n } else { fwd };
-                (1..=roll).contains(&d)
+                // C-Q66: both the start and planned end are excluded.
+                (1..roll).contains(&d)
             })
             .count() as i64
     }

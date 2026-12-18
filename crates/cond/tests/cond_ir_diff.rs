@@ -863,13 +863,13 @@ fn ir_eval_matches_written_spec() {
             }
             {
                 let (op, imp) = (
-                spec::Arith::Add,
-                match (a, b) {
-                    (Value::Int(x), Value::Int(y)) => x.checked_add(y),
-                    (Value::Err, _) | (_, Value::Err) => Some(i64::MIN), // marker
-                    _ => Some(i64::MIN),
-                },
-            );
+                    spec::Arith::Add,
+                    match (a, b) {
+                        (Value::Int(x), Value::Int(y)) => x.checked_add(y),
+                        (Value::Err, _) | (_, Value::Err) => Some(i64::MIN), // marker
+                        _ => Some(i64::MIN),
+                    },
+                );
                 let _ = (op, imp);
             }
             // Arithmetic via spec_* vs checked_*.

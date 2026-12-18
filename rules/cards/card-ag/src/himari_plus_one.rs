@@ -35,7 +35,9 @@ pub const HIMARI_PLUS_ONE: CardDef = CardDef::new(
         .name(r#"如果并非没问题"#)
         .raw_name(r#"[上原绯玛丽]如果并非没问题"#)
         .tags(&[r#"反击"#])
-        .text(CardText::para(r#"[反击]你的一次[投掷]结果小于6时：你可以打出此卡，使此次[投掷]结果增加1。"#))
+        .text(CardText::para(
+            r#"[反击]你的一次[投掷]结果小于6时：你可以打出此卡，使此次[投掷]结果增加1。"#,
+        ))
         // sheet cell C15
         .fields(&[("group", r#"Afterglow"#), ("owner", r#"上原绯玛丽"#)]),
 );

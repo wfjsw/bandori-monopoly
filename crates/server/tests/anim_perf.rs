@@ -32,9 +32,7 @@ fn data() -> Arc<GameData> {
     )
 }
 
-async fn spawn(
-    store: &dummy::Store,
-) -> (String, Arc<server::Server>, tokio::task::JoinHandle<()>) {
+async fn spawn(store: &dummy::Store) -> (String, Arc<server::Server>, tokio::task::JoinHandle<()>) {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| std::env::set_var("BD_GLUE_SHA", "test-glue-sha"));
     let d = data();
@@ -98,16 +96,18 @@ async fn anim_done_cost() {
             (t.elapsed(), r)
         }
     };
-    let id: String = post("/api/rooms".into(), json!({ "name": "Perf" }))
-        .await
-        .1["room"]["id"]
+    let id: String = post("/api/rooms".into(), json!({ "name": "Perf" })).await.1["room"]["id"]
         .as_str()
         .unwrap()
         .into();
     for _ in 0..3 {
         post(format!("/api/rooms/{id}/bots"), json!({ "op": "add" })).await;
     }
-    post(format!("/api/rooms/{id}/nonce"), json!({ "nonce": format!("{:064x}", 1) })).await;
+    post(
+        format!("/api/rooms/{id}/nonce"),
+        json!({ "nonce": format!("{:064x}", 1) }),
+    )
+    .await;
     post(format!("/api/rooms/{id}/start"), json!({ "force": true })).await;
     {
         let room = srv.room(&id).unwrap();
@@ -200,7 +200,10 @@ async fn ack_traffic_per_commit() {
         let base = base.clone();
         async move {
             let r = http
-                .request(reqwest::Method::from_bytes(m.as_bytes()).unwrap(), format!("{base}{p}"))
+                .request(
+                    reqwest::Method::from_bytes(m.as_bytes()).unwrap(),
+                    format!("{base}{p}"),
+                )
                 .bearer_auth(tok)
                 .json(&b)
                 .send()
@@ -209,19 +212,48 @@ async fn ack_traffic_per_commit() {
             r.json::<Value>().await.unwrap_or(Value::Null)
         }
     };
-    let id: String = call(host.clone(), "POST", "/api/rooms".into(), json!({ "name": "Ack" }))
-        .await["room"]["id"]
+    let id: String = call(
+        host.clone(),
+        "POST",
+        "/api/rooms".into(),
+        json!({ "name": "Ack" }),
+    )
+    .await["room"]["id"]
         .as_str()
         .unwrap()
         .into();
-    call(sesis[1].clone(), "POST", format!("/api/rooms/{id}/join"), json!({})).await;
+    call(
+        sesis[1].clone(),
+        "POST",
+        format!("/api/rooms/{id}/join"),
+        json!({}),
+    )
+    .await;
     for _ in 0..2 {
-        call(host.clone(), "POST", format!("/api/rooms/{id}/bots"), json!({ "op": "add" })).await;
+        call(
+            host.clone(),
+            "POST",
+            format!("/api/rooms/{id}/bots"),
+            json!({ "op": "add" }),
+        )
+        .await;
     }
-    call(host.clone(), "POST", format!("/api/rooms/{id}/start"), json!({ "force": true })).await;
+    call(
+        host.clone(),
+        "POST",
+        format!("/api/rooms/{id}/start"),
+        json!({ "force": true }),
+    )
+    .await;
     {
         let room = srv.room(&id).unwrap();
-        room.lock().unwrap().game.as_ref().expect("match").quick_start().unwrap();
+        room.lock()
+            .unwrap()
+            .game
+            .as_ref()
+            .expect("match")
+            .quick_start()
+            .unwrap();
     }
 
     let acks = Arc::new(AtomicUsize::new(0));
@@ -312,7 +344,12 @@ async fn concurrent_ack_burst() {
             (t.elapsed(), r.status().as_u16())
         }
     };
-    post(sesis[0].clone(), "/api/rooms".into(), json!({ "name": "Burst" })).await;
+    post(
+        sesis[0].clone(),
+        "/api/rooms".into(),
+        json!({ "name": "Burst" }),
+    )
+    .await;
     let id: String = {
         // The helper returns the status only, so read the id from the list.
         let v: Value = http
@@ -331,12 +368,28 @@ async fn concurrent_ack_burst() {
         post(tok.clone(), format!("/api/rooms/{id}/join"), json!({})).await;
     }
     for _ in 0..2 {
-        post(sesis[0].clone(), format!("/api/rooms/{id}/bots"), json!({ "op": "add" })).await;
+        post(
+            sesis[0].clone(),
+            format!("/api/rooms/{id}/bots"),
+            json!({ "op": "add" }),
+        )
+        .await;
     }
-    post(sesis[0].clone(), format!("/api/rooms/{id}/start"), json!({ "force": true })).await;
+    post(
+        sesis[0].clone(),
+        format!("/api/rooms/{id}/start"),
+        json!({ "force": true }),
+    )
+    .await;
     {
         let room = srv.room(&id).unwrap();
-        room.lock().unwrap().game.as_ref().expect("match").quick_start().unwrap();
+        room.lock()
+            .unwrap()
+            .game
+            .as_ref()
+            .expect("match")
+            .quick_start()
+            .unwrap();
     }
     tokio::time::sleep(Duration::from_millis(100)).await;
 
@@ -345,14 +398,21 @@ async fn concurrent_ack_burst() {
     for round in 0..50 {
         let mut set = Vec::new();
         for tok in sesis.clone() {
-            set.push(post(tok, format!("/api/rooms/{id}/anim-done"), json!({ "seq": round % 3 })));
+            set.push(post(
+                tok,
+                format!("/api/rooms/{id}/anim-done"),
+                json!({ "seq": round % 3 }),
+            ));
         }
         for (d, c) in futures_util::future::join_all(set).await {
             lat.push(d);
             *codes.entry(c).or_insert(0) += 1;
         }
     }
-    let (n_ok, n_400) = (codes.get(&200).copied().unwrap_or(0), codes.get(&400).copied().unwrap_or(0));
+    let (n_ok, n_400) = (
+        codes.get(&200).copied().unwrap_or(0),
+        codes.get(&400).copied().unwrap_or(0),
+    );
     eprintln!(
         "6 concurrent ackers x50: p50={:?} p95={:?} max={:?} | 200={n_ok} 400={n_400} codes={codes:?}",
         pct(&mut lat.clone(), 0.5),

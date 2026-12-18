@@ -1249,24 +1249,24 @@ pub fn g_flow_18(step: &Step<'_>) -> Result<(), String> {
     }
     // Ranked must not pick before its ban phase is over. A pick in a window
     // that also still has an unbanned seat with `!ban_done` is a mid-ban pick.
-    if step.post.st.mode == game_core::MatchMode::Ranked as i32
-        && seen.iter().any(|(r, _)| *r == 1) {
-            // Every seat has finished ban (possibly a skip) before the first pick.
-            let unbanned = step
-                .condition
-                .st
-                .players
-                .iter()
-                .filter(|p| !p.ban_done)
-                .count();
-            // `condition` of a pick act is mid-pick-phase: bans are done. A window
-            // that contains a pick while some seat has not ban_done would mean
-            // ban was skipped.
-            if unbanned > 0 && !seen.iter().any(|(r, _)| *r == 0) {
-                return Err(format!(
-                    "pick ran with {unbanned} seats still owing a ban and no ban in the window"
-                ));
-            }
+    if step.post.st.mode == game_core::MatchMode::Ranked as i32 && seen.iter().any(|(r, _)| *r == 1)
+    {
+        // Every seat has finished ban (possibly a skip) before the first pick.
+        let unbanned = step
+            .condition
+            .st
+            .players
+            .iter()
+            .filter(|p| !p.ban_done)
+            .count();
+        // `condition` of a pick act is mid-pick-phase: bans are done. A window
+        // that contains a pick while some seat has not ban_done would mean
+        // ban was skipped.
+        if unbanned > 0 && !seen.iter().any(|(r, _)| *r == 0) {
+            return Err(format!(
+                "pick ran with {unbanned} seats still owing a ban and no ban in the window"
+            ));
         }
+    }
     Ok(())
 }

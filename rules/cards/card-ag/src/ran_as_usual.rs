@@ -18,14 +18,14 @@ pub const RAN_AS_USUAL: CardDef = CardDef::new(
     &[
         On::Play("", None, play),
         // TODO(规则书)（1）: G4: kind (Effect) is the category. The condition carries the
-        // whole guard body: target rel + `effect.has(Abnormal)` + the once-per-turn
-        // slot. Residual guard deleted. `abnormal_gate` raises the `effect` chain for
-        // every landing, self-applied included (「包括你的技能」); only the separate `ImmuneAll`
-        // check still skips `by == player_id`. Left in place (it narrows, never
-        // broadens) until the book rules on it. 规则书（1）: 「此卡可作为[反击]使用」
+        // whole guard body: target rel + `effect.has(Abnormal)`. Residual guard deleted.
+        // `abnormal_gate` raises the `effect` chain for every landing, self-applied
+        // included (「包括你的技能」); only the separate `ImmuneAll` check still skips
+        // `by == player_id`. Left in place (it narrows, never broadens) until the book
+        // rules on it. 规则书（1）: 「此卡可作为[反击]使用」; C-Q32: no once-per-turn limit.
         On::Counteract(
             &[ChainKind::Effect],
-            "target == owner && effect.has(Abnormal) && slot('asUsualTurn') != turn_key",
+            "target == owner && effect.has(Abnormal)",
             None,
             counteract),
         // The body-top applicability checks are the condition / residual guard
@@ -52,7 +52,6 @@ fn counteract(player_id: i32) -> card_sdk::Asked {
 }
 
 fn arm(player_id: i32) {
-    ctx::set_slot(player_id, "asUsualTurn", ctx::turn_key());
     ctx::log(
         player_id,
         &Msg::new(key!("ran_as_usual_armed")).player_id("who", player_id),

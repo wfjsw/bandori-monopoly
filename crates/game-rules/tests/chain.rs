@@ -222,6 +222,36 @@ fn one_seat_declares_twice_in_one_visit_before_the_next_seat_is_asked() {
     );
 }
 
+// GUARD-PERVISIT: the seventeenth declaration is still in the same visit,
+// not a silent rulebook cutoff at sixteen.
+#[test]
+fn one_seat_declares_the_seventeenth_counter_in_one_visit() {
+    let mut t = Table::with_rules(&["", "", ""], common::fixture_rules());
+    t.clean();
+    t.begin_turn(0);
+    t.give(0, &["TEST:aimer"]);
+    t.set_money(0, 1_000_000);
+    let probes = vec!["TEST:probe"; 17];
+    t.set_hand(2, &probes);
+    t.play(0, "TEST:aimer").unwrap();
+    for declared in 1..=17 {
+        assert_eq!(
+            t.asked(),
+            vec![2],
+            "declaration {declared} keeps P2's visit: {}",
+            t.dump_prompt()
+        );
+        t.counteract(2, "TEST:probe").unwrap();
+        assert_eq!(t.hand(2).len(), 17 - declared, "card {declared} declared");
+    }
+    assert!(t.prompt().is_none(), "{}", t.dump_prompt());
+    // The event tail is bounded, so the first (n = 0) probe may fall out of
+    // the log. The last of 17 bodies has n = 16 and is the actual boundary.
+    let probe_n = ev_args(&t, "probe_fired", "n");
+    assert_eq!(probe_n.last(), Some(&16), "the seventeenth body resolves");
+    assert_eq!(who_of(&t, "probe_fired").last(), Some(&2));
+}
+
 // ruling 2026-10-07: 「…or voluntarily abandon」 -- an explicit pass ends the
 // visit even while the seat still holds an eligible card; only then does
 // priority advance. (The old rule advanced priority on the declaration itself

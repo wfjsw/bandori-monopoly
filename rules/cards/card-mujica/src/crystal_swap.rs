@@ -25,7 +25,9 @@ pub const CRYSTAL_SWAP: CardDef = CardDef::new(
         .name(r#"会被骗着买水晶的人"#)
         .raw_name(r#"会被骗着买水晶的人"#)
         .tags(&[])
-        .text(CardText::para(r#"将场上1张卡上的1个[奇迹水晶]，移动到另一张可以放置[奇迹水晶]的卡上。"#))
+        .text(CardText::para(
+            r#"将场上1张卡上的1个[奇迹水晶]，移动到另一张可以放置[奇迹水晶]的卡上。"#,
+        ))
         // sheet cell J13
         .fields(&[("group", r#"Ave Mujica"#), ("owner", "")]),
 );

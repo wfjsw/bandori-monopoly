@@ -40,12 +40,6 @@ pub(crate) const MAX_PAY_REVERSALS: u8 = 8;
 /// after this many the settle runs where the mover is standing (and logs).
 /// Same spirit as the engine's other loop caps.
 pub(crate) const MAX_SETTLE_REDIRECTS: u32 = 8;
-/// Rulebook-level runaway guard (STACK-01): two cards can settle each other
-/// forever (笑容大游行's `SettleBody` self-nest is one real instance). The
-/// work-stack keeps the **Rust stack** flat; this cap is only the rules-level
-/// termination rule -- log and stop after N nested settles.
-/// TODO(规则书): the book states no settle-depth bound.
-pub const MAX_SETTLE_DEPTH: u32 = 64;
 
 /// Fold the plan's **shape** writes into the running move -- but only the ones
 /// the `moveBefore` window (or any earlier writer) actually changed.
@@ -1738,12 +1732,9 @@ impl PlayCtx<'_> {
         if self.out(player_id) || !self.playing() {
             return Ok(());
         }
-        // Rulebook-level depth guard (STACK-01): not the stack-safety
-        // mechanism -- the work stack is -- but the rules themselves can loop
-        // forever (two cards settling each other). Log and stop after
-        // [`MAX_SETTLE_DEPTH`] nested settles.
-        // Depth cap lives in `step_settle` (both this path and a work-stack
-        // `SettleWork` go through it).
+        // No fixed rulebook depth cap: the work queue/stack carries the chain.
+        // Depth accounting lives in `step_settle` (both this path and a
+        // work-stack `SettleWork` go through it).
         let m = self.card_settle_move(player_id, tile, is_main_move);
         // The named tile is an identity: the frame pins it and does not let a
         // swap re-resolve it. The position is only the slot it stands at.
@@ -2995,22 +2986,7 @@ impl PlayCtx<'_> {
     /// that asked for it) finish before this settle's next stage, exactly
     /// where `settle_at` returned to the hook body.
     pub fn step_settle(&mut self, frame: &mut crate::engine::work::SettleFrame) -> Flow<()> {
-        // Rulebook runaway guard (not stack safety): two cards can settle each
-        // other forever. Count only while a settle is actually in flight.
-        // Rulebook runaway guard: cap settles per pump chain.
-        if !self.note_settle_op() {
-            self.w.log(
-                "text",
-                frame.player as i32,
-                Msg::new("log.settle_depth_cap")
-                    .player_id("who", frame.player as i32)
-                    .i("n", MAX_SETTLE_DEPTH as i64),
-            );
-            if frame.scoped {
-                self.w.end_plan(false);
-            }
-            return Ok(());
-        }
+        // No fixed rulebook depth: the work queue/stack carries the chain.
         // One entry per frame, pushed on its **first** step only: a parked
         // frame keeps `stack_idx`, so a resume never pushes again. The
         // `nextSettle` factor is consumed here (and reset), so it lands on
@@ -3181,6 +3157,10 @@ impl PlayCtx<'_> {
                     let (i, at, tl) = (frame.player, frame.at, frame.tile);
                     let m = frame.m.clone();
                     let facts = self.settle_facts();
+                    // Advance before the raise: a nested settle suspends the
+                    // drive, and ContinueSettleWork must not run this hook
+                    // afresh after the resumed drive completes.
+                    frame.stage = SettleStage::SettleTile;
                     let si = raise!(
                         self,
                         "settleBody",
@@ -3196,8 +3176,6 @@ impl PlayCtx<'_> {
                             super::cx::SettleOutcome::Cancelled;
                         self.settle_stack[frame.stack_idx].body_replaced = true;
                         frame.stage = SettleStage::RaiseSettleAfter;
-                    } else {
-                        frame.stage = SettleStage::SettleTile;
                     }
                     true
                 }

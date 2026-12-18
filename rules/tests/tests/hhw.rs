@@ -1,9 +1,24 @@
 //! Black-box rulebook tests for Hello, Happy World! (hhw).
 //! Spec: `target/scratch/rb/hhw.md` (live Google Sheet extract).
 
-#![allow(unused_variables, unused_imports, unused_must_use, unused_parens, non_snake_case, clippy::duplicated_attributes)]
-#![allow(clippy::needless_range_loop, clippy::if_same_then_else, clippy::collapsible_if, clippy::nonminimal_bool, clippy::identity_op, clippy::unnecessary_cast, clippy::redundant_closure_for_method_calls, clippy::or_fun_call)]
-
+#![allow(
+    unused_variables,
+    unused_imports,
+    unused_must_use,
+    unused_parens,
+    non_snake_case,
+    clippy::duplicated_attributes
+)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::nonminimal_bool,
+    clippy::identity_op,
+    clippy::unnecessary_cast,
+    clippy::redundant_closure_for_method_calls,
+    clippy::or_fun_call
+)]
 #![allow(dead_code)]
 
 mod common;
@@ -899,13 +914,15 @@ fn black_suits_pass_from_real_circle_gets_no_reward() {
     let before = t.money(0);
     // CRUSH adds one d20; 20 + 8 = 28, from CiRCLE to 弦卷集团.
     t.set_discard(0, &["通用:GREAT!"]);
-    t.give_play(0, "RAS:（MASKING）CRUSH ON THE DRUM!!!").unwrap();
+    t.give_play(0, "RAS:（MASKING）CRUSH ON THE DRUM!!!")
+        .unwrap();
     drain(&mut t);
     t.dice(&[20, 8]);
     t.roll(0).unwrap();
     assert_eq!(t.pos(0), group, "the walk reached the borrowed tile");
     assert!(
-        t.prompt().is_none_or(|p| !p.title.key().contains("pass_reward")),
+        t.prompt()
+            .is_none_or(|p| !p.title.key().contains("pass_reward")),
         "real CiRCLE is the move start, so no borrowed pass reward: {}",
         t.dump_prompt()
     );
@@ -1046,7 +1063,11 @@ fn dream_return_band_double_sees_rent_and_pre_written_crystals() {
     t.set_pos(2, (blue + 60 - 1) % 60);
     t.dice(&[1]);
     t.roll(2).unwrap();
-    assert!(t.counteract_offered("HHW:梦幻的回礼"), "{}", t.dump_prompt());
+    assert!(
+        t.counteract_offered("HHW:梦幻的回礼"),
+        "{}",
+        t.dump_prompt()
+    );
     t.counteract(0, "HHW:梦幻的回礼").unwrap();
     t.answer_tile(0, blue).unwrap();
 
@@ -1063,7 +1084,11 @@ fn dream_return_band_double_sees_rent_and_pre_written_crystals() {
             t.decline();
         }
     }
-    assert!(doubled, "band did not see the rent: {:?}", t.recent_keys(15));
+    assert!(
+        doubled,
+        "band did not see the rent: {:?}",
+        t.recent_keys(15)
+    );
     assert_eq!(t.state(0, "skill.hhw.who"), 1);
     assert_eq!(t.state(0, "skill.hhw.who2"), 2);
     assert_eq!(money_before[0] - t.money(0), 280);
@@ -1285,7 +1310,12 @@ fn wacha_mocha_jump_offered_on_an_end_turn_from_the_operation_phase() {
         .expect("aquarium offered");
     t.answer(0, k as i32).unwrap();
     drain(&mut t);
-    assert_eq!(t.pos(0), aquarium, "the phase-end offer teleported: {:?}", t.recent_keys(15));
+    assert_eq!(
+        t.pos(0),
+        aquarium,
+        "the phase-end offer teleported: {:?}",
+        t.recent_keys(15)
+    );
     assert!(!t.on_field(0, "HHW:（花音）Wacha Mocha 啪嗒进行曲"));
     assert_eq!(t.token(0, "水母标记"), 0, "markers cleared");
 }
@@ -1617,7 +1647,8 @@ fn band_record_is_per_player_and_consumed_once() {
     t.roll(0).unwrap();
     while t.prompt().is_some() {
         let d = t.dump_prompt();
-        if d.contains("double") || d.contains("倍") || d.contains("传播") || d.contains("smile") {
+        if d.contains("double") || d.contains("倍") || d.contains("传播") || d.contains("smile")
+        {
             t.answer_one(0).unwrap();
         } else {
             t.decline();
@@ -2070,12 +2101,57 @@ fn misaki_effective_steps(next_steps: Option<i32>) -> Table {
     t
 }
 
+// C-Q66: 「之间」 excludes both the planned start and the planned end.
+#[test]
+fn g04_misaki_span_excludes_start_and_end() {
+    for (rival, endpoint) in [(10, "start"), (14, "end")] {
+        let mut t = misaki_window(rival);
+        t.dice(&[4]);
+        t.roll(0).unwrap();
+        assert!(
+            !t.counteract_offered("HHW:（美咲）"),
+            "P1 on the {endpoint} is not offered: {}",
+            t.dump_prompt()
+        );
+        drain(&mut t);
+        assert_eq!(t.pos(0), 14, "the ordinary walk completes");
+    }
+}
+
+// C-Q67: 「那格及相邻2格」 is the destination and two tiles on each side.
+#[test]
+fn g04_misaki_charges_the_destination_and_two_tiles_each_side() {
+    let mut t = Table::vanilla(6);
+    t.set_pos(0, 10);
+    for (who, pos) in [(1, 13), (2, 11), (3, 12), (4, 14), (5, 15)] {
+        t.set_pos(who, pos);
+    }
+    t.set_fire(0, 1, 1);
+    t.give(0, &["HHW:（美咲）", "TEST:fireRoll"]);
+    t.play(0, "TEST:fireRoll").unwrap();
+    drain(&mut t);
+    t.dice(&[4]);
+    t.roll(0).unwrap();
+    t.counteract(0, "HHW:（美咲）").unwrap();
+    let k = t
+        .option("PlayerId(1)")
+        .unwrap_or_else(|| panic!("P1 not offered: {}", t.dump_prompt()));
+    t.answer(0, k).unwrap();
+    drain(&mut t);
+    assert_eq!(t.pos(0), 13);
+    assert_eq!(t.money(0), 12_500, "five players pay 500");
+    for who in 1..=5 {
+        assert_eq!(t.money(who), 9_500, "P{who} is on the five-tile span");
+    }
+}
+
 // 规则书: 「预定移动终点」 -- the endpoint is the effective length, so a
 // `next_steps` bound past the raw face widens the span.
 #[test]
 fn g04_misaki_span_uses_next_steps() {
-    // With `next_steps` 5 the span is 10..15 and P1 on 15 is inside it.
-    let mut t = misaki_effective_steps(Some(5));
+    // With `next_steps` 6 the span excludes endpoints 10 and 16, so P1 on 15
+    // is still inside it.
+    let mut t = misaki_effective_steps(Some(6));
     assert!(
         t.counteract_offered("HHW:（美咲）"),
         "next_steps widens the span: {}",

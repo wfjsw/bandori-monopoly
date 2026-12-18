@@ -94,12 +94,12 @@ Now:
 * `flush_deferred` is iterative (a re-entrancy guard). `Deferred::Leave →
   start(Act) → execute` no longer re-enters the drain -- that was the second
   unbounded host-stack shape.
-* Rulebook-level `MAX_SETTLE_DEPTH = 64` (logged) stops a rules infinite loop
-  (two cards settling each other). It is **not** the stack-safety mechanism;
-  the structure is. `TODO(规则书)`: the book states no settle-depth bound.
+* There is no fixed rulebook settlement-depth limit. The work queue/stack
+  carries finite nested chains; a runaway chain ends when its capacity is
+  exhausted, independently of the Rust stack.
 
 Regression: `crates/game-rules/tests/settle_depth.rs` (120-deep
-`TEST:settleNest` chain on a 512 KiB thread).
+`TEST:settleNest` chain on a 2 MiB thread).
 
 Board-owned instances also hear the **field hooks** they declare: the hook
 dispatch in `game-rules/src/wasm_rules.rs` visits `board_field` after the

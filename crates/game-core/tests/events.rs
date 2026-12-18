@@ -45,7 +45,6 @@ fn member(id: i32) -> RoomMember {
 }
 
 fn new_match(rules: Arc<dyn CardRules>) -> Match {
-    
     Match::new(
         data(),
         rules,

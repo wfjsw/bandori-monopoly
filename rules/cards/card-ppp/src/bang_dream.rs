@@ -1,4 +1,3 @@
-
 //!
 //! 规则书（docs/rulebook/cards.json, id `PPP:Bang Dream!`）:
 //! > Bang Dream!：
@@ -20,7 +19,16 @@ pub const BANG_DREAM: CardDef = CardDef::new(
         .name(r#"Bang Dream!"#)
         .raw_name(r#"Bang Dream!"#)
         .tags(&[r#"手"#])
-        .text(CardText::of(&[sec(r#"[手]："#, &[para(r#"依次进行以下操作："#), steps(&[r#"为[使用者]的乐队技能卡添加1个[奇迹水晶]。"#, r#"[传送]至任意[使用者]拥有的格子，且可选择盖房。"#])])]))
+        .text(CardText::of(&[sec(
+            r#"[手]："#,
+            &[
+                para(r#"依次进行以下操作："#),
+                steps(&[
+                    r#"为[使用者]的乐队技能卡添加1个[奇迹水晶]。"#,
+                    r#"[传送]至任意[使用者]拥有的格子，且可选择盖房。"#,
+                ]),
+            ],
+        )]))
         // sheet cell B7
         .fields(&[("group", r#"Poppin' Party"#), ("owner", "")]),
 );

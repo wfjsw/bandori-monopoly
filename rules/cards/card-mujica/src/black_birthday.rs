@@ -15,13 +15,23 @@ pub const BLACK_BIRTHDAY: CardDef = CardDef::new(
     "Mujica:黑色生日",
     &[On::Play("", Some(cant_play), black_birthday)],
 )
-.props(&[(card_sdk::abi::prop::SONG, 1)]).meta(&card_sdk::meta::CardMeta::new()
+.props(&[(card_sdk::abi::prop::SONG, 1)])
+.meta(
+    &card_sdk::meta::CardMeta::new()
         .name(r#"黑色生日"#)
         .raw_name(r#"黑色生日"#)
         .tags(&[])
-        .text(CardText::of(&[sec(r#""#, &[para(r#"你以外的每名玩家，根据其资金数额进行对应操作："#), para(r#"- 资金不多于1000：向你[支付]800资金。"#), para(r#"- 资金大于1000：向你分别进行2次[支付]，每次200资金。"#)])]))
+        .text(CardText::of(&[sec(
+            r#""#,
+            &[
+                para(r#"你以外的每名玩家，根据其资金数额进行对应操作："#),
+                para(r#"- 资金不多于1000：向你[支付]800资金。"#),
+                para(r#"- 资金大于1000：向你分别进行2次[支付]，每次200资金。"#),
+            ],
+        )]))
         // sheet cell J14
-        .fields(&[("group", r#"Ave Mujica"#), ("owner", "")]));
+        .fields(&[("group", r#"Ave Mujica"#), ("owner", "")]),
+);
 
 fn cant_play(player_id: i32) -> Option<Msg> {
     // TODO(规则书)（「每名你以外」）:

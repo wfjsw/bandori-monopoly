@@ -4970,6 +4970,26 @@ fn drawer_play(player_id: i32) -> card_sdk::Asked {
     Ok(())
 }
 
+/// Draws one card at every turn end, including another player's turn.
+const DRAW_ON_TURN_END: CardDef = CardDef::new(
+    "TEST:drawOnTurnEnd",
+    &[
+        On::Play("", None, draw_on_turn_end_play),
+        On::Action(Action::TurnEndAfter("card.placed", None, draw_on_turn_end)),
+    ],
+);
+
+fn draw_on_turn_end_play(player_id: i32) -> card_sdk::Asked {
+    ctx::set_dest(ctx::Dest::Field, card_sdk::abi::ZoneChangeCause::Play);
+    ctx::place_card(player_id, "TEST:drawOnTurnEnd", &Msg::new(key!("draw_on_turn_end")));
+    Ok(())
+}
+
+fn draw_on_turn_end(player_id: i32) -> card_sdk::Asked {
+    ctx::draw(player_id, 1)?;
+    Ok(())
+}
+
 /// Runs a named card from **outside a hand press** (`play_from_hand` false),
 /// the shape a draw-pile auto-play takes (ABI-08).
 const PLAY_SAKIKO: CardDef = CardDef::new("TEST:playSakiko", &[On::Play("", None, play_sakiko)]);
@@ -5260,6 +5280,7 @@ card_sdk::ruleset!(&[
     REHOMER,
     TILE_PROBE,
     DRAWER,
+    DRAW_ON_TURN_END,
     PLAY_SAKIKO,
     TUTOR,
     FLIP_DOWN,
