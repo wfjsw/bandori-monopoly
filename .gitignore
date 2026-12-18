@@ -78,3 +78,5 @@ docs/ui-ref
 
 # durable online replay archive (server --records default)
 /records/
+
+/memory/
