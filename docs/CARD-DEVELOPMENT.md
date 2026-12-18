@@ -2,7 +2,7 @@
 
 This guide takes a card from its rulebook passage to a tested, buildable, replayable, and deployable rule. It focuses on the authoring workflow; the complete trigger, payment, guard, and replay references are in [CARDS.md](CARDS.md), [GUARDS.md](GUARDS.md), [ACTIVATION.md](ACTIVATION.md), and [REPLAY.md](REPLAY.md).
 
-> **Read the current source.** This worktree was checked at commit `c274384e`, where `card_sdk::abi::ABI_VERSION` is `126`. Treat the source, not a historical version in an example, as authoritative. In particular, ordinary effect bodies return `card_sdk::Asked`, and `ctx::set_dest` requires a `ZoneChangeCause`.
+> **Read the current source.** This worktree was checked at commit `ff825f35` (base `c274384e`), where `card_sdk::abi::ABI_VERSION` is `126`. Treat the source, not a historical version in an example, as authoritative. In particular, ordinary effect bodies return `card_sdk::Asked`, and `ctx::set_dest` requires a `ZoneChangeCause`.
 
 ## 1. Architecture and execution model
 
