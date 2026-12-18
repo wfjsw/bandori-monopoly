@@ -3,7 +3,7 @@
 // straight into the menu (or, with a route in the URL and a profile on disk,
 // back to that screen) -- there is no tap-to-start gate.
 
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { navigate } from "../../app/router";
 import { setBackdrop } from "../../app/Stage";
 import { installFonts, loadManifest, res } from "../../core/assets";
@@ -11,8 +11,10 @@ import { loadCardLocales } from "../../i18n";
 import { playSceneBgm, unlockAudio } from "../../core/audio";
 import { engineReady, loadGameData } from "../../core/data";
 import { preloadImage } from "../../core/preload";
-import { createProfile, hasProfile, loadProfile, startProfileSync } from "../../core/store";
+import { createProfile, hasFirstLaunchChoice, hasProfile, loadProfile, markFirstLaunchChoice, startProfileSync } from "../../core/store";
 import { warmSoloAfterSources } from "../../game/session";
+import { flushProfileSync, profileSync } from "../../core/profileSync";
+import { login } from "../../net/oidc";
 import { Btn } from "../../ui/Button";
 import { toast } from "../../ui/Toast";
 import s from "./Boot.module.css";
@@ -135,7 +137,38 @@ function loadAll(progress: (p: number) => void, resume: boolean): Promise<void> 
   return loading;
 }
 
-type Stage = "loading" | "create" | "error";
+type Stage = "loading" | "create" | "welcome" | "error";
+type FirstLaunchStage = "create" | "welcome" | "ready";
+const LEGACY_CHOICE_KEY = "firstLaunchLegacyChoice";
+
+/** A cached profile is enough for legacy devices. The choice key covers a
+ * newly-created guest after refresh/logout; an existing account never sees the
+ * guest welcome even if this device has not written the key yet. */
+export function firstLaunchStage(profileExists: boolean, choiceMade: boolean, authenticated: boolean): FirstLaunchStage {
+  if (!profileExists) return "create";
+  return choiceMade || authenticated ? "ready" : "welcome";
+}
+
+function hasLegacyChoice(): boolean {
+  return localStorage.getItem(LEGACY_CHOICE_KEY) === "done";
+}
+
+function markLegacyChoice(): void {
+  localStorage.setItem(LEGACY_CHOICE_KEY, "done");
+}
+
+export interface FirstLaunchProfileDeps {
+  hasProfile: () => boolean;
+  createProfile: (name: string) => unknown;
+  startProfileSync: () => void;
+}
+
+/** Both welcome buttons use this same initialization. The caller's guard and
+ * the store check make repeat submits and StrictMode remounts idempotent. */
+export function prepareFirstLaunchProfile(name: string, deps: FirstLaunchProfileDeps): void {
+  if (!deps.hasProfile()) deps.createProfile(name);
+  deps.startProfileSync();
+}
 
 /**
  * One-shot boot: manifest, fonts, then `loadGameData` (ruleset + tables + the
@@ -163,7 +196,10 @@ function useBootAssets(opts: {
       .then(() => {
         if (!alive) return;
         playSceneBgm("boot");
-        if (!hasProfile()) return setStage("create");
+        // A profile from before the choice feature is an existing player, not a
+        // half-created new device. New profiles enter through create -> welcome.
+        const first = firstLaunchStage(hasProfile(), hasFirstLaunchChoice() || hasLegacyChoice(), profileSync.getState().session?.authenticated === true);
+        if (first !== "ready") return setStage(first);
         // No tap gate: keep a deep route, or land on the menu. Deliberately no
         // `unlockAudio` here -- that would flip `unlocked` before a gesture and
         // the global pointerdown handler would then skip the real resume/play.
@@ -188,36 +224,82 @@ export function BootController({ resume, onReady }: { resume: boolean; onReady: 
   const [p, setP] = useState(0);
   const [stage, setStage] = useState<Stage>("loading");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const created = useRef(false);
   useBootAssets({ resume, onReady, setP, setStage, setError });
 
   const create = async (name: string) => {
+    if (created.current || busy) return;
+    setBusy(true);
     // Profile maths lives in the engine. The create screen can show before the
     // engine is up (first run still waits in `loadAll`, but a failure here is
     // the one path that may still be pending).
     try {
       await engineReady;
+      created.current = true;
+      markLegacyChoice();
+      prepareFirstLaunchProfile(name, { hasProfile, createProfile, startProfileSync });
+      // Establish the account/guest identity before deciding whether the new
+      // welcome is necessary. A save error is not an engine boot error.
+      await flushProfileSync().catch(() => undefined);
+      if (profileSync.getState().session?.authenticated === true) {
+        markFirstLaunchChoice();
+        markLegacyChoice();
+        finish();
+      } else {
+        setStage("welcome");
+      }
     } catch (err) {
       setError(String((err as Error).message ?? err));
       setStage("error");
-      return;
+    } finally {
+      setBusy(false);
     }
-    createProfile(name);
-    startProfileSync();
+  };
+
+  const finish = () => {
     unlockAudio();
     if (!resume) navigate({ name: "menu" }, { replace: true });
     onReady();
   };
 
-  return <Boot progress={p} stage={stage} error={error} onCreate={create} />;
+  const guest = () => {
+    if (busy) return;
+    markFirstLaunchChoice();
+    markLegacyChoice();
+    finish();
+  };
+
+  const beginLogin = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      // The guest has been created and imported above; flush any later edits
+      // before OIDC leaves the page, then remember the choice before redirect.
+      await flushProfileSync();
+      markFirstLaunchChoice();
+      markLegacyChoice();
+      login();
+    } catch {
+      // profileSync publishes the save failure; stay on the welcome to retry.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <Boot progress={p} stage={stage} error={error} busy={busy} onCreate={create} onGuest={guest} onLogin={beginLogin} />;
 }
 
 /** Presentational splash. This component never loads data or changes routes. */
-export function Boot({ progress, status, stage = "loading", error = "", onCreate }: {
+export function Boot({ progress, status, stage = "loading", error = "", busy = false, onCreate, onGuest, onLogin }: {
   progress?: number;
   status?: ReactNode;
   stage?: Stage;
   error?: string;
+  busy?: boolean;
   onCreate?: (name: string) => void | Promise<void>;
+  onGuest?: () => void;
+  onLogin?: () => void | Promise<void>;
 }) {
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
   const [name, setName] = useState("");
@@ -225,7 +307,7 @@ export function Boot({ progress, status, stage = "loading", error = "", onCreate
   const create = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return toast(tr("boot.nameEmpty"));
-    await onCreate?.(name);
+    await onCreate?.(name.trim());
   };
 
   const indeterminate = progress === undefined;
@@ -240,7 +322,7 @@ export function Boot({ progress, status, stage = "loading", error = "", onCreate
           <div style={indeterminate ? undefined : { width: `${Math.round(value * 100)}%` }} />
         </div>
         <div className={stage === "error" ? s.error : s.status}>
-          {stage === "loading" ? status ?? tr("boot.loading") : stage === "error" ? error : tr("boot.needSave")}
+          {stage === "loading" ? status ?? tr("boot.loading") : stage === "error" ? error : stage === "welcome" ? tr("boot.welcomeTitle") : tr("boot.needSave")}
         </div>
       </div>
       {stage === "create" && (
@@ -249,8 +331,21 @@ export function Boot({ progress, status, stage = "loading", error = "", onCreate
             <h2>{tr("boot.createTitle")}</h2>
             <p>{tr("boot.createText")}</p>
             <input className={s.input} maxLength={16} placeholder={tr("boot.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-            <Btn kind="pink" type="submit" wide>{tr("common.start")}</Btn>
+            <Btn kind="pink" type="submit" wide disabled={busy}>{tr("common.start")}</Btn>
           </form>
+        </div>
+      )}
+      {stage === "welcome" && (
+        <div className={s.createBack}>
+          <section className={s.create} aria-labelledby="welcome-title">
+            <h2 id="welcome-title">{tr("boot.welcomeTitle")}</h2>
+            <p>{tr("boot.welcomeText")}</p>
+            <div className={s.choices}>
+              <Btn kind="pink" type="button" wide disabled={busy} onClick={() => void onLogin?.()}>{tr("boot.login")}</Btn>
+              <Btn type="button" wide disabled={busy} onClick={onGuest}>{tr("boot.guestPlay")}</Btn>
+            </div>
+            <p className={s.welcomeHint}>{tr("boot.welcomeHint")}</p>
+          </section>
         </div>
       )}
     </div>

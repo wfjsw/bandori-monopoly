@@ -9,6 +9,7 @@ import { bindProfileStore, profileSync, startProfileSync } from "./profileSync.t
 const account = kv("account");
 const PROFILE_KEY = "profile";
 const SETTINGS_KEY = "settings";
+const FIRST_LAUNCH_CHOICE_KEY = "firstLaunchChoice";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export function today(): string {
@@ -67,6 +68,16 @@ export function profileJson(): string {
 
 export function hasProfile(): boolean {
   return profile !== null;
+}
+
+/** Device-local record of the first-run choice. Existing profiles and logged-in
+ * sessions bypass the welcome even before this key is written. */
+export function hasFirstLaunchChoice(): boolean {
+  return account.get(FIRST_LAUNCH_CHOICE_KEY) === "done";
+}
+
+export function markFirstLaunchChoice(): void {
+  account.set(FIRST_LAUNCH_CHOICE_KEY, "done");
 }
 
 export function createProfile(name: string): PlayerProfile {
