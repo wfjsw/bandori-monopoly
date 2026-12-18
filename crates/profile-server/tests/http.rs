@@ -52,6 +52,193 @@ async fn sign_in_is_stable_by_name() {
     );
 }
 
+fn oidc_session(dir: &std::path::Path, account_id: &str) -> (String, String) {
+    let store = profile_server::session::SessionStore::open(std::path::Path::new(dir)).unwrap();
+    let session = store
+        .create_session(
+            account_id,
+            "https://issuer.example",
+            "subject",
+            None,
+            None,
+            None,
+            profile_server::now(),
+        )
+        .unwrap();
+    (session.id, session.csrf)
+}
+
+#[tokio::test]
+async fn oidc_cookie_reads_and_writes_profile_with_csrf() {
+    let dir = tempdir();
+    let account = {
+        let store = Store::open(&dir).unwrap();
+        store
+            .ensure_identity(
+                "https://issuer.example",
+                "cookie-user",
+                "Cookie",
+                profile_server::now(),
+            )
+            .unwrap()
+    };
+    let (id, csrf) = oidc_session(&dir, &account.id);
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let cookie = format!("__Host-bm_session={id}");
+
+    let response = http
+        .get(format!("{base}/api/profile"))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let response = http
+        .put(format!("{base}/api/profile"))
+        .header("Cookie", &cookie)
+        .json(&json!({"profile": {"coins": 7}, "baseRevision": 0}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 403, "cookie write requires CSRF");
+    let response = http
+        .put(format!("{base}/api/profile"))
+        .header("Cookie", &cookie)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({"profile": {"coins": 7}, "baseRevision": 0}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let value: Value = http
+        .get(format!("{base}/api/profile"))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(value["profile"], r#"{"coins":7}"#);
+}
+
+#[tokio::test]
+async fn oidc_cookie_can_import_an_object_profile() {
+    let dir = tempdir();
+    let account = Store::open(&dir)
+        .unwrap()
+        .ensure_identity(
+            "https://issuer.example",
+            "import-user",
+            "Import",
+            profile_server::now(),
+        )
+        .unwrap();
+    let (id, csrf) = oidc_session(&dir, &account.id);
+    let base = spawn(&dir).await;
+    let response = reqwest::Client::new()
+        .post(format!("{base}/api/auth/profile/import"))
+        .header("Cookie", format!("__Host-bm_session={id}"))
+        .header("X-CSRF-Token", csrf)
+        .json(&json!({"profile": {"playerName": "Import"}}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let value: Value = response.json().await.unwrap();
+    assert_eq!(value["profile"], r#"{"playerName":"Import"}"#);
+    assert_eq!(value["revision"], 1);
+}
+
+#[tokio::test]
+async fn linked_account_requires_authentication_not_only_its_display_name() {
+    let dir = tempdir();
+    let store = Store::open(&dir).unwrap();
+    let account = store
+        .ensure_identity(
+            "https://issuer.example",
+            "linked-user",
+            "Linked",
+            profile_server::now(),
+        )
+        .unwrap();
+    let base = spawn(&dir).await;
+    let guest = reqwest::Client::new()
+        .post(format!("{base}/api/session"))
+        .json(&json!({"player": "Linked"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(guest.status(), 401);
+
+    let wrong = store
+        .ensure_account("Other", "", "", profile_server::now())
+        .unwrap();
+    let (wrong_id, _) = oidc_session(&dir, &wrong.id);
+    let response = reqwest::Client::new()
+        .post(format!("{base}/api/session"))
+        .header("Cookie", format!("__Host-bm_session={wrong_id}"))
+        .json(&json!({"player": "Other"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        200,
+        "OIDC authentication does not block unrelated legacy guests"
+    );
+    let response = reqwest::Client::new()
+        .post(format!("{base}/api/session"))
+        .header("Cookie", format!("__Host-bm_session={wrong_id}"))
+        .json(&json!({"player": "Linked"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        401,
+        "another OIDC account cannot take over"
+    );
+
+    let (id, _) = oidc_session(&dir, &account.id);
+    let base = spawn(&dir).await;
+    let response = reqwest::Client::new()
+        .post(format!("{base}/api/session"))
+        .header("Cookie", format!("__Host-bm_session={id}"))
+        .json(&json!({"player": "Linked"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let value: Value = response.json().await.unwrap();
+    let legacy = value["token"].as_str().unwrap();
+    let response = reqwest::Client::new()
+        .post(format!("{base}/api/session"))
+        .header("Cookie", format!("bm_profile={legacy}"))
+        .json(&json!({"player": "Linked"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        200,
+        "the existing legacy cookie is also trusted"
+    );
+    let response = reqwest::Client::new()
+        .post(format!("{base}/api/session"))
+        .bearer_auth(legacy)
+        .json(&json!({"player": "Linked"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        200,
+        "existing legacy tickets stay accepted"
+    );
+}
+
 #[tokio::test]
 async fn profile_round_trips_and_is_per_account() {
     let dir = tempdir();

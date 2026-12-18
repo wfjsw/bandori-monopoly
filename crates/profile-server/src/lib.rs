@@ -56,7 +56,7 @@ use serde::{Deserialize, Serialize};
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::services::ServeDir;
 
-use crate::auth::{Auth, COOKIE};
+use crate::auth::{Auth, ProfileAuth, COOKIE};
 use crate::error::{ApiError, ApiResult};
 use crate::store::{random_hex, GameServer};
 
@@ -119,6 +119,24 @@ pub struct SessionView {
     pub account: AccountView,
 }
 
+fn deserialize_profile<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Profile {
+        Text(String),
+        Object(serde_json::Map<String, serde_json::Value>),
+    }
+    match Profile::deserialize(deserializer)? {
+        Profile::Text(profile) => Ok(profile),
+        Profile::Object(profile) => {
+            serde_json::to_string(&profile).map_err(serde::de::Error::custom)
+        }
+    }
+}
+
 fn view(token: String, a: &store::Account) -> SessionView {
     SessionView {
         token,
@@ -147,6 +165,7 @@ pub async fn health(State(app): S) -> Json<serde_json::Value> {
 /// first use (there is no password; the id, not the name, is the identity).
 pub async fn create_session(
     State(app): S,
+    headers: header::HeaderMap,
     Json(req): Json<SessionRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let player = net::clean_name(&req.player);
@@ -156,6 +175,15 @@ pub async fn create_session(
     let account = app
         .store
         .ensure_account(&player, &req.persona, &req.cn_id, now())?;
+    if app.store.account_is_linked(&account.id) {
+        let legacy = auth::legacy_claims(&app, &headers);
+        let local = oidc::local_session(&app, &headers);
+        if !legacy.is_some_and(|claims| claims.sub == account.id)
+            && !local.is_some_and(|session| session.account_id == account.id)
+        {
+            return Err(ApiError::unauthorized());
+        }
+    }
     let token = profile_token::mint_now(
         &app.secret,
         &account.id,
@@ -202,10 +230,10 @@ pub struct ProfileView {
     pub account_id: String,
 }
 
-pub async fn get_profile(State(app): S, Auth(claims): Auth) -> ApiResult<Json<ProfileView>> {
+pub async fn get_profile(State(app): S, auth: ProfileAuth) -> ApiResult<Json<ProfileView>> {
     let a = app
         .store
-        .account(&claims.sub)
+        .account(&auth.account_id)
         .ok_or_else(ApiError::unauthorized)?;
     Ok(Json(ProfileView {
         profile: a.profile,
@@ -216,6 +244,7 @@ pub async fn get_profile(State(app): S, Auth(claims): Auth) -> ApiResult<Json<Pr
 
 #[derive(Debug, Deserialize)]
 pub struct ProfileReq {
+    #[serde(deserialize_with = "deserialize_profile")]
     pub profile: String,
     #[serde(rename = "baseRevision")]
     pub base_revision: Option<u64>,
@@ -223,15 +252,20 @@ pub struct ProfileReq {
 
 pub async fn put_profile(
     State(app): S,
-    Auth(claims): Auth,
+    headers: header::HeaderMap,
+    auth: ProfileAuth,
     Json(req): Json<ProfileReq>,
 ) -> ApiResult<Json<serde_json::Value>> {
+    if let Some(session) = auth.local_session {
+        oidc::csrf(&headers, &session)?;
+    }
+    oidc::validate_profile(&req.profile)?;
     if req.profile.len() > MAX_PROFILE {
         return Err(ApiError::bad("err.profile.too_large"));
     }
     let (_, revision) =
         app.store
-            .set_profile_revision(&claims.sub, req.profile, req.base_revision)?;
+            .set_profile_revision(&auth.account_id, req.profile, req.base_revision)?;
     Ok(Json(
         serde_json::json!({ "ok": true, "revision": revision }),
     ))

@@ -83,7 +83,7 @@ export async function importCloudProfile(profile: unknown, csrfToken: string): P
   return requestJson<ImportProfileResult>("/api/auth/profile/import", {
     method: "POST",
     headers: { "X-CSRF-Token": csrfToken, "Content-Type": "application/json" },
-    body: JSON.stringify({ profile }),
+    body: JSON.stringify({ profile: typeof profile === "string" ? profile : JSON.stringify(profile) }),
   });
 }
 
@@ -91,7 +91,7 @@ export async function updateCloudProfile(profile: unknown, baseRevision: number,
   return requestJson<{ revision: number }>("/api/profile", {
     method: "PUT",
     headers: { "X-CSRF-Token": csrfToken, "Content-Type": "application/json" },
-    body: JSON.stringify({ profile, baseRevision }),
+    body: JSON.stringify({ profile: typeof profile === "string" ? profile : JSON.stringify(profile), baseRevision }),
   });
 }
 

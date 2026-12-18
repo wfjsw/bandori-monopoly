@@ -4,19 +4,18 @@
 use std::sync::Arc;
 
 use axum::extract::FromRequestParts;
-use axum::http::request::Parts;
+use axum::http::{request::Parts, HeaderMap};
 
 use crate::error::ApiError;
-use crate::App;
+use crate::{session::LocalSession, App};
 use profile_token::Claims;
 
 pub const COOKIE: &str = "bm_profile";
 
 pub struct Auth(pub Claims);
 
-fn token_from(parts: &Parts) -> Option<String> {
-    if let Some(v) = parts
-        .headers
+fn header_token(headers: &HeaderMap) -> Option<String> {
+    if let Some(v) = headers
         .get(axum::http::header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
     {
@@ -24,13 +23,24 @@ fn token_from(parts: &Parts) -> Option<String> {
             return Some(t.trim().to_string());
         }
     }
-    for v in parts.headers.get_all(axum::http::header::COOKIE) {
+    for v in headers.get_all(axum::http::header::COOKIE) {
         let Ok(v) = v.to_str() else { continue };
         for kv in v.split(';') {
             if let Some(t) = kv.trim().strip_prefix(&format!("{COOKIE}=")) {
                 return Some(t.to_string());
             }
         }
+    }
+    None
+}
+
+pub(crate) fn legacy_claims(app: &App, headers: &HeaderMap) -> Option<Claims> {
+    profile_token::verify(&app.secret, &header_token(headers)?).ok()
+}
+
+fn token_from(parts: &Parts) -> Option<String> {
+    if let Some(token) = header_token(&parts.headers) {
+        return Some(token);
     }
     parts
         .uri
@@ -51,5 +61,36 @@ impl FromRequestParts<Arc<App>> for Auth {
         let claims =
             profile_token::verify(&app.secret, &token).map_err(|_| ApiError::unauthorized())?;
         Ok(Auth(claims))
+    }
+}
+
+/// Authentication shared by profile reads and writes. Legacy tickets retain
+/// their existing contract; the BFF cookie authenticates an OIDC account and
+/// requires CSRF on mutations.
+pub struct ProfileAuth {
+    pub account_id: String,
+    pub local_session: Option<LocalSession>,
+}
+
+impl FromRequestParts<Arc<App>> for ProfileAuth {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        app: &Arc<App>,
+    ) -> Result<Self, Self::Rejection> {
+        if let Some(token) = token_from(parts) {
+            if let Ok(claims) = profile_token::verify(&app.secret, &token) {
+                return Ok(Self {
+                    account_id: claims.sub,
+                    local_session: None,
+                });
+            }
+        }
+        let session = crate::oidc::require_session(app, &parts.headers)?;
+        Ok(Self {
+            account_id: session.account_id.clone(),
+            local_session: Some(session),
+        })
     }
 }

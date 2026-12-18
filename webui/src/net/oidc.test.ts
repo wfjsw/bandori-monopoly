@@ -19,16 +19,24 @@ test("session and cloud operations use the same-origin CSRF contract", async () 
     return new Response(JSON.stringify({ authenticated: true, ok: true, revision: 2 }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
   try {
-    const { getSession, importCloudProfile, logout } = await import("./oidc.ts");
+    const { getSession, getCloudProfile, importCloudProfile, updateCloudProfile, logout } = await import("./oidc.ts");
     assert.equal((await getSession()).authenticated, true);
+    await getCloudProfile();
     await importCloudProfile({ playerName: "Guest" }, "csrf");
+    await updateCloudProfile({ playerName: "Guest" }, 1, "csrf");
     await logout("csrf");
     assert.equal(calls[0].init?.credentials, "same-origin");
-    assert.equal(calls[1].url, "/api/auth/profile/import");
-    assert.equal(calls[1].init?.headers?.["X-CSRF-Token"], "csrf");
-    assert.equal(calls[1].init?.body, JSON.stringify({ profile: { playerName: "Guest" } }));
-    assert.equal(calls[2].url, "/api/auth/logout");
+    assert.equal(calls[1].url, "/api/profile");
+    assert.equal(calls[1].init?.credentials, "same-origin");
+    assert.equal(calls[2].url, "/api/auth/profile/import");
     assert.equal(calls[2].init?.headers?.["X-CSRF-Token"], "csrf");
+    assert.equal(calls[2].init?.body, JSON.stringify({ profile: JSON.stringify({ playerName: "Guest" }) }));
+    assert.equal(calls[3].url, "/api/profile");
+    assert.equal(calls[3].init?.method, "PUT");
+    assert.equal(calls[3].init?.headers?.["X-CSRF-Token"], "csrf");
+    assert.equal(calls[3].init?.body, JSON.stringify({ profile: JSON.stringify({ playerName: "Guest" }), baseRevision: 1 }));
+    assert.equal(calls[4].url, "/api/auth/logout");
+    assert.equal(calls[4].init?.headers?.["X-CSRF-Token"], "csrf");
   } finally {
     globalThis.fetch = original;
   }

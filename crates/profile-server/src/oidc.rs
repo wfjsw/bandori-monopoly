@@ -8,7 +8,7 @@ use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 
-use openidconnect::core::{CoreClient, CoreProviderMetadata, CoreResponseType, CoreTokenResponse};
+use openidconnect::core::{CoreClient, CoreProviderMetadata, CoreResponseType};
 use openidconnect::EndpointSet;
 use openidconnect::{
     AccessTokenHash, AuthenticationFlow, AuthorizationCode, ClientId, ClientSecret, CsrfToken,
@@ -107,16 +107,16 @@ fn oidc(app: &App) -> ApiResult<&Oidc> {
         .ok_or_else(|| ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "err.auth.unavailable"))
 }
 
-fn local_session(app: &App, headers: &HeaderMap) -> Option<LocalSession> {
+pub(crate) fn local_session(app: &App, headers: &HeaderMap) -> Option<LocalSession> {
     let id = cookie_value(headers, SESSION_COOKIE)?;
     app.sessions.session(&id, crate::now())
 }
 
-fn require_session(app: &App, headers: &HeaderMap) -> ApiResult<LocalSession> {
+pub(crate) fn require_session(app: &App, headers: &HeaderMap) -> ApiResult<LocalSession> {
     local_session(app, headers).ok_or_else(ApiError::unauthorized)
 }
 
-fn csrf(headers: &HeaderMap, session: &LocalSession) -> ApiResult<()> {
+pub(crate) fn csrf(headers: &HeaderMap, session: &LocalSession) -> ApiResult<()> {
     let token = headers
         .get("x-csrf-token")
         .and_then(|v| v.to_str().ok())
@@ -238,6 +238,11 @@ pub async fn callback(
                 game_core::msg::Msg::new("err.auth.id_token").text("detail", e.to_string()),
             )
         })?;
+    validate_authorized_party(
+        claims.audiences().len(),
+        claims.authorized_party().map(|azp| azp.as_str()),
+        &config.client_id,
+    )?;
     if let Some(hash) = claims.access_token_hash() {
         let expected = AccessTokenHash::from_token(
             token.access_token(),
@@ -341,6 +346,7 @@ pub async fn auth_logout(State(app): State<Arc<App>>, headers: HeaderMap) -> Api
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportRequest {
+    #[serde(deserialize_with = "crate::deserialize_profile")]
     pub profile: String,
 }
 
@@ -354,8 +360,10 @@ pub async fn import_profile(
     validate_profile(&req.profile)?;
     let (_, revision) =
         app.store
-            .set_profile_revision(&session.account_id, req.profile, Some(0))?;
-    Ok(Json(serde_json::json!({"ok": true, "revision": revision})))
+            .set_profile_revision(&session.account_id, req.profile.clone(), Some(0))?;
+    Ok(Json(
+        serde_json::json!({"ok": true, "profile": req.profile, "revision": revision}),
+    ))
 }
 
 pub fn validate_profile(profile: &str) -> ApiResult<()> {
@@ -398,4 +406,31 @@ pub async fn refresh(
 
 pub async fn logout_page() -> impl IntoResponse {
     axum::response::Redirect::to("/")
+}
+
+fn validate_authorized_party(
+    audience_count: usize,
+    authorized_party: Option<&str>,
+    client_id: &str,
+) -> ApiResult<()> {
+    if audience_count > 1 && authorized_party.is_none() {
+        return Err(ApiError::bad("err.auth.azp_required"));
+    }
+    if authorized_party.is_some_and(|azp| azp != client_id) {
+        return Err(ApiError::bad("err.auth.azp"));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_authorized_party;
+
+    #[test]
+    fn multiple_audiences_require_the_client_as_authorized_party() {
+        assert!(validate_authorized_party(1, None, "app").is_ok());
+        assert!(validate_authorized_party(2, None, "app").is_err());
+        assert!(validate_authorized_party(2, Some("other"), "app").is_err());
+        assert!(validate_authorized_party(2, Some("app"), "app").is_ok());
+    }
 }

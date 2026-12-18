@@ -143,6 +143,15 @@ impl Store {
             .cloned()
     }
 
+    pub fn account_is_linked(&self, id: &str) -> bool {
+        self.links
+            .lock()
+            .unwrap()
+            .items
+            .iter()
+            .any(|link| link.account_id == id)
+    }
+
     /// Find the account named `name`, or create it. Returns the account.
     pub fn ensure_account(
         &self,
