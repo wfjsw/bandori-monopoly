@@ -30,7 +30,12 @@ export function Account({ localName }: { localName: string }) {
       let next = await getSession();
       // Opening the account menu creates a guest save; logging in is optional.
       if (!next.account) next = await createGuest();
-      const profile = next.account ? await getCloudProfile() : null;
+      let profile = next.account ? await getCloudProfile() : null;
+      // An OIDC login can retain the existing account save on the login
+      // session while this device's new guest account has no save yet.
+      if (next.authenticated && profile?.profile == null && next.profile != null) {
+        profile = { profile: next.profile, revision: 0 };
+      }
       setSession(next);
       setCloud(profile);
     } catch (e) {
