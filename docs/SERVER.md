@@ -185,6 +185,10 @@ cargo build -p server --release
 | flag | env | default | meaning |
 |---|---|---|---|
 | `--bot-service <path>` | `BM_BOT_SERVICE` | *(none)* | the `bot-service` binary to spawn; absent = advanced bots play as standard (logged once at startup) |
+| `--bot-model <path>` | `BM_BOT_MODEL` | `<data>/bot-models/hybrid-linear.json` | optional candidate model for the hybrid `model_search` path; empty disables model |
+| `--bot-model-weight N` | `BM_BOT_MODEL_WEIGHT` | 0.5 | model-prior weight in `model_search` |
+| `--bot-playbook <path>` | `BM_BOT_PLAYBOOK` | `<data>/playbooks.json` | persona/action prior file; empty disables playbook |
+| `--bot-high-value-only 0/1` | `BM_BOT_HIGH_VALUE_ONLY` | 1 | gate expensive searches to high-value decisions |
 | `--bot-threads N` | `BOT_THREADS` | 4 | request workers **inside** the child (`bot-service --threads`) |
 | `--bot-search-threads N` | `BOT_SEARCH_THREADS` | = `--bot-threads` | root-parallel searches **per decision** (`bot-service --search-threads`); 1 is the conservative choice on a shared box |
 | `--data` | `BM_DATA` | `data` | forwarded to the child (`bot-service --data`) |
@@ -198,13 +202,55 @@ documented in `docs/BOT.md` §3.5: `--threads` / `--search-threads` /
 standalone concern.
 
 **Budgets.** Per decision the server sends `budget_ms = min(1000 ms, prompt
-time left − 200 ms)`, or 800 ms on the turn surface (no prompt clock). The
-outer deadline is `budget + 1.5 s` capped at 3 s
+ time left − 200 ms)`, or 800 ms on the turn surface (no prompt clock). The
+request also carries `deadline_ms`; `bot-service` takes the effective search
+budget as the smallest of the request budget, `deadline_ms − 100 ms`, and the
+public prompt clock minus 100 ms. A zero prompt clock means that the clock is
+not running. The outer deadline is `budget + 1.5 s` capped at 3 s
 (`server::botsvc::ask_timeout`) — sized so a real-ruleset search iteration
 (0.4–1.3 s at 1–4 search threads) that finishes *after* the budget still
 lands inside the deadline. Do not shrink the margin below one iteration
 overrun: that is exactly what makes the server fall back to the heuristic
 routinely (`docs/BOT.md` §5 B7).
+
+Free time and recovery time are budgeted separately. The engine's `bonus_time`
+is the free pool and drains first for human/pool-clocked seats; `base_time` is
+the recovery pool. A decision may use all remaining free time, but only
+`min(base_time / 4, 1000 ms)` of its remaining recovery time. Both the
+effective search budget and the outer `decision_timeout` are capped by that
+combined allowance. Advanced bot and machine-held seats currently do not
+drain their engine pools in the turn or prompt tick, so this is a scheduling
+allowance rather than proof that recovery time was consumed; their
+`prompt.time_left` is a soft prompt window, not a separate free-time figure.
+Human/pool-clocked seats still drain bonus before base in the engine.
+When another seat's prompt is open, `MatchState` publishes the acting seat's
+pools, so the prompt window remains the cap instead of attributing those pools
+to the wrong seat.
+`strength` applies the same free/recovery and prompt-window caps and reports
+`service_timeouts`; its direct `handle` path leaves the worker running after
+the caller's timeout, matching the service's in-flight request behavior.
+The search deadline is also passed into `MatchSim`, so tree descent and
+rollout stop at the deadline and use the current fork's value instead of
+waiting for all 4000 ticks. The additional `deadline_ms` and prompt-clock caps
+can be redundant with the server's normal `budget_ms`; the rollout deadline is
+what bounds a single iteration's tail.
+
+The real-clock acceptance is `server/examples/clock_budget.rs`. It drives a
+real Casual `Match` through `BotService::in_process_with_options`, performs
+ponder-then-decide, and checks both the service allowance and actual engine
+pool transitions. Run it with:
+
+```sh
+cargo run -p server --release --example clock_budget \
+  > target/scratch/production/clock-budget.json
+```
+
+`strength` reports `by_policy.clock` with the actual service `budget_ms`,
+`free_ms`, and `recovery_ms` response samples, their means and ranges. These
+are separate from `service_timeouts` and from the engine's pool drains.
+`clock_budget` also covers the `turn=-1` soft-prompt-window case, the tiny
+recovery allowance, and the fact that a bot seat may be refilled without its
+pool being drained.
 
 **Ponder.** While an advanced seat is idle (another seat's turn or prompt)
 the server sends that seat's view as `bot-service`'s `op: "ponder"` —

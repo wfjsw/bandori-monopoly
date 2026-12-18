@@ -3,11 +3,11 @@
 
 use std::sync::{Arc, Mutex};
 
+use axum::Json;
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::Json;
 use game_core::net::{self, NetMessage, RoomInfo};
 use game_core::scoring::ScoreWeights;
 use game_core::state::MatchState;
@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use crate::auth::{Auth, COOKIE};
 use crate::error::{ApiError, ApiResult};
 use crate::room::{NewMember, Room};
-use crate::state::{room_code, Server, Session};
+use crate::state::{Server, Session, room_code};
 use crate::store;
 
 type S = State<Arc<Server>>;
@@ -859,7 +859,10 @@ fn download(id: &str, match_id: Option<&str>, bytes: Vec<u8>) -> Response {
     if let Some(m) = match_id {
         // The archived match is named back so a client can ask for the
         // neighbours (`GET .../records`).
-        b = b.header("x-match-id", HeaderValue::from_str(m).unwrap_or(HeaderValue::from_static("")));
+        b = b.header(
+            "x-match-id",
+            HeaderValue::from_str(m).unwrap_or(HeaderValue::from_static("")),
+        );
     }
     b.body(Body::from(bytes))
         .unwrap_or_else(|e| ApiError::bad(e.to_string().as_str()).into_response())
@@ -922,11 +925,7 @@ fn caller_record(
 /// The store's 24 h copy is used first; past it (or after the next match in
 /// the room replaced it) the durable archive serves the newest match the caller
 /// sat in.
-pub async fn record(
-    State(s): S,
-    Auth(sess): Auth,
-    Path(id): Path<String>,
-) -> ApiResult<Response> {
+pub async fn record(State(s): S, Auth(sess): Auth, Path(id): Path<String>) -> ApiResult<Response> {
     // `playing` is the store's flag (any instance may have started the match).
     let playing = s
         .store

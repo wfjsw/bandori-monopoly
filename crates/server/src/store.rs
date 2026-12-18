@@ -124,8 +124,11 @@ pub trait CrossState: Send + Sync {
     /// room, expiring); this is the copy a deployment keeps. The default
     /// implementations accept the write and read as empty when an operator
     /// configured no archive (tests, a bare dev box).
-    fn archive_put(&self, meta: &crate::archive::ArchiveMeta, record: &[u8])
-        -> Result<(), StoreError>;
+    fn archive_put(
+        &self,
+        meta: &crate::archive::ArchiveMeta,
+        record: &[u8],
+    ) -> Result<(), StoreError>;
     /// Metadata for `room`, newest first.
     fn archive_list(&self, room: &str) -> Result<Vec<crate::archive::ArchiveMeta>, StoreError>;
     /// One archived match with its bytes.

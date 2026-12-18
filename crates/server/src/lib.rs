@@ -47,11 +47,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use axum::Router;
 use axum::extract::{DefaultBodyLimit, Path, State};
-use axum::http::{header, StatusCode, Uri};
+use axum::http::{StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use axum::Router;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::services::ServeDir;
 
@@ -146,7 +146,10 @@ pub fn router(
         .route("/api/rooms/{id}/order-ready", post(api::order_ready))
         .route("/api/rooms/{id}/record", get(api::record))
         .route("/api/rooms/{id}/records", get(api::records))
-        .route("/api/rooms/{id}/records/{match_id}", get(api::archived_record))
+        .route(
+            "/api/rooms/{id}/records/{match_id}",
+            get(api::archived_record),
+        )
         .route("/api/rooms/{id}/stream", get(sse::stream))
         .route("/api/clock", post(api::clock_ping))
         .layer(DefaultBodyLimit::max(game_core::net::MAX_MESSAGE))
@@ -160,7 +163,10 @@ pub fn router(
                 .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
                 // The record download names its file in this header; without
                 // it a cross-origin client sees only the fallback name.
-                .expose_headers([header::CONTENT_DISPOSITION, header::HeaderName::from_static("x-match-id")]),
+                .expose_headers([
+                    header::CONTENT_DISPOSITION,
+                    header::HeaderName::from_static("x-match-id"),
+                ]),
         )
         .with_state(server);
     if let Some(dir) = data_dir {
@@ -354,7 +360,9 @@ pub async fn tick_all(server: &Arc<Server>, jobs_in: &[(String, f32, u8)]) {
                     // current match (the handle is stateless over the store's
                     // blob) so the stale bit cannot stop a fresh match, and
                     // cannot roll the new match's fair slot away.
-                    if r.match_handle().is_some_and(|cur| cur.ended().unwrap_or(false)) {
+                    if r.match_handle()
+                        .is_some_and(|cur| cur.ended().unwrap_or(false))
+                    {
                         r.info.playing = false;
                         // Write the reset through now: every later `with_room`
                         // reloads the record, so an unsaved `playing = false`
@@ -647,16 +655,20 @@ async fn probe_one(
         .cancel_ponder(room_id, member);
     let budget = server
         .bot_budget_ms
-        .unwrap_or_else(|| botsvc::budget_ms(state, prompt_id));
+        .unwrap_or_else(|| botsvc::budget_ms(state, seat.player_id, prompt_id));
     // Search-side seed: derived from the public decision identity, never the
     // match RNG (§1).
     let seed = decision_seed(room_id, member, state.seq, prompt_id);
-    // Outer deadline: the search budget plus room for one iteration overrun
-    // and queue / apply (`docs/BOT.md` §5 B7 -- a real-ruleset iteration
-    // finishes after the budget and must still land inside here).
-    let timeout = server
-        .bot_ask_timeout
-        .unwrap_or_else(|| botsvc::ask_timeout(budget));
+    // Both the search and the outer wait consume the same clock allowance:
+    // free time first, then only this decision's share of recovery time.
+    let timeout = botsvc::decision_timeout(
+        state,
+        seat.player_id,
+        prompt_id,
+        server
+            .bot_ask_timeout
+            .unwrap_or_else(|| botsvc::ask_timeout(budget)),
+    );
     // 进阶 searches; every other mentality answers with the policy alone
     // (`docs/BOT-DRIVE.md`). No service at all: the local policy answers.
     let answer = match bots {

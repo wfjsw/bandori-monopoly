@@ -59,6 +59,17 @@ pub struct SeatView {
     /// cost** (`prop::EST_COST`, user ruling 2026-10-07). Reserve check only,
     /// never legality. `0` = unknown / assume free.
     pub estimated_cost: Vec<i32>,
+    /// Pressable skills, gated by the engine's `cant_act` on the live view.
+    /// Kept in the public view so full action enumeration does not need hidden
+    /// world state or the rules registry.
+    #[serde(default)]
+    pub skills: Vec<game_core::state::SkillAction>,
+    /// Deeds accepted by `guard_redeem`, or `None` on an older view.
+    #[serde(default)]
+    pub redeemable: Option<Vec<usize>>,
+    /// Deeds accepted by `guard_mortgage`, or `None` on an older view.
+    #[serde(default)]
+    pub mortgageable: Option<Vec<usize>>,
 }
 
 impl SeatView {
@@ -85,6 +96,20 @@ impl SeatView {
             picked: a.picked,
             worth: a.worth,
         });
+        let cx = m.bot_cx();
+        let (redeemable, mortgageable) = if player_id >= 0 {
+            let i = player_id as usize;
+            (
+                (0..state.owners.len())
+                    .filter(|&t| cx.guard_redeem(i, t as i32, state.busy).is_none())
+                    .collect(),
+                (0..state.owners.len())
+                    .filter(|&t| cx.guard_mortgage(i, t as i32, state.busy).is_none())
+                    .collect(),
+            )
+        } else {
+            (Vec::new(), Vec::new())
+        };
         Self {
             hand: m.hand_of(member),
             draw: m.draw_of(member),
@@ -97,6 +122,9 @@ impl SeatView {
             playable: extra.playable,
             ai_playable: extra.ai_playable,
             estimated_cost: extra.estimated_cost,
+            skills: extra.skills,
+            redeemable: Some(redeemable),
+            mortgageable: Some(mortgageable),
         }
     }
 

@@ -1111,9 +1111,7 @@ impl Match {
                 .players
                 .iter()
                 .enumerate()
-                .filter(|(k, _)| {
-                    st.prompt.answers.get(*k).copied().unwrap_or(-1) < 0
-                })
+                .filter(|(k, _)| st.prompt.answers.get(*k).copied().unwrap_or(-1) < 0)
                 .filter_map(|(_, &s)| {
                     let i = s as usize;
                     let p = st.players.get(i)?;
@@ -1127,8 +1125,7 @@ impl Match {
         } else {
             st.turn.max(0) as usize
         };
-        let spent =
-            st.phase == "play" && self.clock_running() && self.pool_total(actor) <= 0.0;
+        let spent = st.phase == "play" && self.clock_running() && self.pool_total(actor) <= 0.0;
         let Some(p) = st.players.get(actor) else {
             return Vec::new();
         };
@@ -1420,6 +1417,28 @@ impl Match {
     #[doc(hidden)]
     pub fn world(&self) -> &World {
         &self.world
+    }
+
+    /// Read the real per-seat free/recovery pools. This is deliberately a
+    /// read-only view of the engine clock, not the public soft prompt window.
+    #[doc(hidden)]
+    pub fn clock_pool(&self, seat: usize) -> (f32, f32) {
+        (
+            self.bonus_time.get(seat).copied().unwrap_or(0.0),
+            self.base_time.get(seat).copied().unwrap_or(0.0),
+        )
+    }
+
+    /// Set the real pools for clock acceptance fixtures. The production tick
+    /// path remains unchanged; this only controls its initial condition.
+    #[doc(hidden)]
+    pub fn set_clock_pool(&mut self, seat: usize, bonus: f32, base: f32) {
+        if seat >= self.bonus_time.len() || seat >= self.base_time.len() {
+            return;
+        }
+        self.bonus_time[seat] = bonus.max(0.0);
+        self.base_time[seat] = base.max(0.0);
+        self.timed_out = false;
     }
 
     /// The 256-bit keys of this match's two streams (`world.rng`, `live_rng`),
@@ -2542,7 +2561,10 @@ impl Match {
         let auto: Vec<bool> = players.iter().map(|&s| self.auto_player(s)).collect();
         // Anim-ack hold per pending seat. A held seat loses no time to the
         // presentation it is waiting for.
-        let held: Vec<bool> = players.iter().map(|&s| !self.clock_running_for(s)).collect();
+        let held: Vec<bool> = players
+            .iter()
+            .map(|&s| !self.clock_running_for(s))
+            .collect();
         // Prompt pool drain (post-settings ordinary prompts only). Each
         // pending seat spends its own pool; the anim-ack hold pauses
         // consumption for the held seat so presentation never costs clock.

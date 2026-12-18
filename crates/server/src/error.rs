@@ -1,9 +1,9 @@
 //! API errors: an HTTP status, an optional machine-readable reason code, and the
 //! player-facing message as a localizable [`Msg`] (the client renders it).
 
+use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::Json;
 use game_core::msg::Msg;
 use game_core::net;
 
