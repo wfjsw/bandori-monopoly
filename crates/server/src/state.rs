@@ -230,7 +230,21 @@ impl Server {
     /// own opaque tokens. The BFF ticket is only exchanged at POST /api/session;
     /// the profile cookie and legacy profile ticket are never game bearers.
     pub fn session(&self, token: &str) -> Option<Session> {
-        let mut session = self.store.session_get(token).ok().flatten()?;
+        let mut session = self.store.session_get(token).ok().flatten().or_else(|| {
+            // Same-origin legacy BFF tokens are game-scoped before issue, but
+            // their opaque value need not have a separate bm:s: record.
+            profile_token::verify_game(&self.ticket_secret, token)
+                .ok()
+                .map(|claims| Session {
+                    token: token.to_string(),
+                    account_id: claims.sub,
+                    account_aliases: claims.game_aliases,
+                    player: claims.name,
+                    persona: claims.persona,
+                    cn_id: claims.cn_id,
+                    room: None,
+                })
+        })?;
         // Same-origin deployments can exchange the BFF ticket for a separate
         // opaque profile bearer. Recover from the stable room identity rather
         // than assuming that opaque token equals the game's original token.

@@ -473,3 +473,40 @@ async fn stable_identity_recovers_room_with_a_distinct_opaque_bearer() {
         .unwrap();
     assert_eq!(state["you"], seat);
 }
+
+#[tokio::test]
+async fn game_scoped_bff_opaque_bearer_is_accepted_only_as_its_verified_account() {
+    let base = secure_spawn().await;
+    let http = reqwest::Client::new();
+    let opaque = ticket("account", &[]);
+    let room: Value = http
+        .post(format!("{base}/api/rooms"))
+        .bearer_auth(&opaque)
+        .json(&json!({"name":"M2 direct BFF","maxPlayers":4}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let id = room["room"]["id"].as_str().unwrap();
+    let state: Value = http
+        .get(format!("{base}/api/rooms/{id}/state"))
+        .bearer_auth(&opaque)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(state["you"], room["you"]);
+    let legacy = profile_token::mint_now(SECRET, "other", "Same", "", "").unwrap();
+    let other = http
+        .post(format!("{base}/api/rooms/{id}/join"))
+        .bearer_auth(&legacy)
+        .json(&json!({}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(other.status(), StatusCode::UNAUTHORIZED);
+}
