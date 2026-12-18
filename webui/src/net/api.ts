@@ -54,7 +54,7 @@ function tokenKey(): string {
 
 let token = globalThis.sessionStorage?.getItem(tokenKey()) ?? "";
 let ticketGeneration = 0;
-let ticketFlight: Promise<string> | null = null;
+let ticketFlight: Promise<{ ticket: string; generation: number }> | null = null;
 let refreshFlight: Promise<boolean> | null = null;
 const invalidationListeners = new Set<() => void>();
 let tokenServer = serverBase();
@@ -84,10 +84,15 @@ function syncToken(): void {
   }
 }
 
-async function gameTicket(): Promise<string> {
+async function gameTicket(): Promise<{ ticket: string; generation: number }> {
   if (!ticketFlight) {
-    ticketGeneration++;
-    ticketFlight = createGameTicket().then((r) => r.ticket).finally(() => { ticketFlight = null; });
+    const generation = ++ticketGeneration;
+    const inner = createGameTicket().then((r) => ({ ticket: r.ticket, generation }));
+    const flight = inner.finally(() => {
+      // An old flight may finish after invalidation and a new flight started.
+      if (ticketFlight === flight) ticketFlight = null;
+    });
+    ticketFlight = flight;
   }
   return ticketFlight;
 }
@@ -96,9 +101,8 @@ async function gameTicket(): Promise<string> {
  * after a cookie-login/change: a new ticket can never be a profile cookie. */
 async function refreshSession(player: string, character = "", cnId = ""): Promise<boolean> {
   if (!refreshFlight) {
-    refreshFlight = (async () => {
-      const ticket = await gameTicket();
-      const generation = ticketGeneration;
+    const inner = (async () => {
+      const { ticket, generation } = await gameTicket();
       const r = await call<{ token: string; accountId: string }>("POST", "/api/session", { player, persona: character, cnId, ticket });
       // Logout while the exchange was in flight must not restore the old
       // account's bearer. Its seat remains owned by that account.
@@ -108,7 +112,9 @@ async function refreshSession(player: string, character = "", cnId = ""): Promis
       sessionStorage.setItem(key, token);
       sessions.set(key, token);
       return true;
-    })().finally(() => { refreshFlight = null; });
+    })();
+    const flight = inner.finally(() => { if (refreshFlight === flight) refreshFlight = null; });
+    refreshFlight = flight;
   }
   return refreshFlight;
 }
@@ -163,9 +169,10 @@ export async function ensureSession(player: string, character = "", cnId = ""): 
   currentPlayer = player;
   currentCharacter = character;
   currentCnId = cnId;
-  const ticket = await gameTicket();
+  const { ticket, generation } = await gameTicket();
+  if (generation !== ticketGeneration) return false;
   const r = await call<{ token: string; accountId: string }>("POST", "/api/session", { player, persona: character, cnId, ticket });
-  if (!r.ok || !r.data) return false;
+  if (!r.ok || !r.data || generation !== ticketGeneration) return false;
   token = r.data.token;
   const key = tokenKey();
   sessionStorage.setItem(key, token);
@@ -184,6 +191,10 @@ export function invalidateGameSession(): void {
   sessionStorage.removeItem(tokenKey());
   sessions.set(tokenKey(), "");
   ticketGeneration++;
+  // Never share a ticket minted for the invalidated identity with the next
+  // guest. The flight's conditional cleanup keeps this new flight intact.
+  ticketFlight = null;
+  refreshFlight = null;
   invalidationListeners.forEach((listener) => listener());
 }
 
@@ -318,6 +329,7 @@ export function openStream(roomId: string, h: StreamHandlers): () => void {
   const connect = () => {
     if (stopped) return;
     if (retry > 0 && currentPlayer) {
+      retry = 0;
       void refreshSession(currentPlayer, currentCharacter, currentCnId).then(() => {
         if (!stopped) connect();
       });

@@ -149,6 +149,86 @@ test("ensureSession exchanges a BFF ticket, and concurrent 401 retries share one
   assert.deepEqual(authorizations, [["Bearer old"], ["Bearer old"], ["Bearer new"], ["Bearer new"]]);
 });
 
+test("invalidation retires an in-flight ticket and prevents old A session writes", async (t) => {
+  const oldStorage = globalThis.sessionStorage;
+  const oldFetch = globalThis.fetch;
+  const oldEventSource = globalThis.EventSource;
+  const store = new Map<string, string>();
+  globalThis.sessionStorage = {
+    getItem: (key) => store.get(key) ?? "",
+    setItem: (key, value) => { store.set(key, value); },
+    removeItem: (key) => { store.delete(key); },
+  } as Storage;
+  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
+  t.after(() => {
+    globalThis.fetch = oldFetch;
+    globalThis.sessionStorage = oldStorage;
+    globalThis.EventSource = oldEventSource;
+  });
+
+  let releaseATicket!: (ticket: string) => void;
+  let releaseASession!: () => void;
+  const aTicket = new Promise<string>((resolve) => { releaseATicket = resolve; });
+  const aSession = new Promise<void>((resolve) => { releaseASession = resolve; });
+  let ticketCount = 0;
+  const tickets: string[] = [];
+  const sessionTickets: string[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/api/auth/game-ticket")) {
+      const ticket = `ticket-${++ticketCount}`;
+      tickets.push(ticket);
+      return new Response(JSON.stringify({ ticket: ticket === "ticket-1" ? await aTicket : ticket, expiresIn: 900 }));
+    }
+    if (url.endsWith("/api/session") && init?.method === "POST") {
+      const ticket = JSON.parse(String(init.body)).ticket;
+      sessionTickets.push(ticket);
+      if (ticket === "ticket-3") await aSession;
+      return new Response(JSON.stringify({ token: `bearer-${ticket}`, accountId: ticket.startsWith("ticket-a") ? "a" : "b" }));
+    }
+    return new Response(JSON.stringify({ error: "not found" }), { status: 404 });
+  };
+
+  const { ensureSession, invalidateGameSession, openStream } = await import(`./api.ts?invalidation=${Date.now()}`);
+  const pendingA = ensureSession("A");
+  await new Promise((resolve) => setImmediate(resolve));
+  invalidateGameSession();
+  const pendingB = ensureSession("B");
+  await new Promise((resolve) => setImmediate(resolve));
+  releaseATicket("ticket-a");
+  assert.equal(await pendingA, false);
+  assert.equal(await pendingB, true);
+  assert.deepEqual(tickets, ["ticket-1", "ticket-2"]);
+  assert.deepEqual(sessionTickets, ["ticket-2"]);
+  assert.equal(store.get("bm.token"), "bearer-ticket-2");
+
+  // Also invalidate after the ticket await but before the old exchange ends.
+  const exchangeA = ensureSession("A");
+  await new Promise((resolve) => setImmediate(resolve));
+  invalidateGameSession();
+  const exchangeB = ensureSession("B");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(await exchangeB, true);
+  releaseASession();
+  assert.equal(await exchangeA, false);
+  assert.deepEqual(sessionTickets, ["ticket-2", "ticket-3", "ticket-4"]);
+  assert.equal(store.get("bm.token"), "bearer-ticket-4");
+
+  const streamStart = FakeEventSource.instances.length;
+  const stop = openStream("room", { room: () => {}, match: () => {}, event: () => {}, dissolve: () => {}, status: () => {} });
+  t.after(stop);
+  const stream = FakeEventSource.instances.at(-1)!;
+  assert.match(stream.url, /token=bearer-ticket-4/);
+  stream.readyState = FakeEventSource.CLOSED;
+  stream.onerror?.(new Event("error"));
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  await new Promise((resolve) => setImmediate(resolve));
+  const reconnected = FakeEventSource.instances.at(-1)!;
+  assert.notEqual(reconnected, stream);
+  assert.match(reconnected.url, /token=bearer-ticket-5/);
+  assert.doesNotMatch(reconnected.url, /bearer-ticket-a|bearer-ticket-3/);
+});
+
 test("record and archivedRecord both refresh an old bearer and retry after 401", async (t) => {
   const store = new Map<string, string>();
   const oldStorage = globalThis.sessionStorage;
