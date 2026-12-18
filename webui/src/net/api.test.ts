@@ -86,7 +86,33 @@ test("a failed event is replayed after reconnecting the SSE stream", async (t) =
   assert.deepEqual(seen, [0, 1, 2]);
 });
 
-test("ensureSession exchanges a BFF ticket, and a 401 refreshes the opaque bearer once", async (t) => {
+test("invalidateGameSession really closes the current SSE without reconnecting it", async (t) => {
+  const oldEventSource = globalThis.EventSource;
+  const oldStorage = globalThis.sessionStorage;
+  const store = new Map([["bm.token", "old"]]);
+  globalThis.sessionStorage = {
+    getItem: (key) => store.get(key) ?? "",
+    setItem: (key, value) => { store.set(key, value); },
+    removeItem: (key) => { store.delete(key); },
+  } as Storage;
+  globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
+  t.after(() => { globalThis.EventSource = oldEventSource; globalThis.sessionStorage = oldStorage; });
+  const { openStream, invalidateGameSession } = await import("./api.ts");
+  const statuses: boolean[] = [];
+  const stop = openStream("room", { room: () => {}, match: () => {}, event: () => {}, dissolve: () => {}, status: (ok) => statuses.push(ok) });
+  t.after(stop);
+  const stream = FakeEventSource.instances.at(-1)!;
+  const count = FakeEventSource.instances.length;
+  invalidateGameSession();
+  assert.equal(stream.closed, true);
+  assert.equal(store.has("bm.token"), false);
+  stream.onerror?.(new Event("error"));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(FakeEventSource.instances.length, count);
+  assert.deepEqual(statuses, [false]);
+});
+
+test("ensureSession exchanges a BFF ticket, and concurrent 401 retries share one refresh", async (t) => {
   const oldStorage = globalThis.sessionStorage;
   const oldFetch = globalThis.fetch;
   const store = new Map<string, string>();
@@ -96,26 +122,75 @@ test("ensureSession exchanges a BFF ticket, and a 401 refreshes the opaque beare
     removeItem: (key) => { store.delete(key); },
   } as Storage;
   const calls: string[] = [];
-  let bearer = "old";
+  const authorizations: string[][] = [];
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     calls.push(url);
-    if (url === "/api/auth/game-ticket") return new Response(JSON.stringify({ ticket: "signed-ticket", expiresIn: 900 }));
+    if (url.endsWith("/api/auth/game-ticket")) return new Response(JSON.stringify({ ticket: calls.filter((x) => x.endsWith("/api/auth/game-ticket")).length === 1 ? "signed-ticket" : "new-ticket", expiresIn: 900 }));
     if (url.endsWith("/api/session") && init?.method === "POST") {
       const body = JSON.parse(String(init.body));
-      assert.equal(body.ticket, "signed-ticket");
-      bearer = "opaque";
-      return new Response(JSON.stringify({ token: "opaque", accountId: "a", player: "Same", room: null, member: 0 }));
+      assert.ok(body.ticket === "signed-ticket" || body.ticket === "new-ticket");
+      return new Response(JSON.stringify({ token: body.ticket === "signed-ticket" ? "old" : "new", accountId: "a", player: "Same", room: null, member: 0 }));
     }
     if (url.endsWith("/api/rooms")) {
       const headers = new Headers(init?.headers);
-      return new Response(JSON.stringify(headers.get("authorization") === "Bearer opaque" ? [] : { error: "err.unauthorized" }), { status: headers.get("authorization") === "Bearer opaque" ? 200 : 401 });
+      const authorization = headers.get("authorization") ?? "";
+      authorizations.push([authorization]);
+      return new Response(JSON.stringify(authorization === "Bearer new" ? [] : { error: "err.unauthorized" }), { status: authorization === "Bearer new" ? 200 : 401 });
     }
     return new Response(JSON.stringify({ error: "err.unauthorized" }), { status: 401 });
   };
   t.after(() => { globalThis.fetch = oldFetch; globalThis.sessionStorage = oldStorage; });
   const { ensureSession, api } = await import(`./api.ts?identity=${Date.now()}`);
+  assert.equal(await ensureSession("Same"), true, calls.join("\n"));
+  assert.deepEqual(await Promise.all([api.rooms(), api.rooms()]), [{ ok: true, data: [] }, { ok: true, data: [] }]);
+  assert.equal(calls.filter((url) => url.endsWith("/api/auth/game-ticket")).length, 2);
+  assert.equal(calls.filter((url) => url.endsWith("/api/session")).length, 2);
+  assert.deepEqual(authorizations, [["Bearer old"], ["Bearer old"], ["Bearer new"], ["Bearer new"]]);
+});
+
+test("record and archivedRecord both refresh an old bearer and retry after 401", async (t) => {
+  const store = new Map<string, string>();
+  const oldStorage = globalThis.sessionStorage;
+  const oldFetch = globalThis.fetch;
+  globalThis.sessionStorage = {
+    getItem: (key) => store.get(key) ?? "",
+    setItem: (key, value) => { store.set(key, value); },
+    removeItem: (key) => { store.delete(key); },
+  } as Storage;
+  t.after(() => { globalThis.fetch = oldFetch; globalThis.sessionStorage = oldStorage; });
+  const tickets: string[] = [];
+  const requests: { url: string; bearer: string; method: string }[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/api/auth/game-ticket")) {
+      const ticket = `ticket-${tickets.length + 1}`;
+      tickets.push(ticket);
+      return new Response(JSON.stringify({ ticket, expiresIn: 900 }));
+    }
+    if (url.endsWith("/api/session") && init?.method === "POST") {
+      const ticket = JSON.parse(String(init.body)).ticket;
+      return new Response(JSON.stringify({ token: `bearer-${ticket.slice(-1)}`, accountId: "a" }));
+    }
+    const bearer = new Headers(init?.headers).get("authorization") ?? "";
+    requests.push({ url, bearer, method: init?.method ?? "GET" });
+    if (bearer === "Bearer bearer-1" || (url.includes("/records/") && requests.filter((r) => r.url === url).length === 1)) return new Response(JSON.stringify({ error: "err.unauthorized" }), { status: 401 });
+    return new Response(new Uint8Array([7, 8]), { headers: { "content-disposition": 'filename="record.bdrec"' } });
+  };
+  const { ensureSession, api } = await import(`./api.ts?downloads=${Date.now()}`);
   assert.equal(await ensureSession("Same"), true);
-  assert.equal((await api.rooms()).ok, true);
-  assert.equal(calls.filter((url) => url === "/api/auth/game-ticket").length, 1);
+  for (const [download, expectedUrl, oldBearer] of [
+    [() => api.record("room"), "/api/rooms/room/record", "Bearer bearer-1"],
+    [() => api.archivedRecord("room", "match"), "/api/rooms/room/records/match", "Bearer bearer-2"],
+  ] as const) {
+    const result = await download();
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.deepEqual(result.bytes, new Uint8Array([7, 8]));
+      assert.equal(result.filename, "record.bdrec");
+    }
+    assert.deepEqual(requests.filter((r) => r.url === expectedUrl).map((r) => r.bearer), [oldBearer, `Bearer bearer-${oldBearer === "Bearer bearer-1" ? "2" : "3"}`]);
+  }
+  assert.deepEqual(tickets, ["ticket-1", "ticket-2", "ticket-3"]);
+  assert.equal(requests.every((r) => r.method === "GET"), true);
 });

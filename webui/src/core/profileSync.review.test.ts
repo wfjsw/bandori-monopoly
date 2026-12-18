@@ -5,6 +5,12 @@ import type { AuthSession, CloudProfile } from "../net/oidc.ts";
 import { installReactLoader } from "../testReactLoader.ts";
 
 installReactLoader();
+const memoryStorage = new Map<string, string>();
+globalThis.sessionStorage = {
+  getItem: (key) => memoryStorage.get(key) ?? "",
+  setItem: (key, value) => { memoryStorage.set(key, value); },
+  removeItem: (key) => { memoryStorage.delete(key); },
+} as Storage;
 const { ProfileSync } = await import("./profileSync.ts");
 const { loginAfterProfileFlush } = await import("../scenes/menu/Account.tsx");
 

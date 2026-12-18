@@ -5,6 +5,12 @@ import type { AuthSession, CloudProfile } from "../net/oidc.ts";
 import { installReactLoader } from "../testReactLoader.ts";
 
 installReactLoader();
+const memoryStorage = new Map<string, string>();
+globalThis.sessionStorage = {
+  getItem: (key) => memoryStorage.get(key) ?? "",
+  setItem: (key, value) => { memoryStorage.set(key, value); },
+  removeItem: (key) => { memoryStorage.delete(key); },
+} as Storage;
 
 const { ProfileSync } = await import("./profileSync.ts");
 
@@ -35,8 +41,9 @@ function fixture(local: string | null, remote: CloudProfile = { profile: null, r
     async guestLogout() { return { ok: true }; },
     async logout() { return { ok: true }; },
   };
-  const sync = new ProfileSync({ read: () => local, adopt: (json) => { adopted = json; }, api, delay: 0 });
-  return { sync, calls, cloud: () => cloud, adopted: () => adopted, setSession: (next: AuthSession) => { auth = next; } };
+  let invalidations = 0;
+  const sync = new ProfileSync({ read: () => local, adopt: (json) => { adopted = json; }, api, delay: 0, invalidateGame: () => { invalidations++; } });
+  return { sync, calls, cloud: () => cloud, adopted: () => adopted, invalidations: () => invalidations, setSession: (next: AuthSession) => { auth = next; } };
 }
 async function run(sync: ProfileSync) {
   sync.start();
@@ -122,6 +129,7 @@ test("logout unbinds without clearing the cache and initializes a new guest", as
   const f = fixture(profile("Continue playing"), { profile: profile("Continue playing"), revision: 1 }, account());
   await run(f.sync);
   await f.sync.logoutAndCreateGuest();
+  assert.equal(f.invalidations(), 1);
   assert.equal(f.sync.getState().session?.guest, true);
   assert.equal(f.cloud().profile, profile("Continue playing"));
   assert.equal(f.sync.getState().synced, true);

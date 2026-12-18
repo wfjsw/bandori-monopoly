@@ -2,6 +2,7 @@
 // cache. All profile mutations enter this one debounced, single-flight queue.
 
 import { t as tr } from "../i18n/t.ts";
+import { invalidateGameSession } from "../net/api.ts";
 import { toast } from "../ui/Toast";
 import {
   createGuest, getCloudProfile, getSession, guestLogout, importCloudProfile,
@@ -61,6 +62,7 @@ export class ProfileSync {
   private session: AuthSession | null = null;
   private started = false;
   private refreshRequested = false;
+  private readonly invalidateGame: () => void;
   private localGeneration = 0;
   private refreshGeneration = 0;
   private queueVersion = 0;
@@ -82,11 +84,13 @@ export class ProfileSync {
     adopt: (json: string) => void;
     api?: ProfileSyncApi;
     delay?: number;
+    invalidateGame?: () => void;
   }) {
     this.read = opts.read;
     this.adopt = opts.adopt;
     this.api = opts.api ?? defaultApi;
     this.delay = opts.delay ?? 400;
+    this.invalidateGame = opts.invalidateGame ?? invalidateGameSession;
     this.current = opts.read();
   }
 
@@ -333,6 +337,9 @@ export class ProfileSync {
     if (!session?.csrfToken) throw new Error(tr("account.networkError"));
     if (session.guest) await this.api.guestLogout(session.csrfToken);
     else await this.api.logout(session.csrfToken);
+    // Clear only the old tab's bearer and SSE. The server retains its seat;
+    // no new guest inheritance or global bearer revocation is implied.
+    this.invalidateGame();
     this.session = await this.api.createGuest();
     this.lastConfirmedServer = null;
     this.revision = 0;

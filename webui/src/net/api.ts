@@ -52,9 +52,11 @@ function tokenKey(): string {
   return b ? `bm.token:${b}` : "bm.token";
 }
 
-let token = sessionStorage.getItem(tokenKey()) ?? "";
+let token = globalThis.sessionStorage?.getItem(tokenKey()) ?? "";
 let ticketGeneration = 0;
 let ticketFlight: Promise<string> | null = null;
+let refreshFlight: Promise<boolean> | null = null;
+const invalidationListeners = new Set<() => void>();
 let tokenServer = serverBase();
 
 /** Re-read the tab's token after the stored server has hydrated (boot). */
@@ -93,14 +95,22 @@ async function gameTicket(): Promise<string> {
 /** A new opaque bearer for the current BFF account. This also handles a 401
  * after a cookie-login/change: a new ticket can never be a profile cookie. */
 async function refreshSession(player: string, character = "", cnId = ""): Promise<boolean> {
-  const ticket = await gameTicket();
-  const r = await call<{ token: string; accountId: string }>("POST", "/api/session", { player, persona: character, cnId, ticket });
-  if (!r.ok || !r.data) return false;
-  token = r.data.token;
-  const key = tokenKey();
-  sessionStorage.setItem(key, token);
-  sessions.set(key, token);
-  return true;
+  if (!refreshFlight) {
+    refreshFlight = (async () => {
+      const ticket = await gameTicket();
+      const generation = ticketGeneration;
+      const r = await call<{ token: string; accountId: string }>("POST", "/api/session", { player, persona: character, cnId, ticket });
+      // Logout while the exchange was in flight must not restore the old
+      // account's bearer. Its seat remains owned by that account.
+      if (!r.ok || !r.data || generation !== ticketGeneration) return false;
+      token = r.data.token;
+      const key = tokenKey();
+      sessionStorage.setItem(key, token);
+      sessions.set(key, token);
+      return true;
+    })().finally(() => { refreshFlight = null; });
+  }
+  return refreshFlight;
 }
 
 export interface Result<T> {
@@ -109,6 +119,7 @@ export interface Result<T> {
   /** Server message (localizable), or a transport-level one from `msg`. */
   error?: Msg;
   reason?: string;
+  status?: number;
 }
 
 /** Client-side transport errors, as messages (game namespace). */
@@ -120,10 +131,9 @@ let currentCnId = "";
 async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<Result<T>> {
   syncToken();
   const result = await callOnce<T>(method, path, body);
-  if (result.ok || result.reason || path === "/api/session" || !currentPlayer) return result;
-  // Only a missing/invalid opaque session is refreshed. Do not replay writes
-  // for every 403/409 or transport failure.
-  if (result.error?.k !== "err.unauthorized") return result;
+  if (result.ok || path === "/api/session" || !currentPlayer || result.status !== 401) return result;
+  // HTTP status is authoritative: the server error is often the string
+  // "err.unauthorized", not a Msg object. Retry the request exactly once.
   return (await refreshSession(currentPlayer, currentCharacter, currentCnId)) ? callOnce<T>(method, path, body) : result;
 }
 
@@ -136,7 +146,7 @@ async function callOnce<T>(method: "GET" | "POST", path: string, body?: unknown)
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     const data = await r.json().catch(() => null);
-    if (!r.ok) return { ok: false, error: data?.error ?? msg("err.http", { status: { i: r.status } }), reason: data?.reason ?? undefined };
+    if (!r.ok) return { ok: false, error: data?.error ?? msg("err.http", { status: { i: r.status } }), reason: data?.reason ?? undefined, status: r.status };
     return { ok: true, data: data as T };
   } catch {
     return { ok: false, error: msg("err.offline") };
@@ -168,9 +178,44 @@ export async function ensureSession(player: string, character = "", cnId = ""): 
  */
 export function invalidateGameSession(): void {
   token = "";
+  currentPlayer = "";
+  currentCharacter = "";
+  currentCnId = "";
   sessionStorage.removeItem(tokenKey());
   sessions.set(tokenKey(), "");
   ticketGeneration++;
+  invalidationListeners.forEach((listener) => listener());
+}
+
+/** Logout closes this tab's SSE without leaving the old account's room seat. */
+function onGameSessionInvalidated(listener: () => void): () => void {
+  invalidationListeners.add(listener);
+  return () => { invalidationListeners.delete(listener); };
+}
+
+type BinaryResult = { ok: true; bytes: Uint8Array; filename: string } | { ok: false; error: Msg; status: number };
+async function recordDownload(path: string, fallback: string): Promise<BinaryResult> {
+  syncToken();
+  const download = async (): Promise<BinaryResult> => {
+    try {
+      const r = await fetch(gameUrl(path), {
+        credentials: "same-origin",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!r.ok) {
+        const data = await r.json().catch(() => null);
+        return { ok: false, error: data?.error ?? msg("err.http", { status: { i: r.status } }), status: r.status };
+      }
+      const disp = r.headers.get("content-disposition") ?? "";
+      const named = /filename="([^"]+)"/.exec(disp)?.[1];
+      return { ok: true, bytes: new Uint8Array(await r.arrayBuffer()), filename: named || fallback };
+    } catch {
+      return { ok: false, error: msg("err.offline"), status: 0 };
+    }
+  };
+  const result = await download();
+  if (result.ok || result.status !== 401 || !currentPlayer) return result;
+  return (await refreshSession(currentPlayer, currentCharacter, currentCnId)) ? download() : result;
 }
 
 export const api = {
@@ -225,24 +270,7 @@ export const api = {
    * zstd-framed `.bdrec` (`Content-Type: application/zstd`); older stores may
    * answer plain JSON. The engine's `from_record_bytes` sniffs the magic.
    */
-  record: async (id: string): Promise<{ ok: true; bytes: Uint8Array; filename: string } | { ok: false; error: Msg; status: number }> => {
-    syncToken();
-    try {
-      const r = await fetch(gameUrl(`/api/rooms/${id}/record`), {
-        credentials: "same-origin",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      if (!r.ok) {
-        const data = await r.json().catch(() => null);
-        return { ok: false, error: data?.error ?? msg("err.http", { status: { i: r.status } }), status: r.status };
-      }
-      const disp = r.headers.get("content-disposition") ?? "";
-      const named = /filename="([^"]+)"/.exec(disp)?.[1];
-      return { ok: true, bytes: new Uint8Array(await r.arrayBuffer()), filename: named || `bdrec-${id}.bdrec` };
-    } catch {
-      return { ok: false, error: msg("err.offline"), status: 0 };
-    }
-  },
+  record: (id: string) => recordDownload(`/api/rooms/${id}/record`, `bdrec-${id}.bdrec`),
   /**
    * The room's durable archive of finished matches, newest first, narrowed to
    * the caller's own seats (`docs/SERVER.md` §Match records). Metadata only;
@@ -250,24 +278,7 @@ export const api = {
    */
   records: (id: string) => call<{ records: ArchivedMatch[] }>("GET", `/api/rooms/${id}/records`),
   /** One archived match's `.bdrec`, same body/headers as `record`. */
-  archivedRecord: async (id: string, match: string): Promise<{ ok: true; bytes: Uint8Array; filename: string } | { ok: false; error: Msg; status: number }> => {
-    syncToken();
-    try {
-      const r = await fetch(gameUrl(`/api/rooms/${id}/records/${match}`), {
-        credentials: "same-origin",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      if (!r.ok) {
-        const data = await r.json().catch(() => null);
-        return { ok: false, error: data?.error ?? msg("err.http", { status: { i: r.status } }), status: r.status };
-      }
-      const disp = r.headers.get("content-disposition") ?? "";
-      const named = /filename="([^"]+)"/.exec(disp)?.[1];
-      return { ok: true, bytes: new Uint8Array(await r.arrayBuffer()), filename: named || `bdrec-${id}-${match}.bdrec` };
-    } catch {
-      return { ok: false, error: msg("err.offline"), status: 0 };
-    }
-  },
+  archivedRecord: (id: string, match: string) => recordDownload(`/api/rooms/${id}/records/${match}`, `bdrec-${id}-${match}.bdrec`),
   /**
    * One NTP-style clock sample (`docs/SERVER.md` §Turn clock). `t1` is the
    * caller's `performance.now()` at send; the server stamps `t2` at receive
@@ -350,10 +361,16 @@ export function openStream(roomId: string, h: StreamHandlers): () => void {
       reopen(Math.min(5000, 500 * 2 ** retry++));
     };
   };
+  const invalidate = onGameSessionInvalidated(() => {
+    stopped = true;
+    clearTimeout(timer);
+    es?.close();
+  });
   connect();
   return () => {
     stopped = true;
     clearTimeout(timer);
     es?.close();
+    invalidate();
   };
 }
