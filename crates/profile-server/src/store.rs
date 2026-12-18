@@ -29,6 +29,9 @@ pub struct Account {
     pub profile_revision: u64,
     pub created: u64,
     pub last_seen: u64,
+    /// Only unlinked accounts created through the guest endpoint are guests.
+    #[serde(default)]
+    pub guest: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -143,6 +146,21 @@ impl Store {
             .cloned()
     }
 
+    pub fn identity_exists(&self, issuer: &str, subject: &str) -> bool {
+        self.links
+            .lock()
+            .unwrap()
+            .items
+            .iter()
+            .any(|l| l.issuer == issuer && l.subject == subject)
+    }
+
+    pub fn remove_guest(&self, id: &str) -> ApiResult<()> {
+        let mut doc = self.accounts.lock().unwrap();
+        doc.items.retain(|a| a.id != id || !a.guest);
+        write_doc(&self.account_path(), &doc).map_err(ApiError::internal)
+    }
+
     pub fn account_is_linked(&self, id: &str) -> bool {
         self.links
             .lock()
@@ -150,6 +168,77 @@ impl Store {
             .items
             .iter()
             .any(|link| link.account_id == id)
+    }
+
+    /// A server guest never relies on a browser-chosen account id. The cookie
+    /// session is bound to this account by the caller.
+    pub fn create_guest(&self, now: u64) -> ApiResult<Account> {
+        let mut doc = self.accounts.lock().unwrap();
+        let suffix = random_hex(4);
+        let a = Account {
+            id: random_hex(12),
+            name: format!("Guest {suffix}"),
+            persona: String::new(),
+            cn_id: String::new(),
+            profile: None,
+            profile_revision: 0,
+            created: now,
+            last_seen: now,
+            guest: true,
+        };
+        doc.items.push(a.clone());
+        write_doc(&self.account_path(), &doc).map_err(ApiError::internal)?;
+        Ok(a)
+    }
+
+    /// Promote only a still-unlinked server guest. Never move or merge another
+    /// account: the authenticated cookie, not a request body, proves the guest.
+    pub fn bind_guest_to_identity(
+        &self,
+        guest_id: &str,
+        issuer: &str,
+        subject: &str,
+        display_name: &str,
+        now: u64,
+    ) -> ApiResult<Account> {
+        let mut links = self.links.lock().unwrap();
+        let mut accounts = self.accounts.lock().unwrap();
+        let Some(account) = accounts.items.iter_mut().find(|a| {
+            a.id == guest_id && a.guest && !links.items.iter().any(|l| l.account_id == a.id)
+        }) else {
+            return Err(ApiError::bad("err.guest.not_found"));
+        };
+        if !display_name.is_empty() {
+            account.name = game_core::net::clean_name(display_name);
+        }
+        account.guest = false;
+        account.last_seen = now;
+        links.items.push(IdentityLink {
+            issuer: issuer.into(),
+            subject: subject.into(),
+            account_id: guest_id.into(),
+            created: now,
+            last_login: now,
+        });
+        let a = account.clone();
+        write_doc(&self.account_path(), &accounts).map_err(ApiError::internal)?;
+        write_doc(&self.dir.join("identity-links.json"), &links).map_err(ApiError::internal)?;
+        Ok(a)
+    }
+
+    /// Expire only unused server-guest accounts. Login accounts and local
+    /// IndexedDB data are deliberately outside this cleanup.
+    pub fn cleanup_guests(&self, now: u64, ttl: u64) -> ApiResult<usize> {
+        let mut accounts = self.accounts.lock().unwrap();
+        let before = accounts.items.len();
+        accounts
+            .items
+            .retain(|a| !a.guest || a.last_seen.saturating_add(ttl) > now);
+        let removed = before - accounts.items.len();
+        if removed > 0 {
+            write_doc(&self.account_path(), &accounts).map_err(ApiError::internal)?;
+        }
+        Ok(removed)
     }
 
     /// Find the account named `name`, or create it. Returns the account.
@@ -185,6 +274,7 @@ impl Store {
             profile_revision: 0,
             created: now,
             last_seen: now,
+            guest: false,
         };
         doc.items.push(a.clone());
         write_doc(&self.account_path(), &doc).map_err(ApiError::internal)?;
@@ -266,6 +356,7 @@ impl Store {
             profile_revision: 0,
             created: now,
             last_seen: now,
+            guest: false,
         };
         if a.name.is_empty() {
             return Err(ApiError::bad("err.name_required"));

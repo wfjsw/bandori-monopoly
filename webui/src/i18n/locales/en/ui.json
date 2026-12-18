@@ -874,7 +874,6 @@
   "rotate.hint": "Turn your phone sideways to play",
   "rotate.why": "The board needs a landscape screen",
   "rotate.force": "Rotate the screen for me",
-  "rotate.return": "Return to portrait",
   "install.hint": "Add to your home screen",
   "install.why": "Launching from the home screen plays full screen",
   "install.action": "Add to home screen",
@@ -885,5 +884,18 @@
   "board.revealTitle": "Revealed: {{who}}",
   "board.revealHand": "Revealed hand",
   "board.revealDeck": "Revealed deck",
-  "board.revealDiscard": "Revealed discard"
+  "board.revealDiscard": "Revealed discard",
+  "account.entry": "Account and saved data",
+  "account.guestPlay": "Guest",
+  "account.loginOptional": "Log in",
+  "account.serverGuest": "Server guest",
+  "account.signedIn": "Signed in",
+  "account.title": "Account & saved data",
+  "account.localSolo": "Local solo save (IndexedDB)",
+  "account.localHint": "Login is optional; local data stays in this browser",
+  "account.serverGuestHint": "Server guest: no password or identity provider needed",
+  "account.loginSync": "Log in & keep guest save",
+  "account.logout": "Log out",
+  "account.importHint": "Only click Import to upload; an existing cloud save is never overwritten automatically.",
+  "account.securityHint": "The server cookie identifies your guest. Other devices need their own guest or login; do not accept an account id without credentials."
 }

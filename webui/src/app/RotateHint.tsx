@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 import { t as tr } from "../i18n/t";
 import { showRotateHint } from "./installGate";
 import { useInstallHint } from "./installHint";
-import { clearForced, forceLandscape, isForced, subscribeForced, usePortraitPhone } from "./rotation";
+import { forceLandscape, isForced, subscribeForced, usePortraitPhone } from "./rotation";
 import s from "./RotateHint.module.css";
 
 export function RotateHint({ profileCreated }: { profileCreated: boolean }) {
@@ -27,11 +27,6 @@ export function RotateHint({ profileCreated }: { profileCreated: boolean }) {
             {tr("rotate.force")}
           </button>
         </div>
-      )}
-      {portrait && forced && (
-        <button type="button" className={s.return} onClick={clearForced}>
-          {tr("rotate.return")}
-        </button>
       )}
     </>
   );

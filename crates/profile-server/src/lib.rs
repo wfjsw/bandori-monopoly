@@ -153,6 +153,55 @@ fn view(token: String, a: &store::Account) -> SessionView {
 
 type S = State<Arc<App>>;
 
+/// Create an opaque, server-authenticated guest without an IdP. A request can
+/// only resume the guest named by its cookie, never an arbitrary account id.
+pub async fn create_guest(State(app): S, headers: header::HeaderMap) -> ApiResult<Response> {
+    if let Some(existing) = oidc::local_session(&app, &headers) {
+        let account = app
+            .store
+            .account(&existing.account_id)
+            .ok_or_else(ApiError::unauthorized)?;
+        if existing.issuer.is_empty() {
+            let mut touched = account.clone();
+            touched.last_seen = crate::now();
+            app.store.update_account(touched)?;
+        }
+        return Ok((
+            [] as [(header::HeaderName, String); 0],
+            Json(
+                serde_json::json!({"authenticated": !existing.issuer.is_empty(), "guest": existing.issuer.is_empty(), "csrfToken": existing.csrf, "account": AccountView::from(&account), "profile": account.profile}),
+            ),
+        )
+        .into_response());
+    }
+    let account = app.store.create_guest(crate::now())?;
+    let session = app
+        .sessions
+        .create_guest_session(&account.id, crate::now())?;
+    Ok((
+        [(header::SET_COOKIE, session::guest_cookie(&session.id))],
+        Json(
+            serde_json::json!({"authenticated": false, "guest": true, "csrfToken": session.csrf, "account": AccountView::from(&account)}),
+        ),
+    )
+        .into_response())
+}
+
+/// Logout is deliberately local: the server guest is retained for a later
+/// login or browser restart; only the presented session is revoked.
+pub async fn guest_logout(
+    State(app): S,
+    headers: header::HeaderMap,
+) -> ApiResult<impl IntoResponse> {
+    let session = oidc::require_session(&app, &headers)?;
+    oidc::csrf(&headers, &session)?;
+    app.sessions.remove_session(&session.id)?;
+    Ok((
+        [(header::SET_COOKIE, session::clear_session_cookie())],
+        Json(serde_json::json!({"ok": true})),
+    ))
+}
+
 pub async fn health(State(app): S) -> Json<serde_json::Value> {
     Json(serde_json::json!({
         "service": "profile",
@@ -438,6 +487,8 @@ pub fn router(app: Arc<App>, static_dir: Option<PathBuf>, game_data: Option<Path
         .route("/api/auth/login", get(oidc::login))
         .route("/api/auth/oidc/callback", get(oidc::callback))
         .route("/api/auth/session", get(oidc::auth_session))
+        .route("/api/auth/guest", post(create_guest))
+        .route("/api/auth/guest/logout", post(guest_logout))
         .route("/api/auth/logout", post(oidc::auth_logout))
         .route("/api/auth/profile/import", post(oidc::import_profile))
         .route("/api/auth/refresh", post(oidc::refresh))

@@ -11,6 +11,7 @@ export interface AccountView {
 
 export interface AuthSession {
   authenticated: boolean;
+  guest?: boolean;
   account?: AccountView;
   csrfToken?: string;
   profile?: unknown;
@@ -75,6 +76,10 @@ export async function getSession(): Promise<AuthSession> {
   return session;
 }
 
+export async function createGuest(): Promise<AuthSession> {
+  return requestJson<AuthSession>("/api/auth/guest", { method: "POST" });
+}
+
 export async function getCloudProfile(): Promise<CloudProfile> {
   return requestJson<CloudProfile>("/api/profile");
 }
@@ -93,6 +98,10 @@ export async function updateCloudProfile(profile: unknown, baseRevision: number,
     headers: { "X-CSRF-Token": csrfToken, "Content-Type": "application/json" },
     body: JSON.stringify({ profile: typeof profile === "string" ? profile : JSON.stringify(profile), baseRevision }),
   });
+}
+
+export async function guestLogout(csrfToken: string): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>("/api/auth/guest/logout", { method: "POST", headers: { "X-CSRF-Token": csrfToken } });
 }
 
 export async function logout(csrfToken: string): Promise<{ ok: boolean }> {

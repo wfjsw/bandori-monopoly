@@ -72,6 +72,30 @@ async fn main() {
         secret: secret.into_bytes(),
         started: profile_server::now(),
     });
+    app.store
+        .cleanup_guests(profile_server::now(), profile_server::session::GUEST_TTL)
+        .expect("guest cleanup");
+    app.sessions
+        .cleanup(profile_server::now())
+        .expect("session cleanup");
+    let cleaner = app.clone();
+    tokio::spawn(async move {
+        let mut interval = tokio::time::interval(std::time::Duration::from_secs(3600));
+        interval.tick().await;
+        loop {
+            interval.tick().await;
+            let at = profile_server::now();
+            if let Err(e) = cleaner
+                .store
+                .cleanup_guests(at, profile_server::session::GUEST_TTL)
+            {
+                eprintln!("guest cleanup: {e:?}");
+            }
+            if let Err(e) = cleaner.sessions.cleanup(at) {
+                eprintln!("session cleanup: {e:?}");
+            }
+        }
+    });
     let statics = static_dir.is_dir().then_some(static_dir);
     let data = game_data.is_dir().then_some(game_data);
     let router = profile_server::router(app, statics, data);

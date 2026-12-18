@@ -522,3 +522,139 @@ fn tempdir() -> std::path::PathBuf {
     std::fs::create_dir_all(&p).unwrap();
     p
 }
+
+#[tokio::test]
+async fn server_guest_cookie_is_opaque_session_scoped_and_csrf_protected() {
+    let dir = tempdir();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let response = http
+        .post(format!("{base}/api/auth/guest"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let cookie = response
+        .headers()
+        .get("set-cookie")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_string();
+    assert!(
+        cookie.contains("HttpOnly")
+            && cookie.contains("Secure")
+            && cookie.contains("SameSite=Lax")
+            && cookie.contains("Path=/")
+    );
+    assert!(!cookie.contains("Max-Age") && !cookie.contains("Expires"));
+    let id = cookie.split(';').next().unwrap().split('=').nth(1).unwrap();
+    assert_eq!(id.len(), 64, "unguessable random session id");
+    let first: Value = response.json().await.unwrap();
+    assert_eq!(first["guest"], true);
+    assert_eq!(first["authenticated"], false);
+    let account_id = first["account"]["id"].as_str().unwrap();
+    let csrf = first["csrfToken"].as_str().unwrap();
+    let cookie = format!("__Host-bm_session={id}");
+    let repeated: Value = http
+        .post(format!("{base}/api/auth/guest"))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(repeated["account"]["id"], account_id);
+    let profile = http
+        .put(format!("{base}/api/profile"))
+        .header("Cookie", &cookie)
+        .header("X-CSRF-Token", csrf)
+        .json(&json!({"profile":{"playerName":"guest"},"baseRevision":0}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(profile.status(), 200);
+    let response = http
+        .post(format!("{base}/api/auth/guest/logout"))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 403);
+    let response = http
+        .post(format!("{base}/api/auth/guest/logout"))
+        .header("Cookie", &cookie)
+        .header("X-CSRF-Token", csrf)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        http.get(format!("{base}/api/auth/session"))
+            .header("Cookie", &cookie)
+            .send()
+            .await
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap()["authenticated"],
+        false
+    );
+}
+
+#[test]
+fn cleanup_expires_only_server_guests() {
+    let dir = tempdir();
+    let store = Store::open(&dir).unwrap();
+    let guest = store.create_guest(1).unwrap();
+    let linked = store
+        .ensure_identity("issuer", "subject", "Person", 1)
+        .unwrap();
+    let legacy = store.ensure_account("Local", "", "", 1).unwrap();
+    assert_eq!(store.cleanup_guests(30 * 86400, 30 * 86400).unwrap(), 0);
+    assert_eq!(store.cleanup_guests(31 * 86400, 30 * 86400).unwrap(), 1);
+    assert!(store.account(&guest.id).is_none());
+    assert!(store.account(&linked.id).is_some());
+    assert!(store.account(&legacy.id).is_some());
+}
+
+#[test]
+fn guest_promotion_binds_cookie_account_and_preserves_profile() {
+    let dir = tempdir();
+    let store = Store::open(&dir).unwrap();
+    let guest = store.create_guest(1).unwrap();
+    store
+        .set_profile_revision(&guest.id, "{\"playerName\":\"Guest\"}".into(), Some(0))
+        .unwrap();
+    let bound = store
+        .bind_guest_to_identity(&guest.id, "issuer", "subject", "Player", 2)
+        .unwrap();
+    assert_eq!(bound.id, guest.id);
+    assert_eq!(bound.profile.as_deref(), Some("{\"playerName\":\"Guest\"}"));
+    assert!(store.identity_exists("issuer", "subject"));
+    assert!(!bound.guest);
+    assert!(store
+        .bind_guest_to_identity(&legacy_or_other(&store).id, "issuer", "other", "Player", 2)
+        .is_err());
+}
+fn legacy_or_other(store: &Store) -> profile_server::store::Account {
+    store.ensure_account("Other", "", "", 1).unwrap()
+}
+
+#[test]
+fn guest_touches_renew_account_and_session_idle_expiry() {
+    let dir = tempdir();
+    let store = Store::open(&dir).unwrap();
+    let account = store.create_guest(1).unwrap();
+    let sessions = profile_server::session::SessionStore::open(&dir).unwrap();
+    let session = sessions.create_guest_session(&account.id, 1).unwrap();
+    let at = 29 * 86400;
+    assert_eq!(store.cleanup_guests(at, 30 * 86400).unwrap(), 0);
+    assert!(sessions.session(&session.id, at).is_some());
+    let mut touched = account.clone();
+    touched.last_seen = at;
+    store.update_account(touched).unwrap();
+    assert_eq!(store.cleanup_guests(at + 3601, 30 * 86400).unwrap(), 0);
+    assert!(sessions.session(&session.id, at + 3601).is_some());
+}

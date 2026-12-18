@@ -157,9 +157,15 @@ pub struct LoginQuery {
 pub async fn login(
     State(app): State<Arc<App>>,
     Query(q): Query<LoginQuery>,
+    headers: HeaderMap,
 ) -> ApiResult<Response> {
     let return_to = valid_return_to(&q.return_to).unwrap_or_else(|| "/menu".into());
-    let (tx, browser) = app.sessions.create_transaction(&return_to, crate::now())?;
+    let guest = local_session(&app, &headers).filter(|s| s.issuer.is_empty());
+    let (tx, browser) = app.sessions.create_transaction(
+        &return_to,
+        guest.as_ref().map(|s| s.account_id.as_str()),
+        crate::now(),
+    )?;
     let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
     let tx = app.sessions.update_verifier(&tx, verifier.secret()).await?;
     let url = oidc(&app)?
@@ -269,9 +275,40 @@ pub async fn callback(
                 .and_then(|x| x.iter().next().map(|(_, v)| v.to_string()))
         })
         .unwrap_or_else(|| format!("Player {subject}"));
-    let account = app
-        .store
-        .ensure_identity(&config.issuer, &subject, &name, crate::now())?;
+    let guest = tx
+        .guest_account_id
+        .as_deref()
+        .and_then(|id| app.store.account(id))
+        .filter(|a| a.guest);
+    let account = if let Some(guest) = &guest {
+        if !app.store.identity_exists(&config.issuer, &subject) {
+            app.store.bind_guest_to_identity(
+                &guest.id,
+                &config.issuer,
+                &subject,
+                &name,
+                crate::now(),
+            )?
+        } else {
+            app.store
+                .ensure_identity(&config.issuer, &subject, &name, crate::now())?
+        }
+    } else {
+        app.store
+            .ensure_identity(&config.issuer, &subject, &name, crate::now())?
+    };
+    if account.profile.is_none() {
+        if let Some(guest_profile) = guest.as_ref().and_then(|g| g.profile.clone()) {
+            app.store
+                .set_profile_revision(&account.id, guest_profile, Some(0))?;
+        }
+    }
+    if let Some(guest) = guest.filter(|g| g.id != account.id && account.profile.is_some()) {
+        // Retain the unlinked guest profile as an explicit recovery copy. The
+        // old browser cookie was a guest session; promote it in place to avoid
+        // a stale cookie being able to log in to an unrelated account.
+        app.store.update_account(guest)?;
+    }
     let session = app.sessions.create_session(
         &account.id,
         &config.issuer,
@@ -303,7 +340,7 @@ pub async fn auth_session(
         .account(&session.account_id)
         .ok_or_else(ApiError::unauthorized)?;
     Ok(Json(serde_json::json!({
-        "authenticated": true, "csrfToken": session.csrf,
+        "authenticated": !session.issuer.is_empty(), "guest": session.issuer.is_empty(), "csrfToken": session.csrf,
         "account": AccountView::from(&account),
         "profile": account.profile,
     })))

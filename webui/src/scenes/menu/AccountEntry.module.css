@@ -1,0 +1,5 @@
+.entry { position: absolute; right: max(196px, var(--safe-right, 0px)); top: 104px; width: 280px; min-height: 52px; padding: 7px 14px; display: flex; align-items: center; gap: 9px; border-radius: var(--r-pill); background: rgba(255,255,255,.94); color: var(--text); box-shadow: var(--lift); font-size: 18px; font-weight: 700; }
+.entry > span { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.entry i { width: 28px; height: 28px; color: var(--pink); flex: none; }
+.entry small { color: var(--pink); font-size: 13px; font-weight: 500; }
+.entry:hover { filter: brightness(1.04); }

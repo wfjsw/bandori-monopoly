@@ -16,6 +16,7 @@ use crate::store::{random_hex, read_doc as docs, write_doc as writes};
 
 pub const SESSION_COOKIE: &str = "__Host-bm_session";
 pub const SESSION_TTL: u64 = 7 * 24 * 60 * 60;
+pub const GUEST_TTL: u64 = 30 * 24 * 60 * 60;
 pub const TRANSACTION_TTL: u64 = 10 * 60;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -26,6 +27,9 @@ pub struct Transaction {
     pub verifier: String,
     pub browser: String,
     pub return_to: String,
+    /// Guest authenticated by the browser cookie when login began.
+    #[serde(default)]
+    pub guest_account_id: Option<String>,
     pub expires: u64,
 }
 
@@ -71,6 +75,7 @@ impl SessionStore {
     pub fn create_transaction(
         &self,
         return_to: &str,
+        guest_account_id: Option<&str>,
         now: u64,
     ) -> ApiResult<(Transaction, String)> {
         let tx = Transaction {
@@ -79,6 +84,7 @@ impl SessionStore {
             verifier: random_hex(32),
             browser: random_hex(24),
             return_to: return_to.into(),
+            guest_account_id: guest_account_id.map(str::to_string),
             expires: now + TRANSACTION_TTL,
         };
         let mut s = self.state.lock().unwrap();
@@ -143,6 +149,10 @@ impl SessionStore {
         Ok(tx)
     }
 
+    pub fn create_guest_session(&self, account_id: &str, now: u64) -> ApiResult<LocalSession> {
+        self.create_session_with_ttl(account_id, "", "", None, None, None, now, GUEST_TTL)
+    }
+
     pub fn create_session(
         &self,
         account_id: &str,
@@ -153,6 +163,30 @@ impl SessionStore {
         idp_session_id: Option<String>,
         now: u64,
     ) -> ApiResult<LocalSession> {
+        self.create_session_with_ttl(
+            account_id,
+            issuer,
+            subject,
+            access_token,
+            refresh_token,
+            idp_session_id,
+            now,
+            SESSION_TTL,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn create_session_with_ttl(
+        &self,
+        account_id: &str,
+        issuer: &str,
+        subject: &str,
+        access_token: Option<String>,
+        refresh_token: Option<String>,
+        idp_session_id: Option<String>,
+        now: u64,
+        ttl: u64,
+    ) -> ApiResult<LocalSession> {
         let session = LocalSession {
             id: random_hex(32),
             account_id: account_id.into(),
@@ -162,7 +196,7 @@ impl SessionStore {
             access_token,
             refresh_token,
             idp_session_id,
-            expires: now + SESSION_TTL,
+            expires: now + ttl,
             created: now,
         };
         let mut s = self.state.lock().unwrap();
@@ -179,11 +213,52 @@ impl SessionStore {
     }
 
     pub fn session(&self, id: &str, now: u64) -> Option<LocalSession> {
-        let s = self.state.lock().unwrap();
-        s.sessions
-            .iter()
+        let mut s = self.state.lock().unwrap();
+        let mut renew = false;
+        let touched = if let Some(session) = s
+            .sessions
+            .iter_mut()
             .find(|x| x.id == id && x.expires > now)
-            .cloned()
+        {
+            // Guest touches extend the idle TTL. Writes are hourly rather
+            // than on every asset/API request; login sessions retain 7 days.
+            if session.expires.saturating_sub(now) < GUEST_TTL.saturating_sub(3600)
+                && session.issuer.is_empty()
+            {
+                session.expires = now + GUEST_TTL;
+                renew = true;
+            }
+            Some(session.clone())
+        } else {
+            None
+        };
+        if renew {
+            writes::write(
+                &self.dir.join("sessions.json"),
+                &docs::Doc {
+                    items: s.sessions.clone(),
+                },
+            )
+            .ok()?;
+        }
+        touched
+    }
+
+    pub fn cleanup(&self, now: u64) -> ApiResult<usize> {
+        let mut s = self.state.lock().unwrap();
+        let before = s.sessions.len();
+        s.sessions.retain(|x| x.expires > now);
+        let removed = before - s.sessions.len();
+        if removed > 0 {
+            writes::write(
+                &self.dir.join("sessions.json"),
+                &docs::Doc {
+                    items: s.sessions.clone(),
+                },
+            )
+            .map_err(ApiError::internal)?;
+        }
+        Ok(removed)
     }
 
     pub fn remove_session(&self, id: &str) -> ApiResult<Option<LocalSession>> {
@@ -248,6 +323,12 @@ pub fn browser_cookie(browser: &str) -> String {
     format!("__Host-bm_oidc={browser}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600")
 }
 
+/// A browser-session cookie: no Expires/Max-Age. The 30-day idle expiry is
+/// enforced server-side, so sessionStorage is never treated as identity.
+pub fn guest_cookie(id: &str) -> String {
+    format!("{SESSION_COOKIE}={id}; HttpOnly; Secure; SameSite=Lax; Path=/")
+}
+
 pub fn session_cookie(id: &str) -> String {
     format!("{SESSION_COOKIE}={id}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age={SESSION_TTL}")
 }
@@ -274,7 +355,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("bm-sessions-{}", random_hex(8)));
         std::fs::create_dir_all(&dir).unwrap();
         let s = SessionStore::open(&dir).unwrap();
-        let (tx, browser) = s.create_transaction("/menu", 10).unwrap();
+        let (tx, browser) = s.create_transaction("/menu", None, 10).unwrap();
         assert!(s.consume_transaction(&tx.state, "wrong", 10).is_err());
         assert_eq!(
             s.consume_transaction(&tx.state, &browser, 10)

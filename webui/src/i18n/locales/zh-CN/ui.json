@@ -872,7 +872,6 @@
   "rotate.hint": "请将手机横过来玩",
   "rotate.why": "棋盘需要横屏才能完整显示",
   "rotate.force": "直接旋转画面",
-  "rotate.return": "返回竖屏",
   "install.hint": "添加到主屏幕",
   "install.why": "从主屏幕启动可全屏游玩，体验更好",
   "install.action": "添加到主屏幕",
@@ -883,5 +882,18 @@
   "board.revealTitle": "公开：{{who}}",
   "board.revealHand": "公开的手牌",
   "board.revealDeck": "公开的卡组",
-  "board.revealDiscard": "公开的弃卡区"
+  "board.revealDiscard": "公开的弃卡区",
+  "account.entry": "账户与存档",
+  "account.guestPlay": "访客游玩",
+  "account.loginOptional": "登录",
+  "account.serverGuest": "服务器访客",
+  "account.signedIn": "已登录",
+  "account.title": "账户与存档",
+  "account.localSolo": "本机单人存档（IndexedDB）",
+  "account.localHint": "不强制登录；本机数据保留在此浏览器",
+  "account.serverGuestHint": "服务器访客：无需密码或身份提供方",
+  "account.loginSync": "登录并保留访客存档",
+  "account.logout": "退出账户",
+  "account.importHint": "仅在点击导入时上传；已有云端存档不会自动覆盖。",
+  "account.securityHint": "服务器 Cookie 标识访客。其他设备需各自创建访客或登录；不能只凭客户端账户 ID 接管。"
 }
