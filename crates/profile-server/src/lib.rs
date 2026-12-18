@@ -95,7 +95,16 @@ pub struct SessionRequest {
     pub persona: String,
     pub cn_id: String,
     /// Optional purpose-scoped ticket used by the same-origin deployment.
+    #[serde(deserialize_with = "deserialize_null_default")]
     pub ticket: String,
+}
+
+fn deserialize_null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + serde::Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
 }
 
 #[derive(Debug, Serialize)]
@@ -262,11 +271,17 @@ pub async fn create_session(
     if player.is_empty() {
         return Err(ApiError::bad("err.name_required"));
     }
-    // When a cookie-authenticated guest/account exchanges a game ticket, keep
-    // that stable account rather than creating a legacy same-name account.
-    // Without a ticket, preserve the old linked-account protection.
+    // Only an omitted ticket selects the legacy name-based flow. A presented
+    // but invalid ticket must never silently create a different identity.
     let local = oidc::local_session(&app, &headers)?;
-    let game = profile_token::verify_game(&app.secret, &req.ticket).ok();
+    let game = if req.ticket.is_empty() {
+        None
+    } else {
+        Some(
+            profile_token::verify_game(&app.secret, &req.ticket)
+                .map_err(|_| ApiError::unauthorized())?,
+        )
+    };
     let account = if let Some(claims) = game.as_ref() {
         let current = local.as_ref().ok_or_else(ApiError::unauthorized)?;
         if claims.sub != current.account_id {
@@ -287,7 +302,7 @@ pub async fn create_session(
             return Err(ApiError::unauthorized());
         }
     }
-    let token = if let Some(claims) = game {
+    let token = if let Some(ref claims) = game {
         profile_token::mint_game(
             &app.secret,
             &account.id,
@@ -308,7 +323,11 @@ pub async fn create_session(
     }
     .map_err(|e| ApiError::internal(e.to_string()))?;
     let body = view(token.clone(), &account);
-    let ttl = profile_token::DEFAULT_TTL_SECS;
+    let ttl = if game.is_some() {
+        profile_token::GAME_TTL_SECS
+    } else {
+        profile_token::DEFAULT_TTL_SECS
+    };
     let cookie = format!("{COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={ttl}");
     Ok(([(header::SET_COOKIE, cookie)], Json(body)))
 }

@@ -971,9 +971,18 @@ async fn guest_cookie_mints_only_scoped_short_game_ticket() {
         .await
         .unwrap();
     assert_eq!(game.status(), 200);
+    let game_cookie = game
+        .headers()
+        .get("set-cookie")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_string();
+    assert!(game_cookie.contains("Max-Age=900"));
     let game: Value = game.json().await.unwrap();
     assert_eq!(game["accountId"], id);
-    assert_eq!(game["token"], game["token"]);
+    let game_claims = profile_token::verify_game(SECRET, game["token"].as_str().unwrap()).unwrap();
+    assert_eq!(game_claims.sub, id);
     let claims = profile_token::verify_game(SECRET, ticket).unwrap();
     assert_eq!(claims.sub, id);
     assert_eq!(claims.purpose, "game");
@@ -1058,4 +1067,114 @@ async fn same_origin_game_ticket_preserves_guest_account_without_name_migration(
     assert_eq!(claims.sub, id);
     let store = Store::open(&dir).unwrap();
     assert_eq!(store.account(id).unwrap().name, guest["account"]["name"]);
+}
+
+#[tokio::test]
+async fn invalid_game_ticket_never_falls_back_to_a_legacy_name_identity() {
+    let dir = tempdir();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let r = http
+        .post(format!("{base}/api/auth/guest"))
+        .send()
+        .await
+        .unwrap();
+    let cookie = r
+        .headers()
+        .get("set-cookie")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let guest: Value = r.json().await.unwrap();
+    let id = guest["account"]["id"].as_str().unwrap();
+    let now = profile_server::now();
+    let valid = profile_token::mint_game(SECRET, id, "Guest", "", "", &[], now).unwrap();
+    let (head, signature) = valid.rsplit_once('.').unwrap();
+    let mut signature = signature.as_bytes().to_vec();
+    signature[0] ^= 1;
+    let tampered = format!("{head}.{}", String::from_utf8(signature).unwrap());
+    let expired = profile_token::mint_game(
+        SECRET,
+        id,
+        "Guest",
+        "",
+        "",
+        &[],
+        now - profile_token::GAME_TTL_SECS - 1,
+    )
+    .unwrap();
+    let mut claims = profile_token::verify_game(SECRET, &valid).unwrap();
+    claims.purpose = "profile".into();
+    let wrong_purpose = profile_token::mint(SECRET, &claims).unwrap();
+    claims = profile_token::verify_game(SECRET, &valid).unwrap();
+    claims.audience = "other-service".into();
+    let wrong_audience = profile_token::mint(SECRET, &claims).unwrap();
+    claims = profile_token::verify_game(SECRET, &valid).unwrap();
+    claims.sub = String::new();
+    let missing_sub = profile_token::mint(SECRET, &claims).unwrap();
+    let legacy = profile_token::mint_now(SECRET, id, "Guest", "", "").unwrap();
+
+    for ticket in [
+        tampered,
+        expired,
+        wrong_purpose,
+        wrong_audience,
+        missing_sub,
+        legacy,
+        "not-a-ticket".into(),
+    ] {
+        let response = http
+            .post(format!("{base}/api/session"))
+            .header("Cookie", &cookie)
+            .json(&json!({"player": "Legacy Collision", "accountId": "forged", "ticket": ticket}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 401, "ticket: {ticket}");
+        assert!(response.headers().get("set-cookie").is_none());
+        let accounts: Value =
+            serde_json::from_str(&std::fs::read_to_string(dir.join("accounts.json")).unwrap())
+                .unwrap();
+        assert_eq!(
+            accounts["items"].as_array().unwrap().len(),
+            1,
+            "a bad ticket must not create a second name-based identity"
+        );
+    }
+}
+
+#[tokio::test]
+async fn absent_null_or_empty_ticket_remains_legacy_with_week_cookie() {
+    let dir = tempdir();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    for body in [
+        json!({"player": "Missing Ticket"}),
+        json!({"player": "Null Ticket", "ticket": null}),
+        json!({"player": "Empty Ticket", "ticket": ""}),
+    ] {
+        let response = http
+            .post(format!("{base}/api/session"))
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+        let cookie = response
+            .headers()
+            .get("set-cookie")
+            .unwrap()
+            .to_str()
+            .unwrap();
+        assert!(cookie.contains("Max-Age=604800"));
+        let session: Value = response.json().await.unwrap();
+        let claims = profile_token::verify(SECRET, session["token"].as_str().unwrap()).unwrap();
+        assert!(claims.purpose.is_empty());
+        assert!(claims.audience.is_empty());
+        assert_eq!(session["accountId"], session["account"]["id"]);
+    }
 }
