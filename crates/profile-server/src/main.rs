@@ -2,7 +2,7 @@
 //! [--static webui/dist] [--gamedata data] [--secret HEX]`
 //!
 //! Environment: `PORT`, `BM_HOST`, `BM_PROFILE_DATA`, `BM_STATIC`,
-//! `BM_GAME_DATA`, `BM_PROFILE_SECRET`.
+//! `BM_GAME_DATA`, `BM_PROFILE_SECRET`, optional `BM_OIDC_API_ORIGIN`.
 //!
 //! The secret signs this service's own session tickets. Game servers never see
 //! it -- they identify players by name -- so it only has to be stable here.
@@ -58,6 +58,7 @@ async fn main() {
                 redirect_uri: std::env::var("BM_OIDC_REDIRECT_URI").expect("BM_OIDC_REDIRECT_URI"),
                 app_origin: std::env::var("BM_APP_ORIGIN").expect("BM_APP_ORIGIN"),
                 project_id: std::env::var("BM_OIDC_PROJECT_ID").expect("BM_OIDC_PROJECT_ID"),
+                api_origin: std::env::var("BM_OIDC_API_ORIGIN").ok(),
             })
             .expect("OIDC client"),
         )

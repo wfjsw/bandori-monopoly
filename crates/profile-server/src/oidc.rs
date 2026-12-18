@@ -25,10 +25,10 @@ use crate::session::{
 };
 use crate::{AccountView, App};
 
-async fn async_http_client(
+async fn async_http_client_with(
+    client: openidconnect::reqwest::Client,
     request: openidconnect::HttpRequest,
 ) -> Result<openidconnect::HttpResponse, openidconnect::reqwest::Error> {
-    let client = openidconnect::reqwest::Client::new();
     let mut req = client.request(request.method().clone(), request.uri().to_string());
     req = req.headers(request.headers().clone());
     let response = req.body(request.body().clone()).send().await?;
@@ -47,18 +47,46 @@ pub struct OidcConfig {
     pub redirect_uri: String,
     pub app_origin: String,
     pub project_id: String,
+    /// Internal HTTPS origin for discovery/token calls only. Public metadata
+    /// and token issuers remain the configured external issuer.
+    pub api_origin: Option<String>,
 }
 
 #[derive(Clone, Debug)]
 pub struct Oidc {
     pub config: OidcConfig,
-    pub http: reqwest::Client,
+    pub http: openidconnect::reqwest::Client,
 }
 
 impl Oidc {
     pub fn new(config: OidcConfig) -> ApiResult<Self> {
-        let http = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(15))
+        let mut http =
+            openidconnect::reqwest::Client::builder().timeout(std::time::Duration::from_secs(15));
+        if let Some(origin) = config
+            .api_origin
+            .as_deref()
+            .and_then(|s| url::Url::parse(s).ok())
+        {
+            if origin.scheme() == "https" {
+                // Nginx uses the Cloudflare Origin CA; public BFF calls still
+                // verify the normal public CA. Only loopback needs this CA.
+                http = http.danger_accept_invalid_certs(true);
+            }
+            let host = url::Url::parse(&config.issuer)
+                .ok()
+                .and_then(|u| u.host_str().map(str::to_string))
+                .ok_or_else(|| ApiError::internal("OIDC issuer host"))?;
+            if let Some(ip) = origin
+                .host_str()
+                .and_then(|h| h.parse::<std::net::IpAddr>().ok())
+            {
+                http = http.resolve(
+                    &host,
+                    std::net::SocketAddr::new(ip, origin.port().unwrap_or(443)),
+                );
+            }
+        }
+        let http = http
             .build()
             .map_err(|e| ApiError::internal(e.to_string()))?;
         Ok(Self { config, http })
@@ -78,9 +106,11 @@ impl Oidc {
     > {
         let issuer = IssuerUrl::new(self.config.issuer.clone())
             .map_err(|e| ApiError::internal(e.to_string()))?;
-        let metadata = CoreProviderMetadata::discover_async(issuer.clone(), &async_http_client)
-            .await
-            .map_err(|e| ApiError::internal(format!("OIDC discovery: {e}")))?;
+        let metadata = CoreProviderMetadata::discover_async(issuer.clone(), &|request| {
+            async_http_client_with(self.http.clone(), request)
+        })
+        .await
+        .map_err(|e| ApiError::internal(format!("OIDC discovery: {e}")))?;
         if metadata.issuer() != &issuer {
             return Err(ApiError::internal("OIDC issuer mismatch"));
         }
@@ -216,12 +246,13 @@ pub async fn callback(
     }
     let code = q.code.ok_or_else(|| ApiError::bad("err.auth.code"))?;
     let config = oidc(&app)?.config.clone();
+    let oidc_client = oidc(&app)?.http.clone();
     let token = oidc(&app)?
         .client()
         .await?
         .exchange_code(AuthorizationCode::new(code))
         .set_pkce_verifier(verifier)
-        .request_async(&async_http_client)
+        .request_async(&|request| async_http_client_with(oidc_client.clone(), request))
         .await
         .map_err(|e| {
             ApiError::new(
@@ -365,12 +396,13 @@ pub async fn auth_logout(State(app): State<Arc<App>>, headers: HeaderMap) -> Api
             ))
             .map_err(|e| ApiError::internal(e.to_string()))?,
         );
+        let http = oidc(&app)?.http.clone();
         let _ = client
             .revoke_token(oauth2::StandardRevocableToken::RefreshToken(
                 RefreshToken::new(token.clone()),
             ))
             .map_err(|e| ApiError::internal(e.to_string()))?
-            .request_async(&async_http_client)
+            .request_async(&|request| async_http_client_with(http.clone(), request))
             .await;
     }
     Ok((
@@ -424,11 +456,12 @@ pub async fn refresh(
     let refresh = session
         .refresh_token
         .ok_or_else(|| ApiError::bad("err.auth.no_refresh"))?;
+    let oidc_client = oidc(&app)?.http.clone();
     let token = oidc(&app)?
         .client()
         .await?
         .exchange_refresh_token(&RefreshToken::new(refresh))
-        .request_async(&async_http_client)
+        .request_async(&|request| async_http_client_with(oidc_client.clone(), request))
         .await
         .map_err(|_| ApiError::unauthorized())?;
     app.sessions.replace_refresh(
