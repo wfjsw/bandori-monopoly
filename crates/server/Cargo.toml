@@ -14,6 +14,7 @@ path = "src/main.rs"
 [dependencies]
 bot-service = { path = "../bot-service" }
 game-core = { path = "../game-core" }
+profile-token = { path = "../profile-token" }
 game-rules = { path = "../game-rules" }
 rules-worker = { path = "../rules-worker" }
 serde = { workspace = true }

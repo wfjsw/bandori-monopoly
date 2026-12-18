@@ -230,6 +230,7 @@ fn dummy_store_is_shareable_across_handles() {
         password: String::new(),
         next_member: 1,
         tokens: vec![],
+        stable_ids: vec![],
         fair: None,
     })
     .unwrap();

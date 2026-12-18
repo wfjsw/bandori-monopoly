@@ -208,6 +208,32 @@ pub async fn guest_logout(
     ))
 }
 
+/// Short-lived, purpose-scoped game credentials. The browser sends its
+/// HttpOnly BFF cookie only here; the game server never receives that cookie.
+pub async fn game_ticket(
+    State(app): S,
+    headers: header::HeaderMap,
+) -> ApiResult<Json<serde_json::Value>> {
+    let session = oidc::require_session(&app, &headers)?;
+    let account = app
+        .store
+        .account(&session.account_id)
+        .ok_or_else(ApiError::unauthorized)?;
+    let ticket = profile_token::mint_game(
+        &app.secret,
+        &account.id,
+        &account.name,
+        &account.persona,
+        &account.cn_id,
+        &account.game_aliases,
+        app.now(),
+    )
+    .map_err(|e| ApiError::internal(e.to_string()))?;
+    Ok(Json(
+        serde_json::json!({"ticket": ticket, "expiresIn": profile_token::GAME_TTL_SECS}),
+    ))
+}
+
 pub async fn health(State(app): S) -> Json<serde_json::Value> {
     Json(serde_json::json!({
         "service": "profile",
@@ -497,6 +523,7 @@ pub fn router(app: Arc<App>, static_dir: Option<PathBuf>, game_data: Option<Path
         .route("/api/auth/login", get(oidc::login))
         .route("/api/auth/oidc/callback", get(oidc::callback))
         .route("/api/auth/session", get(oidc::auth_session))
+        .route("/api/auth/game-ticket", post(game_ticket))
         .route("/api/auth/guest", post(create_guest))
         .route("/api/auth/guest/logout", post(guest_logout))
         .route("/api/auth/logout", post(oidc::auth_logout))

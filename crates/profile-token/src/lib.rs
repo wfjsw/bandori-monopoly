@@ -28,6 +28,9 @@ pub const DEFAULT_TTL_SECS: u64 = 7 * 24 * 60 * 60;
 
 /// Maximum accepted ticket length, so a garbage header is cheap to reject.
 pub const MAX_TOKEN_LEN: usize = 4096;
+pub const GAME_PURPOSE: &str = "game";
+pub const GAME_AUDIENCE: &str = "monopoly-game";
+pub const GAME_TTL_SECS: u64 = 15 * 60;
 
 /// What a ticket asserts. `sub` is the stable account id.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -40,6 +43,16 @@ pub struct Claims {
     pub sub: String,
     /// Display name (already cleaned by the issuer).
     pub name: String,
+    /// Credential purpose. Empty is the legacy profile-only ticket.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub purpose: String,
+    /// Intended verifier. Empty is the legacy profile-only ticket.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub audience: String,
+    /// Former guest ids whose game seats this login is allowed to inherit.
+    /// These are issued by the BFF, never trusted from a client request.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub game_aliases: Vec<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub persona: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -105,6 +118,9 @@ pub fn mint_now(
             name: name.to_string(),
             persona: persona.to_string(),
             cn_id: cn_id.to_string(),
+            purpose: String::new(),
+            audience: String::new(),
+            game_aliases: Vec::new(),
         },
     )
 }
@@ -113,6 +129,10 @@ pub fn mint_now(
 /// expires at or before `now`, and one issued implausibly far in the future
 /// (skew allowance of 300 s).
 pub fn verify(secret: &[u8], token: &str) -> Result<Claims, Error> {
+    verify_at(secret, token, now())
+}
+
+fn verify_at(secret: &[u8], token: &str, at: u64) -> Result<Claims, Error> {
     if secret.is_empty() || token.len() > MAX_TOKEN_LEN {
         return Err(Error::Malformed);
     }
@@ -132,7 +152,7 @@ pub fn verify(secret: &[u8], token: &str) -> Result<Claims, Error> {
     mac.verify_slice(&given).map_err(|_| Error::BadSignature)?;
     let payload = URL_SAFE_NO_PAD.decode(body).map_err(|_| Error::Encoding)?;
     let claims: Claims = serde_json::from_slice(&payload).map_err(|_| Error::Malformed)?;
-    let t = now();
+    let t = at;
     if claims.exp <= t {
         return Err(Error::Expired);
     }
@@ -165,6 +185,9 @@ mod tests {
             name: "灯".into(),
             persona: "高松灯".into(),
             cn_id: "char_1".into(),
+            purpose: String::new(),
+            audience: String::new(),
+            game_aliases: Vec::new(),
         }
     }
 
@@ -197,9 +220,75 @@ mod tests {
     }
 
     #[test]
+    fn game_ticket_requires_purpose_audience_and_expiry() {
+        let t = mint_game(SECRET, "a1", "Same", "", "", &["old-guest".into()], now()).unwrap();
+        assert_eq!(verify_game(SECRET, &t).unwrap().game_aliases, ["old-guest"]);
+        assert!(verify_game(SECRET, &mint(SECRET, &claims()).unwrap()).is_err());
+        let expired = mint_game(
+            SECRET,
+            "a1",
+            "Same",
+            "",
+            "",
+            &[],
+            now().saturating_sub(GAME_TTL_SECS + 1),
+        )
+        .unwrap();
+        assert_eq!(verify_game(SECRET, &expired), Err(Error::Expired));
+    }
+
+    #[test]
     fn rejects_shape() {
         assert_eq!(verify(SECRET, ""), Err(Error::Malformed));
         assert_eq!(verify(SECRET, "v1.abc"), Err(Error::Malformed));
         assert_eq!(verify(b"", "v1.args.arg1"), Err(Error::Malformed));
     }
+}
+
+/// Mint the short-lived BFF -> game credential. It is not a profile ticket:
+/// verifiers must check both purpose and audience before trusting `sub`.
+pub fn mint_game(
+    secret: &[u8],
+    sub: &str,
+    name: &str,
+    persona: &str,
+    cn_id: &str,
+    aliases: &[String],
+    now: u64,
+) -> Result<String, Error> {
+    mint(
+        secret,
+        &Claims {
+            iat: now,
+            exp: now + GAME_TTL_SECS,
+            sub: sub.to_string(),
+            name: name.to_string(),
+            persona: persona.to_string(),
+            cn_id: cn_id.to_string(),
+            purpose: GAME_PURPOSE.to_string(),
+            audience: GAME_AUDIENCE.to_string(),
+            game_aliases: aliases.to_vec(),
+        },
+    )
+}
+
+/// Verify only the game credential. Legacy and future profile tickets cannot
+/// accidentally become game identities by sharing the HMAC key.
+pub fn verify_game(secret: &[u8], token: &str) -> Result<Claims, Error> {
+    verify_game_at(secret, token, now())
+}
+
+pub fn verify_game_at(secret: &[u8], token: &str, at: u64) -> Result<Claims, Error> {
+    let claims = verify_at(secret, token, at)?;
+    if claims.purpose != GAME_PURPOSE || claims.audience != GAME_AUDIENCE {
+        return Err(Error::Malformed);
+    }
+    if claims
+        .game_aliases
+        .iter()
+        .any(|id| id.is_empty() || id == &claims.sub)
+    {
+        return Err(Error::Malformed);
+    }
+    Ok(claims)
 }

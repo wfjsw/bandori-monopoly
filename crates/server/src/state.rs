@@ -32,6 +32,11 @@ pub const PRESENCE_TIMEOUT: Duration = Duration::from_secs(300);
 #[derive(Debug, Clone)]
 pub struct Session {
     pub token: String,
+    /// Stable account id from a verified game ticket. Empty only for a legacy
+    /// name-only session or a record written before M2.
+    pub account_id: String,
+    /// Current account plus BFF-issued former guest ids allowed to recover it.
+    pub account_aliases: Vec<String>,
     pub player: String,
     pub persona: String,
     pub cn_id: String,
@@ -117,6 +122,9 @@ pub struct Server {
     /// (shareable between [`Server`]s), Redis to share or retain it across
     /// processes. See `store` for what is deliberately *not* behind it.
     pub store: Arc<dyn CrossState>,
+    /// Shared BFF HMAC key. Empty retains standalone-server compatibility;
+    /// production sets it and then requires a purpose-scoped game ticket.
+    pub ticket_secret: Vec<u8>,
     /// Local cache of room handles (the broadcast channel lives here). The
     /// store's room records are the source of truth; see [`Server::room`].
     pub rooms: Mutex<HashMap<String, Arc<Mutex<Room>>>>,
@@ -186,6 +194,7 @@ impl Server {
             builds: HashMap::from([("default".to_string(), default)]),
             default_build: "default".to_string(),
             store,
+            ticket_secret: Vec::new(),
             rooms: Mutex::new(HashMap::new()),
             instance: random_hex(8),
             presence_timeout: PRESENCE_TIMEOUT,
@@ -218,8 +227,8 @@ impl Server {
     }
 
     /// A signed-in client, by opaque local token. The game server mints its
-    /// own tokens; the profile server's token is never forwarded here -- the
-    /// player name is the only thing the two servers share.
+    /// own opaque tokens. The BFF ticket is only exchanged at POST /api/session;
+    /// the profile cookie and legacy profile ticket are never game bearers.
     pub fn session(&self, token: &str) -> Option<Session> {
         self.store.session_get(token).ok().flatten()
     }

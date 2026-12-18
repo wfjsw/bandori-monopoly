@@ -768,6 +768,8 @@ pub struct Room {
     password: String,
     /// Human member id -> session token.
     pub tokens: HashMap<i32, String>,
+    /// Seat -> stable account id; legacy seats use token fallback.
+    pub stable_ids: HashMap<i32, String>,
     next_member: i32,
     /// The running match. Stateless handle over the store's blob (any process
     /// may hold one; the match lock sequences operations).
@@ -803,6 +805,8 @@ pub struct Room {
 
 pub struct NewMember<'a> {
     pub token: &'a str,
+    pub stable_id: &'a str,
+    pub account_aliases: &'a [String],
     pub player: &'a str,
     pub persona: &'a str,
     pub cn_id: &'a str,
@@ -846,6 +850,7 @@ impl Room {
             },
             password: password.to_string(),
             tokens: HashMap::new(),
+            stable_ids: HashMap::new(),
             next_member: 1,
             game: None,
             build: build.to_string(),
@@ -868,6 +873,11 @@ impl Room {
             password: self.password.clone(),
             next_member: self.next_member,
             tokens: self.tokens.iter().map(|(&k, v)| (k, v.clone())).collect(),
+            stable_ids: self
+                .stable_ids
+                .iter()
+                .map(|(&k, v)| (k, v.clone()))
+                .collect(),
             fair: self.fair.as_ref().map(|f| f.to_record()),
         }
     }
@@ -904,6 +914,7 @@ impl Room {
             info: rec.info.clone(),
             password: rec.password.clone(),
             tokens,
+            stable_ids: HashMap::new(),
             next_member: rec.next_member,
             game: None,
             build: build.to_string(),
@@ -945,6 +956,11 @@ impl Room {
         self.info.build = self.build.clone();
         self.password = rec.password.clone();
         self.tokens = rec.tokens.iter().map(|(k, v)| (*k, v.clone())).collect();
+        self.stable_ids = rec
+            .stable_ids
+            .iter()
+            .map(|(k, v)| (*k, v.clone()))
+            .collect();
         self.next_member = rec.next_member;
         self.fair = rec.fair.as_ref().and_then(FairState::from_record);
         if let Some(f) = &self.fair {
@@ -1014,6 +1030,34 @@ impl Room {
             .map(|(&m, _)| m)
     }
 
+    /// Seat authorization is stable account identity first, then the legacy
+    /// per-seat token. Nicknames and client-supplied account ids are display
+    /// data only. Old bearers remain valid after account binding.
+    pub fn member_of_session(
+        &self,
+        token: &str,
+        account_id: &str,
+        aliases: &[String],
+    ) -> Option<i32> {
+        self.tokens.iter().find_map(|(&member, seat_token)| {
+            let stable = self
+                .stable_ids
+                .get(&member)
+                .map(String::as_str)
+                .unwrap_or("");
+            if seat_token == token
+                || (!stable.is_empty()
+                    && (stable == account_id || aliases.iter().any(|id| id == stable)))
+            {
+                Some(member)
+            } else if stable.is_empty() && seat_token == token {
+                Some(member)
+            } else {
+                None
+            }
+        })
+    }
+
     /// Is this member id a watcher rather than a seat?
     pub fn is_spectator(&self, member: i32) -> bool {
         self.info.spectator(member).is_some()
@@ -1059,11 +1103,15 @@ impl Room {
         version: &str,
         spectate: bool,
     ) -> ApiResult<i32> {
-        let existing = self.member_of(who.token);
+        let existing = self.member_of_session(who.token, who.stable_id, who.account_aliases);
         // A seat asking to spectate stays seated; only a watcher can move up.
         let upgrading = existing.is_some_and(|m| self.is_spectator(m)) && !spectate;
         if let Some(m) = existing {
             if !upgrading {
+                if who.token != self.tokens.get(&m).map(String::as_str).unwrap_or("") {
+                    self.tokens.insert(m, who.token.into());
+                    self.persist();
+                }
                 return Ok(m);
             }
         }
@@ -1107,6 +1155,9 @@ impl Room {
             self.push_human_seat(id, &who);
         }
         self.tokens.insert(id, who.token.into());
+        if !who.stable_id.is_empty() {
+            self.stable_ids.insert(id, who.stable_id.into());
+        }
         self.persist();
         // Presence: an `idle` key covers "joined but no stream yet"; a live
         // SSE stream adds its own. Either keeps the member present.
@@ -1121,6 +1172,7 @@ impl Room {
     /// Returns the token that left.
     pub fn leave(&mut self, member: i32) -> Option<String> {
         let token = self.tokens.remove(&member);
+        self.stable_ids.remove(&member);
         let _ = self.store.presence_clear(&self.info.id, member);
         // A leaver's nonce goes with them (`docs/FAIRNESS.md`): only the
         // members who actually sit down for the match contribute.

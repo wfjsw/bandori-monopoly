@@ -29,12 +29,15 @@ pub struct SessionRequest {
     pub player: String,
     pub persona: String,
     pub cn_id: String,
+    /// Short-lived BFF ticket. This is never stored as the game bearer.
+    pub ticket: String,
 }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionView {
     pub token: String,
+    pub account_id: String,
     pub player: String,
     pub room: Option<String>,
     pub member: i32,
@@ -43,6 +46,7 @@ pub struct SessionView {
 fn view(s: &Session) -> SessionView {
     SessionView {
         token: s.token.clone(),
+        account_id: s.account_id.clone(),
         player: s.player.clone(),
         room: s.room.as_ref().map(|r| r.0.clone()),
         member: s.room.as_ref().map_or(0, |r| r.1),
@@ -52,9 +56,9 @@ fn view(s: &Session) -> SessionView {
 /// `POST /api/session` -- a new player session. Also sets the cookie the browser's
 /// `EventSource` will send.
 ///
-/// The name is the only identity: the game server never sees the profile
-/// server or its ticket. A client re-opens a session here with the same name
-/// on every game server it connects to.
+/// A BFF game ticket establishes the account; the name is display only. The
+/// response is a separate opaque game bearer. Empty ticket secret keeps the
+/// standalone name-only development mode; production configures the secret.
 pub async fn create_session(
     State(s): S,
     Json(req): Json<SessionRequest>,
@@ -63,17 +67,57 @@ pub async fn create_session(
     if player.is_empty() {
         return Err(ApiError::bad("err.name_required"));
     }
-    let token = crate::state::random_hex(24);
-    let session = Session {
-        token,
-        player,
-        persona: req.persona,
-        cn_id: req.cn_id,
-        room: None,
+    let claims = if s.ticket_secret.is_empty() && req.ticket.is_empty() {
+        None
+    } else {
+        Some(
+            profile_token::verify_game(&s.ticket_secret, &req.ticket)
+                .map_err(|_| ApiError::unauthorized())?,
+        )
     };
+    let (account_id, account_aliases) =
+        claims.map_or_else(|| (String::new(), Vec::new()), |c| (c.sub, c.game_aliases));
+    let session = store::with_lock(
+        s.store.as_ref(),
+        &format!("account:{account_id}"),
+        &s.instance,
+        store::LOCK_TTL_MS,
+        store::LOCK_DEADLINE,
+        || {
+            let mut existing = if account_id.is_empty() {
+                None
+            } else {
+                s.store
+                    .session_all()
+                    .map_err(|e| e.to_string())?
+                    .into_iter()
+                    .find(|old| old.account_id == account_id)
+            };
+            // Old sessions' seats may use the guest alias. Reissuing for the
+            // account's current token preserves that alias in the old seat.
+            let mut session = Session {
+                token: crate::state::random_hex(24),
+                account_id,
+                account_aliases,
+                player,
+                persona: req.persona,
+                cn_id: req.cn_id,
+                room: None,
+            };
+            if let Some(old) = existing.take() {
+                session.token = old.token;
+                session.room = old.room;
+                session.account_aliases.extend(old.account_aliases);
+                session.account_aliases.sort();
+                session.account_aliases.dedup();
+            }
+            s.store.session_put(&session).map_err(|e| e.to_string())?;
+            Ok(session)
+        },
+    )
+    .map_err(|e| ApiError::bad(e.as_str()))?;
     let body = view(&session);
     let cookie = format!("{COOKIE}={}; HttpOnly; SameSite=Lax; Path=/", session.token);
-    let _ = s.store.session_put(&session);
     Ok(([(header::SET_COOKIE, cookie)], Json(body)))
 }
 
@@ -258,11 +302,13 @@ pub async fn create_room(
     let store = s.store.clone();
     let bot_search = s.bots.is_some();
     let presence_timeout = s.presence_timeout;
-    let (token, player, persona, cn_id) = (
+    let (token, player, persona, cn_id, stable_id, account_aliases) = (
         sess.token.clone(),
         sess.player.clone(),
         sess.persona.clone(),
         sess.cn_id.clone(),
+        sess.account_id.clone(),
+        sess.account_aliases.clone(),
     );
     // The slot roll reads the (cached) engine stamp; run it off the async
     // runtime like every other engine touch.
@@ -291,6 +337,8 @@ pub async fn create_room(
             player: &player,
             persona: &persona,
             cn_id: &cn_id,
+            stable_id: &stable_id,
+            account_aliases: &account_aliases,
         };
         let you = room.join(who, &req.password, "", false)?;
         Ok::<_, ApiError>((room, you))
@@ -332,6 +380,8 @@ pub async fn join_room(
         player: &sess.player,
         persona: &sess.persona,
         cn_id: &sess.cn_id,
+        stable_id: &sess.account_id,
+        account_aliases: &sess.account_aliases,
     };
     // Under the room lock with a fresh record: `next_member` is allocated from
     // the store's copy, so two servers cannot hand out the same id.
@@ -351,12 +401,16 @@ pub async fn join_room(
 /// stale local cache cannot admit a non-member.
 pub fn member_room(s: &Server, sess: &Session, id: &str) -> ApiResult<(Arc<Mutex<Room>>, i32)> {
     let me = member_in(sess, id)?;
-    let token = sess.token.clone();
+    let (token, account_id, account_aliases) = (
+        sess.token.clone(),
+        sess.account_id.clone(),
+        sess.account_aliases.clone(),
+    );
     let room = s
         .room(id)
         .ok_or_else(|| ApiError::not_found("err.room.gone"))?;
     s.with_room(id, |r| {
-        if r.member_of(&token) != Some(me) {
+        if r.member_of_session(&token, &account_id, &account_aliases) != Some(me) {
             return Err(ApiError::bad("err.room.not_member"));
         }
         Ok(())
@@ -388,9 +442,13 @@ pub fn as_member<T>(
     f: impl FnOnce(&mut Room, i32) -> ApiResult<T>,
 ) -> ApiResult<T> {
     let me = member_in(sess, id)?;
-    let token = sess.token.clone();
+    let (token, account_id, account_aliases) = (
+        sess.token.clone(),
+        sess.account_id.clone(),
+        sess.account_aliases.clone(),
+    );
     s.with_room(id, move |r| {
-        if r.member_of(&token) != Some(me) {
+        if r.member_of_session(&token, &account_id, &account_aliases) != Some(me) {
             return Err(ApiError::bad("err.room.not_member"));
         }
         if r.is_spectator(me) {
@@ -410,9 +468,13 @@ pub fn as_viewer<T>(
     f: impl FnOnce(&Room, i32) -> ApiResult<T>,
 ) -> ApiResult<T> {
     let me = member_in(sess, id)?;
-    let token = sess.token.clone();
+    let (token, account_id, account_aliases) = (
+        sess.token.clone(),
+        sess.account_id.clone(),
+        sess.account_aliases.clone(),
+    );
     s.with_room(id, move |r| {
-        if r.member_of(&token) != Some(me) {
+        if r.member_of_session(&token, &account_id, &account_aliases) != Some(me) {
             return Err(ApiError::bad("err.room.not_member"));
         }
         f(&*r, me)
@@ -861,12 +923,12 @@ mod tests {
 /// The caller's member id in `room`: the session's own memory of the seat
 /// first (the room may already be dissolved), then the room's live token map.
 fn caller_member(s: &Server, sess: &Session, id: &str) -> Option<i32> {
-    match &sess.room {
-        Some((rid, member)) if rid == id => Some(*member),
-        _ => s
-            .room(id)
-            .and_then(|r| r.lock().unwrap().member_of(&sess.token)),
-    }
+    // The room roster, not a client-held session.room, is authoritative.
+    s.room(id).and_then(|r| {
+        r.lock()
+            .unwrap()
+            .member_of_session(&sess.token, &sess.account_id, &sess.account_aliases)
+    })
 }
 
 /// A record download: the sealed bytes as stored, named for the browser.

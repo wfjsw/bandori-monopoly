@@ -234,6 +234,10 @@ pub struct RoomRecord {
     pub next_member: i32,
     /// Member id -> session token. `Vec` so the encoding is stable.
     pub tokens: Vec<(i32, String)>,
+    /// Member id -> original verified account id. Missing legacy entries fall
+    /// back to their seat token, preserving pre-M2 room authorization.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stable_ids: Vec<(i32, String)>,
     /// The room's commit-reveal slot (`docs/FAIRNESS.md`). Server-side storage,
     /// exactly like the record log head: the openings live here from room
     /// creation until the reveal, and a restart picks the same slot back up so
@@ -267,6 +271,10 @@ pub struct RoomFair {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SessionRecord {
     pub token: String,
+    #[serde(default)]
+    pub account_id: String,
+    #[serde(default)]
+    pub account_aliases: Vec<String>,
     pub player: String,
     pub persona: String,
     pub cn_id: String,
@@ -277,6 +285,8 @@ impl From<&Session> for SessionRecord {
     fn from(s: &Session) -> Self {
         Self {
             token: s.token.clone(),
+            account_id: s.account_id.clone(),
+            account_aliases: s.account_aliases.clone(),
             player: s.player.clone(),
             persona: s.persona.clone(),
             cn_id: s.cn_id.clone(),
@@ -289,6 +299,8 @@ impl From<SessionRecord> for Session {
     fn from(r: SessionRecord) -> Self {
         Session {
             token: r.token,
+            account_id: r.account_id,
+            account_aliases: r.account_aliases,
             player: r.player,
             persona: r.persona,
             cn_id: r.cn_id,

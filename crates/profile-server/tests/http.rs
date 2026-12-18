@@ -923,3 +923,67 @@ fn cleanup_account_write_failure_keeps_retryable_upload_and_account_state() {
     assert!(store.account(&guest.id).is_none());
     assert!(store.upload(&upload.id).is_none());
 }
+
+#[tokio::test]
+async fn guest_cookie_mints_only_scoped_short_game_ticket() {
+    let dir = tempdir();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let r = http
+        .post(format!("{base}/api/auth/guest"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 200);
+    let cookie = r
+        .headers()
+        .get("set-cookie")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let guest: Value = r.json().await.unwrap();
+    let id = guest["account"]["id"].as_str().unwrap();
+    let response = http
+        .post(format!("{base}/api/auth/game-ticket"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 401);
+    let r = http
+        .post(format!("{base}/api/auth/game-ticket"))
+        .header("Cookie", cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 200);
+    let v: Value = r.json().await.unwrap();
+    assert_eq!(v["expiresIn"], 900);
+    let ticket = v["ticket"].as_str().unwrap();
+    let claims = profile_token::verify_game(SECRET, ticket).unwrap();
+    assert_eq!(claims.sub, id);
+    assert_eq!(claims.purpose, "game");
+    assert_eq!(claims.audience, "monopoly-game");
+    assert!(claims.game_aliases.is_empty());
+    let profile = profile_token::mint_now(SECRET, "other", "Name", "", "").unwrap();
+    assert!(profile_token::verify_game(SECRET, &profile).is_err());
+}
+
+#[test]
+fn existing_account_alias_is_persisted_for_guest_seat_recovery() {
+    let dir = tempdir();
+    let store = Store::open(&dir).unwrap();
+    let guest = store.create_guest(1).unwrap();
+    let account = store
+        .ensure_identity("issuer", "subject", "Name", 1)
+        .unwrap();
+    store.add_game_alias(&account.id, &guest.id).unwrap();
+    let reopened = Store::open(&dir).unwrap();
+    assert_eq!(
+        reopened.account(&account.id).unwrap().game_aliases,
+        [guest.id]
+    );
+}

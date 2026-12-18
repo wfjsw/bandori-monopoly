@@ -62,17 +62,42 @@ generated and printed, which logs everyone out on restart.
 
 ## Relationship to game servers
 
-The two services share **only the player's display name**:
+The profile BFF owns the browser cookie; the game owns a separate opaque bearer:
 
-1. the client signs in here by name and keeps this server's ticket for profile
-   calls;
-2. on a game server the client posts the same name to `POST /api/session` and
-   gets a token local to that server;
-3. profile-server tickets are never forwarded to game servers.
+1. `POST /api/auth/guest` creates/resumes the current guest. OIDC login is not
+   required for rooms, character selection, matches or reconnect.
+2. `POST /api/auth/game-ticket`, authenticated only by the BFF cookie, returns
+   a 15-minute HMAC ticket. It has `purpose=game` and
+   `audience=monopoly-game`; the trusted `sub` is the stable account id.
+3. The client exchanges that ticket and its display name/persona at the game's
+   `POST /api/session`. The game verifies both scope fields, then returns its
+   random opaque token. The browser stores that token in `sessionStorage`; the
+   ticket itself is not stored. The `__Host-bm_session` cookie is never sent
+   cross-origin to the game, and a legacy profile ticket is not a game ticket.
+4. API requests use the opaque game bearer. SSE uses it as `?token=` (or the
+   game's own cookie). On an unauthorized REST response the client refreshes
+   the ticket once; SSE reconnection also refreshes its bearer. An expired
+   15-minute ticket does not invalidate an existing opaque game session.
 
-So a game server needs no secret, no callback and no shared store, and a single
-game server deployment ignores this service entirely. The consequence is that
-the name is unverified — anyone can take a known name on any game server.
+The game account id, not the nickname, authorizes seats. Nicknames are display
+only, may change and may repeat. Two same-named guests have different seats;
+an account's tabs/devices reuse the same game session and cannot accidentally
+take two seats. A new account on the same device gets a new bearer. Client JSON
+`accountId` fields are never trusted.
+
+OIDC promotion in place keeps the guest's account id. When the existing account
+already has a profile, the callback records the old guest as a durable game
+alias; the account can then recover the old seat without changing its chosen
+profile. Old opaque tokens remain valid. Logout creates a new guest: the old
+account retains its seat, the new guest does not inherit it, and logging in
+again restores it. No migration of old name-only rooms is promised.
+
+Production game servers share the BFF `BM_PROFILE_SECRET`. The key is not
+returned to the browser or logged. Rotating it requires updating both services;
+old opaque game sessions remain valid, while old unexpired tickets stop working.
+`SessionRecord` and `RoomRecord` identity fields have serde defaults; legacy
+room seats retain their token fallback. Existing Redis keys keep their meaning;
+the only new lock is `account:{account_id}` for concurrent session creation.
 
 ## API
 

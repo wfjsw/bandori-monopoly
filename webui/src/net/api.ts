@@ -4,6 +4,7 @@ import type { Msg } from "../i18n/msg";
 import type { BotMentality, ClockSettings, Command, MatchEvent, MatchView, RoomInfo, ScoreWeights } from "../core/types";
 import { gameUrl, serverBase, subscribeServer } from "./server";
 import { kv } from "../core/kv.ts";
+import { createGameTicket } from "./oidc.ts";
 
 /** Last tab-independent session per server (recovered when a tab closes). */
 const sessions = kv("session");
@@ -52,6 +53,8 @@ function tokenKey(): string {
 }
 
 let token = sessionStorage.getItem(tokenKey()) ?? "";
+let ticketGeneration = 0;
+let ticketFlight: Promise<string> | null = null;
 let tokenServer = serverBase();
 
 /** Re-read the tab's token after the stored server has hydrated (boot). */
@@ -66,6 +69,7 @@ subscribeServer(() => {
   // new server.
   tokenServer = serverBase();
   token = "";
+  ticketGeneration++;
 });
 
 /** Catch a server switch that happened without the subscribe callback (tests,
@@ -74,7 +78,29 @@ function syncToken(): void {
   if (serverBase() !== tokenServer) {
     tokenServer = serverBase();
     token = "";
+    ticketGeneration++;
   }
+}
+
+async function gameTicket(): Promise<string> {
+  if (!ticketFlight) {
+    ticketGeneration++;
+    ticketFlight = createGameTicket().then((r) => r.ticket).finally(() => { ticketFlight = null; });
+  }
+  return ticketFlight;
+}
+
+/** A new opaque bearer for the current BFF account. This also handles a 401
+ * after a cookie-login/change: a new ticket can never be a profile cookie. */
+async function refreshSession(player: string, character = "", cnId = ""): Promise<boolean> {
+  const ticket = await gameTicket();
+  const r = await call<{ token: string; accountId: string }>("POST", "/api/session", { player, persona: character, cnId, ticket });
+  if (!r.ok || !r.data) return false;
+  token = r.data.token;
+  const key = tokenKey();
+  sessionStorage.setItem(key, token);
+  sessions.set(key, token);
+  return true;
 }
 
 export interface Result<T> {
@@ -88,8 +114,20 @@ export interface Result<T> {
 /** Client-side transport errors, as messages (game namespace). */
 const msg = (k: string, a?: Msg["a"]): Msg => (a ? { k, a } : { k });
 
+let currentPlayer = "";
+let currentCharacter = "";
+let currentCnId = "";
 async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<Result<T>> {
   syncToken();
+  const result = await callOnce<T>(method, path, body);
+  if (result.ok || result.reason || path === "/api/session" || !currentPlayer) return result;
+  // Only a missing/invalid opaque session is refreshed. Do not replay writes
+  // for every 403/409 or transport failure.
+  if (result.error?.k !== "err.unauthorized") return result;
+  return (await refreshSession(currentPlayer, currentCharacter, currentCnId)) ? callOnce<T>(method, path, body) : result;
+}
+
+async function callOnce<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<Result<T>> {
   try {
     const r = await fetch(gameUrl(path), {
       method,
@@ -105,34 +143,34 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
   }
 }
 
-/** Make sure this tab has a server session for `player`. */
+/** Make sure this tab has a server session for the current verified account.
+ * Display names are deliberately not used to decide whether a bearer is valid.
+ * The server reuses the current account's opaque session, so tabs/devices
+ * share one seat and old guest bearers remain valid through account binding.
+ */
 export async function ensureSession(player: string, character = "", cnId = ""): Promise<boolean> {
   syncToken();
-  if (!token) {
-    // A fresh tab (browser was closed): take the last token over only if it is still seated in a
-    // room, so the player can rejoin their match. Otherwise tabs keep separate sessions. The key
-    // is per server, so a token from another game server is never presented here.
-    const key = tokenKey();
-    const last = sessions.get(key);
-    if (last) {
-      token = last;
-      const me = await call<{ player: string; room: string | null }>("GET", "/api/session");
-      if (me.ok && me.data?.player === player && me.data.room) sessionStorage.setItem(key, token);
-      else token = "";
-    }
-  }
-  if (token) {
-    const me = await call<{ player: string }>("GET", "/api/session");
-    if (me.ok && me.data?.player === player) return true;
-  }
-  // The server field is `persona`; `character` is only this function's name.
-  const r = await call<{ token: string }>("POST", "/api/session", { player, persona: character, cnId });
+  currentPlayer = player;
+  currentCharacter = character;
+  currentCnId = cnId;
+  const ticket = await gameTicket();
+  const r = await call<{ token: string; accountId: string }>("POST", "/api/session", { player, persona: character, cnId, ticket });
   if (!r.ok || !r.data) return false;
   token = r.data.token;
   const key = tokenKey();
   sessionStorage.setItem(key, token);
   sessions.set(key, token);
   return true;
+}
+
+/** Clear the account-bound bearer after logout without changing the seat.
+ * The old account retains its seat; the newly created guest gets a new one.
+ */
+export function invalidateGameSession(): void {
+  token = "";
+  sessionStorage.removeItem(tokenKey());
+  sessions.set(tokenKey(), "");
+  ticketGeneration++;
 }
 
 export const api = {
@@ -267,6 +305,13 @@ export function openStream(roomId: string, h: StreamHandlers): () => void {
     timer = setTimeout(connect, delay);
   };
   const connect = () => {
+    if (stopped) return;
+    if (retry > 0 && currentPlayer) {
+      void refreshSession(currentPlayer, currentCharacter, currentCnId).then(() => {
+        if (!stopped) connect();
+      });
+      return;
+    }
     const q = `token=${encodeURIComponent(token)}` + (lastId ? `&lastEventId=${encodeURIComponent(lastId)}` : "");
     const src = new EventSource(gameUrl(`/api/rooms/${roomId}/stream?${q}`));
     es = src;

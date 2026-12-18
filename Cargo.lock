@@ -3425,6 +3425,7 @@ dependencies = [
  "game-core",
  "game-rules",
  "getrandom 0.4.3",
+ "profile-token",
  "redis",
  "reqwest 0.13.5",
  "rules-worker",

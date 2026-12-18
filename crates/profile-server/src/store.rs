@@ -32,6 +32,10 @@ pub struct Account {
     /// Only unlinked accounts created through the guest endpoint are guests.
     #[serde(default)]
     pub guest: bool,
+    /// Guest ids whose online seats this account may recover. Set only by
+    /// the OIDC callback when an existing account wins over the device guest.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub game_aliases: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -209,10 +213,28 @@ impl Store {
             created: now,
             last_seen: now,
             guest: true,
+            game_aliases: Vec::new(),
         };
         doc.items.push(a.clone());
         write_doc(&self.account_path(), &doc).map_err(ApiError::internal)?;
         Ok(a)
+    }
+
+    pub fn add_game_alias(&self, account_id: &str, guest_id: &str) -> ApiResult<()> {
+        if account_id == guest_id {
+            return Ok(());
+        }
+        let mut doc = self.accounts.lock().unwrap();
+        let account = doc
+            .items
+            .iter_mut()
+            .find(|a| a.id == account_id)
+            .ok_or_else(ApiError::unauthorized)?;
+        if !account.game_aliases.iter().any(|id| id == guest_id) {
+            account.game_aliases.push(guest_id.to_string());
+            write_doc(&self.account_path(), &doc).map_err(ApiError::internal)?;
+        }
+        Ok(())
     }
 
     /// Promote only a still-unlinked server guest. Never move or merge another
@@ -336,6 +358,7 @@ impl Store {
             created: now,
             last_seen: now,
             guest: false,
+            game_aliases: Vec::new(),
         };
         doc.items.push(a.clone());
         write_doc(&self.account_path(), &doc).map_err(ApiError::internal)?;
@@ -418,6 +441,7 @@ impl Store {
             created: now,
             last_seen: now,
             guest: false,
+            game_aliases: Vec::new(),
         };
         if a.name.is_empty() {
             return Err(ApiError::bad("err.name_required"));

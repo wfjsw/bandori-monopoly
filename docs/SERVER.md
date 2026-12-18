@@ -765,3 +765,7 @@ member present as far as server A's reaper is concerned.
   closes when no humans remain.
 * No LAN/Steam discovery or direct TCP; the room list comes from `/api/rooms`.
 * Protocol version is `9` (the original TCP/Steam protocol was `8`).
+
+## Sessions and seat identity
+
+See [PROFILE.md](PROFILE.md) for the BFF game ticket, opaque bearer, and stable seat identity.

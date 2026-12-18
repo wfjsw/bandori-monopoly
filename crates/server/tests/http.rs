@@ -1340,6 +1340,7 @@ async fn a_restart_restores_the_room_and_its_match() {
         password: "pw".into(),
         next_member: 2,
         tokens: vec![(1, "tok-A".into())],
+        stable_ids: vec![],
         // A record from before the slot was persisted: `restore_game` rolls a
         // fresh commitment before anybody can post a nonce against it
         // (`docs/FAIRNESS.md` §6).
@@ -1352,6 +1353,8 @@ async fn a_restart_restores_the_room_and_its_match() {
     store
         .session_put(&server::state::Session {
             token: "tok-A".into(),
+            account_id: "".into(),
+            account_aliases: vec![],
             player: "A".into(),
             persona: "".into(),
             cn_id: "".into(),

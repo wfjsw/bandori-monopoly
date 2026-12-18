@@ -343,11 +343,14 @@ pub async fn callback(
                 .set_profile_revision(&account.id, guest_profile, Some(0))?;
         }
     }
-    if let Some(guest) = guest.filter(|g| g.id != account.id && account.profile.is_some()) {
-        // Retain the unlinked guest profile as an explicit recovery copy. The
-        // old browser cookie was a guest session; promote it in place to avoid
-        // a stale cookie being able to log in to an unrelated account.
-        app.store.update_account(guest)?;
+    if let Some(guest) = guest.filter(|g| g.id != account.id) {
+        // An existing account gets a server-issued alias for this device's old
+        // guest seats. In-place promotion needs none because sub is unchanged.
+        app.store.add_game_alias(&account.id, &guest.id)?;
+        if account.profile.is_some() {
+            // Retain the unlinked guest profile as an explicit recovery copy.
+            app.store.update_account(guest)?;
+        }
     }
     let session = app.sessions.create_session(
         &account.id,

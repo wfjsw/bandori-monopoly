@@ -78,6 +78,10 @@ export async function getSession(): Promise<AuthSession> {
   return session;
 }
 
+export async function createGameTicket(): Promise<{ ticket: string; expiresIn: number }> {
+  return requestJson<{ ticket: string; expiresIn: number }>("/api/auth/game-ticket", { method: "POST" });
+}
+
 export async function createGuest(): Promise<AuthSession> {
   return requestJson<AuthSession>("/api/auth/guest", { method: "POST" });
 }

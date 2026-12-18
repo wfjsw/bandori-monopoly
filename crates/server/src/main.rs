@@ -2,7 +2,8 @@
 //!
 //! Environment: `PORT`, `BM_DATA`, `BM_STATIC`, `BM_WORKER`, `BM_WORKERS`, `BM_REDIS`,
 //! `BM_RECORDS` (durable record archive, default `records` beside `<data>`),
-//! `BM_BOT_SERVICE`, `BOT_THREADS`, `BOT_SEARCH_THREADS`, `BM_SSE_KEEPALIVE` (seconds, default 30).
+//! `BM_BOT_SERVICE`, `BOT_THREADS`, `BOT_SEARCH_THREADS`, `BM_SSE_KEEPALIVE` (seconds, default 30),
+//! `BM_PROFILE_SECRET` (shared BFF key for purpose-scoped game tickets).
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -308,6 +309,11 @@ async fn main() {
         let s = Arc::get_mut(&mut server).expect("fresh server handle");
         s.builds = builds;
         s.default_build = default_id;
+    }
+    let ticket_secret = arg("--ticket-secret", "BM_PROFILE_SECRET", "").into_bytes();
+    {
+        let s = Arc::get_mut(&mut server).expect("fresh server handle");
+        s.ticket_secret = ticket_secret;
     }
     // Advanced-bot decisions (`docs/BOT.md` B5): optional. Absent (no
     // `--bot-service` / `BM_BOT_SERVICE`) means advanced bots play as standard
