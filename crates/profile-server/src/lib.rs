@@ -74,10 +74,18 @@ pub struct App {
     pub started: u64,
     pub sessions: session::SessionStore,
     pub oidc: Option<oidc::Oidc>,
+    /// Function pointer permits deterministic real-HTTP expiry tests.
+    pub clock: fn() -> u64,
 }
 
 pub fn now() -> u64 {
     profile_token::now()
+}
+
+impl App {
+    pub fn now(&self) -> u64 {
+        (self.clock)()
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -156,14 +164,14 @@ type S = State<Arc<App>>;
 /// Create an opaque, server-authenticated guest without an IdP. A request can
 /// only resume the guest named by its cookie, never an arbitrary account id.
 pub async fn create_guest(State(app): S, headers: header::HeaderMap) -> ApiResult<Response> {
-    if let Some(existing) = oidc::local_session(&app, &headers) {
+    if let Some(existing) = oidc::local_session(&app, &headers)? {
         let account = app
             .store
             .account(&existing.account_id)
             .ok_or_else(ApiError::unauthorized)?;
         if existing.issuer.is_empty() {
             let mut touched = account.clone();
-            touched.last_seen = crate::now();
+            touched.last_seen = app.now();
             app.store.update_account(touched)?;
         }
         return Ok((
@@ -174,10 +182,8 @@ pub async fn create_guest(State(app): S, headers: header::HeaderMap) -> ApiResul
         )
         .into_response());
     }
-    let account = app.store.create_guest(crate::now())?;
-    let session = app
-        .sessions
-        .create_guest_session(&account.id, crate::now())?;
+    let account = app.store.create_guest(app.now())?;
+    let session = app.sessions.create_guest_session(&account.id, app.now())?;
     Ok((
         [(header::SET_COOKIE, session::guest_cookie(&session.id))],
         Json(
@@ -226,7 +232,7 @@ pub async fn create_session(
         .ensure_account(&player, &req.persona, &req.cn_id, now())?;
     if app.store.account_is_linked(&account.id) {
         let legacy = auth::legacy_claims(&app, &headers);
-        let local = oidc::local_session(&app, &headers);
+        let local = oidc::local_session(&app, &headers)?;
         if !legacy.is_some_and(|claims| claims.sub == account.id)
             && !local.is_some_and(|session| session.account_id == account.id)
         {

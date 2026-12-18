@@ -1,6 +1,7 @@
 //! End-to-end over real HTTP: name sign-in, profile sync and the game-server
 //! directory. There is no password -- the server is deliberately not an IdP.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use profile_server::{App, Store};
@@ -15,6 +16,7 @@ async fn spawn(dir: &std::path::Path) -> String {
         started: profile_server::now(),
         sessions: profile_server::session::SessionStore::open(&dir).unwrap(),
         oidc: None,
+        clock: profile_server::now,
     });
     let router = profile_server::router(app, None, None);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -290,6 +292,7 @@ async fn an_upload_id_traverses_to_the_data_root_but_no_further() {
         started: profile_server::now(),
         sessions: profile_server::session::SessionStore::open(&dir).unwrap(),
         oidc: None,
+        clock: profile_server::now,
     });
     app.store
         .ensure_account("Owner", "", "", profile_server::now())
@@ -651,10 +654,213 @@ fn guest_touches_renew_account_and_session_idle_expiry() {
     let session = sessions.create_guest_session(&account.id, 1).unwrap();
     let at = 29 * 86400;
     assert_eq!(store.cleanup_guests(at, 30 * 86400).unwrap(), 0);
-    assert!(sessions.session(&session.id, at).is_some());
+    assert!(sessions.session(&session.id, at).unwrap().is_some());
     let mut touched = account.clone();
     touched.last_seen = at;
     store.update_account(touched).unwrap();
     assert_eq!(store.cleanup_guests(at + 3601, 30 * 86400).unwrap(), 0);
-    assert!(sessions.session(&session.id, at + 3601).is_some());
+    assert!(sessions.session(&session.id, at + 3601).unwrap().is_some());
+}
+
+static TEST_NOW: AtomicU64 = AtomicU64::new(1);
+
+fn test_now() -> u64 {
+    TEST_NOW.load(Ordering::SeqCst)
+}
+
+async fn spawn_with_clock(dir: &std::path::Path) -> (String, Arc<App>) {
+    let app = Arc::new(App {
+        store: Store::open(dir).unwrap(),
+        secret: SECRET.to_vec(),
+        started: test_now(),
+        sessions: profile_server::session::SessionStore::open(dir).unwrap(),
+        oidc: None,
+        clock: test_now,
+    });
+    let router = profile_server::router(app.clone(), None, None);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    (format!("http://{addr}"), app)
+}
+
+#[tokio::test]
+async fn guest_http_gets_renew_both_idle_expiries_and_cleanup_keeps_uploads() {
+    TEST_NOW.store(profile_server::now(), Ordering::SeqCst);
+    let dir = tempdir();
+    let base_now = test_now();
+    let (base, app) = spawn_with_clock(&dir).await;
+    let http = reqwest::Client::new();
+    let response = http
+        .post(format!("{base}/api/auth/guest"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let cookie = response
+        .headers()
+        .get("set-cookie")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let first: Value = response.json().await.unwrap();
+    let guest_id = first["account"]["id"].as_str().unwrap().to_string();
+    let legacy = http
+        .post(format!("{base}/api/session"))
+        .header("Cookie", &cookie)
+        .json(&json!({"player": first["account"]["name"]}))
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let upload = http
+        .post(format!("{base}/api/uploads?name=guest.bin&kind=test"))
+        .bearer_auth(&legacy)
+        .body("guest bytes")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(upload.status(), 200);
+    let upload_id = upload.json::<Value>().await.unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // The main menu uses this real GET path. The profile GET is the same
+    // session extractor and must also renew without an account write.
+    for (day, path) in [(29, "/api/auth/session"), (58, "/api/profile")] {
+        TEST_NOW.store(base_now + day * 86400, Ordering::SeqCst);
+        let response = http
+            .get(format!("{base}{path}"))
+            .header("Cookie", &cookie)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            response.status(),
+            200,
+            "GET {path}: {}",
+            response.text().await.unwrap()
+        );
+        assert_eq!(
+            app.store.account(&guest_id).unwrap().last_seen,
+            base_now + day * 86400
+        );
+        assert_eq!(app.store.cleanup_guests(test_now(), 30 * 86400).unwrap(), 0);
+        assert!(app
+            .sessions
+            .session(
+                cookie.strip_prefix("__Host-bm_session=").unwrap(),
+                test_now()
+            )
+            .unwrap()
+            .is_some());
+        assert!(app.store.upload(&upload_id).is_some());
+    }
+    // Neither request rewrites on the next second within the hourly window.
+    TEST_NOW.store(test_now() + 1, Ordering::SeqCst);
+    assert_eq!(
+        http.get(format!("{base}/api/auth/session"))
+            .header("Cookie", &cookie)
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    assert_eq!(
+        app.store.account(&guest_id).unwrap().last_seen,
+        test_now() - 1
+    );
+
+    TEST_NOW.store(test_now() + 31 * 86400, Ordering::SeqCst);
+    assert_eq!(app.store.cleanup_guests(test_now(), 30 * 86400).unwrap(), 1);
+    assert!(app.store.account(&guest_id).is_none());
+    assert!(app.store.upload(&upload_id).is_none());
+    assert!(!app.store.upload_dir(&upload_id).exists());
+    assert_eq!(
+        http.get(format!("{base}/api/auth/session"))
+            .header("Cookie", &cookie)
+            .send()
+            .await
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap()["authenticated"],
+        false
+    );
+    assert_eq!(app.sessions.cleanup(test_now()).unwrap(), 1);
+}
+
+#[tokio::test]
+async fn cleanup_expires_guest_uploads_and_preserves_oidc_uploads() {
+    let dir = tempdir();
+    let store = Store::open(&dir).unwrap();
+    let guest = store.create_guest(1).unwrap();
+    let oidc = store
+        .ensure_identity("issuer", "subject", "OIDC", 1)
+        .unwrap();
+    let guest_upload = store
+        .put_upload("guest.bin", "test", &guest.id, b"guest")
+        .unwrap();
+    let oidc_upload = store
+        .put_upload("oidc.bin", "test", &oidc.id, b"oidc")
+        .unwrap();
+    // Missing bytes are a valid interrupted-cleanup state and remain retryable.
+    std::fs::remove_dir_all(store.upload_dir(&guest_upload.id)).unwrap();
+    assert_eq!(store.cleanup_guests(30 * 86400 + 1, 30 * 86400).unwrap(), 1);
+    assert!(store.account(&guest.id).is_none());
+    assert!(store.upload(&guest_upload.id).is_none());
+    assert!(store.upload(&oidc_upload.id).is_some());
+    assert!(store.upload_dir(&oidc_upload.id).exists());
+    assert_eq!(store.cleanup_guests(30 * 86400 + 1, 30 * 86400).unwrap(), 0);
+}
+
+#[test]
+fn session_write_failure_rolls_back_memory_and_returns_an_error() {
+    let dir = tempdir();
+    let sessions = profile_server::session::SessionStore::open(&dir).unwrap();
+    let session = sessions.create_guest_session("guest", 1).unwrap();
+    let old = std::fs::read_to_string(dir.join("sessions.json")).unwrap();
+    std::fs::remove_file(dir.join("sessions.json")).unwrap();
+    std::fs::create_dir(dir.join("sessions.json")).unwrap();
+    let at = 3602;
+    assert!(sessions.session(&session.id, at).is_err());
+    assert!(sessions.session(&session.id, 3601).unwrap().is_some());
+    std::fs::remove_dir(dir.join("sessions.json")).unwrap();
+    std::fs::write(dir.join("sessions.json"), old).unwrap();
+    assert!(sessions.session(&session.id, at).unwrap().is_some());
+}
+
+#[test]
+fn cleanup_account_write_failure_keeps_retryable_upload_and_account_state() {
+    let dir = tempdir();
+    let store = Store::open(&dir).unwrap();
+    let guest = store.create_guest(1).unwrap();
+    let upload = store
+        .put_upload("guest.bin", "test", &guest.id, b"guest")
+        .unwrap();
+    let old_accounts = std::fs::read_to_string(dir.join("accounts.json")).unwrap();
+    std::fs::remove_file(dir.join("accounts.json")).unwrap();
+    std::fs::create_dir(dir.join("accounts.json")).unwrap();
+    assert!(store.cleanup_guests(30 * 86400 + 1, 30 * 86400).is_err());
+    assert!(store.account(&guest.id).is_some());
+    assert!(store.upload(&upload.id).is_none());
+    assert!(!store.upload_dir(&upload.id).exists());
+    // A retry accepts the already deleted bytes and does not resurrect the
+    // upload index in memory or on disk.
+    std::fs::remove_dir(dir.join("accounts.json")).unwrap();
+    std::fs::write(dir.join("accounts.json"), old_accounts).unwrap();
+    assert_eq!(store.cleanup_guests(30 * 86400 + 1, 30 * 86400).unwrap(), 1);
+    assert!(store.account(&guest.id).is_none());
+    assert!(store.upload(&upload.id).is_none());
 }

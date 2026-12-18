@@ -146,6 +146,30 @@ impl Store {
             .cloned()
     }
 
+    /// Extend a guest's account idle TTL at most once per hour. The HTTP
+    /// auth path pairs this with the session store's hourly touch.
+    pub fn touch_guest(&self, id: &str, now: u64) -> ApiResult<()> {
+        let mut doc = self.accounts.lock().unwrap();
+        let Some(account) = doc.items.iter_mut().find(|a| {
+            a.id == id
+                && a.guest
+                && a.last_seen
+                    .saturating_add(crate::session::GUEST_RENEW_INTERVAL)
+                    <= now
+        }) else {
+            return Ok(());
+        };
+        let previous = account.last_seen;
+        account.last_seen = now;
+        if let Err(e) = write_doc(&self.account_path(), &doc) {
+            if let Some(account) = doc.items.iter_mut().find(|a| a.id == id) {
+                account.last_seen = previous;
+            }
+            return Err(ApiError::internal(e));
+        }
+        Ok(())
+    }
+
     pub fn identity_exists(&self, issuer: &str, subject: &str) -> bool {
         self.links
             .lock()
@@ -230,13 +254,50 @@ impl Store {
     /// IndexedDB data are deliberately outside this cleanup.
     pub fn cleanup_guests(&self, now: u64, ttl: u64) -> ApiResult<usize> {
         let mut accounts = self.accounts.lock().unwrap();
+        let mut uploads = self.uploads.lock().unwrap();
+        let expired: Vec<Upload> = uploads
+            .items
+            .iter()
+            .filter(|u| {
+                accounts
+                    .items
+                    .iter()
+                    .any(|a| a.id == u.owner && a.guest && a.last_seen.saturating_add(ttl) <= now)
+            })
+            .cloned()
+            .collect();
+        for upload in &expired {
+            match std::fs::remove_dir_all(self.upload_dir(&upload.id)) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(ApiError::internal(e.to_string())),
+            }
+        }
+        // Delete bytes first, then indexes. A crash after the bytes or upload
+        // index can be retried; the account is never deleted before its bytes.
+        let previous_uploads = uploads.items.clone();
+        let expired_ids: std::collections::HashSet<&str> =
+            expired.iter().map(|u| u.id.as_str()).collect();
+        uploads
+            .items
+            .retain(|u| !expired_ids.contains(u.id.as_str()));
+        if !expired.is_empty() {
+            if let Err(e) = write_doc(&self.upload_path(), &uploads) {
+                uploads.items = previous_uploads;
+                return Err(ApiError::internal(e));
+            }
+        }
+        let previous_accounts = accounts.items.clone();
         let before = accounts.items.len();
         accounts
             .items
             .retain(|a| !a.guest || a.last_seen.saturating_add(ttl) > now);
         let removed = before - accounts.items.len();
         if removed > 0 {
-            write_doc(&self.account_path(), &accounts).map_err(ApiError::internal)?;
+            if let Err(e) = write_doc(&self.account_path(), &accounts) {
+                accounts.items = previous_accounts;
+                return Err(ApiError::internal(e));
+            }
         }
         Ok(removed)
     }

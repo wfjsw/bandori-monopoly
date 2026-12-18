@@ -137,13 +137,22 @@ fn oidc(app: &App) -> ApiResult<&Oidc> {
         .ok_or_else(|| ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "err.auth.unavailable"))
 }
 
-pub(crate) fn local_session(app: &App, headers: &HeaderMap) -> Option<LocalSession> {
-    let id = cookie_value(headers, SESSION_COOKIE)?;
-    app.sessions.session(&id, crate::now())
+pub(crate) fn local_session(app: &App, headers: &HeaderMap) -> ApiResult<Option<LocalSession>> {
+    let Some(id) = cookie_value(headers, SESSION_COOKIE) else {
+        return Ok(None);
+    };
+    let now = app.now();
+    let session = app.sessions.session(&id, now)?;
+    if let Some(session) = &session {
+        if session.issuer.is_empty() {
+            app.store.touch_guest(&session.account_id, now)?;
+        }
+    }
+    Ok(session)
 }
 
 pub(crate) fn require_session(app: &App, headers: &HeaderMap) -> ApiResult<LocalSession> {
-    local_session(app, headers).ok_or_else(ApiError::unauthorized)
+    local_session(app, headers)?.ok_or_else(ApiError::unauthorized)
 }
 
 pub(crate) fn csrf(headers: &HeaderMap, session: &LocalSession) -> ApiResult<()> {
@@ -190,7 +199,7 @@ pub async fn login(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     let return_to = valid_return_to(&q.return_to).unwrap_or_else(|| "/menu".into());
-    let guest = local_session(&app, &headers).filter(|s| s.issuer.is_empty());
+    let guest = local_session(&app, &headers)?.filter(|s| s.issuer.is_empty());
     let (tx, browser) = app.sessions.create_transaction(
         &return_to,
         guest.as_ref().map(|s| s.account_id.as_str()),
@@ -363,7 +372,7 @@ pub async fn auth_session(
     State(app): State<Arc<App>>,
     headers: HeaderMap,
 ) -> ApiResult<Json<serde_json::Value>> {
-    let Some(session) = local_session(&app, &headers) else {
+    let Some(session) = local_session(&app, &headers)? else {
         return Ok(Json(serde_json::json!({"authenticated": false})));
     };
     let account = app

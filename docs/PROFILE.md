@@ -18,9 +18,15 @@ remains a compatibility path, not the guest cookie.
 browser-session cookie (no `Max-Age`/`Expires`). Its opaque 256-bit session id,
 not `sessionStorage` or a request-supplied account id, authenticates the guest.
 The account and session have a 30-day idle TTL; guest touches renew both,
-hourly in practice. Startup and an hourly task remove expired sessions and only
-expired server guests. Login/legacy accounts and browser IndexedDB are never
-removed by that cleanup.
+hourly in practice. `GET /api/auth/session` and `GET /api/profile` with the
+existing guest cookie both renew the account and session. A failed session or
+account write returns an error and rolls back its in-memory value; retrying
+renews the other file without requiring a new guest. Startup and an hourly task
+remove expired sessions and only expired server guests. Guest uploads are
+removed too, while OIDC and legacy uploads and browser IndexedDB are preserved.
+Cleanup deletes upload bytes before the upload index and then the account, so
+an interrupted or failed cleanup can be retried (missing bytes are accepted)
+without leaving an unindexed file after account deletion.
 
 Guest mutations require the returned CSRF token. A stolen cookie is a bearer
 credential: a guest can be impersonated until expiry/logout; cookie HttpOnly

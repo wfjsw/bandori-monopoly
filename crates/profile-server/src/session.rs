@@ -17,6 +17,7 @@ use crate::store::{random_hex, read_doc as docs, write_doc as writes};
 pub const SESSION_COOKIE: &str = "__Host-bm_session";
 pub const SESSION_TTL: u64 = 7 * 24 * 60 * 60;
 pub const GUEST_TTL: u64 = 30 * 24 * 60 * 60;
+pub const GUEST_RENEW_INTERVAL: u64 = 60 * 60;
 pub const TRANSACTION_TTL: u64 = 10 * 60;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -212,9 +213,10 @@ impl SessionStore {
         Ok(session)
     }
 
-    pub fn session(&self, id: &str, now: u64) -> Option<LocalSession> {
+    pub fn session(&self, id: &str, now: u64) -> ApiResult<Option<LocalSession>> {
         let mut s = self.state.lock().unwrap();
         let mut renew = false;
+        let mut previous_expires = 0;
         let touched = if let Some(session) = s
             .sessions
             .iter_mut()
@@ -222,9 +224,10 @@ impl SessionStore {
         {
             // Guest touches extend the idle TTL. Writes are hourly rather
             // than on every asset/API request; login sessions retain 7 days.
-            if session.expires.saturating_sub(now) < GUEST_TTL.saturating_sub(3600)
+            if session.expires.saturating_sub(now) < GUEST_TTL.saturating_sub(GUEST_RENEW_INTERVAL)
                 && session.issuer.is_empty()
             {
+                previous_expires = session.expires;
                 session.expires = now + GUEST_TTL;
                 renew = true;
             }
@@ -233,15 +236,21 @@ impl SessionStore {
             None
         };
         if renew {
-            writes::write(
+            if let Err(e) = writes::write(
                 &self.dir.join("sessions.json"),
                 &docs::Doc {
                     items: s.sessions.clone(),
                 },
-            )
-            .ok()?;
+            ) {
+                // Keep memory and disk aligned on failure so the next request
+                // observes the same expiry and can retry the touch.
+                if let Some(session) = s.sessions.iter_mut().find(|x| x.id == id) {
+                    session.expires = previous_expires;
+                }
+                return Err(ApiError::internal(e));
+            }
         }
-        touched
+        Ok(touched)
     }
 
     pub fn cleanup(&self, now: u64) -> ApiResult<usize> {

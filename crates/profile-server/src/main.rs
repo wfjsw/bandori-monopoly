@@ -72,6 +72,7 @@ async fn main() {
         store,
         secret: secret.into_bytes(),
         started: profile_server::now(),
+        clock: profile_server::now,
     });
     app.store
         .cleanup_guests(profile_server::now(), profile_server::session::GUEST_TTL)
