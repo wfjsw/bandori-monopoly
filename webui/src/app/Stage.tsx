@@ -200,7 +200,7 @@ function useStage(tall: boolean, compactScene: boolean): StageBox {
   const inset = useSafeInsets();
   // A phone held upright, once the user asked for it: lay the stage out on the swapped (landscape) window
   // and turn it a quarter clockwise.
-  const forced = useSyncExternalStore(subscribeForced, isForced);
+  const forced = useSyncExternalStore(subscribeForced, isForced, isForced);
   const portrait = usePortraitPhone();
   useEffect(() => {
     if (!portrait) clearForced();
@@ -276,6 +276,7 @@ export function useCompactValue(): boolean {
       compactListeners.add(cb);
       return () => compactListeners.delete(cb);
     },
+    () => compactNow,
     () => compactNow,
   );
 }

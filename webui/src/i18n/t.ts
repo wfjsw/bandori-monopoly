@@ -4,7 +4,7 @@
 // wholesale (see `useLangVersion`), so a function-local `t` is always current and
 // non-React modules (sessions, models) can translate too.
 
-import i18n from "./index";
+import i18n from "./index.ts";
 
 export type TParams = Record<string, unknown>;
 

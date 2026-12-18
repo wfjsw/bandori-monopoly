@@ -1,6 +1,8 @@
 // Same-origin OIDC application session. The BFF owns the IdP tokens; the game
 // profile remains in the local store and is never imported implicitly.
 
+import { t as tr } from "../i18n/t.ts";
+
 export interface AccountView {
   id?: string;
   name?: string;
@@ -33,7 +35,7 @@ export class ApiError extends Error {
   readonly status: number;
 
   constructor(status: number) {
-    super(`请求失败 (${status})`);
+    super(tr("account.requestError", { status }));
     this.name = "ApiError";
     this.status = status;
   }
@@ -72,7 +74,7 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
 
 export async function getSession(): Promise<AuthSession> {
   const session = await requestJson<AuthSession>("/api/auth/session");
-  if (typeof session.authenticated !== "boolean") throw new Error("账户响应无效");
+  if (typeof session.authenticated !== "boolean") throw new Error(tr("account.invalidResponse"));
   return session;
 }
 

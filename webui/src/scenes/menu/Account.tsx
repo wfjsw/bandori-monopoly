@@ -1,24 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
-import { createGuest, getCloudProfile, getSession, guestLogout, importCloudProfile, login, logout, type AuthSession, type CloudProfile } from "../../net/oidc";
+import { createGuest, getCloudProfile, getSession, guestLogout, importCloudProfile, login, logout, updateCloudProfile, type AuthSession, type CloudProfile } from "../../net/oidc";
+import { getProfile, updateProfile } from "../../core/store";
 import { Btn } from "../../ui/Button";
 import { Icon } from "../../ui/Icon";
+import { ask } from "../../ui/Modal";
 import s from "./Account.module.css";
-import { openModal } from "../../ui/Modal";
 import { t as tr } from "../../i18n/t";
 
-function accountName(account: AuthSession["account"]): string {
-  if (!account) return "云账户";
-  return account.displayName || account.playerName || account.name || account.email || account.id || "云账户";
+export function accountName(account: AuthSession["account"]): string {
+  if (!account) return tr("account.account");
+  return account.displayName || account.playerName || account.name || account.email || account.id || tr("account.account");
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "网络请求失败";
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : tr("account.networkError");
 }
 
 export function Account({ localName }: { localName: string }) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [cloud, setCloud] = useState<CloudProfile | null>(null);
-  const [busy, setBusy] = useState<"loading" | "import" | "logout" | null>("loading");
+  const [busy, setBusy] = useState<"loading" | "save" | "restore" | "logout" | null>("loading");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -26,10 +27,12 @@ export function Account({ localName }: { localName: string }) {
     setBusy("loading");
     setError("");
     try {
-      const next = await getSession();
+      let next = await getSession();
+      // Opening the account menu creates a guest save; logging in is optional.
+      if (!next.account) next = await createGuest();
+      const profile = next.account ? await getCloudProfile() : null;
       setSession(next);
-      if (next.account) setCloud(await getCloudProfile());
-      else setCloud(null);
+      setCloud(profile);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -39,16 +42,39 @@ export function Account({ localName }: { localName: string }) {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const importLocal = async () => {
-    if (!session?.csrfToken) return;
-    setBusy("import");
+  const save = async () => {
+    if (!session?.csrfToken || !cloud) return;
+    setBusy("save");
     setError("");
     setMessage("");
     try {
-      const { getProfile } = await import("../../core/store");
-      const result = await importCloudProfile(getProfile(), session.csrfToken);
-      setCloud({ profile: result.profile, revision: result.revision });
-      setMessage(result.conflict ? "云端已有更新，已保留最新存档；请重试或核对。" : "本机存档已导入，原有存档未删除。");
+      if (cloudMissing) {
+        const result = await importCloudProfile(getProfile(), session.csrfToken);
+        setCloud({ profile: result.profile, revision: result.revision });
+        setMessage(result.conflict ? tr("account.saveConflict") : tr("account.saved"));
+      } else {
+        const result = await updateCloudProfile(getProfile(), cloud.revision, session.csrfToken);
+        setCloud({ ...cloud, profile: getProfile(), revision: result.revision });
+        setMessage(tr("account.saved"));
+      }
+    } catch (e) {
+      const conflict = e instanceof Error && "status" in e && e.status === 409;
+      if (conflict) await refresh();
+      setError(conflict ? tr("account.saveConflict") : errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const restore = async () => {
+    if (!cloud || cloudMissing || busy) return;
+    if (!await ask(tr("account.restoreTitle"), tr("account.restoreAsk"), tr("account.restore"))) return;
+    setBusy("restore");
+    setError("");
+    setMessage("");
+    try {
+      updateProfile(typeof cloud.profile === "string" ? cloud.profile : JSON.stringify(cloud.profile));
+      setMessage(tr("account.restored"));
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -66,7 +92,7 @@ export function Account({ localName }: { localName: string }) {
       else await logout(session.csrfToken);
       setSession(await createGuest());
       setCloud(null);
-      setMessage("已退出云账户；本机存档保留。");
+      setMessage(tr("account.loggedOut"));
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -75,7 +101,7 @@ export function Account({ localName }: { localName: string }) {
   };
 
   const authenticated = session?.authenticated === true;
-  const hasServerAccount = !!session?.account;
+  const hasAccount = !!session?.account;
   const cloudMissing = cloud?.profile === null || cloud?.profile === undefined;
   const disabled = busy !== null;
 
@@ -83,28 +109,21 @@ export function Account({ localName }: { localName: string }) {
     <section className={s.account} aria-labelledby="account-heading">
       <div className={s.heading}>
         <Icon name="account_circle" />
-        <h3 id="account-heading">账户与存档</h3>
-        <button type="button" className={s.retry} onClick={() => void refresh()} disabled={disabled}>刷新</button>
+        <h3 id="account-heading">{tr("account.title")}</h3>
+        <button type="button" className={s.retry} onClick={() => void refresh()} disabled={disabled}>{tr("account.refresh")}</button>
       </div>
-      <div className={s.local}><span>{tr("account.localSolo")}</span><b>{localName}</b><small>{tr("account.localHint")}</small></div>
-      {!session && busy === "loading" && <p className={s.status} role="status">正在读取账户…</p>}
+      <div className={s.local}><span>{tr("account.localSave")}</span><b>{localName}</b><small>{tr("account.localHint")}</small></div>
+      {!session && busy === "loading" && <p className={s.status} role="status">{tr("account.loading")}</p>}
       {session && (
         <div className={s.cloud}>
-          {authenticated ? (
-            <>
-              <div><span>已登录云账户</span><b>{accountName(session.account)}</b></div>
-              {cloud && <small>{cloudMissing ? "云端暂无存档" : `云端存档 · 版本 ${cloud.revision}`}</small>}
-              <div className={s.actions}>
-                {cloud && cloudMissing && <Btn kind="pink" size="small" disabled={disabled || !session.csrfToken} onClick={() => void importLocal()}>导入当前存档</Btn>}
-                <Btn size="small" disabled={disabled || !session.csrfToken} onClick={() => void endSession()}>{tr("account.logout")}</Btn>
-              </div>
-            </>
-          ) : (
-            <>
-              <span>{hasServerAccount ? tr("account.serverGuestHint") : tr("account.localHint")}</span>
-              <Btn kind="pink" size="small" disabled={disabled} onClick={login}>{tr("account.loginSync")}</Btn>
-            </>
-          )}
+          <div><span>{authenticated ? tr("account.signedIn") : tr("account.guestPlay")}</span>{authenticated && <b>{accountName(session.account)}</b>}</div>
+          {cloud && <small>{cloudMissing ? tr("account.noAccountSave") : tr("account.accountSave")}</small>}
+          <div className={s.actions}>
+            {!authenticated && <Btn kind="pink" size="small" disabled={disabled} onClick={login}>{tr("account.loginSync")}</Btn>}
+            {hasAccount && cloud && <Btn kind="pink" size="small" disabled={disabled || !session.csrfToken} onClick={() => void save()}>{tr("account.save")}</Btn>}
+            {cloud && !cloudMissing && <Btn size="small" disabled={disabled} onClick={() => void restore()}>{tr("account.restore")}</Btn>}
+            {authenticated && <Btn size="small" disabled={disabled || !session.csrfToken} onClick={() => void endSession()}>{tr("account.logout")}</Btn>}
+          </div>
         </div>
       )}
       {cloud && cloudMissing && <p className={s.hint}>{tr("account.importHint")}</p>}
@@ -113,8 +132,4 @@ export function Account({ localName }: { localName: string }) {
       {error && <p className={s.error} role="alert">{error}</p>}
     </section>
   );
-}
-
-export function showAccount(localName: string): void {
-  openModal(tr("account.title"), <Account localName={localName} />, { size: "mid" });
 }

@@ -21,7 +21,6 @@ import { ask, closeAllModals, openModal } from "../../ui/Modal";
 import { toast } from "../../ui/Toast";
 import s from "./MenuPopups.module.css";
 import { t as tr } from "../../i18n/t";
-import { Account } from "./Account";
 import { LANGS, LANG_LABEL, setLang, savedLang, type Lang } from "../../i18n";
 
 const modeLabel = (mode: number) => ([tr("mode.shortSolo"), tr("common.casualShort"), tr("common.rankShort")][mode] ?? "");
@@ -146,7 +145,6 @@ function Settings({ close }: { close: () => void }) {
   );
   return (
     <div className={s.settings}>
-      <Account localName={getProfile().playerName} />
       {slider(tr("settings.bgm"), "bgm", "music_note")}
       {slider(tr("settings.voice"), "voice", "chat")}
       {slider(tr("settings.se"), "se", "volume_up")}

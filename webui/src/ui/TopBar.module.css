@@ -357,6 +357,10 @@
    font-size: 14px;
 }
 
+.popup .account {
+   text-align: left;
+}
+
 .lv {
    font-size: 20px;
    color: var(--pink);

@@ -23,7 +23,7 @@ onProfile(() => profileVersion++);
 
 /** The saved profile (re-renders on every change), or null before one exists. */
 export function useProfile(): PlayerProfile | null {
-  useSyncExternalStore(subscribeProfile, () => profileVersion);
+  useSyncExternalStore(subscribeProfile, () => profileVersion, () => profileVersion);
   return hasProfile() ? getProfile() : null;
 }
 
@@ -39,7 +39,7 @@ export function useLoadState(): LoadState {
 }
 
 export function useSettings() {
-  useSyncExternalStore(subscribeProfile, () => profileVersion);
+  useSyncExternalStore(subscribeProfile, () => profileVersion, () => profileVersion);
   return settings();
 }
 

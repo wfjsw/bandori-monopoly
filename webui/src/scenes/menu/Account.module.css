@@ -11,3 +11,6 @@
 .hint, .status, .error { margin: 0; font-size: 13px; }
 .hint { color: var(--sub); }
 .error { color: var(--danger); }
+.local > span, .cloud > div > span { font-weight: 700; }
+.local small, .cloud small { flex-basis: 100%; }
+.actions { align-items: center; }

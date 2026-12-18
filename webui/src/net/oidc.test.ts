@@ -1,6 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loginUrl, safeLocalPath } from "./oidc.ts";
+import { registerHooks } from "node:module";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+if (!globalThis.document) (globalThis as typeof globalThis & { document: unknown }).document = { documentElement: { lang: "zh-CN" } };
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if ((specifier.startsWith("./") || specifier.startsWith("../")) && !/\.[cm]?[jt]sx?$/.test(specifier)) {
+      const base = path.resolve(path.dirname(fileURLToPath(context.parentURL)), specifier);
+      for (const ext of [".ts", "/index.ts"]) if (existsSync(base + ext)) return nextResolve(pathToFileURL(base + ext).href, context);
+    }
+    return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (url.endsWith(".json")) return { format: "module", source: `export default ${readFileSync(fileURLToPath(url), "utf8")};`, shortCircuit: true };
+    return nextLoad(url, context);
+  },
+});
+
+const { loginUrl, safeLocalPath } = await import("./oidc.ts");
 
 test("safeLocalPath keeps only local paths", () => {
   assert.equal(safeLocalPath("/deck?slot=1#cards"), "/deck?slot=1#cards");

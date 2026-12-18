@@ -19,6 +19,7 @@ import { Icon } from "./Icon";
 import { openModal } from "./Modal";
 import s from "./TopBar.module.css";
 import { t as tr } from "../i18n/t";
+import { Account } from "../scenes/menu/Account";
 
 export interface TopBarProps {
   section: string;
@@ -180,7 +181,7 @@ export function showRules(): void {
   openModal(tr("topbar.rulesTitle"), <div className={s.rules} dangerouslySetInnerHTML={{ __html: richText(D.rulesText) }} />, { size: "wide" });
 }
 
-function MenuPopup({ close }: { close: () => void }) {
+export function MenuPopup({ close }: { close: () => void }) {
   const p = useProfile();
   if (!p) {
     return (
@@ -198,13 +199,13 @@ function MenuPopup({ close }: { close: () => void }) {
     <div className={s.popup}>
       <div className={s.who}>
         <b>{p.playerName}</b>
-        <small>ID {p.playerId}</small>
+        <small>{tr("topbar.localSave")}</small>
       </div>
       <div className={s.lv}>
         {tr("topbar.levelLine", { n: p.level })}
-        <small>{need > 0 ? `EXP ${n0(p.exp)} / ${n0(need)}` : "EXP MAX"}</small>
+        <small>{need > 0 ? `EXP ${n0(p.exp)} / ${n0(need)}` : tr("topbar.expMax")}</small>
       </div>
-      <div className={s.stats}>{tr("topbar.stats", { games: p.games, solo: p.soloGames, casual: p.casualGames, ranked: p.rankedGames, wins: p.rankedWins })}</div>
+      <Account localName={p.playerName} />
       <div className={s.navs}>
         {nav("menu", tr("topbar.home"), "home")}
         {nav("lobby", tr("topbar.lobby"), "groups")}
@@ -215,5 +216,5 @@ function MenuPopup({ close }: { close: () => void }) {
 }
 
 export function showMenuPopup(): void {
-  openModal(tr("topbar.menu"), (close) => <MenuPopup close={close} />, { size: "small" });
+  openModal(tr("topbar.menu"), (close) => <MenuPopup close={close} />, { size: "mid" });
 }
