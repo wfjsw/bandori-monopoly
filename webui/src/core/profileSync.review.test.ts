@@ -6,6 +6,7 @@ import { installReactLoader } from "../testReactLoader.ts";
 
 installReactLoader();
 const { ProfileSync } = await import("./profileSync.ts");
+const { loginAfterProfileFlush } = await import("../scenes/menu/Account.tsx");
 
 type Deferred<T> = { promise: Promise<T>; resolve: (value: T) => void; reject: (reason: unknown) => void };
 function deferred<T>(): Deferred<T> {
@@ -251,4 +252,79 @@ test("a newer local edit after a 409 still saves after adopting the other device
   assert.equal(f.local(), profile(2));
   assert.equal(f.cloud().profile, profile(2));
   assert.equal(f.calls.filter((x) => x.op === "put").at(-1)?.profile, profile(2));
+});
+
+test("flush waits for the actual debounce and pending guest PUT", async () => {
+  const f = fixture();
+  await f.sync.refresh();
+  const put = holdPut(f);
+  f.change(profile(42));
+  const events: string[] = [];
+  const originalPut = f.api.updateCloudProfile;
+  f.api.updateCloudProfile = async (value, revision, csrf) => {
+    events.push("put");
+    return originalPut(value, revision, csrf);
+  };
+  const flushed = loginAfterProfileFlush(() => f.sync.flush(), () => events.push("login"));
+  let completed = false;
+  void flushed.then(() => { completed = true; });
+  await tick();
+  assert.equal(completed, false);
+  assert.equal(f.calls.some((x) => x.op === "put"), false);
+  await put.called.promise;
+  await tick();
+  assert.equal(completed, false);
+  put.gate.resolve();
+  await flushed;
+  assert.equal(completed, true);
+  assert.equal(f.calls.filter((x) => x.op === "put").at(-1)?.profile, profile(42));
+  assert.deepEqual(events, ["put", "login"]);
+});
+
+test("flush rejects a failed write so login can remain retryable", async () => {
+  const f = fixture();
+  await f.sync.refresh();
+  f.api.updateCloudProfile = async () => { throw new Error("offline"); };
+  f.change(profile(43));
+  await assert.rejects(f.sync.flush(), /offline/);
+  assert.equal(f.sync.getState().phase, "error");
+  assert.equal(f.local(), profile(43));
+});
+
+test("three concurrent logout callers share one flight and one guest creation", async () => {
+  const f = fixture(profile(), profile(), 1, account());
+  await f.sync.refresh();
+  const gate = deferred<void>();
+  const logoutCalled = deferred<void>();
+  const originalLogout = f.api.logout;
+  f.api.logout = async (csrf) => { logoutCalled.resolve(); await gate.promise; return originalLogout(csrf); };
+  const first = f.sync.logoutAndCreateGuest();
+  const second = f.sync.logoutAndCreateGuest();
+  const third = f.sync.logoutAndCreateGuest();
+  assert.equal(first, second);
+  assert.equal(second, third);
+  await logoutCalled.promise;
+  await tick();
+  assert.equal(f.calls.some((x) => x.op === "create"), false);
+  gate.resolve();
+  await Promise.all([first, second, third]);
+  await f.sync.idle();
+  assert.deepEqual(f.calls.filter((x) => x.op === "logout" || x.op === "create").map((x) => x.op), ["logout", "create"]);
+});
+
+test("logout failure rejects and the next call really retries logout and create", async () => {
+  const f = fixture(profile(), profile(), 1, account());
+  await f.sync.refresh();
+  const originalLogout = f.api.logout;
+  f.api.logout = async () => { f.calls.push({ op: "logout" }); throw new Error("offline"); };
+  await assert.rejects(f.sync.logoutAndCreateGuest(), /offline/);
+  assert.equal(f.sync.getState().phase, "error");
+  assert.equal(f.sync.getState().session?.account?.id, "account");
+  assert.equal(f.local(), profile());
+  f.api.logout = originalLogout;
+  await f.sync.logoutAndCreateGuest();
+  await f.sync.idle();
+  assert.deepEqual(f.calls.filter((x) => x.op === "logout" || x.op === "create").map((x) => x.op), ["logout", "logout", "create"]);
+  assert.equal(f.sync.getState().session?.guest, true);
+  assert.equal(f.local(), profile());
 });

@@ -69,6 +69,11 @@ export class ProfileSync {
   private running: Promise<void> | null = null;
   private chain: Promise<void> = Promise.resolve();
   private logoutRequested = false;
+  private logoutFlight: {
+    promise: Promise<void>;
+    resolve: () => void;
+    reject: (error: unknown) => void;
+  } | null = null;
   private listeners = new Set<() => void>();
   private state: ProfileSyncState = { session: null, phase: "loading", synced: false, error: "", notice: "" };
 
@@ -149,6 +154,12 @@ export class ProfileSync {
       await previous;
       if (this.timer !== undefined) await new Promise((resolve) => setTimeout(resolve, 0));
     } while (previous !== this.chain || this.running || this.timer !== undefined);
+  }
+
+  /** Resolve the real debounce and all queued writes; surface unsaved errors. */
+  async flush(): Promise<void> {
+    await this.idle();
+    if (this.state.phase === "error") throw new Error(this.state.error || tr("account.networkError"));
   }
 
   /** A single promise chain represents the current run plus all follow-ups. */
@@ -292,20 +303,32 @@ export class ProfileSync {
   }
 
   /** Logout is queued behind the exact PUT snapshot already in flight. */
-  async logoutAndCreateGuest(): Promise<void> {
+  logoutAndCreateGuest(): Promise<void> {
+    if (this.logoutFlight) return this.logoutFlight.promise;
     this.start();
+    let resolve!: () => void;
+    let reject!: (error: unknown) => void;
+    const promise = new Promise<void>((yes, no) => { resolve = yes; reject = no; });
+    const flight = { promise, resolve, reject };
+    this.logoutFlight = flight;
     this.logoutRequested = true;
     this.queueVersion++;
     if (!this.running) {
       if (this.timer !== undefined) clearTimeout(this.timer);
       this.timer = undefined;
-      void this.kick();
     }
-    await this.kick();
+    void this.kick().then(() => {
+      // `run` reports API failures in state; convert them back to a rejected
+      // logout operation only after the entire queued follow-up has settled.
+      if (this.state.phase === "error") reject(new Error(this.state.error || tr("account.networkError")));
+      else resolve();
+    }, reject).finally(() => {
+      if (this.logoutFlight === flight) this.logoutFlight = null;
+    });
+    return promise;
   }
 
   private async finishLogout(): Promise<void> {
-    this.logoutRequested = false;
     const session = this.session;
     if (!session?.csrfToken) throw new Error(tr("account.networkError"));
     if (session.guest) await this.api.guestLogout(session.csrfToken);
@@ -315,6 +338,7 @@ export class ProfileSync {
     this.revision = 0;
     this.dirty = this.current !== null;
     this.refreshRequested = false;
+    this.logoutRequested = false;
     this.publish({ session: this.session, phase: "saving", synced: false, error: "", notice: tr("account.loggedOut") });
   }
 }
@@ -338,4 +362,5 @@ export function bindProfileStore(read: () => string | null, adopt: (json: string
 
 export function startProfileSync(): void { profileSync.start(); }
 export function refreshProfileSync(): Promise<void> { return profileSync.refresh(); }
+export function flushProfileSync(): Promise<void> { return profileSync.flush(); }
 export function logoutProfileSync(): Promise<void> { return profileSync.logoutAndCreateGuest(); }
