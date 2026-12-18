@@ -1054,6 +1054,8 @@ async fn same_origin_game_ticket_preserves_guest_account_without_name_migration(
     assert_eq!(second["accountId"], id);
     assert_eq!(second["token"], first["token"]);
     assert_eq!(second["player"], guest["account"]["name"]);
+    let claims = profile_token::verify_game(SECRET, first["token"].as_str().unwrap()).unwrap();
+    assert_eq!(claims.sub, id);
     let store = Store::open(&dir).unwrap();
     assert_eq!(store.account(id).unwrap().name, guest["account"]["name"]);
 }

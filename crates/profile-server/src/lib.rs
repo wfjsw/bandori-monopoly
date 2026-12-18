@@ -267,7 +267,7 @@ pub async fn create_session(
     // Without a ticket, preserve the old linked-account protection.
     let local = oidc::local_session(&app, &headers)?;
     let game = profile_token::verify_game(&app.secret, &req.ticket).ok();
-    let account = if let Some(claims) = game {
+    let account = if let Some(claims) = game.as_ref() {
         let current = local.as_ref().ok_or_else(ApiError::unauthorized)?;
         if claims.sub != current.account_id {
             return Err(ApiError::unauthorized());
@@ -287,13 +287,25 @@ pub async fn create_session(
             return Err(ApiError::unauthorized());
         }
     }
-    let token = profile_token::mint_now(
-        &app.secret,
-        &account.id,
-        &account.name,
-        &account.persona,
-        &account.cn_id,
-    )
+    let token = if let Some(claims) = game {
+        profile_token::mint_game(
+            &app.secret,
+            &account.id,
+            &account.name,
+            &account.persona,
+            &account.cn_id,
+            &claims.game_aliases,
+            app.now(),
+        )
+    } else {
+        profile_token::mint_now(
+            &app.secret,
+            &account.id,
+            &account.name,
+            &account.persona,
+            &account.cn_id,
+        )
+    }
     .map_err(|e| ApiError::internal(e.to_string()))?;
     let body = view(token.clone(), &account);
     let ttl = profile_token::DEFAULT_TTL_SECS;
