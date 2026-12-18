@@ -205,7 +205,7 @@ export function MenuPopup({ close }: { close: () => void }) {
         {tr("topbar.levelLine", { n: p.level })}
         <small>{need > 0 ? `EXP ${n0(p.exp)} / ${n0(need)}` : tr("topbar.expMax")}</small>
       </div>
-      <Account localName={p.playerName} />
+      <Account />
       <div className={s.navs}>
         {nav("menu", tr("topbar.home"), "home")}
         {nav("lobby", tr("topbar.lobby"), "groups")}

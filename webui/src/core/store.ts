@@ -4,6 +4,7 @@
 import { DEFAULT_HOME_PERSONA, RULES_VERSION, engineIsReady, rules } from "./data";
 import { kv } from "./kv.ts";
 import type { MatchReward, PlayerProfile, SoundSettings } from "./types";
+import { bindProfileStore, profileSync, startProfileSync } from "./profileSync.ts";
 
 const account = kv("account");
 const PROFILE_KEY = "profile";
@@ -31,6 +32,7 @@ function save(json: string): PlayerProfile {
   account.set(PROFILE_KEY, json);
   profile = JSON.parse(json);
   listeners.forEach((cb) => cb());
+  profileSync.changed(JSON.stringify(profile));
   return profile!;
 }
 
@@ -82,6 +84,16 @@ export function updateProfile(json: string): PlayerProfile {
   return save(json);
 }
 
+/** Apply the authoritative server copy without creating a second local save. */
+export function adoptProfile(json: string): PlayerProfile {
+  return save(json);
+}
+
+bindProfileStore(
+  () => profile ? JSON.stringify(profile) : null,
+  (json) => { adoptProfile(json); },
+);
+
 export function patchProfile(patch: Partial<PlayerProfile>): PlayerProfile {
   return save(JSON.stringify({ ...getProfile(), ...patch }));
 }
@@ -90,6 +102,7 @@ export function deleteProfile(): void {
   account.remove(PROFILE_KEY);
   profile = null;
   listeners.forEach((cb) => cb());
+  profileSync.changed(null);
 }
 
 /** Record a finished match; returns what it earned. `replayId` links the new
@@ -140,3 +153,5 @@ export function saveSettings(s: SoundSettings): void {
   account.set(SETTINGS_KEY, JSON.stringify(s));
   listeners.forEach((cb) => cb());
 }
+
+export { startProfileSync };

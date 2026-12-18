@@ -11,7 +11,7 @@ import { loadCardLocales } from "../../i18n";
 import { playSceneBgm, unlockAudio } from "../../core/audio";
 import { engineReady, loadGameData } from "../../core/data";
 import { preloadImage } from "../../core/preload";
-import { createProfile, hasProfile, loadProfile } from "../../core/store";
+import { createProfile, hasProfile, loadProfile, startProfileSync } from "../../core/store";
 import { warmSoloAfterSources } from "../../game/session";
 import { Btn } from "../../ui/Button";
 import { toast } from "../../ui/Toast";
@@ -105,6 +105,7 @@ function loadAll(progress: (p: number) => void, resume: boolean): Promise<void> 
     const engine = loadGameData((p) => tick(0.15 + p * 0.75));
     void engine.then(() => {
       loadProfile();
+      startProfileSync();
       tick(1);
     }, () => undefined);
     await loadManifest();
@@ -201,6 +202,7 @@ export function BootController({ resume, onReady }: { resume: boolean; onReady: 
       return;
     }
     createProfile(name);
+    startProfileSync();
     unlockAudio();
     if (!resume) navigate({ name: "menu" }, { replace: true });
     onReady();

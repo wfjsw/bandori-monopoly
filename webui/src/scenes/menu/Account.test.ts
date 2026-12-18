@@ -22,7 +22,7 @@ test("TopBar keeps its accessible hamburger on every page", () => {
 
 test("hamburger contains the account, local player, progress and useful navigation", () => {
   const html = renderToStaticMarkup(createElement(MenuPopup, { close: () => {} }));
-  assert.match(html, /本地存档/);
+  assert.match(html, /此设备/);
   assert.match(html, /账号与存档/);
   assert.match(html, /等级 1/);
   assert.match(html, /EXP 0/);
@@ -33,7 +33,7 @@ test("hamburger contains the account, local player, progress and useful navigati
   assert.doesNotMatch(html, /服务器访客|身份提供方|Cookie|IndexedDB|云端|会话/);
 });
 
-test("guest account offers login and explicit local-save upload", async () => {
+test("guest account explains automatic save without technical choices", async () => {
   const oldFetch = globalThis.fetch;
   globalThis.fetch = async (input) => new Response(JSON.stringify(String(input).endsWith("/profile")
     ? { profile: null, revision: 0 }
@@ -51,7 +51,8 @@ test("guest account offers login and explicit local-save upload", async () => {
     assert.equal(typeof useEffect, "function");
     const html = renderToStaticMarkup(createElement(Account, { localName: getProfile().playerName }));
     assert.match(html, /正在读取存档/);
-    assert.match(html, /本地存档/);
+    assert.match(html, /新设备会自动创建存档/);
+    assert.doesNotMatch(html, /保存存档|恢复存档|本地存档|账号存档/);
   } finally {
     globalThis.fetch = oldFetch;
   }
