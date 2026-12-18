@@ -45,6 +45,32 @@ already up to date is skipped. It also builds the wasm glue in **release**
 (the `prebuild` lifecycle always is), so a deployed site carries no console
 cheats; `npm run dev` builds the debug glue instead. See "In-game console".
 
+### Production build and deployment
+
+For a complete build, rather than assembling the browser artifacts by hand:
+
+```sh
+node tools/build-production.mjs       # --skip-server skips native release binaries
+```
+
+The script runs the ruleset, web glue and bot glue builds, then the WebUI,
+imports missing archive bytes/reference records from the primary worktree,
+seals and verifies the engine archive, and finally release-builds `server`,
+`bot-service` and `rules-worker`. All outputs belong to the invoking worktree;
+do not run it in a checkout being served for development.
+
+`tools/deploy-production.sh` is the separate deployment step. Run it from a
+dedicated deploy worktree, not the primary checkout. By default it hard-resets
+that disposable branch onto local `master` (preserving the append-only engine
+archive), builds, copies the backend/static assets, stops and starts
+`monopoly.service`, and verifies the health endpoint, engine identity and
+worker stamp. It does **not** push `master` or merge the deploy branch.
+`--prepare-only` stops before the build; `--no-merge` deploys the current tree
+without resetting. The default bmdev backend is `127.0.0.1:8081`, and nginx
+serves the static WebUI. The card, browser-glue, bot-glue and archived engine
+identities must remain consistent; see [REPLAY.md](REPLAY.md) §9 and
+[CARD-DEVELOPMENT.md](CARD-DEVELOPMENT.md) for the rule development path.
+
 ### Deploy gate
 
 The client's card rules are only live if the **whole** chain runs: the modules
@@ -144,6 +170,14 @@ The command is computed against the *frame* the page holds, so a pressed
 command can be a beat stale if another seat acted meanwhile; the driver keeps
 its ordered candidates and moves on when the server refuses one.
 
+`advanced` is also available for solo and advanced browser takeover: the page
+loads the `bot-glue` worker built by `tools/build-bot-glue.mjs`. Online advanced
+bots use the separate `bot-service` process configured below. Browser bots
+link native rules for simulation speed; the sandboxed match engine remains
+authoritative.
+
+For card and rule changes, start with [CARD-DEVELOPMENT.md](CARD-DEVELOPMENT.md).
+
 ### Bot mentality (engine bots)
 
 The auto-play takeover above is a *human* seat driven by the browser. A **bot**
@@ -154,15 +188,15 @@ probe (or the page, in solo), and it carries a `BotMentality` on the seat
 /api/rooms/{id}/bots` takes `mentality` on `op: "add"` (default `standard`);
 it is stored on the room member, shown as a tag in the lobby, and copied onto
 the seat when the match starts. Solo's setup screen offers `standard` /
-`chaos` (one for all bots, with a per-bot override); the browser has no
-search yet (BOT.md B6).
+`chaos` / `advanced` (one for all bots, with a per-bot override); advanced
+seats use the browser `bot-glue` worker (BOT.md B6).
 
 The first two are meant to play alike: a chaos bot and a chaos-托管 human
 follow the same policy over the same options, differing only in what they can
 see.
 
-**`advanced`** is the server-side search bot (BOT.md B5, `crates/bot-service`).
-It is an **online** option only.
+**`advanced`** uses the browser `bot-glue` worker in solo and the server-side
+search bot (BOT.md B5, `crates/bot-service`) online.
 
 ### Enabling it in a deploy
 
@@ -287,7 +321,7 @@ so its session survives.
 
 ## Auth
 
-`POST /api/session {player, character?, cnId?}` returns `{token}` and sets an
+`POST /api/session {player, persona?, cnId?}` returns `{token}` and sets an
 `HttpOnly` cookie `bm_session`. Send the token as `Authorization: Bearer
 <token>`; the browser's `EventSource` (which can't set headers) uses the cookie
 automatically. `?token=` also works, for tools.
@@ -303,7 +337,7 @@ Putting a real IdP in front is future work.
 | Method | Path | Body | Response |
 |---|---|---|---|
 | GET  | `/api/health` | | `{game, version, rooms, builds}` |
-| POST | `/api/session` | `{player, character?, cnId?}` | `{token, player}` |
+| POST | `/api/session` | `{player, persona?, cnId?}` | `{token, player}` |
 | GET  | `/api/session` | | `{token, player, room, member}` |
 | GET  | `/api/builds` | | `[{id, name, description, rulesetSha256, cards, default}]` |
 | GET  | `/builds/{id}/rules/{*file}` | | a build's ruleset module / `index.json` / conds |
@@ -417,7 +451,7 @@ that is still animating late events does not lose clock time to the lag:
   same kind actually grew (an effect granted time) -- the bonus → base handover
   is not a reset. The ring's full mark is the turn's biggest pool of that kind,
   never the latest frame's pool (`board/turnClock.ts`).
-  A releasing ack is recorded as `Input::AnimDone` so replays reproduce the
+A releasing ack is recorded as `Input::AnimDone` so replays reproduce the
   same pauses (`docs/REPLAY.md`); an ack that releases nothing is answered
   `released: false` and writes no state and no log line.
 
@@ -563,7 +597,7 @@ pinned by the same test under `cargo test --release -p game-core --test debug`.
   starts from its first event.
 * `state.prompt` describes the prompt in progress (`id`, `kind`, `players`, `answers`
   with `-1` = still waiting, `timeLeft`, auction `bid` / `bidder`).
-* Keep-alive comments every 15 s.
+* Keep-alive comments every 30 s by default (`--sse-keepalive` / `BM_SSE_KEEPALIVE`).
 
 ## Spectating
 
