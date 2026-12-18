@@ -43,10 +43,11 @@ function syncError(error: unknown): string {
 }
 
 /**
- * A small serial state machine. A local change is dirty until its exact JSON
- * has been accepted by the server. A 409 adopts the server's latest non-empty
- * profile and reports that replacement; it never blindly imports an empty
- * guest over the account's existing save.
+ * `current` is the store snapshot. `dirty` is explicit local lineage: adopting
+ * a server value does not mark a local edit dirty. `lastConfirmedServer` and
+ * `revision` describe the same server generation. Every refresh captures its
+ * local generation before awaiting I/O, so an old response can never roll back
+ * an edit which happened while that response was in flight.
  */
 export class ProfileSync {
   private readonly api: ProfileSyncApi;
@@ -54,15 +55,20 @@ export class ProfileSync {
   private readonly adopt: (json: string) => void;
   private readonly delay: number;
   private current: string | null;
-  private server: string | null = null;
+  private dirty = false;
+  private lastConfirmedServer: string | null = null;
   private revision = 0;
   private session: AuthSession | null = null;
   private started = false;
   private refreshRequested = false;
-  private revisionQueued = 0;
-  private handledQueuedRevision = 0;
+  private localGeneration = 0;
+  private refreshGeneration = 0;
+  private queueVersion = 0;
+  private handledQueueVersion = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private running: Promise<void> | null = null;
+  private chain: Promise<void> = Promise.resolve();
+  private logoutRequested = false;
   private listeners = new Set<() => void>();
   private state: ProfileSyncState = { session: null, phase: "loading", synced: false, error: "", notice: "" };
 
@@ -97,16 +103,17 @@ export class ProfileSync {
   start(): void {
     if (this.started) return;
     this.started = true;
-    this.revisionQueued++;
     this.current = this.read();
     this.refreshRequested = true;
-    this.schedule(0);
+    void this.kick();
   }
 
   /** Called by every store mutation, not only by the Account menu. */
   changed(json: string | null): void {
     this.current = json;
-    this.revisionQueued++;
+    this.dirty = true;
+    this.localGeneration++;
+    this.queueVersion++;
     if (!this.started) return;
     this.publish({ synced: false, error: "" });
     this.schedule(this.delay);
@@ -121,86 +128,84 @@ export class ProfileSync {
     }, delay);
   }
 
-  /** A refresh also reads the server, which is how menu opens and reloads
-   *  pick up another device's progress. No live push/websocket is implied. */
+  /** Menu opens/reloads read the server; no live push/websocket is implied. */
   refresh = (): Promise<void> => {
     this.start();
-    if (this.timer !== undefined) clearTimeout(this.timer);
-    this.timer = undefined;
     this.refreshRequested = true;
-    this.revisionQueued++;
+    this.refreshGeneration++;
+    this.queueVersion++;
+    if (!this.running) {
+      if (this.timer !== undefined) clearTimeout(this.timer);
+      this.timer = undefined;
+    }
     return this.kick();
   };
 
-  idle(): Promise<void> {
-    return this.running ?? Promise.resolve();
+  /** Wait for work already queued, including a debounce timer. */
+  async idle(): Promise<void> {
+    let previous: Promise<void>;
+    do {
+      previous = this.chain;
+      await previous;
+      if (this.timer !== undefined) await new Promise((resolve) => setTimeout(resolve, 0));
+    } while (previous !== this.chain || this.running || this.timer !== undefined);
   }
 
+  /** A single promise chain represents the current run plus all follow-ups. */
   private kick(): Promise<void> {
-    if (this.running) {
-      // Return a promise that includes work queued while the request runs;
-      // returning the old promise here made refresh/logout settle too early.
-      return this.running.then(() => this.running ?? Promise.resolve());
+    if (!this.running) {
+      const running = this.run().finally(() => {
+        if (this.running === running) this.running = null;
+        if (this.handledQueueVersion !== this.queueVersion && (this.dirty || this.refreshRequested || this.logoutRequested) && this.current !== null && !this.state.error) {
+          this.schedule(0);
+          // Include work queued by the timer in callers of the previous kick.
+          this.chain = this.chain.then(() => this.running ?? new Promise<void>((resolve) => {
+            const check = (): void => { if (this.running) void this.running.then(check); else if (this.timer === undefined) resolve(); else setTimeout(check, 0); };
+            check();
+          }));
+        }
+      });
+      this.running = running;
     }
-    this.running = this.run().finally(() => {
-      this.running = null;
-      // A refresh or mutation arriving during an in-flight request is queued
-      // rather than forgotten by the one-shot request.
-      if (this.handledQueuedRevision !== this.revisionQueued && this.current !== null && !this.state.error) {
-        this.schedule(0);
-      } else if (this.current !== null && this.current !== this.server && !this.state.error) this.schedule(0);
-    });
-    return this.running;
+    this.chain = this.chain.then(() => this.running ?? Promise.resolve());
+    return this.chain;
   }
 
+  /** The only save path: optional refresh, one write, then repeat if queued. */
   private async run(): Promise<void> {
-    if (!this.session || this.refreshRequested) this.publish({ phase: "loading", error: "" });
-    else this.publish({ phase: "saving", error: "" });
+    this.handledQueueVersion = this.queueVersion;
+    const handledRefresh = this.refreshGeneration;
+    this.publish({ phase: this.refreshRequested || !this.session ? "loading" : "saving", error: "" });
+    let writeGeneration: number | null = null;
     try {
-      // Capture the queue marker at entry, not after every individual HTTP
-      // request; a failed write must not spin on a stale `changed` marker.
-      this.handledQueuedRevision = this.revisionQueued;
       if (!this.session || this.refreshRequested) await this.readServer();
-      while (this.current !== null) {
-        // If a menu opened after the last read, honor its refresh before a
-        // write instead of using a stale baseRevision.
-        if (this.refreshRequested) await this.readServer();
-        if (this.server === null) {
-          const csrf = this.session?.csrfToken;
-          if (!csrf) throw new Error(tr("account.networkError"));
-          const sent = this.current;
+      if (this.logoutRequested) await this.finishLogout();
+      if (this.refreshRequested && this.refreshGeneration !== handledRefresh) await this.readServer();
+
+      if (this.current !== null && this.dirty && !this.refreshRequested && !this.logoutRequested) {
+        const csrf = this.session?.csrfToken;
+        if (!csrf) throw new Error(tr("account.networkError"));
+        const sent = this.current;
+        const sentGeneration = this.localGeneration;
+        writeGeneration = sentGeneration;
+        if (this.lastConfirmedServer === null) {
           const result = await this.api.importCloudProfile(sent, csrf);
+          this.lastConfirmedServer = rawProfile(result.profile) ?? sent;
           this.revision = result.revision;
-          this.server = rawProfile(result.profile) ?? sent;
-        } else if (this.current !== this.server) {
-          const csrf = this.session?.csrfToken;
-          if (!csrf) throw new Error(tr("account.networkError"));
-          const sent = this.current;
+        } else {
           const result = await this.api.updateCloudProfile(sent, this.revision, csrf);
+          this.lastConfirmedServer = sent;
           this.revision = result.revision;
-          this.server = sent;
-        } else break;
-        this.publish({ session: this.session, phase: "saving", synced: this.current === this.server, error: "" });
-      }
-      if (this.refreshRequested) {
-        await this.readServer();
-        while (this.current !== null && this.current !== this.server && !this.refreshRequested) {
-          const csrf = this.session?.csrfToken;
-          if (!csrf) throw new Error(tr("account.networkError"));
-          const sent = this.current;
-          const result = this.server === null
-            ? await this.api.importCloudProfile(sent, csrf)
-            : await this.api.updateCloudProfile(sent, this.revision, csrf);
-          this.revision = result.revision;
-          this.server = rawProfile("profile" in result ? result.profile : sent) ?? sent;
         }
+        // A later edit remains dirty even if it happens to equal the sent JSON.
+        if (this.localGeneration === sentGeneration) this.dirty = false;
       }
-      this.publish({ session: this.session, phase: "saved", synced: this.current === null || this.current === this.server, error: "" });
+      this.publish({ session: this.session, phase: "saved", synced: !this.dirty && !this.refreshRequested && !this.logoutRequested, error: "" });
     } catch (error) {
       if ((error as { status?: number })?.status === 409) {
         try {
-          await this.adoptLatest();
-          this.publish({ session: this.session, phase: "saved", synced: this.current === null || this.current === this.server, error: "" });
+          await this.adoptLatest(writeGeneration);
+          this.publish({ session: this.session, phase: "saved", synced: !this.dirty && !this.refreshRequested, error: "" });
         } catch (latestError) {
           this.publish({ session: this.session, phase: "error", synced: false, error: syncError(latestError) });
         }
@@ -213,90 +218,104 @@ export class ProfileSync {
 
   private async readServer(): Promise<void> {
     this.refreshRequested = false;
+    const startedGeneration = this.localGeneration;
+    const startedDirty = this.dirty;
     let session = await this.api.getSession();
     if (!session.account) session = await this.api.createGuest();
     const cloud = await this.api.getCloudProfile();
     // auth_session contains the same retained account copy as /api/profile.
-    // The fallback is for an existing login whose profile is absent from the
-    // second response only; never confuse an old guest's cache with it.
     if (cloud.profile == null && session.authenticated && session.profile != null) {
       cloud.profile = session.profile;
       cloud.revision = 0;
     }
+    const previousIdentity = this.session?.account?.id;
+    const identityChanged = previousIdentity !== session.account?.id;
+    const accountBinding = this.session === null ? session.authenticated : identityChanged;
     this.session = session;
     const remote = rawProfile(cloud.profile);
-    if (remote !== null) {
-      this.revision = cloud.revision;
-      // A login is an account binding, not an upload choice. The account's
-      // existing non-empty save always wins. Guests can still finish their
-      // pending local write using the latest revision.
-      // A refresh/visit has no separate local-vs-cloud choice. If there is
-      // an unsaved local edit, report that the authoritative server copy
-      // replaced it rather than silently losing it during adoption.
-      this.adoptRemote(remote);
+    const confirmedRevision = this.revision;
+    const newerRemote = this.lastConfirmedServer !== null && cloud.revision > confirmedRevision;
+    this.revision = cloud.revision;
+    if (remote === null) {
+      // A null account profile means no server save yet. An ordinary guest
+      // refresh must not resurrect a stale null over a confirmed local save.
+      if (identityChanged || this.lastConfirmedServer === null) this.lastConfirmedServer = null;
+      if (identityChanged) this.dirty = this.current !== null;
     } else {
-      this.revision = cloud.revision;
-      this.server = null;
+      this.lastConfirmedServer = remote;
+      const preserveDirty = startedDirty || this.localGeneration !== startedGeneration;
+      // Account binding always prefers the account's existing save, even when
+      // the device has a dirty new guest. Same-account refreshes preserve local
+      // dirty work unless the server revision has genuinely advanced.
+      const currentOrNewer = cloud.revision >= confirmedRevision || this.lastConfirmedServer === null;
+      if (accountBinding) this.adoptRemote(remote);
+      else if ((!preserveDirty && currentOrNewer) || newerRemote) this.adoptRemote(remote, preserveDirty);
     }
-    this.publish({ session, phase: "saving", synced: this.current === this.server, error: "" });
-    // A notice is not cleared by an unrelated menu refresh. Keep it visible
-    // after the 409 was adopted and the user opens the Account menu.
+    this.publish({ session, phase: "saving", synced: !this.dirty, error: "" });
   }
 
-  private async adoptLatest(): Promise<void> {
+  private async adoptLatest(writeGeneration: number | null): Promise<void> {
     const cloud = await this.api.getCloudProfile();
     const remote = rawProfile(cloud.profile);
     this.revision = cloud.revision;
     if (remote === null) {
-      // A just-created guest can lose its initial import to a bind race. The
-      // local profile is still dirty and must be retried, not discarded.
-      this.server = null;
+      this.lastConfirmedServer = null;
+      this.dirty = this.current !== null;
       this.publish({ synced: false });
       return;
     }
-    this.adoptRemote(remote);
+    this.lastConfirmedServer = remote;
+    if (writeGeneration !== null && this.localGeneration > writeGeneration) {
+      // A newer edit made while the failed request was in flight wins locally;
+      // retry it against the just-fetched revision instead of replacing it.
+      this.dirty = true;
+    } else {
+      this.adoptRemote(remote);
+    }
   }
 
-  private adoptRemote(remote: string): void {
+  private adoptRemote(remote: string, preserveDirty = false): void {
     const replaced = this.current !== remote;
-    this.server = remote;
     this.current = remote;
-    if (replaced) this.adopt(remote);
+    // Store adoption calls changed(); that localGeneration is adoption, not a
+    // pending overwrite. Refreshing `read()` also keeps the fixture faithful.
+    this.adopt(remote);
+    this.current = this.read();
+    this.dirty = preserveDirty;
     this.publish({
       session: this.session,
       phase: "saved",
-      synced: true,
+      synced: !preserveDirty,
       error: "",
-      notice: replaced ? tr("account.adopted") : "",
+      notice: replaced ? tr("account.adopted") : this.state.notice,
     });
   }
 
-  /** Logout unbinds the account. The current profile remains on this device
-   *  and initializes the new guest; it never becomes an empty device. */
+  /** Logout is queued behind the exact PUT snapshot already in flight. */
   async logoutAndCreateGuest(): Promise<void> {
     this.start();
-    // `idle()` covers an in-flight write, but its finally schedules queued
-    // work after resolving. Wait until that follow-up finishes as well.
-    for (let i = 0; i < 100; i++) {
-      await this.idle();
-      if (this.timer === undefined) break;
-      await new Promise((resolve) => setTimeout(resolve, 0));
+    this.logoutRequested = true;
+    this.queueVersion++;
+    if (!this.running) {
+      if (this.timer !== undefined) clearTimeout(this.timer);
+      this.timer = undefined;
+      void this.kick();
     }
+    await this.kick();
+  }
+
+  private async finishLogout(): Promise<void> {
+    this.logoutRequested = false;
     const session = this.session;
-    if (!session?.csrfToken) return;
-    try {
-      if (session.guest) await this.api.guestLogout(session.csrfToken);
-      else await this.api.logout(session.csrfToken);
-      this.session = await this.api.createGuest();
-    } catch (error) {
-      this.publish({ session: this.session, phase: "error", synced: this.current === this.server, error: syncError(error) });
-      throw error;
-    }
-    this.server = null;
+    if (!session?.csrfToken) throw new Error(tr("account.networkError"));
+    if (session.guest) await this.api.guestLogout(session.csrfToken);
+    else await this.api.logout(session.csrfToken);
+    this.session = await this.api.createGuest();
+    this.lastConfirmedServer = null;
     this.revision = 0;
+    this.dirty = this.current !== null;
     this.refreshRequested = false;
     this.publish({ session: this.session, phase: "saving", synced: false, error: "", notice: tr("account.loggedOut") });
-    await this.refresh();
   }
 }
 
