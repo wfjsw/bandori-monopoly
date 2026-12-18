@@ -441,3 +441,35 @@ fn old_records_deserialize_without_stable_identity() {
     let room: server::store::RoomRecord = serde_json::from_str(r#"{"info":{"id":"r","name":"r","ranked":false,"max_players":4,"locked":false,"playing":false,"theme":"","weights":{"coins":0,"stars":0,"cards":0},"clock":{"base_time":0,"bonus_time":0,"base_refill":0,"ban_seconds":0,"pick_seconds":0,"deck_seconds":0,"bankrupt_auction_time":0},"members":[],"spectators":[],"fair":null},"password":"","next_member":2,"tokens":[[1,"t"]]}"#).unwrap();
     assert!(room.stable_ids.is_empty());
 }
+
+#[tokio::test]
+async fn stable_identity_recovers_room_with_a_distinct_opaque_bearer() {
+    let base = secure_spawn().await;
+    let http = reqwest::Client::new();
+    let first = secure_session(&base, "account", &[]).await;
+    let room: Value = http
+        .post(format!("{base}/api/rooms"))
+        .bearer_auth(&first)
+        .json(&json!({"name":"M2","maxPlayers":4}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let id = room["room"]["id"].as_str().unwrap();
+    let seat = room["you"].as_i64().unwrap();
+    // Another bearer for the account has no room cache, but the roster does.
+    let separate = secure_session(&base, "account", &[]).await;
+    assert_eq!(separate, first);
+    let state: Value = http
+        .get(format!("{base}/api/rooms/{id}/state"))
+        .bearer_auth(&separate)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(state["you"], seat);
+}

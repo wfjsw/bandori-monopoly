@@ -955,7 +955,7 @@ async fn guest_cookie_mints_only_scoped_short_game_ticket() {
     assert_eq!(response.status(), 401);
     let r = http
         .post(format!("{base}/api/auth/game-ticket"))
-        .header("Cookie", cookie)
+        .header("Cookie", &cookie)
         .send()
         .await
         .unwrap();
@@ -963,6 +963,17 @@ async fn guest_cookie_mints_only_scoped_short_game_ticket() {
     let v: Value = r.json().await.unwrap();
     assert_eq!(v["expiresIn"], 900);
     let ticket = v["ticket"].as_str().unwrap();
+    let game = http
+        .post(format!("{base}/api/session"))
+        .header("Cookie", &cookie)
+        .json(&json!({"player": "Game Guest", "ticket": ticket, "accountId": "forged"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(game.status(), 200);
+    let game: Value = game.json().await.unwrap();
+    assert_eq!(game["accountId"], id);
+    assert_eq!(game["token"], game["token"]);
     let claims = profile_token::verify_game(SECRET, ticket).unwrap();
     assert_eq!(claims.sub, id);
     assert_eq!(claims.purpose, "game");
@@ -986,4 +997,63 @@ fn existing_account_alias_is_persisted_for_guest_seat_recovery() {
         reopened.account(&account.id).unwrap().game_aliases,
         [guest.id]
     );
+}
+
+#[tokio::test]
+async fn same_origin_game_ticket_preserves_guest_account_without_name_migration() {
+    let dir = tempdir();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let r = http
+        .post(format!("{base}/api/auth/guest"))
+        .send()
+        .await
+        .unwrap();
+    let cookie = r
+        .headers()
+        .get("set-cookie")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let guest: Value = r.json().await.unwrap();
+    let id = guest["account"]["id"].as_str().unwrap();
+    let ticket: Value = http
+        .post(format!("{base}/api/auth/game-ticket"))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let first: Value = http
+        .post(format!("{base}/api/session"))
+        .header("Cookie", &cookie)
+        .json(&json!({"player":"Different Local Name", "ticket":ticket["ticket"]}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let second: Value = http
+        .post(format!("{base}/api/session"))
+        .header("Cookie", &cookie)
+        .json(&json!({"player":"Renamed Local", "ticket":ticket["ticket"]}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(first["accountId"], id);
+    assert_eq!(second["accountId"], id);
+    assert_eq!(second["token"], first["token"]);
+    assert_eq!(second["player"], guest["account"]["name"]);
+    let store = Store::open(&dir).unwrap();
+    assert_eq!(store.account(id).unwrap().name, guest["account"]["name"]);
 }

@@ -230,7 +230,24 @@ impl Server {
     /// own opaque tokens. The BFF ticket is only exchanged at POST /api/session;
     /// the profile cookie and legacy profile ticket are never game bearers.
     pub fn session(&self, token: &str) -> Option<Session> {
-        self.store.session_get(token).ok().flatten()
+        let mut session = self.store.session_get(token).ok().flatten()?;
+        // Same-origin deployments can exchange the BFF ticket for a separate
+        // opaque profile bearer. Recover from the stable room identity rather
+        // than assuming that opaque token equals the game's original token.
+        if !session.account_id.is_empty() && session.room.is_none() {
+            let found = self.store.room_all().ok()?.into_iter().find_map(|rec| {
+                rec.stable_ids.iter().find_map(|(member, stable)| {
+                    (stable == &session.account_id
+                        || session.account_aliases.iter().any(|id| id == stable))
+                    .then(|| (rec.info.id.clone(), *member))
+                })
+            });
+            if found.is_some() {
+                session.room = found;
+                let _ = self.store.session_put(&session);
+            }
+        }
+        Some(session)
     }
 
     /// Record (or clear) a session's room. The store is the only copy.

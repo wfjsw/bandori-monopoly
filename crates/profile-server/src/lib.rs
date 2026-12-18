@@ -94,6 +94,8 @@ pub struct SessionRequest {
     pub player: String,
     pub persona: String,
     pub cn_id: String,
+    /// Optional purpose-scoped ticket used by the same-origin deployment.
+    pub ticket: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -123,7 +125,11 @@ impl From<&store::Account> for AccountView {
 #[serde(rename_all = "camelCase")]
 pub struct SessionView {
     pub token: String,
+    /// Stable identity in the same field the game server returns.
+    pub account_id: String,
     pub player: String,
+    pub room: Option<String>,
+    pub member: i32,
     pub account: AccountView,
 }
 
@@ -148,7 +154,10 @@ where
 fn view(token: String, a: &store::Account) -> SessionView {
     SessionView {
         token,
+        account_id: a.id.clone(),
         player: a.name.clone(),
+        room: None,
+        member: 0,
         account: AccountView {
             id: a.id.clone(),
             name: a.name.clone(),
@@ -253,12 +262,25 @@ pub async fn create_session(
     if player.is_empty() {
         return Err(ApiError::bad("err.name_required"));
     }
-    let account = app
-        .store
-        .ensure_account(&player, &req.persona, &req.cn_id, now())?;
+    // When a cookie-authenticated guest/account exchanges a game ticket, keep
+    // that stable account rather than creating a legacy same-name account.
+    // Without a ticket, preserve the old linked-account protection.
+    let local = oidc::local_session(&app, &headers)?;
+    let game = profile_token::verify_game(&app.secret, &req.ticket).ok();
+    let account = if let Some(claims) = game {
+        let current = local.as_ref().ok_or_else(ApiError::unauthorized)?;
+        if claims.sub != current.account_id {
+            return Err(ApiError::unauthorized());
+        }
+        app.store
+            .account(&claims.sub)
+            .ok_or_else(ApiError::unauthorized)?
+    } else {
+        app.store
+            .ensure_account(&player, &req.persona, &req.cn_id, now())?
+    };
     if app.store.account_is_linked(&account.id) {
         let legacy = auth::legacy_claims(&app, &headers);
-        let local = oidc::local_session(&app, &headers)?;
         if !legacy.is_some_and(|claims| claims.sub == account.id)
             && !local.is_some_and(|session| session.account_id == account.id)
         {

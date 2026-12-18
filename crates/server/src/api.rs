@@ -400,7 +400,7 @@ pub async fn join_room(
 /// verified against the **store's** roster (via [`Server::with_room`]), so a
 /// stale local cache cannot admit a non-member.
 pub fn member_room(s: &Server, sess: &Session, id: &str) -> ApiResult<(Arc<Mutex<Room>>, i32)> {
-    let me = member_in(sess, id)?;
+    let me = member_in(s, sess, id)?;
     let (token, account_id, account_aliases) = (
         sess.token.clone(),
         sess.account_id.clone(),
@@ -420,15 +420,23 @@ pub fn member_room(s: &Server, sess: &Session, id: &str) -> ApiResult<(Arc<Mutex
 
 /// The session's member id in `id`, with no roster check (the caller does that
 /// under the room lock).
-pub fn member_in(sess: &Session, id: &str) -> ApiResult<i32> {
-    let (rid, member) = sess
-        .room
-        .clone()
-        .ok_or_else(|| ApiError::bad("err.room.not_member"))?;
-    if rid != id {
-        return Err(ApiError::bad("err.room.not_member"));
+pub fn member_in(s: &Server, sess: &Session, id: &str) -> ApiResult<i32> {
+    if let Some((rid, member)) = &sess.room {
+        if rid == id {
+            return Ok(*member);
+        }
     }
-    Ok(member)
+    // A second opaque bearer may not have the first session's room cache;
+    // stable account roster is authoritative in that case.
+    s.room(id)
+        .and_then(|room| {
+            room.lock().unwrap().member_of_session(
+                &sess.token,
+                &sess.account_id,
+                &sess.account_aliases,
+            )
+        })
+        .ok_or_else(|| ApiError::bad("err.room.not_member"))
 }
 
 /// Run `f` as a **seat** of the room: membership checked under the room lock,
@@ -441,7 +449,7 @@ pub fn as_member<T>(
     id: &str,
     f: impl FnOnce(&mut Room, i32) -> ApiResult<T>,
 ) -> ApiResult<T> {
-    let me = member_in(sess, id)?;
+    let me = member_in(s, sess, id)?;
     let (token, account_id, account_aliases) = (
         sess.token.clone(),
         sess.account_id.clone(),
@@ -467,7 +475,7 @@ pub fn as_viewer<T>(
     id: &str,
     f: impl FnOnce(&Room, i32) -> ApiResult<T>,
 ) -> ApiResult<T> {
-    let me = member_in(sess, id)?;
+    let me = member_in(s, sess, id)?;
     let (token, account_id, account_aliases) = (
         sess.token.clone(),
         sess.account_id.clone(),
