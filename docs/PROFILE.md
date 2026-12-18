@@ -6,10 +6,37 @@ player can connect to, and an upload area for game data (rule builds, tables,
 ruleset archives). The game server ([SERVER.md](SERVER.md)) owns rooms and
 matches.
 
-**It is not an identity provider.** There is no password, no OAuth and no
-external account: a player types a display name and gets an account. A real IdP
-(Authentik, Zitadel, ...) can be placed in front later; the session ticket is
-the seam it would plug into.
+**It is not an identity provider.** A server guest is created without an IdP;
+OIDC login links that guest to an external identity. Local solo saves live in
+browser IndexedDB and are not server-guest identities. The old name-only ticket
+remains a compatibility path, not the guest cookie.
+
+## Server guests and OIDC
+
+`POST /api/auth/guest` returns a random server-created account and a
+`__Host-bm_session` cookie. It is `HttpOnly; Secure; SameSite=Lax; Path=/`, a
+browser-session cookie (no `Max-Age`/`Expires`). Its opaque 256-bit session id,
+not `sessionStorage` or a request-supplied account id, authenticates the guest.
+The account and session have a 30-day idle TTL; guest touches renew both,
+hourly in practice. Startup and an hourly task remove expired sessions and only
+expired server guests. Login/legacy accounts and browser IndexedDB are never
+removed by that cleanup.
+
+Guest mutations require the returned CSRF token. A stolen cookie is a bearer
+credential: a guest can be impersonated until expiry/logout; cookie HttpOnly
+mitigates script access but not network/device theft. Cookie identity is not a
+portable account id, so another device gets its own guest unless it logs in.
+`POST /api/auth/guest/logout` is local and CSRF checked. OIDC `state`, browser
+cookie, nonce and PKCE protect login, and `SameSite=Lax` plus the CSRF token
+protect mutations; CORS is not CSRF protection.
+
+Production OIDC is exactly `https://bmauth.piggy.link`. Existing identity links
+must use this issuer after the domain change; otherwise the same subject gets a
+second account. At callback, a new IdP identity takes over the authenticated
+server guest and its profile. If the IdP identity already exists, the guest
+profile imports only into an empty existing account, with revision zero;
+otherwise the existing account wins and the guest is retained as recovery data.
+No migration of the older name-only system is promised.
 
 ## Running
 
