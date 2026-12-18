@@ -1,0 +1,261 @@
+diff --git a/apps/login/locales/en.json b/apps/login/locales/en.json
+index aa0a3ee..2692c80 100644
+--- a/apps/login/locales/en.json
++++ b/apps/login/locales/en.json
+@@ -368,11 +368,13 @@
+     "labels": {
+       "firstname": "First name",
+       "lastname": "Last name",
++      "displayname": "Display name",
+       "email": "E-mail"
+     },
+     "required": {
+       "firstname": "This field is required",
+       "lastname": "This field is required",
++      "displayname": "Display name is required",
+       "email": "This field is required"
+     },
+     "errors": {
+diff --git a/apps/login/locales/zh.json b/apps/login/locales/zh.json
+index 1d71e21..5df0e3c 100644
+--- a/apps/login/locales/zh.json
++++ b/apps/login/locales/zh.json
+@@ -368,11 +368,13 @@
+     "labels": {
+       "firstname": "名字",
+       "lastname": "姓氏",
++      "displayname": "显示名称",
+       "email": "电子邮箱"
+     },
+     "required": {
+       "firstname": "此字段为必填项",
+       "lastname": "此字段为必填项",
++      "displayname": "请输入显示名称",
+       "email": "此字段为必填项"
+     },
+     "errors": {
+diff --git a/apps/login/src/app/(login)/register/password/page.tsx b/apps/login/src/app/(login)/register/password/page.tsx
+index daef0f2..4b16e76 100644
+--- a/apps/login/src/app/(login)/register/password/page.tsx
++++ b/apps/login/src/app/(login)/register/password/page.tsx
+@@ -15,7 +15,7 @@ import { headers } from "next/headers";
+ export default async function Page(props: { searchParams: Promise<Record<string | number | symbol, string | undefined>> }) {
+   const searchParams = await props.searchParams;
+ 
+-  let { firstname, lastname, email, organization, requestId } = searchParams;
++  let { firstname, lastname, displayname, email, organization, requestId } = searchParams;
+ 
+   const _headers = await headers();
+   const { serviceConfig } = getServiceConfig(_headers);
+@@ -27,7 +27,7 @@ export default async function Page(props: { searchParams: Promise<Record<string
+     }
+   }
+ 
+-  const missingData = !firstname || !lastname || !email || !organization;
++  const missingData = !firstname || !lastname || !displayname || !email || !organization;
+ 
+   const legal = await getLegalAndSupportSettings({ serviceConfig, organization });
+   const passwordComplexitySettings = await getPasswordComplexitySettings({ serviceConfig, organization });
+@@ -66,6 +66,7 @@ export default async function Page(props: { searchParams: Promise<Record<string
+             email={email}
+             firstname={firstname}
+             lastname={lastname}
++            displayname={displayname}
+             organization={organization as string} // organization is guaranteed to be a string here otherwise we would have returned earlier
+             requestId={requestId}
+           ></SetRegisterPasswordForm>
+diff --git a/apps/login/src/components/register-form-idp-incomplete.tsx b/apps/login/src/components/register-form-idp-incomplete.tsx
+index 0ab2651..9ce8f3a 100644
+--- a/apps/login/src/components/register-form-idp-incomplete.tsx
++++ b/apps/login/src/components/register-form-idp-incomplete.tsx
+@@ -18,6 +18,7 @@ type Inputs =
+   | {
+       firstname: string;
+       lastname: string;
++      displayname?: string;
+       email: string;
+       username?: string;
+     }
+@@ -72,6 +73,7 @@ export function RegisterFormIDPIncomplete({
+           email: values.email,
+           firstName: values.firstname,
+           lastName: values.lastname,
++          displayName: values.displayname || `${values.firstname} ${values.lastname}`.trim(),
+           organization: organization,
+           requestId: requestId,
+           idpIntent: idpIntent,
+@@ -132,6 +134,15 @@ export function RegisterFormIDPIncomplete({
+               />
+             </div>
+           </div>
++          <div className="">
++            <TextInput
++              type="text"
++              autoComplete="nickname"
++              {...register("displayname")}
++              label={t("labels.displayname")}
++              data-testid="displayname-text-input"
++            />
++          </div>
+           <div className="">
+             <TextInput
+               type="email"
+diff --git a/apps/login/src/components/register-form.test.tsx b/apps/login/src/components/register-form.test.tsx
+index 7fdd1f2..e70cd15 100644
+--- a/apps/login/src/components/register-form.test.tsx
++++ b/apps/login/src/components/register-form.test.tsx
+@@ -30,3 +30,8 @@ describe("RegisterForm", () => {
+     expect(getByTestId("firstname-text-input")).toHaveFocus();
+   });
+ });
++
++  test("collects one display name for the Zitadel/OIDC profile", () => {
++    const { getByTestId } = render(<RegisterForm legal={defaultLegal} organization="org-1" idpCount={0} />);
++    expect(getByTestId("displayname-text-input")).toHaveAttribute("type", "text");
++  });
+diff --git a/apps/login/src/components/register-form.tsx b/apps/login/src/components/register-form.tsx
+index 7c818a7..24fdd07 100644
+--- a/apps/login/src/components/register-form.tsx
++++ b/apps/login/src/components/register-form.tsx
+@@ -22,6 +22,7 @@ type Inputs =
+   | {
+       firstname: string;
+       lastname: string;
++      displayname: string;
+       email: string;
+     }
+   | FieldValues;
+@@ -53,6 +54,7 @@ export function RegisterForm({
+       email: email ?? "",
+       firstname: firstname ?? "",
+       lastname: lastname ?? "",
++      displayname: "",
+     },
+   });
+ 
+@@ -73,6 +75,7 @@ export function RegisterForm({
+           email: values.email,
+           firstName: values.firstname,
+           lastName: values.lastname,
++          displayName: values.displayname,
+           organization: organization,
+           requestId: requestId,
+         }),
+@@ -142,6 +145,17 @@ export function RegisterForm({
+               data-testid="lastname-text-input"
+             />
+           </div>
++          <div className="col-span-2">
++            <TextInput
++              type="text"
++              autoComplete="nickname"
++              required
++              {...register("displayname", { required: t("required.displayname") })}
++              label={t("labels.displayname")}
++              error={errors.displayname?.message as string}
++              data-testid="displayname-text-input"
++            />
++          </div>
+           <div className="col-span-2">
+             <TextInput
+               type="email"
+diff --git a/apps/login/src/components/set-register-password-form.tsx b/apps/login/src/components/set-register-password-form.tsx
+index bd85e36..3bc2eeb 100644
+--- a/apps/login/src/components/set-register-password-form.tsx
++++ b/apps/login/src/components/set-register-password-form.tsx
+@@ -29,6 +29,7 @@ type Props = {
+   email: string;
+   firstname: string;
+   lastname: string;
++  displayname: string;
+   organization: string;
+   requestId?: string;
+ };
+@@ -38,6 +39,7 @@ export function SetRegisterPasswordForm({
+   email,
+   firstname,
+   lastname,
++  displayname,
+   organization,
+   requestId,
+ }: Props) {
+@@ -47,6 +49,7 @@ export function SetRegisterPasswordForm({
+       email: email ?? "",
+       firstname: firstname ?? "",
+       lastname: lastname ?? "",
++      displayname: displayname ?? "",
+     },
+   });
+ 
+@@ -66,6 +69,7 @@ export function SetRegisterPasswordForm({
+           email: email,
+           firstName: firstname,
+           lastName: lastname,
++          displayName: displayname,
+           organization: organization,
+           requestId: requestId,
+           password: values.password,
+diff --git a/apps/login/src/lib/actions/register.ts b/apps/login/src/lib/actions/register.ts
+index 8276547..d29ede2 100644
+--- a/apps/login/src/lib/actions/register.ts
++++ b/apps/login/src/lib/actions/register.ts
+@@ -57,6 +57,7 @@ type RegisterUserCommand = {
+   email: string;
+   firstName: string;
+   lastName: string;
++  displayName: string;
+   password?: string;
+   organization: string;
+   requestId?: string;
+@@ -93,6 +94,7 @@ export async function registerUser(
+     email: command.email,
+     firstName: command.firstName,
+     lastName: command.lastName,
++    displayName: command.displayName,
+     password: command.password ? command.password : undefined,
+     organization: command.organization,
+   }).catch((error) => {
+@@ -190,6 +192,7 @@ type RegisterUserAndLinkToIDPommand = {
+   email: string;
+   firstName: string;
+   lastName: string;
++  displayName: string;
+   organization: string;
+   requestId?: string;
+   idpIntent: {
+@@ -253,6 +256,7 @@ export async function registerUserAndLinkToIDP(
+     email: command.email,
+     firstName: command.firstName,
+     lastName: command.lastName,
++    displayName: command.displayName,
+     organization: command.organization,
+   });
+ 
+diff --git a/apps/login/src/lib/server/zitadel.ts b/apps/login/src/lib/server/zitadel.ts
+index aa9043a..2cbf8b5 100644
+--- a/apps/login/src/lib/server/zitadel.ts
++++ b/apps/login/src/lib/server/zitadel.ts
+@@ -458,12 +458,13 @@ export async function listSessions({ serviceConfig, ids }: ListSessionsCommand)
+ export type AddHumanUserData = WithServiceConfig<{
+   firstName: string;
+   lastName: string;
++  displayName: string;
+   email: string;
+   password?: string;
+   organization: string;
+ }>;
+ 
+-export async function addHumanUser({ serviceConfig, email, firstName, lastName, password, organization }: AddHumanUserData) {
++export async function addHumanUser({ serviceConfig, email, firstName, lastName, displayName, password, organization }: AddHumanUserData) {
+   const userService: Client<typeof UserService> = await createServiceForHost(UserService, serviceConfig);
+ 
+   let addHumanUserRequest: AddHumanUserRequest = create(AddHumanUserRequestSchema, {
+@@ -475,7 +476,7 @@ export async function addHumanUser({ serviceConfig, email, firstName, lastName,
+       },
+     },
+     username: email,
+-    profile: { givenName: firstName, familyName: lastName, preferredLanguage: await getLocale() },
++    profile: { givenName: firstName, familyName: lastName, displayName, preferredLanguage: await getLocale() },
+     passwordType: password ? { case: "password", value: { password } } : undefined,
+   });
+ 
