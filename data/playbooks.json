@@ -1,0 +1,42 @@
+{
+  "playbooks": [
+    {
+      "personas": ["户山香澄"],
+      "combos": [
+        {"name": "kasumi-exclusive", "sequence": ["大家我都喜欢哦"], "weight": 1.5}
+      ],
+      "action_weights": [
+        {"kind": "play", "weight": 1.15},
+        {"kind": "skill", "weight": 1.1}
+      ]
+    },
+    {
+      "personas": ["千早爱音"],
+      "combos": [
+        {"name": "anon-exclusive", "sequence": ["Anon Tokyo"], "weight": 1.5}
+      ],
+      "action_weights": [
+        {"kind": "play", "weight": 1.15},
+        {"kind": "skill", "weight": 1.1}
+      ]
+    },
+    {
+      "personas": ["弦卷心"],
+      "combos": [
+        {"name": "kokoro-exclusive", "sequence": ["前往笑容集结的地方！"], "weight": 1.5}
+      ],
+      "action_weights": [
+        {"kind": "play", "weight": 1.15},
+        {"kind": "skill", "weight": 1.1}
+      ]
+    },
+    {
+      "personas": [],
+      "combos": [],
+      "action_weights": [
+        {"kind": "play", "weight": 1.0},
+        {"kind": "skill", "weight": 1.0}
+      ]
+    }
+  ]
+}

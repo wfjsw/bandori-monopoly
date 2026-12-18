@@ -10,14 +10,16 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use bot_service::{decide_request, handle, ponder_request, BotAnswer, Ctx, SearchOpts};
+use bot_service::{
+    BotAnswer, BotSeatView, Ctx, SearchOpts, budget_ms, decide_request, handle, ponder_request,
+};
+use game_core::MatchMode;
 use game_core::data::{GameData, Roster};
 use game_core::engine::{CardRules, Match, StubRules};
 use game_core::net::RoomMember;
 use game_core::scoring::ScoreWeights;
 use game_core::state::BotMentality;
-use game_core::MatchMode;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 fn data() -> Arc<GameData> {
     // No ruleset in this harness: the three legacy JSON files are the bridge.
@@ -224,6 +226,66 @@ fn budget_is_clamped_not_trusted() {
         "a huge budget_ms must be capped (took {:?})",
         started.elapsed()
     );
+}
+
+#[test]
+fn budget_adapts_to_request_and_prompt_clocks() {
+    let (m, member) = parked_match();
+    let mut view: BotSeatView = serde_json::from_value(view_frame(&m, member)).unwrap();
+    view.state.prompt.time_left = 0.0;
+    let mut req = decide_request(1, "R", member, &view_frame(&m, member), 0, 800, 1);
+    req["deadline_ms"] = json!(3_000);
+    assert_eq!(budget_ms(&req, &view), 800);
+
+    view.state.prompt.id = 1;
+    view.state.prompt.time_left = 0.35;
+    assert_eq!(budget_ms(&req, &view), 250);
+
+    req["deadline_ms"] = json!(200);
+    assert_eq!(budget_ms(&req, &view), 100);
+    view.state.prompt.time_left = 0.0;
+    assert_eq!(budget_ms(&req, &view), 100);
+    req["deadline_ms"] = json!(0);
+    assert_eq!(budget_ms(&req, &view), 1);
+}
+
+#[test]
+fn free_and_recovery_clocks_have_separate_allowances() {
+    use bot_service::{clock_allowance, recovery_budget_ms};
+
+    let (m, member) = parked_match();
+    let mut view: BotSeatView = serde_json::from_value(view_frame(&m, member)).unwrap();
+    view.state.turn = view.player_id;
+    view.state.prompt.time_left = 0.0;
+    view.state.bonus_time = 5.0;
+    view.state.base_time = 15.0;
+    let req = decide_request(1, "R", member, &view_frame(&m, member), 0, 800, 1);
+    assert_eq!(recovery_budget_ms(15.0), 1_000);
+    assert_eq!(budget_ms(&req, &view), 800, "free time is used first");
+
+    view.state.bonus_time = 0.0;
+    assert_eq!(budget_ms(&req, &view), 800);
+    assert_eq!(clock_allowance(&view).unwrap().total_ms(), 1_000);
+    view.state.base_time = 2.0;
+    assert_eq!(recovery_budget_ms(2.0), 500);
+    assert_eq!(budget_ms(&req, &view), 400, "response margin is reserved");
+    view.state.base_time = 0.2;
+    assert_eq!(
+        budget_ms(&req, &view),
+        1,
+        "tiny pools still allow one iteration"
+    );
+
+    view.state.bonus_time = 2.0;
+    view.state.base_time = 30.0;
+    let large_req = decide_request(1, "R", member, &view_frame(&m, member), 0, 30_000, 1);
+    assert_eq!(budget_ms(&large_req, &view), 2_900);
+
+    view.state.turn = (view.player_id + 1) % 3;
+    view.state.prompt.id = 1;
+    view.state.prompt.time_left = 0.35;
+    assert_eq!(clock_allowance(&view), None);
+    assert_eq!(budget_ms(&req, &view), 250);
 }
 
 #[test]

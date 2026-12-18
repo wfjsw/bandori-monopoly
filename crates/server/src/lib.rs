@@ -47,11 +47,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use axum::Router;
 use axum::extract::{DefaultBodyLimit, Path, State};
-use axum::http::{header, StatusCode, Uri};
+use axum::http::{StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use axum::Router;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::services::ServeDir;
 
@@ -670,16 +670,20 @@ async fn probe_one(
         .cancel_ponder(room_id, member);
     let budget = server
         .bot_budget_ms
-        .unwrap_or_else(|| botsvc::budget_ms(state, prompt_id));
+        .unwrap_or_else(|| botsvc::budget_ms(state, seat.player_id, prompt_id));
     // Search-side seed: derived from the public decision identity, never the
     // match RNG (§1).
     let seed = decision_seed(room_id, member, state.seq, prompt_id);
-    // Outer deadline: the search budget plus room for one iteration overrun
-    // and queue / apply (`docs/BOT.md` §5 B7 -- a real-ruleset iteration
-    // finishes after the budget and must still land inside here).
-    let timeout = server
-        .bot_ask_timeout
-        .unwrap_or_else(|| botsvc::ask_timeout(budget));
+    // Both the search and the outer wait consume the same clock allowance:
+    // free time first, then only this decision's share of recovery time.
+    let timeout = botsvc::decision_timeout(
+        state,
+        seat.player_id,
+        prompt_id,
+        server
+            .bot_ask_timeout
+            .unwrap_or_else(|| botsvc::ask_timeout(budget)),
+    );
     // 进阶 searches; every other mentality answers with the policy alone
     // (`docs/BOT-DRIVE.md`). No service at all: the local policy answers.
     let answer = match bots {

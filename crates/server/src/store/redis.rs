@@ -17,16 +17,16 @@
 //! Presence keys are ordinary TTL keys; a stream a dead process stopped
 //! refreshing vanishes on its own.
 
-use std::sync::mpsc;
 use std::sync::Mutex;
+use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
 use redis::Commands;
 
 use super::{
-    CrossState, PublishedMessage, RecordMeta, RoomRecord, SessionRecord, StoreError, StoredRecord,
-    RECORD_TTL_SECS,
+    CrossState, PublishedMessage, RECORD_TTL_SECS, RecordMeta, RoomRecord, SessionRecord,
+    StoreError, StoredRecord,
 };
 use crate::state::Session;
 

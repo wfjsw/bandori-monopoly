@@ -13,13 +13,16 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use bot_core::{action, Ismcts, MatchSim, SearchConfig, SeatView};
+use bot_core::{
+    Advance, DeterminizerRng, Horizon, Instant, Ismcts, MatchSim, SearchConfig, SeatView,
+    Simulator, action,
+};
+use game_core::MatchMode;
 use game_core::data::{GameData, Roster};
 use game_core::engine::{CardRules, Match, StubRules};
 use game_core::net::RoomMember;
 use game_core::scoring::ScoreWeights;
-use game_core::state::{stage, BotMentality};
-use game_core::MatchMode;
+use game_core::state::{BotMentality, stage};
 
 fn data() -> Arc<GameData> {
     // bot-core must not grow a hard dep on the card crates, so the roster
@@ -152,6 +155,19 @@ fn det_cfg(seed: u64, iters: u64) -> SearchConfig {
         seed,
         ..Default::default()
     }
+}
+
+#[test]
+fn rollout_deadline_returns_horizon_with_current_value() {
+    let (m, member) = parked();
+    let seat = seat_of(&m, member);
+    let mut sim = sim_of(&m, member).with_deadline(Some(Instant::now() - Duration::from_millis(1)));
+    let mut rng = DeterminizerRng::new(7);
+    let mut fork = sim.determinize(&mut rng).expect("determinization");
+    let advance = sim.advance(&mut fork, seat, Horizon { rounds: 2 }, false);
+    assert_eq!(advance, Advance::Horizon);
+    let value = sim.simulation_value(&fork, seat);
+    assert!(value.is_finite());
 }
 
 #[test]
@@ -397,7 +413,7 @@ fn early_stop_stops_no_later_than_the_full_budget_search() {
 #[test]
 fn predict_upcoming_view_is_a_turn_start_ops_surface() {
     use bot_core::{next_turn_near, predict_upcoming_view};
-    use game_core::state::{stage, MatchState};
+    use game_core::state::{MatchState, stage};
 
     let (m, member) = parked();
     let view = SeatView::from_match(&m, member);
@@ -478,10 +494,12 @@ fn predict_upcoming_view_is_a_turn_start_ops_surface() {
     ours.step = stage::START;
     ours.players = idle.state.players.clone();
     assert!(next_turn_near(&ours, 1));
-    assert!(predict_upcoming_view(&SeatView {
-        state: ours,
-        player_id: 1,
-        ..idle.clone()
-    })
-    .is_some());
+    assert!(
+        predict_upcoming_view(&SeatView {
+            state: ours,
+            player_id: 1,
+            ..idle.clone()
+        })
+        .is_some()
+    );
 }

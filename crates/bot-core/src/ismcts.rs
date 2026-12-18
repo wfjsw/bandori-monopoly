@@ -1066,5 +1066,11 @@ fn ordered(a: &Action) -> u8 {
         Action::Counteract { .. } => 4,
         Action::Pick { .. } => 5,
         Action::Mortgage { .. } => 6,
+        Action::Roll => 7,
+        Action::Discard { .. } => 8,
+        Action::Skill { .. } => 9,
+        Action::Redeem { .. } => 10,
+        Action::Vote { .. } => 11,
+        Action::Money { .. } => 12,
     }
 }

@@ -21,13 +21,13 @@
 
 use std::time::{Duration, Instant};
 
-use bot_service::{decide_request, handle, ponder_request, BotAnswer, Ctx};
+use bot_service::{BotAnswer, Ctx, decide_request, handle, ponder_request};
+use game_core::MatchMode;
 use game_core::engine::Match;
 use game_core::net::RoomMember;
 use game_core::scoring::ScoreWeights;
-use game_core::state::{stage, BotMentality};
-use game_core::MatchMode;
-use serde_json::{json, Value};
+use game_core::state::{BotMentality, stage};
+use serde_json::{Value, json};
 
 fn arg(name: &str, default: &str) -> String {
     let args: Vec<String> = std::env::args().collect();
@@ -161,13 +161,7 @@ fn main() {
             let view = view_frame(&m, 1);
             // The server's default budget (`botsvc::budget_ms`).
             let st = m.state();
-            let budget_ms = if prompt_id <= 0 {
-                server::botsvc::DEFAULT_TURN_BUDGET_MS
-            } else {
-                let ms = (st.prompt.time_left.max(0.0) * 1000.0) as u64;
-                ms.saturating_sub(server::botsvc::PROMPT_MARGIN_MS)
-                    .clamp(50, server::botsvc::MAX_ASK_BUDGET_MS)
-            };
+            let budget_ms = server::botsvc::budget_ms(&st, st.player_of(1), prompt_id);
             let seed = 1000 + samples.len() as u64;
             if with_ponder {
                 let _ = handle(

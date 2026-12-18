@@ -1442,6 +1442,28 @@ impl Match {
         &self.world
     }
 
+    /// Read the real per-seat free/recovery pools. This is deliberately a
+    /// read-only view of the engine clock, not the public soft prompt window.
+    #[doc(hidden)]
+    pub fn clock_pool(&self, seat: usize) -> (f32, f32) {
+        (
+            self.bonus_time.get(seat).copied().unwrap_or(0.0),
+            self.base_time.get(seat).copied().unwrap_or(0.0),
+        )
+    }
+
+    /// Set the real pools for clock acceptance fixtures. The production tick
+    /// path remains unchanged; this only controls its initial condition.
+    #[doc(hidden)]
+    pub fn set_clock_pool(&mut self, seat: usize, bonus: f32, base: f32) {
+        if seat >= self.bonus_time.len() || seat >= self.base_time.len() {
+            return;
+        }
+        self.bonus_time[seat] = bonus.max(0.0);
+        self.base_time[seat] = base.max(0.0);
+        self.timed_out = false;
+    }
+
     /// The 256-bit keys of this match's two streams (`world.rng`, `live_rng`),
     /// when they are ChaCha streams. What `docs/FAIRNESS.md`'s verify step
     /// compares against the derived seed; `None` on the legacy xoshiro
