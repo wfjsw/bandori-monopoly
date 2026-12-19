@@ -156,6 +156,37 @@ export interface FirstLaunchProfileDeps {
   hasProfile: () => boolean;
   createProfile: (name: string) => unknown;
   startProfileSync: () => void;
+  ready: () => Promise<void>;
+  flush: () => Promise<void>;
+  authenticated: () => boolean;
+  markDone: () => void;
+  markLegacyDevice: () => void;
+}
+
+/** Synchronous ownership is acquired before the first await: a strict double
+ * click cannot create two guests or finish twice while state is not rendered.
+ * The caller owns the ref across retries and StrictMode effect remounts. */
+export async function createFirstLaunchProfile(
+  name: string,
+  deps: FirstLaunchProfileDeps,
+  submitting: { current: boolean },
+): Promise<FirstLaunchStage> {
+  if (submitting.current) return "welcome";
+  submitting.current = true;
+  try {
+    await deps.ready();
+    prepareFirstLaunchProfile(name, deps);
+    await deps.flush().catch(() => undefined);
+    if (!deps.authenticated()) return "welcome";
+    deps.markDone();
+    deps.markLegacyDevice();
+    return "ready";
+  } catch (error) {
+    // Allow the user to retry after an engine or create failure. Do not reset
+    // the lock on a save error: profileSync deliberately retains pending.
+    submitting.current = false;
+    throw error;
+  }
 }
 
 export interface FirstLaunchResolveDeps {
@@ -271,29 +302,26 @@ export function BootController({ resume, onReady }: { resume: boolean; onReady: 
   const [stage, setStage] = useState<Stage>("loading");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const created = useRef(false);
+  const submitting = useRef(false);
   useBootAssets({ resume, onReady, setP, setStage, setError });
 
   const create = async (name: string) => {
-    if (created.current || busy) return;
+    if (submitting.current || busy) return;
     setBusy(true);
     // Profile maths lives in the engine. The create screen can show before the
     // engine is up (first run still waits in `loadAll`, but a failure here is
     // the one path that may still be pending).
     try {
-      await engineReady;
-      created.current = true;
-      prepareFirstLaunchProfile(name, { hasProfile, createProfile: createProfileFirstLaunch, startProfileSync });
-      // Establish the account/guest identity before deciding whether the new
-      // welcome is necessary. A save error is not an engine boot error.
-      await flushProfileSync().catch(() => undefined);
-      if (profileSync.getState().session?.authenticated === true) {
-        markFirstLaunchChoice();
-        markLegacyChoice();
-        finish();
-      } else {
-        setStage("welcome");
-      }
+      const next = await createFirstLaunchProfile(name, {
+        hasProfile, createProfile: createProfileFirstLaunch, startProfileSync,
+        ready: () => engineReady,
+        flush: flushProfileSync,
+        authenticated: () => profileSync.getState().session?.authenticated === true,
+        markDone: markFirstLaunchChoice,
+        markLegacyDevice: markLegacyChoice,
+      }, submitting);
+      if (next === "ready") finish();
+      else setStage(next);
     } catch (err) {
       setError(String((err as Error).message ?? err));
       setStage("error");
@@ -309,7 +337,8 @@ export function BootController({ resume, onReady }: { resume: boolean; onReady: 
   };
 
   const guest = async () => {
-    if (busy) return;
+    if (submitting.current || busy) return;
+    submitting.current = true;
     setBusy(true);
     try {
       // A failed initial import must be retried before the choice is durable;
@@ -324,13 +353,15 @@ export function BootController({ resume, onReady }: { resume: boolean; onReady: 
       finish();
     } catch {
       // profileSync publishes the save failure; stay on welcome to retry.
+      submitting.current = false;
     } finally {
       setBusy(false);
     }
   };
 
   const beginLogin = async () => {
-    if (busy) return;
+    if (submitting.current || busy) return;
+    submitting.current = true;
     setBusy(true);
     try {
       // The guest has been created and imported above; flush any later edits
@@ -345,6 +376,7 @@ export function BootController({ resume, onReady }: { resume: boolean; onReady: 
       login();
     } catch {
       // profileSync publishes the save failure; stay on the welcome to retry.
+      submitting.current = false;
     } finally {
       setBusy(false);
     }
