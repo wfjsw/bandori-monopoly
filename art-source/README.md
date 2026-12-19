@@ -9,3 +9,7 @@ The final scene prompts are in `art-source/prompts/final-scene-prompts.md`. `mas
 The first accepted direction is restrained warm white and pale wood, with a few muted coral and blue accents. The first background was refined for consistent wood plank perspective, less glare and less dense counter slats. The rehearsal room subsequently received a wall-panel correction.
 
 Generation does not imply that the whole project is an original IP while BanG Dream characters, songs and logos remain.
+
+D20 roll button: the approved rounded cream/lavender die is `art-source/masters/dice_simple_20_v1.png`. The printed `20` on its central face was removed with a local mask and OpenCV inpainting into `dice_simple_20_clean_v1.png`; the side `8`, `3`, outline, colors and alpha are preserved. `dice_d20.webp` uses the cleaned version so the live roll value shown by `Ring.tsx` does not collide with a permanently printed number. The 256×256 WebP is centered to the original tile and cropped only to the alpha bounds before resize.
+
+Validation: `DICE_PORT=5208 node /home/wfjsw/qa/dice-roll-preview.mjs` plays a solo setup, keeps the opening hand, clicks the enabled die, and records the result numeral geometry; the last run rolled 12 with `errors=[]`. `npm --prefix webui run build` also passes.
