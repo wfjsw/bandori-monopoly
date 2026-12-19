@@ -1,6 +1,7 @@
 //! Profile-BFF OIDC flow. Discovery/JWKS and all standard claim checks are
 //! provided by `openidconnect`; browser cookies never contain IdP tokens.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
@@ -104,6 +105,22 @@ impl Oidc {
             openidconnect::EndpointMaybeSet,
         >,
     > {
+        self.client_with_redirect(&self.config.redirect_uri).await
+    }
+
+    async fn client_with_redirect(
+        &self,
+        redirect_uri: &str,
+    ) -> ApiResult<
+        CoreClient<
+            EndpointSet,
+            openidconnect::EndpointNotSet,
+            openidconnect::EndpointNotSet,
+            openidconnect::EndpointNotSet,
+            openidconnect::EndpointSet,
+            openidconnect::EndpointMaybeSet,
+        >,
+    > {
         let issuer = IssuerUrl::new(self.config.issuer.clone())
             .map_err(|e| ApiError::internal(e.to_string()))?;
         let metadata = CoreProviderMetadata::discover_async(issuer.clone(), &|request| {
@@ -124,7 +141,7 @@ impl Oidc {
                 .map_err(|e| ApiError::internal(e.to_string()))?,
         )
         .set_redirect_uri(
-            RedirectUrl::new(self.config.redirect_uri.clone())
+            RedirectUrl::new(redirect_uri.to_string())
                 .map_err(|e| ApiError::internal(e.to_string()))?,
         );
         Ok(client)
@@ -135,6 +152,33 @@ fn oidc(app: &App) -> ApiResult<&Oidc> {
     app.oidc
         .as_ref()
         .ok_or_else(|| ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "err.auth.unavailable"))
+}
+
+/// The legacy same-origin SPA (served at the app origin before the Pages
+/// cutover) initiates login from that host. It needs the old callback host so
+/// its transaction cookie remains on the same host; Pages/Profile logins use
+/// the configured Profile callback. Both URIs stay registered in the IdP.
+fn request_redirect_uri(config: &OidcConfig, headers: &HeaderMap) -> String {
+    let legacy_origin = config
+        .app_origin
+        .split(',')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .trim_end_matches('/');
+    let legacy_host = url::Url::parse(legacy_origin)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_ascii_lowercase));
+    let request_host = headers
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .map(|h| h.split(':').next().unwrap_or(h).to_ascii_lowercase());
+    if let (Some(legacy_host), Some(request_host)) = (legacy_host, request_host) {
+        if legacy_host == request_host {
+            return format!("{legacy_origin}/api/auth/oidc/callback");
+        }
+    }
+    config.redirect_uri.clone()
 }
 
 pub(crate) fn local_session(app: &App, headers: &HeaderMap) -> ApiResult<Option<LocalSession>> {
@@ -243,6 +287,9 @@ pub async fn login(
     )?;
     let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
     let tx = app.sessions.update_verifier(&tx, verifier.secret()).await?;
+    let redirect_uri = request_redirect_uri(&oidc(&app)?.config, &headers);
+    let redirect_url =
+        RedirectUrl::new(redirect_uri).map_err(|e| ApiError::internal(e.to_string()))?;
     let url = oidc(&app)?
         .client()
         .await?
@@ -254,6 +301,7 @@ pub async fn login(
         .add_scope(Scope::new("profile".into()))
         .add_scope(Scope::new("offline_access".into()))
         .set_pkce_challenge(challenge)
+        .set_redirect_uri(Cow::Owned(redirect_url))
         .url();
     Ok((
         [(header::SET_COOKIE, browser_cookie(&browser))],
@@ -295,9 +343,10 @@ pub async fn callback(
             .into_response());
     }
     let code = q.code.ok_or_else(|| ApiError::bad("err.auth.code"))?;
+    let redirect_uri = request_redirect_uri(&config, &headers);
     let oidc_client = oidc(&app)?.http.clone();
     let token = oidc(&app)?
-        .client()
+        .client_with_redirect(&redirect_uri)
         .await?
         .exchange_code(AuthorizationCode::new(code))
         .set_pkce_verifier(verifier)
@@ -567,6 +616,29 @@ mod tests {
             project_id: "project".into(),
             api_origin: None,
         }
+    }
+
+    #[test]
+    fn login_redirect_uri_keeps_legacy_callback_on_app_host() {
+        use axum::http::HeaderMap;
+        let mut cfg = config();
+        cfg.app_origin = "https://bm.piggy.link, https://preview.example.pages.dev".into();
+        cfg.redirect_uri = "https://bm-profile.piggy.link/api/auth/oidc/callback".into();
+        let mut legacy = HeaderMap::new();
+        legacy.insert(axum::http::header::HOST, "bm.piggy.link".parse().unwrap());
+        assert_eq!(
+            super::request_redirect_uri(&cfg, &legacy),
+            "https://bm.piggy.link/api/auth/oidc/callback"
+        );
+        let mut profile = HeaderMap::new();
+        profile.insert(
+            axum::http::header::HOST,
+            "bm-profile.piggy.link".parse().unwrap(),
+        );
+        assert_eq!(
+            super::request_redirect_uri(&cfg, &profile),
+            "https://bm-profile.piggy.link/api/auth/oidc/callback"
+        );
     }
 
     #[test]
