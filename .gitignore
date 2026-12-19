@@ -80,3 +80,48 @@ docs/ui-ref
 /records/
 
 /memory/
+
+# Generated art pack replacements are versioned directly (no `git add -f`).
+# Keep the extracted originals ignored but expose only the curated files.
+# Re-run `git ls-files webui/public/assets/img/scene` after adding new ones.
+/webui/public/assets/img/*
+!/webui/public/assets/img/scene/
+/webui/public/assets/img/scene/*
+!/webui/public/assets/img/scene/badge_new.webp
+!/webui/public/assets/img/scene/bar_status.webp
+!/webui/public/assets/img/scene/bg_band.webp
+!/webui/public/assets/img/scene/bg_common.webp
+!/webui/public/assets/img/scene/bg_live.webp
+!/webui/public/assets/img/scene/btn_blue.webp
+!/webui/public/assets/img/scene/btn_help.webp
+!/webui/public/assets/img/scene/btn_pink.webp
+!/webui/public/assets/img/scene/btn_plus.webp
+!/webui/public/assets/img/scene/card_back.webp
+!/webui/public/assets/img/scene/deco_star_stripes.webp
+!/webui/public/assets/img/scene/dice_d20.webp
+!/webui/public/assets/img/scene/house.webp
+!/webui/public/assets/img/scene/icon_coin.webp
+!/webui/public/assets/img/scene/icon_fire.webp
+!/webui/public/assets/img/scene/icon_medal.webp
+!/webui/public/assets/img/scene/icon_star.webp
+!/webui/public/assets/img/scene/pic_group.webp
+!/webui/public/assets/img/scene/pic_single.webp
+!/webui/public/assets/img/scene/pic_story.webp
+!/webui/public/assets/img/scene/star5.webp
+!/webui/public/assets/img/scene/tile_frame.webp
+/webui/public/assets/audio/*
+!/webui/public/assets/audio/bandorise/
+/webui/public/assets/audio/bandorise/*
+!/webui/public/assets/audio/bandorise/event_card.ogg
+!/webui/public/assets/audio/bandorise/prompt.ogg
+!/webui/public/assets/audio/bandorise/tap.ogg
+!/webui/public/assets/audio/sfx/
+/webui/public/assets/audio/sfx/*
+!/webui/public/assets/audio/sfx/README.md
+!/webui/public/assets/audio/sfx/dice_result_1.ogg
+!/webui/public/assets/audio/sfx/dice_result_2.ogg
+!/webui/public/assets/audio/sfx/dice_result_3.ogg
+!/webui/public/assets/audio/sfx/dice_roll_1.ogg
+!/webui/public/assets/audio/sfx/dice_roll_2.ogg
+!/webui/public/assets/audio/sfx/dice_roll_3.ogg
+!/webui/public/assets/audio/sfx/dice_roll_4.ogg
