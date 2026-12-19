@@ -192,9 +192,6 @@ export function MenuPopup({ close }: { close: () => void }) {
     );
   }
   const need = rules.exp_to_next(p.level);
-  const nav = (name: "menu" | "lobby" | "gallery", label: string, icon: string) => (
-    <Btn icon={icon} className={s.nav} onClick={() => { close(); navigate({ name }); }}>{label}</Btn>
-  );
   return (
     <div className={s.popup}>
       <div className={s.who}>
@@ -206,11 +203,6 @@ export function MenuPopup({ close }: { close: () => void }) {
         <small>{need > 0 ? `EXP ${n0(p.exp)} / ${n0(need)}` : tr("topbar.expMax")}</small>
       </div>
       <Account />
-      <div className={s.navs}>
-        {nav("menu", tr("topbar.home"), "home")}
-        {nav("lobby", tr("topbar.lobby"), "groups")}
-        {nav("gallery", tr("topbar.gallery"), "kid_star")}
-      </div>
     </div>
   );
 }

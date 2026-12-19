@@ -381,24 +381,6 @@
    font-size: 15px;
 }
 
-.navs {
-   display: grid;
-   grid-template-columns: repeat(3, 1fr);
-   gap: 12px;
-   margin-top: 6px;
-}
-
-.nav {
-   flex-direction: column;
-   min-height: 86px;
-   gap: 4px;
-   font-size: 16px;
-}
-
-.nav i {
-   width: 30px;
-   height: 30px;
-}
 
 /* Phone canvas (data-compact): the same pieces, on a 62px bar. The `--safe-*`
    terms are in the shared rules above; these only restate the design offsets. */

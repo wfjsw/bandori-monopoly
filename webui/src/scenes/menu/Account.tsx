@@ -70,7 +70,6 @@ export function Account() {
           </div>
         </div>
       )}
-      <p className={s.hint}>{authenticated ? tr("account.autoHint") : tr("account.guestHint")}</p>
       {sync.synced && !sync.error && <p className={s.status} role="status">{tr("account.saved")}</p>}
       {sync.notice && <p className={s.status} role="status">{sync.notice}</p>}
       {sync.error && <p className={s.error} role="alert">{tr("account.syncFailed", { detail: sync.error })}</p>}

@@ -8,8 +8,7 @@
 .local b, .cloud b { overflow-wrap: anywhere; }
 .local small, .cloud small { color: var(--sub); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.hint, .status, .error { margin: 0; font-size: 13px; }
-.hint { color: var(--sub); }
+.status, .error { margin: 0; font-size: 13px; }
 .error { color: var(--danger); }
 .local > span, .cloud > div > span { font-weight: 700; }
 .local small, .cloud small { flex-basis: 100%; }
