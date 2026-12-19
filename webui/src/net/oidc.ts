@@ -2,6 +2,7 @@
 // profile remains in the local store and is never imported implicitly.
 
 import { t as tr } from "../i18n/t.ts";
+import { profileBase } from "./profile.ts";
 
 export interface AccountView {
   id?: string;
@@ -15,6 +16,8 @@ export interface AuthSession {
   authenticated: boolean;
   guest?: boolean;
   account?: AccountView;
+  /** Opaque server-side session; preferred over a cross-origin cookie. */
+  token?: string;
   csrfToken?: string;
   profile?: unknown;
 }
@@ -54,7 +57,7 @@ export function safeLocalPath(value: string): string {
 }
 
 export function loginUrl(returnTo: string): string {
-  return `/api/auth/login?return_to=${encodeURIComponent(safeLocalPath(returnTo))}`;
+  return `${profileBase()}/api/auth/login?return_to=${encodeURIComponent(safeLocalPath(returnTo))}`;
 }
 
 export function login(): void {
@@ -62,18 +65,57 @@ export function login(): void {
   location.assign(loginUrl(current));
 }
 
+export const PROFILE_SESSION_PREFIX = "bm.profileSession:";
+
+export function profileSessionKey(): string {
+  return PROFILE_SESSION_PREFIX + (profileBase() || "local");
+}
+
+/** Opaque session token shared with upload/profile helpers. */
+export function profileToken(): string {
+  try {
+    return localStorage.getItem(profileSessionKey()) || "";
+  } catch {
+    return "";
+  }
+}
+
+function saveToken(value: string): void {
+  if (value) localStorage.setItem(profileSessionKey(), value);
+}
+
+function clearToken(): void {
+  localStorage.removeItem(profileSessionKey());
+}
+
+/** Remove the one-time query token from the URL without reloading. */
+export function consumeSessionId(): void {
+  if (typeof location === "undefined") return;
+  const url = new URL(location.href);
+  const value = url.searchParams.get("session_id");
+  if (!value) return;
+  saveToken(value);
+  url.searchParams.delete("session_id");
+  if (typeof history !== "undefined" && typeof history.replaceState === "function") {
+    history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
+}
+
 async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
+  const bearer = profileToken();
+  const response = await fetch(`${profileBase()}${path}`, {
     ...init,
-    credentials: "same-origin",
-    headers: { ...init.headers },
+    credentials: "include",
+    headers: { ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}), ...init.headers },
   });
   if (!response.ok) throw new ApiError(response.status);
   return (await response.json()) as T;
 }
 
 export async function getSession(): Promise<AuthSession> {
+  consumeSessionId();
   const session = await requestJson<AuthSession>("/api/auth/session");
+  if (session.token) saveToken(session.token);
   if (typeof session.authenticated !== "boolean") throw new Error(tr("account.invalidResponse"));
   return session;
 }
@@ -83,7 +125,9 @@ export async function createGameTicket(): Promise<{ ticket: string; expiresIn: n
 }
 
 export async function createGuest(): Promise<AuthSession> {
-  return requestJson<AuthSession>("/api/auth/guest", { method: "POST" });
+  const session = await requestJson<AuthSession>("/api/auth/guest", { method: "POST" });
+  if (session.token) saveToken(session.token);
+  return session;
 }
 
 export async function getCloudProfile(): Promise<CloudProfile> {
@@ -107,12 +151,16 @@ export async function updateCloudProfile(profile: unknown, baseRevision: number,
 }
 
 export async function guestLogout(csrfToken: string): Promise<{ ok: boolean }> {
-  return requestJson<{ ok: boolean }>("/api/auth/guest/logout", { method: "POST", headers: { "X-CSRF-Token": csrfToken } });
+  const result = await requestJson<{ ok: boolean }>("/api/auth/guest/logout", { method: "POST", headers: { "X-CSRF-Token": csrfToken } });
+  clearToken();
+  return result;
 }
 
 export async function logout(csrfToken: string): Promise<{ ok: boolean }> {
-  return requestJson<{ ok: boolean }>("/api/auth/logout", {
+  const result = await requestJson<{ ok: boolean }>("/api/auth/logout", {
     method: "POST",
     headers: { "X-CSRF-Token": csrfToken },
   });
+  clearToken();
+  return result;
 }

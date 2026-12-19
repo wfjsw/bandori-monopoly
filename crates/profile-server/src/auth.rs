@@ -58,9 +58,31 @@ impl FromRequestParts<Arc<App>> for Auth {
         app: &Arc<App>,
     ) -> Result<Self, Self::Rejection> {
         let token = token_from(parts).ok_or_else(ApiError::unauthorized)?;
-        let claims =
-            profile_token::verify(&app.secret, &token).map_err(|_| ApiError::unauthorized())?;
-        Ok(Auth(claims))
+        if let Ok(claims) = profile_token::verify(&app.secret, &token) {
+            return Ok(Auth(claims));
+        }
+        // Legacy HMAC tickets remain valid for uploads/servers. OIDC and guest
+        // Pages clients use the opaque local session (Bearer or cookie), so a
+        // token that is not a legacy ticket can authenticate through that
+        // store instead of failing the upload.
+        if let Ok(session) = crate::oidc::require_session(app, &parts.headers) {
+            let account = app
+                .store
+                .account(&session.account_id)
+                .ok_or_else(ApiError::unauthorized)?;
+            return Ok(Auth(Claims {
+                iat: session.created,
+                exp: session.expires,
+                sub: session.account_id,
+                name: account.name,
+                persona: account.persona,
+                cn_id: account.cn_id,
+                purpose: String::new(),
+                audience: String::new(),
+                game_aliases: Vec::new(),
+            }));
+        }
+        Err(ApiError::unauthorized())
     }
 }
 

@@ -1,0 +1,7 @@
+/*
+  Cache-Control: no-cache
+  Referrer-Policy: no-referrer
+
+/static/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

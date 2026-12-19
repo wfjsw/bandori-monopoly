@@ -7,6 +7,8 @@
 // tolerates the service being absent: reads answer offline-shaped results and
 // writes answer `null`, never throw.
 
+import { profileToken } from "./oidc.ts";
+
 const PROFILE_TOKEN_PREFIX = "bm.profileToken:";
 
 /** Same address rules as a game server: http(s), no trailing slash. */
@@ -75,7 +77,7 @@ export async function profileSession(player: string): Promise<string | null> {
   try {
     const r = await fetch(profileUrl("/api/session"), {
       method: "POST",
-      credentials: "same-origin",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ player }),
     });
@@ -94,7 +96,7 @@ export async function profileSession(player: string): Promise<string | null> {
 /** The game servers the profile server advertises; `[]` when offline. */
 export async function listServers(): Promise<ProfileGameServer[]> {
   try {
-    const r = await fetch(profileUrl("/api/servers"), { credentials: "same-origin" });
+    const r = await fetch(profileUrl("/api/servers"), { credentials: "include" });
     if (!r.ok) return [];
     const d = (await r.json().catch(() => null)) as unknown;
     if (!Array.isArray(d)) return [];
@@ -113,7 +115,7 @@ export interface ProfileHealth {
 /** `GET /api/health` on the profile server; never throws. */
 export async function health(): Promise<ProfileHealth> {
   try {
-    const r = await fetch(profileUrl("/api/health"), { credentials: "same-origin" });
+    const r = await fetch(profileUrl("/api/health"), { credentials: "include" });
     if (!r.ok) return { ok: false };
     const d = (await r.json().catch(() => null)) as { version?: string; service?: string } | null;
     return { ok: true, version: d?.version, service: d?.service };
@@ -140,7 +142,9 @@ export async function uploadGameData(file: Blob, kind: string): Promise<UploadVi
     return null;
   }
   if (!player) return null;
-  const token = await profileSession(player);
+  // Pages/OIDC and guest sessions use the opaque BFF Bearer. Legacy name
+  // sign-in remains a fallback when no opaque token exists.
+  const token = profileToken() || await profileSession(player);
   if (!token) return null;
   const name = typeof (file as File).name === "string" && (file as File).name ? (file as File).name : `upload-${Date.now()}`;
   try {
@@ -148,7 +152,7 @@ export async function uploadGameData(file: Blob, kind: string): Promise<UploadVi
       profileUrl(`/api/uploads?name=${encodeURIComponent(name)}&kind=${encodeURIComponent(kind)}`),
       {
         method: "POST",
-        credentials: "same-origin",
+        credentials: "include",
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/octet-stream",

@@ -315,7 +315,11 @@ test("an older remote server's default falls back without a repeated startup toa
 
   assert.deepEqual(harness.toasts, []);
   assert.equal(requests.filter((url) => url === "https://game.example/builds/default/rules/index.json").length, 2);
-  assert.deepEqual(secondBoot.currentSources(), { rules: "/assets/rules/", data: "/data/" });
+  // On a split deployment the SPA origin has no /data tables; the fallback
+  // must stay on the selected game origin instead of requesting Pages /data.
+  assert.deepEqual(secondBoot.currentSources(), { rules: "/assets/rules/", data: "https://game.example/data/" });
+  assert.ok(requests.includes("https://game.example/data/board.json"));
+  assert.ok(!requests.includes("/data/board.json"));
 });
 
 test("archived builds fall back to the selected server's UI tables", async (t) => {

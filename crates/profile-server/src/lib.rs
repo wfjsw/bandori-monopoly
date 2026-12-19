@@ -74,6 +74,7 @@ pub struct App {
     pub started: u64,
     pub sessions: session::SessionStore,
     pub oidc: Option<oidc::Oidc>,
+    pub app_origin: String,
     /// Function pointer permits deterministic real-HTTP expiry tests.
     pub clock: fn() -> u64,
 }
@@ -195,7 +196,7 @@ pub async fn create_guest(State(app): S, headers: header::HeaderMap) -> ApiResul
         return Ok((
             [] as [(header::HeaderName, String); 0],
             Json(
-                serde_json::json!({"authenticated": !existing.issuer.is_empty(), "guest": existing.issuer.is_empty(), "csrfToken": existing.csrf, "account": AccountView::from(&account), "profile": account.profile}),
+                serde_json::json!({"authenticated": !existing.issuer.is_empty(), "guest": existing.issuer.is_empty(), "token": existing.id, "csrfToken": existing.csrf, "account": AccountView::from(&account), "profile": account.profile}),
             ),
         )
         .into_response());
@@ -205,7 +206,7 @@ pub async fn create_guest(State(app): S, headers: header::HeaderMap) -> ApiResul
     Ok((
         [(header::SET_COOKIE, session::guest_cookie(&session.id))],
         Json(
-            serde_json::json!({"authenticated": false, "guest": true, "csrfToken": session.csrf, "account": AccountView::from(&account)}),
+            serde_json::json!({"authenticated": false, "guest": true, "token": session.id, "csrfToken": session.csrf, "account": AccountView::from(&account)}),
         ),
     )
         .into_response())
@@ -560,15 +561,58 @@ fn mime_for(file: &str) -> &'static str {
     }
 }
 
-pub fn router(app: Arc<App>, static_dir: Option<PathBuf>, game_data: Option<PathBuf>) -> Router {
-    let cors = CorsLayer::new()
-        .allow_origin(Any)
-        .allow_methods(Any)
+/// Build the API CORS layer. `BM_APP_ORIGIN` may list explicit origins
+/// separated by commas (for a controlled Pages preview origin); an empty
+/// value keeps the permissive same-origin fallback. Never combine a wildcard
+/// with credentials.
+pub fn cors_layer(app_origin: &str) -> CorsLayer {
+    let origins: Vec<header::HeaderValue> = app_origin
+        .split(',')
+        .map(str::trim)
+        .filter(|origin| !origin.is_empty())
+        .map(|origin| {
+            assert!(
+                origin != "*",
+                "BM_APP_ORIGIN must be explicit, not a wildcard"
+            );
+            origin
+                .parse::<header::HeaderValue>()
+                .expect("BM_APP_ORIGIN")
+        })
+        .collect();
+    if origins.is_empty() {
+        return CorsLayer::new()
+            .allow_origin(Any)
+            .allow_methods(Any)
+            .allow_headers([
+                header::AUTHORIZATION,
+                header::CONTENT_TYPE,
+                header::HeaderName::from_static("x-csrf-token"),
+            ]);
+    }
+    CorsLayer::new()
+        .allow_origin(if origins.len() == 1 {
+            tower_http::cors::AllowOrigin::exact(origins[0].clone())
+        } else {
+            tower_http::cors::AllowOrigin::list(origins)
+        })
+        .allow_methods([
+            axum::http::Method::GET,
+            axum::http::Method::POST,
+            axum::http::Method::PUT,
+            axum::http::Method::DELETE,
+            axum::http::Method::OPTIONS,
+        ])
+        .allow_credentials(true)
         .allow_headers([
             header::AUTHORIZATION,
             header::CONTENT_TYPE,
             header::HeaderName::from_static("x-csrf-token"),
-        ]);
+        ])
+}
+
+pub fn router(app: Arc<App>, static_dir: Option<PathBuf>, game_data: Option<PathBuf>) -> Router {
+    let cors = cors_layer(&app.app_origin);
     let mut router = Router::new()
         .route("/api/health", get(health))
         .route("/api/session", post(create_session).get(get_session))

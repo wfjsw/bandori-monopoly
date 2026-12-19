@@ -70,6 +70,7 @@ async fn main() {
         sessions,
         oidc,
         store,
+        app_origin: std::env::var("BM_APP_ORIGIN").unwrap_or_else(|_| "".into()),
         secret: secret.into_bytes(),
         started: profile_server::now(),
         clock: profile_server::now,

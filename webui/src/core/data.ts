@@ -151,7 +151,9 @@ async function resolveTargets(announce = true): Promise<Target> {
   if (missing && buildId()) setBuild(null);
   console.warn("[rules] the selected server does not serve rule builds; using the bundled ruleset");
   if (announce) toast(tr("boot.rulesFallback"));
-  return { rules: "/assets/rules/", data: "/data/" };
+  // The bundled rules live in this SPA; tables fall back to the selected game
+  // origin. Legacy same-origin builds (serverBase() empty) keep the relative path.
+  return { rules: "/assets/rules/", data: `${serverBase()}/data/` };
 }
 
 // ------------------------------------------------------------------ versions

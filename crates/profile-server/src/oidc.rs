@@ -138,7 +138,18 @@ fn oidc(app: &App) -> ApiResult<&Oidc> {
 }
 
 pub(crate) fn local_session(app: &App, headers: &HeaderMap) -> ApiResult<Option<LocalSession>> {
-    let Some(id) = cookie_value(headers, SESSION_COOKIE) else {
+    // Bearer is preferred for Pages and other cross-origin deployments. Keep
+    // the legacy same-origin cookie as a compatibility fallback; an invalid
+    // Bearer never falls back to a different cookie's identity.
+    let bearer = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .filter(|v| !v.is_empty());
+    let id = bearer
+        .map(str::to_owned)
+        .or_else(|| cookie_value(headers, SESSION_COOKIE));
+    let Some(id) = id else {
         return Ok(None);
     };
     let now = app.now();
@@ -167,6 +178,29 @@ pub(crate) fn csrf(headers: &HeaderMap, session: &LocalSession) -> ApiResult<()>
     }
 }
 
+fn app_return_url(config: &OidcConfig, return_to: &str) -> String {
+    // BM_APP_ORIGIN may list extra allowed Pages preview origins for CORS; the
+    // first entry is the canonical app origin used for the callback redirect.
+    let origin = config
+        .app_origin
+        .split(',')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .trim_end_matches('/');
+    format!("{origin}{return_to}")
+}
+
+/// The first login page is a short-lived, no-cache delivery document on the
+/// Profile origin. It stores the opaque bearer on the app origin and then
+/// replaces the URL, so the token is not retained in history or logs.
+fn app_return_url_with_session(config: &OidcConfig, return_to: &str, session_id: &str) -> String {
+    let mut url = url::Url::parse(&app_return_url(config, return_to))
+        .expect("app origin and validated return path");
+    url.query_pairs_mut().append_pair("session_id", session_id);
+    url.to_string()
+}
+
 fn valid_return_to(path: &str) -> Option<String> {
     if !path.starts_with('/')
         || path.starts_with("//")
@@ -190,6 +224,8 @@ fn valid_return_to(path: &str) -> Option<String> {
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct LoginQuery {
+    /// Accept the frontend's snake_case query as well as the localized camelCase form.
+    #[serde(alias = "return_to")]
     pub return_to: String,
 }
 
@@ -246,15 +282,19 @@ pub async fn callback(
         .sessions
         .consume_transaction(&state, &browser, crate::now())?;
     let verifier = PkceCodeVerifier::new(tx.verifier.clone());
+    let config = oidc(&app)?.config.clone();
     if let Some(_error) = q.error {
         return Ok((
-            [(header::SET_COOKIE, clear_browser_cookie())],
-            axum::response::Redirect::to(&tx.return_to),
+            [
+                (header::SET_COOKIE, clear_browser_cookie()),
+                (header::CACHE_CONTROL, "no-store".to_string()),
+                (header::REFERRER_POLICY, "no-referrer".to_string()),
+            ],
+            axum::response::Redirect::to(&app_return_url(&config, &tx.return_to)),
         )
             .into_response());
     }
     let code = q.code.ok_or_else(|| ApiError::bad("err.auth.code"))?;
-    let config = oidc(&app)?.config.clone();
     let oidc_client = oidc(&app)?.http.clone();
     let token = oidc(&app)?
         .client()
@@ -365,8 +405,14 @@ pub async fn callback(
         [
             (header::SET_COOKIE, clear_browser_cookie()),
             (header::SET_COOKIE, session_cookie(&session.id)),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+            (header::REFERRER_POLICY, "no-referrer".to_string()),
         ],
-        axum::response::Redirect::to(&tx.return_to),
+        axum::response::Redirect::to(&app_return_url_with_session(
+            &config,
+            &tx.return_to,
+            &session.id,
+        )),
     )
         .into_response())
 }
@@ -383,7 +429,8 @@ pub async fn auth_session(
         .account(&session.account_id)
         .ok_or_else(ApiError::unauthorized)?;
     Ok(Json(serde_json::json!({
-        "authenticated": !session.issuer.is_empty(), "guest": session.issuer.is_empty(), "csrfToken": session.csrf,
+        "authenticated": !session.issuer.is_empty(), "guest": session.issuer.is_empty(),
+        "token": session.id, "csrfToken": session.csrf,
         "account": AccountView::from(&account),
         "profile": account.profile,
     })))
@@ -506,7 +553,21 @@ fn validate_authorized_party(
 
 #[cfg(test)]
 mod tests {
-    use super::validate_authorized_party;
+    use super::{
+        app_return_url, app_return_url_with_session, valid_return_to, validate_authorized_party,
+    };
+
+    fn config() -> super::OidcConfig {
+        super::OidcConfig {
+            issuer: "https://issuer.example".into(),
+            client_id: "client".into(),
+            client_secret: "secret".into(),
+            redirect_uri: "https://bm-profile.example/api/auth/oidc/callback".into(),
+            app_origin: "https://bm.piggy.link/".into(),
+            project_id: "project".into(),
+            api_origin: None,
+        }
+    }
 
     #[test]
     fn multiple_audiences_require_the_client_as_authorized_party() {
@@ -514,5 +575,53 @@ mod tests {
         assert!(validate_authorized_party(2, None, "app").is_err());
         assert!(validate_authorized_party(2, Some("other"), "app").is_err());
         assert!(validate_authorized_party(2, Some("app"), "app").is_ok());
+    }
+
+    #[test]
+    fn login_query_accepts_both_return_to_spellings() {
+        let snake: super::LoginQuery = serde_json::from_str(r#"{"return_to":"/deck"}"#).unwrap();
+        assert_eq!(snake.return_to, "/deck");
+        let camel: super::LoginQuery = serde_json::from_str(r#"{"returnTo":"/deck"}"#).unwrap();
+        assert_eq!(camel.return_to, "/deck");
+    }
+
+    #[test]
+    fn return_to_is_a_local_path_only() {
+        assert_eq!(
+            valid_return_to("/menu?x=1#deck").as_deref(),
+            Some("/menu?x=1#deck")
+        );
+        assert_eq!(valid_return_to("https://evil.example/menu"), None);
+        assert_eq!(valid_return_to("//evil.example/menu"), None);
+        assert_eq!(valid_return_to("/\\evil.example/menu"), None);
+    }
+
+    #[test]
+    fn callback_returns_to_app_origin_with_one_time_session_id() {
+        let base = config();
+        assert_eq!(
+            app_return_url(&base, "/menu?x=1"),
+            "https://bm.piggy.link/menu?x=1"
+        );
+        let mut multi = config();
+        multi.app_origin = "https://bm.piggy.link, https://preview.example.pages.dev".into();
+        assert_eq!(
+            app_return_url(&multi, "/menu"),
+            "https://bm.piggy.link/menu"
+        );
+        let handoff = app_return_url_with_session(&base, "/menu?x=1", "session-1");
+        let parsed = url::Url::parse(&handoff).unwrap();
+        assert_eq!(
+            parsed.origin().ascii_serialization(),
+            "https://bm.piggy.link"
+        );
+        assert_eq!(parsed.path(), "/menu");
+        assert_eq!(
+            parsed.query_pairs().collect::<Vec<_>>(),
+            vec![
+                ("x".into(), "1".into()),
+                ("session_id".into(), "session-1".into())
+            ]
+        );
     }
 }

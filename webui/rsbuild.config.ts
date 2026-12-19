@@ -12,7 +12,10 @@ const api = process.env.BM_API ?? "http://127.0.0.1:8080";
 
 // The profile server of this deployment (directory + uploads). Fixed at build
 // time; empty = the page's own origin, which hosts the SPA.
-const profile = process.env.BM_PROFILE ?? "";
+// Production builds default to the split deployment origins; development keeps
+// the same-origin dev proxy (BM_PROFILE/BM_GAME override either way).
+const profile = process.env.BM_PROFILE ?? (process.argv.includes("build") ? "https://bm-profile.piggy.link" : "");
+const game = process.env.BM_GAME ?? (process.argv.includes("build") ? "https://bm-game.piggy.link" : "");
 
 // `BM_VDIAG=<file>` (dev server only): force the viewport readout on
 // (app/ViewportDiag) and append every reading a client posts to `/__vdiag` to
@@ -100,6 +103,7 @@ export default defineConfig({
     define: {
       "import.meta.env.BM_VDIAG": JSON.stringify(vdiagLog ? "1" : ""),
       "import.meta.env.BM_PROFILE": JSON.stringify(profile),
+      "import.meta.env.BM_GAME": JSON.stringify(game),
     },
   },
   html: { template: "./index.html", title: "BanG Dream 大富翁" },

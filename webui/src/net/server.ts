@@ -47,7 +47,12 @@ export function normalizeServer(raw: string | null | undefined): string {
   }
 }
 
-const initialBase = normalizeServer(read(SERVER_KEY));
+/** Stored user selection wins; otherwise use the deployment's fixed game origin. */
+export function resolveServerBase(stored: string | null | undefined, buildDefault: string | null | undefined): string {
+  return normalizeServer(stored) || normalizeServer(buildDefault);
+}
+
+const initialBase = resolveServerBase(read(SERVER_KEY), import.meta.env?.BM_GAME);
 
 let base = initialBase;
 let build = read(BUILD_KEY);
@@ -62,7 +67,7 @@ function emit(): void {
 
 /** Adopt the stored server / build once the store has hydrated (boot). */
 export function applyStoredServer(): void {
-  base = normalizeServer(read(SERVER_KEY));
+  base = resolveServerBase(read(SERVER_KEY), import.meta.env?.BM_GAME);
   build = read(BUILD_KEY);
   buildName = read(BUILD_NAME_KEY);
 }
@@ -80,7 +85,9 @@ export function serverBase(): string {
  * choice.
  */
 export function setServer(url: string | null): void {
-  const next = normalizeServer(url);
+  // Clearing the override returns to the deployment default (BM_GAME); legacy
+  // builds without BM_GAME keep the empty same-origin base.
+  const next = normalizeServer(url) || normalizeServer(import.meta.env?.BM_GAME);
   if (next === base) return;
   base = next;
   build = "";

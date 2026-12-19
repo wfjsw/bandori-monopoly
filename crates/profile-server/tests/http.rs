@@ -10,11 +10,16 @@ use serde_json::{json, Value};
 const SECRET: &[u8] = b"test-secret";
 
 async fn spawn(dir: &std::path::Path) -> String {
+    spawn_with_app_origin(dir, "").await
+}
+
+async fn spawn_with_app_origin(dir: &std::path::Path, app_origin: &str) -> String {
     let app = Arc::new(App {
         store: Store::open(dir).unwrap(),
         secret: SECRET.to_vec(),
         started: profile_server::now(),
         sessions: profile_server::session::SessionStore::open(&dir).unwrap(),
+        app_origin: app_origin.into(),
         oidc: None,
         clock: profile_server::now,
     });
@@ -68,6 +73,211 @@ fn oidc_session(dir: &std::path::Path, account_id: &str) -> (String, String) {
         )
         .unwrap();
     (session.id, session.csrf)
+}
+
+#[tokio::test]
+async fn bearer_reads_profile_and_does_not_require_a_cookie() {
+    let dir = tempdir();
+    let account = {
+        let store = Store::open(&dir).unwrap();
+        store
+            .ensure_identity(
+                "https://issuer.example",
+                "bearer-user",
+                "Bearer",
+                profile_server::now(),
+            )
+            .unwrap()
+    };
+    let (id, csrf) = oidc_session(&dir, &account.id);
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let response = http
+        .get(format!("{base}/api/auth/session"))
+        .header("Authorization", format!("Bearer {id}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let value: Value = response.json().await.unwrap();
+    assert_eq!(value["token"], id);
+    let response = http
+        .put(format!("{base}/api/profile"))
+        .header("Authorization", format!("Bearer {id}"))
+        .header("X-CSRF-Token", csrf)
+        .json(&json!({"profile": {"coins": 8}, "baseRevision": 0}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let response = http
+        .get(format!("{base}/api/profile"))
+        .header("Authorization", format!("Bearer {id}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+}
+
+#[tokio::test]
+async fn cookie_only_session_returns_opaque_token_for_fresh_boot() {
+    let dir = tempdir();
+    let account = {
+        let store = Store::open(&dir).unwrap();
+        store
+            .ensure_identity(
+                "https://issuer.example",
+                "cookie-token-user",
+                "CookieToken",
+                profile_server::now(),
+            )
+            .unwrap()
+    };
+    let (id, _) = oidc_session(&dir, &account.id);
+    let base = spawn(&dir).await;
+    let value: Value = reqwest::Client::new()
+        .get(format!("{base}/api/auth/session"))
+        .header("Cookie", format!("__Host-bm_session={id}"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(value["authenticated"], true);
+    assert_eq!(value["token"], id);
+}
+
+#[tokio::test]
+async fn oidc_and_guest_upload_without_cookie_or_legacy_token() {
+    let dir = tempdir();
+    let account = {
+        let store = Store::open(&dir).unwrap();
+        store
+            .ensure_identity(
+                "https://issuer.example",
+                "oidc-upload-user",
+                "OidcUpload",
+                profile_server::now(),
+            )
+            .unwrap()
+    };
+    let (oidc_id, _) = oidc_session(&dir, &account.id);
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let response = http
+        .post(format!("{base}/api/uploads?name=oidc.wasm&kind=ruleset"))
+        .header("Authorization", format!("Bearer {oidc_id}"))
+        .body("oidc bytes")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        200,
+        "OIDC opaque bearer upload must not need a cookie"
+    );
+
+    let guest: Value = http
+        .post(format!("{base}/api/auth/guest"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let guest_token = guest["token"].as_str().unwrap();
+    let response = http
+        .post(format!("{base}/api/uploads?name=guest.wasm&kind=ruleset"))
+        .header("Authorization", format!("Bearer {guest_token}"))
+        .body("guest bytes")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        200,
+        "guest opaque bearer upload must not need a cookie"
+    );
+}
+
+#[tokio::test]
+async fn legacy_upload_bearer_still_works() {
+    let dir = tempdir();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let token = sign_in(&base, "LegacyUpload").await;
+    let response = http
+        .post(format!("{base}/api/uploads?name=legacy.wasm&kind=ruleset"))
+        .bearer_auth(&token)
+        .body("legacy bytes")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+}
+
+#[tokio::test]
+async fn configured_app_origin_is_the_only_cors_origin() {
+    let dir = tempdir();
+    let base = spawn_with_app_origin(&dir, "https://bm.piggy.link").await;
+    let http = reqwest::Client::new();
+    let response = http
+        .request(reqwest::Method::OPTIONS, format!("{base}/api/profile"))
+        .header("Origin", "https://bm.piggy.link")
+        .header("Access-Control-Request-Method", "PUT")
+        .header(
+            "Access-Control-Request-Headers",
+            "authorization,x-csrf-token,content-type",
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response
+            .headers()
+            .get("access-control-allow-origin")
+            .unwrap(),
+        "https://bm.piggy.link"
+    );
+    let allowed = response
+        .headers()
+        .get("access-control-allow-headers")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    for header in ["authorization", "x-csrf-token", "content-type"] {
+        assert!(allowed
+            .split(',')
+            .any(|h| h.trim().eq_ignore_ascii_case(header)));
+    }
+    assert_eq!(
+        response
+            .headers()
+            .get("access-control-allow-credentials")
+            .unwrap(),
+        "true"
+    );
+
+    let response = http
+        .request(reqwest::Method::OPTIONS, format!("{base}/api/profile"))
+        .header("Origin", "https://other.example")
+        .header("Access-Control-Request-Method", "PUT")
+        .send()
+        .await
+        .unwrap();
+    assert!(
+        response
+            .headers()
+            .get("access-control-allow-origin")
+            .is_none()
+            || response
+                .headers()
+                .get("access-control-allow-origin")
+                .unwrap()
+                != "https://other.example"
+    );
 }
 
 #[tokio::test]
@@ -350,6 +560,7 @@ async fn an_upload_id_traverses_to_the_data_root_but_no_further() {
         secret: SECRET.to_vec(),
         started: profile_server::now(),
         sessions: profile_server::session::SessionStore::open(&dir).unwrap(),
+        app_origin: "".into(),
         oidc: None,
         clock: profile_server::now,
     });
@@ -733,6 +944,7 @@ async fn spawn_with_clock(dir: &std::path::Path) -> (String, Arc<App>) {
         secret: SECRET.to_vec(),
         started: test_now(),
         sessions: profile_server::session::SessionStore::open(dir).unwrap(),
+        app_origin: "".into(),
         oidc: None,
         clock: test_now,
     });
@@ -1177,4 +1389,119 @@ async fn absent_null_or_empty_ticket_remains_legacy_with_week_cookie() {
         assert!(claims.audience.is_empty());
         assert_eq!(session["accountId"], session["account"]["id"]);
     }
+}
+
+#[tokio::test]
+async fn cors_allows_configured_preview_origin_from_list() {
+    let dir = tempdir();
+    let base = spawn_with_app_origin(
+        &dir,
+        "https://bm.piggy.link, https://preview.bm-pages.pages.dev",
+    )
+    .await;
+    let http = reqwest::Client::new();
+    for origin in [
+        "https://bm.piggy.link",
+        "https://preview.bm-pages.pages.dev",
+    ] {
+        let response = http
+            .request(reqwest::Method::OPTIONS, format!("{base}/api/profile"))
+            .header("Origin", origin)
+            .header("Access-Control-Request-Method", "PUT")
+            .header(
+                "Access-Control-Request-Headers",
+                "authorization,x-csrf-token",
+            )
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+        assert_eq!(
+            response
+                .headers()
+                .get("access-control-allow-origin")
+                .unwrap(),
+            origin
+        );
+        assert_eq!(
+            response
+                .headers()
+                .get("access-control-allow-credentials")
+                .unwrap(),
+            "true"
+        );
+    }
+    let response = http
+        .request(reqwest::Method::OPTIONS, format!("{base}/api/profile"))
+        .header("Origin", "https://evil.example")
+        .header("Access-Control-Request-Method", "PUT")
+        .send()
+        .await
+        .unwrap();
+    let allow = response.headers().get("access-control-allow-origin");
+    assert!(allow.is_none() || allow.unwrap() != "https://evil.example");
+}
+
+#[tokio::test]
+async fn oidc_callback_error_returns_to_app_origin_without_session_token() {
+    let dir = tempdir();
+    let app = Arc::new(App {
+        store: Store::open(&dir).unwrap(),
+        secret: SECRET.to_vec(),
+        started: profile_server::now(),
+        sessions: profile_server::session::SessionStore::open(&dir).unwrap(),
+        app_origin: "https://bm.piggy.link".into(),
+        oidc: Some(
+            profile_server::oidc::Oidc::new(profile_server::oidc::OidcConfig {
+                issuer: "https://issuer.example".into(),
+                client_id: "client".into(),
+                client_secret: "secret".into(),
+                redirect_uri: "https://bm-profile.piggy.link/api/auth/oidc/callback".into(),
+                app_origin: "https://bm.piggy.link".into(),
+                project_id: "project".into(),
+                api_origin: None,
+            })
+            .unwrap(),
+        ),
+        clock: profile_server::now,
+    });
+    let (tx, browser) = app
+        .sessions
+        .create_transaction("/menu?x=1", None, profile_server::now())
+        .unwrap();
+    let router = profile_server::router(app, None, None);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    let http = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let response = http
+        .get(format!(
+            "http://{addr}/api/auth/oidc/callback?state={}&error=access_denied",
+            tx.state
+        ))
+        .header("Cookie", format!("__Host-bm_oidc={browser}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 303);
+    let location = response
+        .headers()
+        .get("location")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    assert_eq!(location, "https://bm.piggy.link/menu?x=1");
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+    assert_eq!(
+        response.headers().get("referrer-policy").unwrap(),
+        "no-referrer"
+    );
+    assert!(!location.contains("session_id"));
+    let cookies: Vec<_> = response.headers().get_all("set-cookie").iter().collect();
+    assert!(cookies
+        .iter()
+        .all(|c| !c.to_str().unwrap().contains("__Host-bm_session=")));
 }
