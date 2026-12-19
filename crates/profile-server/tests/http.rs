@@ -2428,3 +2428,49 @@ async fn cookie_auth_upload_and_server_mutations_require_csrf() {
         .unwrap();
     assert_eq!(response.status(), 200);
 }
+
+#[tokio::test]
+async fn name_session_with_other_guest_cookie_mints_usable_unbound_ticket() {
+    let dir = tempdir();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let guest = http
+        .post(format!("{base}/api/auth/guest"))
+        .send()
+        .await
+        .unwrap();
+    let guest_cookie = guest
+        .headers()
+        .get("set-cookie")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let response = http
+        .post(format!("{base}/api/session"))
+        .header("Cookie", &guest_cookie)
+        .json(&json!({"player": "OtherPerson"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let value: Value = response.json().await.unwrap();
+    let ticket = value["token"].as_str().unwrap().to_string();
+    assert!(
+        profile_token::verify(SECRET, &ticket)
+            .unwrap()
+            .session_id
+            .is_empty(),
+        "a different-account cookie session must not bind the ticket"
+    );
+    let profile = http
+        .get(format!("{base}/api/profile"))
+        .bearer_auth(&ticket)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(profile.status(), 200);
+}

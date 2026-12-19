@@ -324,7 +324,7 @@ pub async fn create_session(
             &claims.game_aliases,
             app.now(),
         )
-    } else if let Some(session) = local.as_ref() {
+    } else if let Some(session) = local.as_ref().filter(|s| s.account_id == account.id) {
         profile_token::mint_session(
             &app.secret,
             &account.id,
