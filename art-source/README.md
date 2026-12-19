@@ -16,3 +16,6 @@ Validation: `DICE_PORT=5208 node /home/wfjsw/qa/dice-roll-preview.mjs` plays a s
 
 
 Menu icon second pass: `art-source/masters/icon-v2-source/` contains the two original generated sheets (`icons_v2.png`, `mode_icons_v2.png`) and the cropped 256×256 master icons. The cropped pair sets replace `icon_fire`, `icon_star`, `icon_coin`, `icon_medal`, `pic_story`, `pic_single` and `pic_group` at their existing manifest paths. Previous WebPs were backed up outside the tree during review. The palette is muted cream/lavender with dusty coral and blue, matching the accepted rounded d20. Page checks: `node /home/wfjsw/qa/generated-art-preview.mjs` at 1600×900, 844×390 and 390×844 reports `errors=[]`; production build passed. Not deployed.
+
+
+Brand decorations: Jianshu kept the original game wordmark (`logo_game.webp` restored byte-for-byte) and accepted the refined `deco_star_stripes.webp` and `badge_new.webp`. Masters are in `art-source/masters/brand-v2/`. The menu hides Story mode temporarily (`SHOW_STORY = false`) and stretches Solo to the same full height as Online.
