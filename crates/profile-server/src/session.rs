@@ -28,6 +28,10 @@ pub struct Transaction {
     pub verifier: String,
     pub browser: String,
     pub return_to: String,
+    /// Allowlisted app origin selected when login began. The callback and its
+    /// error redirect return to this origin; missing on pre-fix transactions.
+    #[serde(default)]
+    pub app_origin: Option<String>,
     /// Guest authenticated by the browser cookie when login began.
     #[serde(default)]
     pub guest_account_id: Option<String>,
@@ -79,12 +83,25 @@ impl SessionStore {
         guest_account_id: Option<&str>,
         now: u64,
     ) -> ApiResult<(Transaction, String)> {
+        self.create_transaction_with_app_origin(return_to, guest_account_id, None, now)
+    }
+
+    /// Create a login transaction bound to an allowlisted initiating app
+    /// origin, so the callback returns to the origin the login began on.
+    pub fn create_transaction_with_app_origin(
+        &self,
+        return_to: &str,
+        guest_account_id: Option<&str>,
+        app_origin: Option<&str>,
+        now: u64,
+    ) -> ApiResult<(Transaction, String)> {
         let tx = Transaction {
             state: random_hex(24),
             nonce: random_hex(24),
             verifier: random_hex(32),
             browser: random_hex(24),
             return_to: return_to.into(),
+            app_origin: app_origin.map(str::to_string),
             guest_account_id: guest_account_id.map(str::to_string),
             expires: now + TRANSACTION_TTL,
         };
@@ -365,6 +382,26 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let s = SessionStore::open(&dir).unwrap();
         let (tx, browser) = s.create_transaction("/menu", None, 10).unwrap();
+        assert!(tx.app_origin.is_none());
+        let (tx_origin, browser_origin) = s
+            .create_transaction_with_app_origin(
+                "/menu",
+                None,
+                Some("https://preview.example.pages.dev"),
+                10,
+            )
+            .unwrap();
+        assert_eq!(
+            tx_origin.app_origin.as_deref(),
+            Some("https://preview.example.pages.dev")
+        );
+        assert_eq!(
+            s.consume_transaction(&tx_origin.state, &browser_origin, 10)
+                .unwrap()
+                .app_origin
+                .as_deref(),
+            Some("https://preview.example.pages.dev")
+        );
         assert!(s.consume_transaction(&tx.state, "wrong", 10).is_err());
         assert_eq!(
             s.consume_transaction(&tx.state, &browser, 10)

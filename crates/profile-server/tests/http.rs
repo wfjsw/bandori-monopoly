@@ -1442,6 +1442,358 @@ async fn cors_allows_configured_preview_origin_from_list() {
     assert!(allow.is_none() || allow.unwrap() != "https://evil.example");
 }
 
+// --- App origin and login return_to security regressions -------------------
+
+async fn mock_oidc_provider() -> String {
+    use axum::{extract::State, routing::get, Json, Router};
+    async fn jwks() -> Json<Value> {
+        Json(json!({ "keys": [] }))
+    }
+    async fn discovery(State(issuer): State<String>) -> Json<Value> {
+        Json(json!({
+            "issuer": issuer,
+            "authorization_endpoint": format!("{issuer}/authorize"),
+            "token_endpoint": format!("{issuer}/token"),
+            "jwks_uri": format!("{issuer}/jwks"),
+            "response_types_supported": ["code"],
+            "response_modes_supported": ["query"],
+            "grant_types_supported": ["authorization_code"],
+            "subject_types_supported": ["public"],
+            "id_token_signing_alg_values_supported": ["RS256"],
+            "code_challenge_methods_supported": ["S256"]
+        }))
+    }
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let issuer = format!("http://{addr}");
+    let router = Router::new()
+        .route("/.well-known/openid-configuration", get(discovery))
+        .route("/jwks", get(jwks))
+        .with_state(issuer.clone());
+    tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    issuer
+}
+
+async fn spawn_with_oidc(dir: &std::path::Path, app_origin: &str, issuer: &str) -> String {
+    let app = Arc::new(App {
+        store: Store::open(dir).unwrap(),
+        secret: SECRET.to_vec(),
+        started: profile_server::now(),
+        sessions: profile_server::session::SessionStore::open(dir).unwrap(),
+        app_origin: app_origin.into(),
+        oidc: Some(
+            profile_server::oidc::Oidc::new(profile_server::oidc::OidcConfig {
+                issuer: issuer.into(),
+                client_id: "client".into(),
+                client_secret: "secret".into(),
+                redirect_uri: "https://bm-profile.piggy.link/api/auth/oidc/callback".into(),
+                app_origin: app_origin.into(),
+                project_id: "project".into(),
+                api_origin: None,
+            })
+            .unwrap(),
+        ),
+        clock: profile_server::now,
+    });
+    let router = profile_server::router(app, None, None);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    format!("http://{addr}")
+}
+
+fn latest_transaction(dir: &std::path::Path) -> Value {
+    let raw = std::fs::read_to_string(dir.join("login-transactions.json")).unwrap();
+    let doc: Value = serde_json::from_str(&raw).unwrap();
+    doc["items"].as_array().unwrap().last().unwrap().clone()
+}
+
+fn cookie_from_response(response: &reqwest::Response) -> String {
+    response
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .find(|value| value.starts_with("__Host-bm_oidc="))
+        .and_then(|value| value.split(';').next())
+        .unwrap()
+        .to_string()
+}
+
+async fn no_redirect_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap()
+}
+
+#[tokio::test]
+async fn oidc_login_selects_allowlisted_preview_origin_and_callback_uses_it() {
+    let dir = tempdir();
+    let issuer = mock_oidc_provider().await;
+    let base = spawn_with_oidc(
+        &dir,
+        "https://bm.piggy.link, https://preview.example.pages.dev",
+        &issuer,
+    )
+    .await;
+    let http = no_redirect_client().await;
+    let mut login_url = url::Url::parse(&format!("{base}/api/auth/login")).unwrap();
+    login_url
+        .query_pairs_mut()
+        .append_pair("return_to", "/menu?x=1")
+        .append_pair("app_origin", "https://preview.example.pages.dev");
+    let response = http.get(login_url).send().await.unwrap();
+    if response.status() != 303 {
+        panic!("login body: {}", response.text().await.unwrap());
+    }
+    let location = response
+        .headers()
+        .get("location")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    assert!(location.starts_with(&format!("{issuer}/authorize?")));
+    let authorize = url::Url::parse(location).unwrap();
+    let redirect_uri = authorize
+        .query_pairs()
+        .find(|(key, _)| key == "redirect_uri")
+        .map(|(_, value)| value.into_owned());
+    assert_eq!(
+        redirect_uri.as_deref(),
+        Some("https://bm-profile.piggy.link/api/auth/oidc/callback")
+    );
+    let cookie = cookie_from_response(&response);
+    let tx = latest_transaction(&dir);
+    assert_eq!(tx["appOrigin"], "https://preview.example.pages.dev");
+    assert_eq!(tx["returnTo"], "/menu?x=1");
+    let state = tx["state"].as_str().unwrap();
+
+    // The error callback uses the transaction's stored origin (not the first
+    // allowlist entry) and never keeps an attacker session token.
+    let callback = http
+        .get(format!(
+            "{base}/api/auth/oidc/callback?state={state}&error=access_denied"
+        ))
+        .header("Cookie", cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(callback.status(), 303);
+    assert_eq!(
+        callback
+            .headers()
+            .get("location")
+            .unwrap()
+            .to_str()
+            .unwrap(),
+        "https://preview.example.pages.dev/menu?x=1"
+    );
+}
+
+#[tokio::test]
+async fn oidc_login_absent_app_origin_keeps_first_origin_for_legacy_bundle() {
+    let dir = tempdir();
+    let issuer = mock_oidc_provider().await;
+    let base = spawn_with_oidc(
+        &dir,
+        "https://bm.piggy.link, https://preview.example.pages.dev",
+        &issuer,
+    )
+    .await;
+    let http = no_redirect_client().await;
+    let response = http
+        .get(format!("{base}/api/auth/login?return_to=%2Fmenu"))
+        .send()
+        .await
+        .unwrap();
+    if response.status() != 303 {
+        panic!("login body: {}", response.text().await.unwrap());
+    }
+    let tx = latest_transaction(&dir);
+    assert_eq!(tx["appOrigin"], "https://bm.piggy.link");
+    let state = tx["state"].as_str().unwrap();
+    let callback = http
+        .get(format!(
+            "{base}/api/auth/oidc/callback?state={state}&error=access_denied"
+        ))
+        .header("Cookie", cookie_from_response(&response))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        callback
+            .headers()
+            .get("location")
+            .unwrap()
+            .to_str()
+            .unwrap(),
+        "https://bm.piggy.link/menu"
+    );
+}
+
+#[tokio::test]
+async fn oidc_login_unlisted_or_malformed_app_origin_fails_closed() {
+    let issuer = mock_oidc_provider().await;
+    let candidates = [
+        "https://evil.example",
+        "https://preview.example.pages.dev/path",
+        "https://user@preview.example.pages.dev",
+        "https://preview.example.pages.dev?x=1",
+        "https://preview.example.pages.dev#x",
+        "https://*.pages.dev",
+        "https://preview.example.pages.dev/",
+    ];
+    for candidate in candidates {
+        let dir = tempdir();
+        let base = spawn_with_oidc(
+            &dir,
+            "https://bm.piggy.link, https://preview.example.pages.dev",
+            &issuer,
+        )
+        .await;
+        let http = no_redirect_client().await;
+        let mut login_url = url::Url::parse(&format!("{base}/api/auth/login")).unwrap();
+        login_url
+            .query_pairs_mut()
+            .append_pair("return_to", "/menu")
+            .append_pair("app_origin", candidate);
+        let response = http.get(login_url).send().await.unwrap();
+        if response.status() != 303 {
+            panic!(
+                "login body for {candidate}: {}",
+                response.text().await.unwrap()
+            );
+        }
+        let tx = latest_transaction(&dir);
+        let expected = if candidate.ends_with('/') {
+            "https://preview.example.pages.dev"
+        } else {
+            "https://bm.piggy.link"
+        };
+        assert_eq!(tx["appOrigin"], expected, "{candidate}");
+        assert_ne!(tx["appOrigin"], "https://evil.example");
+    }
+}
+
+#[tokio::test]
+async fn oidc_login_return_to_strips_attacker_session_id_variants() {
+    let issuer = mock_oidc_provider().await;
+    let cases = [
+        ("/menu?session_id=attacker", "/menu"),
+        (
+            "/menu?session_id=attacker&x=1&session_id=stolen#deck",
+            "/menu?x=1#deck",
+        ),
+        ("/menu?session%5Fid=attacker&x=1", "/menu?x=1"),
+        ("/menu?session_id=attacker#deck", "/menu#deck"),
+    ];
+    for (return_to, expected) in cases {
+        let dir = tempdir();
+        let base = spawn_with_oidc(
+            &dir,
+            "https://bm.piggy.link, https://preview.example.pages.dev",
+            &issuer,
+        )
+        .await;
+        let http = no_redirect_client().await;
+        let mut login_url = url::Url::parse(&format!("{base}/api/auth/login")).unwrap();
+        login_url
+            .query_pairs_mut()
+            .append_pair("return_to", return_to)
+            .append_pair("app_origin", "https://preview.example.pages.dev");
+        let response = http.get(login_url).send().await.unwrap();
+        if response.status() != 303 {
+            panic!(
+                "login body for {return_to}: {}",
+                response.text().await.unwrap()
+            );
+        }
+        let tx = latest_transaction(&dir);
+        assert_eq!(tx["returnTo"], expected, "{return_to}");
+        let state = tx["state"].as_str().unwrap();
+        let callback = http
+            .get(format!(
+                "{base}/api/auth/oidc/callback?state={state}&error=access_denied"
+            ))
+            .header("Cookie", cookie_from_response(&response))
+            .send()
+            .await
+            .unwrap();
+        let location = callback
+            .headers()
+            .get("location")
+            .unwrap()
+            .to_str()
+            .unwrap();
+        assert_eq!(
+            location,
+            format!("https://preview.example.pages.dev{expected}")
+        );
+        assert!(!location.contains("attacker"), "{return_to}");
+        assert!(!location.contains("session_id"), "{return_to}");
+    }
+}
+
+#[tokio::test]
+async fn oidc_error_callback_sanitizes_legacy_transaction_return_to() {
+    let dir = tempdir();
+    let app = Arc::new(App {
+        store: Store::open(&dir).unwrap(),
+        secret: SECRET.to_vec(),
+        started: profile_server::now(),
+        sessions: profile_server::session::SessionStore::open(&dir).unwrap(),
+        app_origin: "https://bm.piggy.link, https://preview.example.pages.dev".into(),
+        oidc: Some(
+            profile_server::oidc::Oidc::new(profile_server::oidc::OidcConfig {
+                issuer: "https://issuer.example".into(),
+                client_id: "client".into(),
+                client_secret: "secret".into(),
+                redirect_uri: "https://bm-profile.piggy.link/api/auth/oidc/callback".into(),
+                app_origin: "https://bm.piggy.link, https://preview.example.pages.dev".into(),
+                project_id: "project".into(),
+                api_origin: None,
+            })
+            .unwrap(),
+        ),
+        clock: profile_server::now,
+    });
+    // A transaction persisted before the fix can still carry the attacker's
+    // token; the error redirect must not retain it and must use its origin.
+    let (tx, browser) = app
+        .sessions
+        .create_transaction_with_app_origin(
+            "/menu?session_id=attacker&x=1#deck",
+            None,
+            Some("https://preview.example.pages.dev"),
+            profile_server::now(),
+        )
+        .unwrap();
+    let router = profile_server::router(app, None, None);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    let http = no_redirect_client().await;
+    let response = http
+        .get(format!(
+            "http://{addr}/api/auth/oidc/callback?state={}&error=access_denied",
+            tx.state
+        ))
+        .header("Cookie", format!("__Host-bm_oidc={browser}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 303);
+    let location = response
+        .headers()
+        .get("location")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    assert_eq!(location, "https://preview.example.pages.dev/menu?x=1#deck");
+    assert!(!location.contains("session_id"));
+}
+
 #[tokio::test]
 async fn oidc_callback_error_returns_to_app_origin_without_session_token() {
     let dir = tempdir();

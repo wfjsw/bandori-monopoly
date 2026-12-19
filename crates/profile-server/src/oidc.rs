@@ -222,27 +222,131 @@ pub(crate) fn csrf(headers: &HeaderMap, session: &LocalSession) -> ApiResult<()>
     }
 }
 
-fn app_return_url(config: &OidcConfig, return_to: &str) -> String {
-    // BM_APP_ORIGIN may list extra allowed Pages preview origins for CORS; the
-    // first entry is the canonical app origin used for the callback redirect.
-    let origin = config
+/// Normalize an app origin to `scheme://host[:port]`. Only a trailing slash is
+/// normalized; paths, userinfo, query strings, fragments and wildcards are
+/// rejected so allowlist comparisons stay exact.
+fn normalize_app_origin(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.contains('*') || trimmed.contains('@') || trimmed.contains(',')
+    {
+        return None;
+    }
+    let url = url::Url::parse(trimmed).ok()?;
+    if url.scheme() != "http" && url.scheme() != "https" {
+        return None;
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return None;
+    }
+    if url.query().is_some() || url.fragment().is_some() {
+        return None;
+    }
+    if url.path() != "/" && !url.path().is_empty() {
+        return None;
+    }
+    if url.host_str()?.is_empty() {
+        return None;
+    }
+    Some(url.origin().ascii_serialization())
+}
+
+fn allowed_app_origins(config: &OidcConfig) -> Vec<String> {
+    config
+        .app_origin
+        .split(',')
+        .filter_map(normalize_app_origin)
+        .collect()
+}
+
+fn legacy_app_origin(config: &OidcConfig) -> String {
+    config
         .app_origin
         .split(',')
         .next()
         .unwrap_or("")
         .trim()
-        .trim_end_matches('/');
+        .trim_end_matches('/')
+        .to_string()
+}
+
+/// Choose the app origin for this login transaction. Only an exact entry in
+/// the BM_APP_ORIGIN allowlist is accepted; an absent, malformed or unlisted
+/// value falls back to the canonical first entry (fail-closed: the selected
+/// origin always comes from the allowlist). With no configured allowlist the
+/// legacy same-origin relative return is kept.
+fn select_app_origin(config: &OidcConfig, requested: Option<&str>) -> String {
+    let allowed = allowed_app_origins(config);
+    if let Some(requested) = requested {
+        if let Some(normalized) = normalize_app_origin(requested) {
+            if allowed.iter().any(|origin| origin == &normalized) {
+                return normalized;
+            }
+        }
+    }
+    allowed
+        .first()
+        .cloned()
+        .unwrap_or_else(|| legacy_app_origin(config))
+}
+
+fn app_return_url_for(config: &OidcConfig, app_origin: Option<&str>, return_to: &str) -> String {
+    let origin = select_app_origin(config, app_origin);
+    let return_to = valid_return_to(return_to).unwrap_or_else(|| "/menu".into());
     format!("{origin}{return_to}")
+}
+
+#[cfg(test)]
+fn app_return_url(config: &OidcConfig, return_to: &str) -> String {
+    app_return_url_for(config, None, return_to)
 }
 
 /// The first login page is a short-lived, no-cache delivery document on the
 /// Profile origin. It stores the opaque bearer on the app origin and then
 /// replaces the URL, so the token is not retained in history or logs.
-fn app_return_url_with_session(config: &OidcConfig, return_to: &str, session_id: &str) -> String {
-    let mut url = url::Url::parse(&app_return_url(config, return_to))
-        .expect("app origin and validated return path");
+fn app_return_url_with_session_for(
+    config: &OidcConfig,
+    app_origin: Option<&str>,
+    return_to: &str,
+    session_id: &str,
+) -> String {
+    let origin = select_app_origin(config, app_origin);
+    let return_to = valid_return_to(return_to).unwrap_or_else(|| "/menu".into());
+    let absolute = if origin.is_empty() {
+        format!("https://local.invalid{return_to}")
+    } else {
+        format!("{origin}{return_to}")
+    };
+    let mut url = url::Url::parse(&absolute).expect("app origin and validated return path");
+    // The callback URL carries exactly one server-issued session_id. Strip
+    // any reserved parameter that a pre-fix transaction may still contain.
+    let kept: Vec<(String, String)> = url
+        .query_pairs()
+        .filter(|(key, _)| key != "session_id")
+        .map(|(key, value)| (key.into_owned(), value.into_owned()))
+        .collect();
+    url.set_query(None);
+    if !kept.is_empty() {
+        let mut pairs = url.query_pairs_mut();
+        for (key, value) in kept {
+            pairs.append_pair(&key, &value);
+        }
+    }
     url.query_pairs_mut().append_pair("session_id", session_id);
-    url.to_string()
+    if origin.is_empty() {
+        format!(
+            "{}{}{}",
+            url.path(),
+            url.query().map(|q| format!("?{q}")).unwrap_or_default(),
+            url.fragment().map(|q| format!("#{q}")).unwrap_or_default()
+        )
+    } else {
+        url.to_string()
+    }
+}
+
+#[cfg(test)]
+fn app_return_url_with_session(config: &OidcConfig, return_to: &str, session_id: &str) -> String {
+    app_return_url_with_session_for(config, None, return_to, session_id)
 }
 
 fn valid_return_to(path: &str) -> Option<String> {
@@ -254,14 +358,47 @@ fn valid_return_to(path: &str) -> Option<String> {
         return None;
     }
     let url = url::Url::parse(&format!("https://local.invalid{path}")).ok()?;
-    if url.host_str() != Some("local.invalid") || !url.username().is_empty() {
+    if url.host_str() != Some("local.invalid")
+        || !url.username().is_empty()
+        || url.password().is_some()
+    {
         return None;
+    }
+    // `session_id` belongs to the server-issued login handoff. Drop every
+    // occurrence (including percent-encoded spellings, decoded by
+    // query_pairs) before the transaction is stored, so a crafted return_to
+    // cannot shadow the server token at the callback. Other params and the
+    // fragment are preserved.
+    let has_session_id = url.query_pairs().any(|(key, _)| key == "session_id");
+    if !has_session_id {
+        return Some(format!(
+            "{}{}{}",
+            url.path(),
+            url.query().map(|q| format!("?{q}")).unwrap_or_default(),
+            url.fragment().map(|q| format!("#{q}")).unwrap_or_default()
+        ));
+    }
+    let kept: Vec<(String, String)> = url
+        .query_pairs()
+        .filter(|(key, _)| key != "session_id")
+        .map(|(key, value)| (key.into_owned(), value.into_owned()))
+        .collect();
+    let mut cleaned = url;
+    cleaned.set_query(None);
+    if !kept.is_empty() {
+        let mut pairs = cleaned.query_pairs_mut();
+        for (key, value) in kept {
+            pairs.append_pair(&key, &value);
+        }
     }
     Some(format!(
         "{}{}{}",
-        url.path(),
-        url.query().map(|q| format!("?{q}")).unwrap_or_default(),
-        url.fragment().map(|q| format!("#{q}")).unwrap_or_default()
+        cleaned.path(),
+        cleaned.query().map(|q| format!("?{q}")).unwrap_or_default(),
+        cleaned
+            .fragment()
+            .map(|q| format!("#{q}"))
+            .unwrap_or_default()
     ))
 }
 
@@ -271,6 +408,10 @@ pub struct LoginQuery {
     /// Accept the frontend's snake_case query as well as the localized camelCase form.
     #[serde(alias = "return_to")]
     pub return_to: String,
+    /// Initiating app origin (`location.origin`) sent by the Pages bundle.
+    /// Absent keeps the legacy first-origin behavior.
+    #[serde(alias = "app_origin")]
+    pub app_origin: Option<String>,
 }
 
 pub async fn login(
@@ -279,10 +420,12 @@ pub async fn login(
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     let return_to = valid_return_to(&q.return_to).unwrap_or_else(|| "/menu".into());
+    let selected_origin = select_app_origin(&oidc(&app)?.config, q.app_origin.as_deref());
     let guest = local_session(&app, &headers)?.filter(|s| s.issuer.is_empty());
-    let (tx, browser) = app.sessions.create_transaction(
+    let (tx, browser) = app.sessions.create_transaction_with_app_origin(
         &return_to,
         guest.as_ref().map(|s| s.account_id.as_str()),
+        (!selected_origin.is_empty()).then_some(selected_origin.as_str()),
         crate::now(),
     )?;
     let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
@@ -338,7 +481,11 @@ pub async fn callback(
                 (header::CACHE_CONTROL, "no-store".to_string()),
                 (header::REFERRER_POLICY, "no-referrer".to_string()),
             ],
-            axum::response::Redirect::to(&app_return_url(&config, &tx.return_to)),
+            axum::response::Redirect::to(&app_return_url_for(
+                &config,
+                tx.app_origin.as_deref(),
+                &tx.return_to,
+            )),
         )
             .into_response());
     }
@@ -457,8 +604,9 @@ pub async fn callback(
             (header::CACHE_CONTROL, "no-store".to_string()),
             (header::REFERRER_POLICY, "no-referrer".to_string()),
         ],
-        axum::response::Redirect::to(&app_return_url_with_session(
+        axum::response::Redirect::to(&app_return_url_with_session_for(
             &config,
+            tx.app_origin.as_deref(),
             &tx.return_to,
             &session.id,
         )),
@@ -603,7 +751,8 @@ fn validate_authorized_party(
 #[cfg(test)]
 mod tests {
     use super::{
-        app_return_url, app_return_url_with_session, valid_return_to, validate_authorized_party,
+        app_return_url, app_return_url_for, app_return_url_with_session,
+        app_return_url_with_session_for, valid_return_to, validate_authorized_party,
     };
 
     fn config() -> super::OidcConfig {
@@ -666,6 +815,124 @@ mod tests {
         assert_eq!(valid_return_to("https://evil.example/menu"), None);
         assert_eq!(valid_return_to("//evil.example/menu"), None);
         assert_eq!(valid_return_to("/\\evil.example/menu"), None);
+    }
+
+    #[test]
+    fn app_origin_selection_only_accepts_exact_allowlisted_origins() {
+        let mut cfg = config();
+        cfg.app_origin = "https://bm.piggy.link/, https://preview.example.pages.dev".into();
+        assert_eq!(
+            super::select_app_origin(&cfg, None),
+            "https://bm.piggy.link"
+        );
+        assert_eq!(
+            super::select_app_origin(&cfg, Some("https://preview.example.pages.dev")),
+            "https://preview.example.pages.dev"
+        );
+        assert_eq!(
+            super::select_app_origin(&cfg, Some("https://preview.example.pages.dev/")),
+            "https://preview.example.pages.dev"
+        );
+        for rejected in [
+            "https://evil.example",
+            "https://preview.example.pages.dev/path",
+            "https://user@preview.example.pages.dev",
+            "https://preview.example.pages.dev?x=1",
+            "https://preview.example.pages.dev#x",
+            "https://*.pages.dev",
+            "http://preview.example.pages.dev",
+        ] {
+            assert_eq!(
+                super::select_app_origin(&cfg, Some(rejected)),
+                "https://bm.piggy.link",
+                "{rejected} must fail closed to the allowlist default"
+            );
+        }
+        assert_eq!(
+            super::normalize_app_origin("https://preview.example.pages.dev/").as_deref(),
+            Some("https://preview.example.pages.dev")
+        );
+        assert_eq!(
+            super::normalize_app_origin("https://preview.example.pages.dev//"),
+            None
+        );
+    }
+
+    #[test]
+    fn empty_allowlist_keeps_relative_same_origin_return() {
+        let mut cfg = config();
+        cfg.app_origin = String::new();
+        assert_eq!(super::select_app_origin(&cfg, None), "");
+        assert_eq!(app_return_url(&cfg, "/menu?x=1#deck"), "/menu?x=1#deck");
+        assert_eq!(
+            app_return_url_with_session(&cfg, "/menu?x=1", "session-1"),
+            "/menu?x=1&session_id=session-1"
+        );
+    }
+
+    #[test]
+    fn return_to_strips_all_reserved_session_id_occurrences() {
+        assert_eq!(
+            valid_return_to("/menu?session_id=attacker").as_deref(),
+            Some("/menu")
+        );
+        assert_eq!(
+            valid_return_to("/menu?session_id=attacker&x=1&session_id=stolen#deck").as_deref(),
+            Some("/menu?x=1#deck")
+        );
+        assert_eq!(
+            valid_return_to("/menu?session%5Fid=attacker&x=1").as_deref(),
+            Some("/menu?x=1")
+        );
+        assert_eq!(
+            valid_return_to("/menu?session_id=attacker#deck").as_deref(),
+            Some("/menu#deck")
+        );
+        assert_eq!(
+            valid_return_to("/menu?x=1&session_id=#deck").as_deref(),
+            Some("/menu?x=1#deck")
+        );
+    }
+
+    #[test]
+    fn callback_uses_stored_app_origin_and_keeps_server_session_id_only_once() {
+        let mut cfg = config();
+        cfg.app_origin = "https://bm.piggy.link, https://preview.example.pages.dev".into();
+        assert_eq!(
+            app_return_url_for(&cfg, Some("https://preview.example.pages.dev"), "/menu?x=1"),
+            "https://preview.example.pages.dev/menu?x=1"
+        );
+        // Legacy bundle / pre-field transaction still returns to the first origin.
+        assert_eq!(
+            app_return_url_for(&cfg, None, "/menu?x=1"),
+            "https://bm.piggy.link/menu?x=1"
+        );
+        // A tampered or stale stored origin fails closed to the first allowlisted origin.
+        assert_eq!(
+            app_return_url_for(&cfg, Some("https://evil.example"), "/menu"),
+            "https://bm.piggy.link/menu"
+        );
+        let handoff = app_return_url_with_session_for(
+            &cfg,
+            Some("https://preview.example.pages.dev"),
+            "/menu?session_id=attacker&x=1&session_id=other#deck",
+            "server-session",
+        );
+        let parsed = url::Url::parse(&handoff).unwrap();
+        assert_eq!(
+            parsed.origin().ascii_serialization(),
+            "https://preview.example.pages.dev"
+        );
+        assert_eq!(parsed.path(), "/menu");
+        assert_eq!(parsed.fragment(), Some("deck"));
+        assert_eq!(
+            parsed.query_pairs().collect::<Vec<_>>(),
+            vec![
+                ("x".into(), "1".into()),
+                ("session_id".into(), "server-session".into())
+            ]
+        );
+        assert_eq!(handoff.matches("session_id=").count(), 1);
     }
 
     #[test]

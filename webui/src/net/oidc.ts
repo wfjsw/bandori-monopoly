@@ -56,8 +56,27 @@ export function safeLocalPath(value: string): string {
   }
 }
 
+/** Drop reserved `session_id` parameters from a local return path. */
+export function stripSessionIdPath(path: string): string {
+  const local = safeLocalPath(path);
+  try {
+    const url = new URL(local, "http://local.invalid");
+    if (!url.searchParams.has("session_id")) return local;
+    url.searchParams.delete("session_id");
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return "/";
+  }
+}
+
 export function loginUrl(returnTo: string): string {
-  return `${profileBase()}/api/auth/login?return_to=${encodeURIComponent(safeLocalPath(returnTo))}`;
+  const params = new URLSearchParams({ return_to: stripSessionIdPath(returnTo) });
+  if (typeof location !== "undefined" && location.origin && location.origin !== "null") {
+    // Server validates this against its exact BM_APP_ORIGIN allowlist so a
+    // Pages preview returns to its own origin; absent keeps the first origin.
+    params.set("app_origin", location.origin);
+  }
+  return `${profileBase()}/api/auth/login?${params.toString()}`;
 }
 
 export function login(): void {
@@ -81,20 +100,32 @@ export function profileToken(): string {
 }
 
 function saveToken(value: string): void {
-  if (value) localStorage.setItem(profileSessionKey(), value);
+  try {
+    if (value) localStorage.setItem(profileSessionKey(), value);
+  } catch {
+    // Storage can be unavailable (private mode / blocked cookies).
+  }
 }
 
 function clearToken(): void {
-  localStorage.removeItem(profileSessionKey());
+  try {
+    localStorage.removeItem(profileSessionKey());
+  } catch {
+    // Nothing to clear when storage is unavailable.
+  }
 }
 
 /** Remove the one-time query token from the URL without reloading. */
 export function consumeSessionId(): void {
   if (typeof location === "undefined") return;
   const url = new URL(location.href);
-  const value = url.searchParams.get("session_id");
-  if (!value) return;
-  saveToken(value);
+  const values = url.searchParams.getAll("session_id").map((value) => value.trim()).filter(Boolean);
+  // The server appends its own session_id after stripping any existing ones.
+  // Taking the last non-empty value stays correct for older bundles that
+  // appended a second token, while every occurrence is deleted below.
+  const value = values.at(-1) ?? "";
+  if (!url.searchParams.has("session_id")) return;
+  if (value) saveToken(value);
   url.searchParams.delete("session_id");
   if (typeof history !== "undefined" && typeof history.replaceState === "function") {
     history.replaceState(null, "", url.pathname + url.search + url.hash);

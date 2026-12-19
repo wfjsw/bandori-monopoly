@@ -21,7 +21,7 @@ const location = {
   get pathname() { return new URL(href).pathname; },
   get search() { return new URL(href).search; },
   get hash() { return new URL(href).hash; },
-  origin: "https://bm.piggy.link",
+  get origin() { return new URL(href).origin; },
   assign: (next: string) => { href = new URL(next, href).href; },
 };
 (globalThis as typeof globalThis & { location: typeof location }).location = location;
@@ -64,7 +64,60 @@ test("safeLocalPath keeps only local paths", () => {
   assert.equal(oidc.safeLocalPath("https://evil.example/path"), "/");
   assert.equal(oidc.safeLocalPath("/\\evil.example"), "/");
   assert.equal(oidc.safeLocalPath("deck"), "/");
-  assert.equal(oidc.loginUrl("/deck?slot=1"), PROFILE_BASE + "/api/auth/login?return_to=%2Fdeck%3Fslot%3D1");
+  assert.equal(
+    oidc.loginUrl("/deck?slot=1"),
+    PROFILE_BASE + "/api/auth/login?return_to=%2Fdeck%3Fslot%3D1&app_origin=https%3A%2F%2Fbm.piggy.link",
+  );
+});
+
+test("loginUrl strips stale session_id parameters and sends the initiating origin", () => {
+  href = "https://preview-1234.bandori-monopoly-preview.pages.dev/menu?x=1";
+  const url = oidc.loginUrl("/deck?session_id=attacker&slot=1&session%5Fid=again#cards");
+  assert.equal(
+    url,
+    PROFILE_BASE + "/api/auth/login?return_to=%2Fdeck%3Fslot%3D1%23cards&app_origin=https%3A%2F%2Fpreview-1234.bandori-monopoly-preview.pages.dev",
+  );
+  assert.ok(!url.includes("attacker"));
+  href = "https://bm.piggy.link/menu";
+});
+
+test("login() does not carry a stale session_id into the login return path", () => {
+  href = "https://preview-4321.bandori-monopoly-preview.pages.dev/menu?session_id=attacker&x=1#deck";
+  oidc.login();
+  const assigned = new URL(href);
+  assert.equal(assigned.origin, PROFILE_BASE);
+  assert.equal(assigned.pathname, "/api/auth/login");
+  assert.equal(assigned.searchParams.get("return_to"), "/menu?x=1#deck");
+  assert.equal(
+    assigned.searchParams.get("app_origin"),
+    "https://preview-4321.bandori-monopoly-preview.pages.dev",
+  );
+  assert.ok(!href.includes("attacker"));
+  href = "https://bm.piggy.link/menu";
+});
+
+test("consumeSessionId takes the last token and removes every occurrence", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ authenticated: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+  try {
+    storage.clear();
+    replaced.length = 0;
+    href = "https://preview.example.pages.dev/menu?session_id=attacker&x=1&session%5Fid=server-token#deck";
+    await oidc.getSession();
+    assert.equal(storage.getItem(TOKEN_KEY), "server-token");
+    assert.equal(href, "https://preview.example.pages.dev/menu?x=1#deck");
+    assert.deepEqual(replaced, ["/menu?x=1#deck"]);
+    // Empty reserved params are still removed and do not erase a stored token.
+    replaced.length = 0;
+    href = "https://preview.example.pages.dev/menu?session_id=&x=2";
+    await oidc.getSession();
+    assert.equal(storage.getItem(TOKEN_KEY), "server-token");
+    assert.equal(href, "https://preview.example.pages.dev/menu?x=2");
+    assert.deepEqual(replaced, ["/menu?x=2"]);
+  } finally {
+    globalThis.fetch = original;
+    href = "https://bm.piggy.link/menu";
+  }
 });
 
 test("session and cloud operations use the CSRF contract", async () => {
