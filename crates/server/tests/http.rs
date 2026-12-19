@@ -1299,6 +1299,173 @@ async fn client_routes_fall_back_to_index_html() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// The game server's `/data` service and SPA fallback are added after the
+/// router's routes; CORS must cover them too (preview SPA fetches
+/// `https://bm-game.piggy.link/data/*` cross-origin).
+#[tokio::test]
+async fn data_and_spa_fallback_serve_cors_for_cross_origin_preview() {
+    let preview = "https://f4fec092.bandori-monopoly-preview.pages.dev";
+    let root = std::env::temp_dir().join(format!("bm-data-cors-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let data_dir = root.join("data");
+    let static_dir = root.join("static");
+    let build_dir = root.join("builds/old/data");
+    std::fs::create_dir_all(&data_dir).unwrap();
+    std::fs::create_dir_all(&static_dir).unwrap();
+    std::fs::create_dir_all(&build_dir).unwrap();
+    // The server /data tables carry the UI-only files as well as engine tables.
+    std::fs::write(data_dir.join("board.json"), "{\"tiles\":[]}").unwrap();
+    std::fs::write(data_dir.join("home_lines.json"), "{\"personas\":[]}").unwrap();
+    std::fs::write(data_dir.join("voice_lines.json"), "{\"personas\":[]}").unwrap();
+    std::fs::write(data_dir.join("rules.txt"), "rules").unwrap();
+    // An older engine-archive build stores only engine tables: the UI-only
+    // files are 404 there, and the client falls back to the server /data.
+    std::fs::write(build_dir.join("board.json"), "{\"tiles\":[]}").unwrap();
+    std::fs::write(
+        static_dir.join("index.html"),
+        "<!doctype html><title>app</title>",
+    )
+    .unwrap();
+
+    let d = data();
+    let rules: Arc<dyn game_core::engine::CardRules> = Arc::new(StubRules);
+    let engine = server::pool::Pool::in_process(d.clone(), rules.clone());
+    let mut server = Server::new(
+        d.clone(),
+        rules.clone(),
+        engine.clone(),
+        Arc::new(server::store::dummy::Store::new()),
+    );
+    {
+        let s = Arc::get_mut(&mut server).expect("fresh");
+        s.builds.insert(
+            "old".into(),
+            Arc::new(
+                server::state::Build::new(
+                    "old".into(),
+                    "Old".into(),
+                    String::new(),
+                    build_dir,
+                    root.join("builds/old/rules"),
+                    d,
+                    rules,
+                    0,
+                )
+                .with_engine(engine),
+            ),
+        );
+    }
+    let app = server::router(server, Some(data_dir), Some(static_dir));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let http = reqwest::Client::new();
+
+    // Cross-origin GET /data JSON has the CORS response header.
+    let r = http
+        .get(format!("{base}/data/board.json"))
+        .header("Origin", preview)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), StatusCode::OK);
+    assert_eq!(
+        r.headers().get("access-control-allow-origin").unwrap(),
+        "*",
+        "GET /data must be readable cross-origin"
+    );
+    let body: Value = r.json().await.unwrap();
+    assert_eq!(body["tiles"], json!([]));
+
+    // Cross-origin preflight for /data succeeds with the same policy as /api.
+    let preflight = http
+        .request(reqwest::Method::OPTIONS, format!("{base}/data/board.json"))
+        .header("Origin", preview)
+        .header("Access-Control-Request-Method", "GET")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(preflight.status(), StatusCode::OK);
+    assert_eq!(
+        preflight
+            .headers()
+            .get("access-control-allow-origin")
+            .unwrap(),
+        "*"
+    );
+    assert_eq!(
+        preflight
+            .headers()
+            .get("access-control-allow-methods")
+            .unwrap(),
+        "*"
+    );
+    let allow_headers = preflight
+        .headers()
+        .get("access-control-allow-headers")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_ascii_lowercase();
+    assert!(allow_headers.contains("authorization"), "{allow_headers}");
+    assert!(allow_headers.contains("content-type"), "{allow_headers}");
+
+    // A missing UI-only file in an old build stays 404 (no behavior change);
+    // the /data fallback that the client uses is 200 and carries CORS.
+    for name in ["home_lines.json", "voice_lines.json", "rules.txt"] {
+        let missing = http
+            .get(format!("{base}/builds/old/data/{name}"))
+            .header("Origin", preview)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(missing.status(), StatusCode::NOT_FOUND, "{name}");
+        let fallback = http
+            .get(format!("{base}/data/{name}"))
+            .header("Origin", preview)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(fallback.status(), StatusCode::OK, "fallback {name}");
+        assert_eq!(
+            fallback
+                .headers()
+                .get("access-control-allow-origin")
+                .unwrap(),
+            "*",
+            "fallback /data/{name} must be readable cross-origin"
+        );
+    }
+
+    // The SPA fallback (catch-all service) is wrapped too.
+    let page = http
+        .get(format!("{base}/menu"))
+        .header("Origin", preview)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(page.status(), StatusCode::OK);
+    assert_eq!(
+        page.headers().get("access-control-allow-origin").unwrap(),
+        "*"
+    );
+
+    // The existing API CORS policy is unchanged.
+    let api = http
+        .get(format!("{base}/api/health"))
+        .header("Origin", preview)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(api.status(), StatusCode::OK);
+    assert_eq!(
+        api.headers().get("access-control-allow-origin").unwrap(),
+        "*"
+    );
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// A restart must not interrupt a game: the roster and the match blob come back
 /// from the store, so the client's SSE reconnects into the same match. This is
 /// the restore path (`Server::restore_rooms`) against a shared store -- which is
