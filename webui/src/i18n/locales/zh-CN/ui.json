@@ -750,6 +750,7 @@
   "server.loading": "正在读取…",
   "server.local": "本地",
   "server.localHint": "使用本站（不连接其他游戏服务器）",
+  "server.menuEntry": "游戏服务器",
   "server.test": "测试",
   "server.title": "服务器",
   "server.useLocal": "使用本站",

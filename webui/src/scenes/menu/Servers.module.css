@@ -26,9 +26,15 @@
 .ok { font-size: 13px; color: var(--teal); font-weight: 700; }
 .bad { font-size: 13px; color: var(--tag-red); font-weight: 700; }
 
-/* The menu title's server pill. */
-.chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; margin-left: 10px; padding: 0 12px; border: none; border-radius: 14px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); max-width: 260px; }
-.chip i { width: 16px; height: 16px; color: var(--pink); flex: none; }
-.chipServer { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
-.chipBuild { color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100px; }
-.chipBuild::before { content: "·"; margin-right: 6px; }
+/* The hamburger menu's game-server entry. */
+.entry { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px; border: 0; border-radius: var(--r-md); background: var(--light-pill); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.entry > i:first-child { flex: none; color: var(--pink); }
+.entry > i:last-child { flex: none; width: 20px; height: 20px; color: var(--sub); }
+.entryText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.entryText b { font-size: 17px; }
+.entryMeta { display: flex; align-items: center; min-width: 0; color: var(--sub); font-size: 13px; white-space: nowrap; }
+.entryServer { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.entryBuild { flex: none; }
+.entryBuild::before { content: "·"; margin: 0 6px; }
+.entry:hover { background: var(--pink-pale); }
+.entry:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }

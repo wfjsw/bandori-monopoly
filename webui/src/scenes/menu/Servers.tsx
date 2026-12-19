@@ -31,14 +31,20 @@ function buildLabel(build: string, name: string): string {
   return tr("server.defaultBuild");
 }
 
-/** The menu's current-server pill; clicking opens the picker. */
-export function ServerChip() {
+/** The hamburger menu's game-server entry; clicking opens the picker. */
+export function ServerMenuEntry({ onOpen }: { onOpen: () => void }) {
   const { base, build, buildName } = useServer();
   return (
-    <button type="button" className={s.chip} onClick={showServers} title={tr("server.title")}>
+    <button type="button" className={s.entry} onClick={onOpen} title={tr("server.title")} aria-haspopup="dialog">
       <Icon name="swap_horiz" />
-      <span className={s.chipServer}>{serverLabel(base)}</span>
-      <span className={s.chipBuild}>{buildLabel(build, buildName)}</span>
+      <span className={s.entryText}>
+        <b>{tr("server.menuEntry")}</b>
+        <span className={s.entryMeta}>
+          <span className={s.entryServer}>{serverLabel(base)}</span>
+          <span className={s.entryBuild}>{buildLabel(build, buildName)}</span>
+        </span>
+      </span>
+      <Icon name="chevron_right" />
     </button>
   );
 }

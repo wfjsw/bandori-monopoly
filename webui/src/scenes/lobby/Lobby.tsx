@@ -11,7 +11,6 @@ import type { ClockSettings, RoomInfo, ScoreWeights } from "../../core/types";
 import { OnlineSession, session, startOnline } from "../../game/session";
 import { api, ensureSession, type BuildView } from "../../net/api";
 import { buildId, useServer } from "../../net/server";
-import { ServerChip } from "../menu/Servers";
 import { fmtMsg } from "../../i18n/msg";
 import { Btn, RoundBtn } from "../../ui/Button";
 import { Avatar } from "../../ui/Character";
@@ -177,7 +176,7 @@ export function Lobby() {
 
   return (
     <>
-      <TopBar section={tr("menu.online")} title={tr("lobby.title")} onBack={() => navigate({ name: "menu" })} titleRight={<ServerChip />} />
+      <TopBar section={tr("menu.online")} title={tr("lobby.title")} onBack={() => navigate({ name: "menu" })} />
       <div className={s.body}>
         {status === "offline" ? (
           <div className={s.area}><Empty title={tr("lobby.offlineTitle")} text={tr("lobby.offlineText")} /></div>

@@ -20,6 +20,22 @@ test("TopBar keeps its accessible hamburger on every page", () => {
   assert.match(html, /<button[^>]+title="菜单"/);
 });
 
+test("hamburger exposes the game-server picker entry with the current server and build", () => {
+  const html = renderToStaticMarkup(createElement(MenuPopup, { close: () => {} }));
+  const entry = html.match(/<button[^>]*>(?:(?!<\/button>).)*游戏服务器(?:(?!<\/button>).)*<\/button>/s)?.[0];
+  assert.ok(entry, "menu should include the game-server entry");
+  assert.match(entry, /aria-haspopup="dialog"/);
+  assert.match(entry, /本地/);
+  assert.match(entry, /默认规则/);
+});
+
+test("main menu and lobby no longer dock the server selector beside the title", () => {
+  for (const name of ["Menu.tsx", "../lobby/Lobby.tsx"]) {
+    const src = readFileSync(new URL(name, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /ServerChip/);
+  }
+});
+
 test("hamburger contains the account and local player progress", () => {
   const html = renderToStaticMarkup(createElement(MenuPopup, { close: () => {} }));
   assert.match(html, /此设备/);

@@ -752,6 +752,7 @@
   "server.loading": "Loading…",
   "server.local": "Local",
   "server.localHint": "Use this site (do not connect to another game server)",
+  "server.menuEntry": "Game server",
   "server.test": "Test",
   "server.title": "Servers",
   "server.useLocal": "Use this site",

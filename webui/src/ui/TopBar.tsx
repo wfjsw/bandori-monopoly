@@ -20,6 +20,7 @@ import { openModal } from "./Modal";
 import s from "./TopBar.module.css";
 import { t as tr } from "../i18n/t";
 import { Account } from "../scenes/menu/Account";
+import { ServerMenuEntry, showServers } from "../scenes/menu/Servers";
 
 export interface TopBarProps {
   section: string;
@@ -183,26 +184,28 @@ export function showRules(): void {
 
 export function MenuPopup({ close }: { close: () => void }) {
   const p = useProfile();
-  if (!p) {
-    return (
-      <div className={s.popup}>
-        <p>{tr("topbar.noSave")}</p>
-        <Btn kind="pink" onClick={() => { close(); navigate({ name: "menu" }); }}>{tr("topbar.createSave")}</Btn>
-      </div>
-    );
-  }
-  const need = rules.exp_to_next(p.level);
+  const need = p ? rules.exp_to_next(p.level) : 0;
   return (
     <div className={s.popup}>
-      <div className={s.who}>
-        <b>{p.playerName}</b>
-        <small>{tr("topbar.localSave")}</small>
-      </div>
-      <div className={s.lv}>
-        {tr("topbar.levelLine", { n: p.level })}
-        <small>{need > 0 ? `EXP ${n0(p.exp)} / ${n0(need)}` : tr("topbar.expMax")}</small>
-      </div>
-      <Account />
+      {p ? (
+        <>
+          <div className={s.who}>
+            <b>{p.playerName}</b>
+            <small>{tr("topbar.localSave")}</small>
+          </div>
+          <div className={s.lv}>
+            {tr("topbar.levelLine", { n: p.level })}
+            <small>{need > 0 ? `EXP ${n0(p.exp)} / ${n0(need)}` : tr("topbar.expMax")}</small>
+          </div>
+          <Account />
+        </>
+      ) : (
+        <>
+          <p>{tr("topbar.noSave")}</p>
+          <Btn kind="pink" onClick={() => { close(); navigate({ name: "menu" }); }}>{tr("topbar.createSave")}</Btn>
+        </>
+      )}
+      <ServerMenuEntry onOpen={() => { close(); showServers(); }} />
     </div>
   );
 }
