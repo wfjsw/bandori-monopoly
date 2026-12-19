@@ -225,6 +225,10 @@ pub async fn guest_logout(
     oidc::csrf(&headers, &session)?;
     app.sessions.remove_session(&session.id)?;
     let mut response = Json(serde_json::json!({"ok": true})).into_response();
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        header::HeaderValue::from_static("no-store"),
+    );
     response.headers_mut().append(
         header::SET_COOKIE,
         header::HeaderValue::from_str(&session::clear_session_cookie()).expect("cookie"),
@@ -238,10 +242,7 @@ pub async fn guest_logout(
 
 /// Short-lived, purpose-scoped game credentials. The browser sends its
 /// HttpOnly BFF cookie only here; the game server never receives that cookie.
-pub async fn game_ticket(
-    State(app): S,
-    headers: header::HeaderMap,
-) -> ApiResult<Json<serde_json::Value>> {
+pub async fn game_ticket(State(app): S, headers: header::HeaderMap) -> ApiResult<Response> {
     let session = oidc::require_session(&app, &headers)?;
     let account = app
         .store
@@ -257,9 +258,11 @@ pub async fn game_ticket(
         app.now(),
     )
     .map_err(|e| ApiError::internal(e.to_string()))?;
-    Ok(Json(
-        serde_json::json!({"ticket": ticket, "expiresIn": profile_token::GAME_TTL_SECS}),
-    ))
+    Ok((
+        [(header::CACHE_CONTROL, "no-store".to_string())],
+        Json(serde_json::json!({"ticket": ticket, "expiresIn": profile_token::GAME_TTL_SECS})),
+    )
+        .into_response())
 }
 
 pub async fn health(State(app): S) -> Json<serde_json::Value> {
@@ -280,6 +283,71 @@ pub async fn create_session(
     let player = net::clean_name(&req.player);
     if player.is_empty() {
         return Err(ApiError::bad("err.name_required"));
+    }
+    // A session-bound ticket presented as Bearer is an identity in its own
+    // right: it must resolve to its own still-live session (401 if that
+    // session was logged out) and must never fall through to a name-created
+    // account, which would mint an unbound ticket that outlives logout.
+    // Legacy unbound tickets and opaque/cookie sessions keep their old paths.
+    let presented = auth::raw_ticket_claims(&app, &headers);
+    if let Some(claims) = presented.as_ref().filter(|c| !c.session_id.is_empty()) {
+        let account = app
+            .store
+            .account(&claims.sub)
+            .ok_or_else(ApiError::unauthorized)?;
+        let session = app
+            .sessions
+            .session(&claims.session_id, app.now())?
+            .filter(|session| session.account_id == claims.sub)
+            .ok_or_else(ApiError::unauthorized)?;
+        let game = if req.ticket.is_empty() {
+            None
+        } else {
+            Some(
+                profile_token::verify_game(&app.secret, &req.ticket)
+                    .map_err(|_| ApiError::unauthorized())?,
+            )
+        };
+        let token = if let Some(game) = game.as_ref() {
+            if game.sub != account.id {
+                return Err(ApiError::unauthorized());
+            }
+            profile_token::mint_game(
+                &app.secret,
+                &account.id,
+                &account.name,
+                &account.persona,
+                &account.cn_id,
+                &game.game_aliases,
+                app.now(),
+            )
+        } else {
+            profile_token::mint_session(
+                &app.secret,
+                &account.id,
+                &account.name,
+                &account.persona,
+                &account.cn_id,
+                &session.id,
+                app.now(),
+                session.expires,
+            )
+        }
+        .map_err(|e| ApiError::internal(e.to_string()))?;
+        let ttl = if game.is_some() {
+            profile_token::GAME_TTL_SECS
+        } else {
+            profile_token::DEFAULT_TTL_SECS
+        };
+        let cookie = format!("{COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={ttl}");
+        let body = view(token, &account);
+        return Ok((
+            [
+                (header::SET_COOKIE, cookie),
+                (header::CACHE_CONTROL, "no-store".to_string()),
+            ],
+            Json(body),
+        ));
     }
     // Only an omitted ticket selects the legacy name-based flow. A presented
     // but invalid ticket must never silently create a different identity.
@@ -352,7 +420,13 @@ pub async fn create_session(
         profile_token::DEFAULT_TTL_SECS
     };
     let cookie = format!("{COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={ttl}");
-    Ok(([(header::SET_COOKIE, cookie)], Json(body)))
+    Ok((
+        [
+            (header::SET_COOKIE, cookie),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+        ],
+        Json(body),
+    ))
 }
 
 /// `GET /api/session` -- the identity behind the presented ticket. A legacy
@@ -363,13 +437,30 @@ pub async fn get_session(
     State(app): S,
     headers: header::HeaderMap,
     Auth(claims): Auth,
-) -> ApiResult<Json<SessionView>> {
+) -> ApiResult<Response> {
     let account = app
         .store
         .account(&claims.sub)
         .ok_or_else(ApiError::unauthorized)?;
+    // A session-bound ticket stays bound to the session that minted it, even
+    // when no cookie or opaque session is presented: the ticket alone must
+    // never be traded for an unbound 7-day ticket that survives logout and
+    // skips CSRF. verify_ticket already proved that session still exists and
+    // belongs to this account; a gone session returns 401 from Auth above.
     let local = oidc::local_session(&app, &headers)?;
-    let token = if let Some(session) = local.filter(|s| s.account_id == account.id) {
+    let session = if !claims.session_id.is_empty() {
+        let session = app
+            .sessions
+            .session(&claims.session_id, app.now())?
+            .filter(|session| session.account_id == account.id)
+            .ok_or_else(ApiError::unauthorized)?;
+        Some(session)
+    } else if let Some(session) = local.filter(|s| s.account_id == account.id) {
+        Some(session)
+    } else {
+        None
+    };
+    let token = if let Some(session) = session {
         profile_token::mint_session(
             &app.secret,
             &account.id,
@@ -390,7 +481,11 @@ pub async fn get_session(
         )
     }
     .map_err(|e| ApiError::internal(e.to_string()))?;
-    Ok(Json(view(token, &account)))
+    Ok((
+        [(header::CACHE_CONTROL, "no-store".to_string())],
+        Json(view(token, &account)),
+    )
+        .into_response())
 }
 
 pub fn clear_profile_cookie() -> String {
@@ -399,7 +494,10 @@ pub fn clear_profile_cookie() -> String {
 
 pub async fn logout() -> impl IntoResponse {
     (
-        [(header::SET_COOKIE, clear_profile_cookie())],
+        [
+            (header::SET_COOKIE, clear_profile_cookie()),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+        ],
         Json(serde_json::json!({ "ok": true })),
     )
 }

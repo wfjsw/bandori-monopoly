@@ -752,6 +752,9 @@ pub async fn auth_logout(State(app): State<Arc<App>>, headers: HeaderMap) -> Api
     let mut response = Json(serde_json::json!({"ok": true})).into_response();
     response
         .headers_mut()
+        .insert(header::CACHE_CONTROL, header_value("no-store"));
+    response
+        .headers_mut()
         .append(header::SET_COOKIE, header_value(clear_session_cookie()));
     response.headers_mut().append(
         header::SET_COOKIE,
@@ -795,10 +798,7 @@ pub fn validate_profile(profile: &str) -> ApiResult<()> {
     Ok(())
 }
 
-pub async fn refresh(
-    State(app): State<Arc<App>>,
-    headers: HeaderMap,
-) -> ApiResult<Json<serde_json::Value>> {
+pub async fn refresh(State(app): State<Arc<App>>, headers: HeaderMap) -> ApiResult<Response> {
     let session = require_session(&app, &headers)?;
     csrf(&headers, &session)?;
     let refresh = session
@@ -817,9 +817,11 @@ pub async fn refresh(
         Some(token.access_token().secret().clone()),
         token.refresh_token().map(|t| t.secret().clone()),
     )?;
-    Ok(Json(
-        serde_json::json!({"ok": true, "rotated": token.refresh_token().is_some()}),
-    ))
+    Ok((
+        [(header::CACHE_CONTROL, header_value("no-store"))],
+        Json(serde_json::json!({"ok": true, "rotated": token.refresh_token().is_some()})),
+    )
+        .into_response())
 }
 
 pub async fn logout_page() -> impl IntoResponse {

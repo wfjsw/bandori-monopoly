@@ -2474,3 +2474,391 @@ async fn name_session_with_other_guest_cookie_mints_usable_unbound_ticket() {
         .unwrap();
     assert_eq!(profile.status(), 200);
 }
+#[tokio::test]
+async fn bound_ticket_get_and_post_session_stay_bound_and_logout_revokes_all() {
+    let dir = tempdir();
+    let account = Store::open(&dir)
+        .unwrap()
+        .ensure_identity(
+            "https://issuer.example",
+            "bound-ticket-user",
+            "BoundTicket",
+            profile_server::now(),
+        )
+        .unwrap();
+    let (id, csrf) = oidc_session(&dir, &account.id);
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+
+    // Opaque session -> session-bound ticket.
+    let response = http
+        .get(format!("{base}/api/session"))
+        .header("Authorization", format!("Bearer {id}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+    let first: Value = response.json().await.unwrap();
+    let bound = first["token"].as_str().unwrap().to_string();
+    assert_eq!(
+        profile_token::verify(SECRET, &bound).unwrap().session_id,
+        id
+    );
+
+    // A bound ticket presented alone on GET /api/session stays bound: no
+    // cookie or opaque bearer is needed and no unbound ticket is minted.
+    let response = http
+        .get(format!("{base}/api/session"))
+        .bearer_auth(&bound)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+    let second: Value = response.json().await.unwrap();
+    let rebound = second["token"].as_str().unwrap().to_string();
+    assert_eq!(
+        profile_token::verify(SECRET, &rebound).unwrap().session_id,
+        id,
+        "bound ticket -> GET /api/session must return a bound ticket"
+    );
+
+    // A bound ticket presented on POST /api/session resolves its own session
+    // rather than creating/selecting a name-based account.
+    let response = http
+        .post(format!("{base}/api/session"))
+        .bearer_auth(&bound)
+        .json(&json!({"player": "OtherName"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+    let posted: Value = response.json().await.unwrap();
+    assert_eq!(posted["accountId"], account.id);
+    let posted_ticket = posted["token"].as_str().unwrap().to_string();
+    assert_eq!(
+        profile_token::verify(SECRET, &posted_ticket)
+            .unwrap()
+            .session_id,
+        id,
+        "POST /api/session with a bound ticket must not mint an unbound ticket"
+    );
+    let accounts: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("accounts.json")).unwrap()).unwrap();
+    assert_eq!(accounts["items"].as_array().unwrap().len(), 1);
+
+    // Bound-ticket profile writes still require the session CSRF.
+    let response = http
+        .put(format!("{base}/api/profile"))
+        .bearer_auth(&rebound)
+        .json(&json!({"profile": {"coins": 1}, "baseRevision": 0}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 403);
+    let response = http
+        .put(format!("{base}/api/profile"))
+        .bearer_auth(&rebound)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({"profile": {"coins": 1}, "baseRevision": 0}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+
+    // Logout revokes the opaque session and every ticket derived from it.
+    let response = http
+        .post(format!("{base}/api/auth/logout"))
+        .bearer_auth(&id)
+        .header("X-CSRF-Token", &csrf)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+    for ticket in [&id, &bound, &rebound, &posted_ticket] {
+        let response = http
+            .get(format!("{base}/api/profile"))
+            .bearer_auth(ticket)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 401, "ticket {ticket}");
+        let response = http
+            .get(format!("{base}/api/session"))
+            .bearer_auth(ticket)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 401, "session for {ticket}");
+    }
+    // A dead bound ticket must not fall through to a name-created account.
+    let response = http
+        .post(format!("{base}/api/session"))
+        .bearer_auth(&bound)
+        .json(&json!({"player": "OtherName"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 401);
+}
+
+#[tokio::test]
+async fn token_responses_all_carry_no_store() {
+    let dir = tempdir();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let response = http
+        .post(format!("{base}/api/session"))
+        .json(&json!({"player": "NoStore"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+    let token = response.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let response = http
+        .get(format!("{base}/api/session"))
+        .bearer_auth(&token)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+
+    let guest = http
+        .post(format!("{base}/api/auth/guest"))
+        .send()
+        .await
+        .unwrap();
+    let guest_cookie = guest
+        .headers()
+        .get("set-cookie")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let guest_value: Value = guest.json().await.unwrap();
+    let csrf = guest_value["csrfToken"].as_str().unwrap();
+    let response = http
+        .post(format!("{base}/api/auth/game-ticket"))
+        .header("Cookie", &guest_cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+
+    let response = http
+        .post(format!("{base}/api/auth/guest/logout"))
+        .header("Cookie", &guest_cookie)
+        .header("X-CSRF-Token", csrf)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+
+    let response = http
+        .post(format!("{base}/api/auth/logout"))
+        .header("Cookie", &guest_cookie)
+        .header("X-CSRF-Token", csrf)
+        .send()
+        .await
+        .unwrap();
+    // Guest logout already removed the session; the logout endpoint itself
+    // still reports 401 but its no-store contract is on the success path
+    // covered above. This second call is only to ensure the route exists.
+    assert!(response.status() == 200 || response.status() == 401);
+}
+
+#[tokio::test]
+async fn wildcard_app_origin_is_skipped_without_panicking() {
+    let dir = tempdir();
+    // A wildcard-only value must not panic at startup; the documented empty
+    // fallback is a wildcard origin without credentials.
+    let base = spawn_with_app_origin(&dir, "*").await;
+    let http = reqwest::Client::new();
+    let response = http
+        .request(reqwest::Method::OPTIONS, format!("{base}/api/profile"))
+        .header("Origin", "https://any.example")
+        .header("Access-Control-Request-Method", "PUT")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response
+            .headers()
+            .get("access-control-allow-origin")
+            .unwrap(),
+        "*"
+    );
+
+    // Production list behavior is unchanged: exact allowlisted origins only.
+    let dir = tempdir();
+    let base = spawn_with_app_origin(
+        &dir,
+        "https://bm.piggy.link, *, https://preview.example.pages.dev",
+    )
+    .await;
+    for origin in ["https://bm.piggy.link", "https://preview.example.pages.dev"] {
+        let response = http
+            .request(reqwest::Method::OPTIONS, format!("{base}/api/profile"))
+            .header("Origin", origin)
+            .header("Access-Control-Request-Method", "PUT")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+        assert_eq!(
+            response
+                .headers()
+                .get("access-control-allow-origin")
+                .unwrap(),
+            origin
+        );
+    }
+    let response = http
+        .request(reqwest::Method::OPTIONS, format!("{base}/api/profile"))
+        .header("Origin", "https://evil.example")
+        .header("Access-Control-Request-Method", "PUT")
+        .send()
+        .await
+        .unwrap();
+    assert!(response
+        .headers()
+        .get("access-control-allow-origin")
+        .is_none());
+}
+
+#[tokio::test]
+async fn oidc_success_callback_on_bm_profile_host_appends_session_id() {
+    let dir = tempdir();
+    let (issuer, provider) = mock_oidc_success_provider().await;
+    let base = spawn_with_oidc(
+        &dir,
+        "https://bm.piggy.link, https://preview.example.pages.dev",
+        &issuer,
+    )
+    .await;
+    let http = no_redirect_client().await;
+
+    // bm-profile host with no app_origin: the selected origin defaults to the
+    // first allowlisted origin (bm.piggy.link), but the callback host is not
+    // the legacy app host, so the success redirect keeps exactly one
+    // server-issued session_id.
+    let mut login_url = url::Url::parse(&format!("{base}/api/auth/login")).unwrap();
+    login_url
+        .query_pairs_mut()
+        .append_pair("return_to", "/menu");
+    let response = http
+        .get(login_url)
+        .header("Host", "bm-profile.piggy.link")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        303,
+        "login: {}",
+        response.text().await.unwrap_or_default()
+    );
+    let tx = latest_transaction(&dir);
+    *provider.nonce.lock().unwrap() = tx["nonce"].as_str().unwrap().to_string();
+    let state = tx["state"].as_str().unwrap();
+    let cookie = cookie_from_response(&response);
+    let callback = http
+        .get(format!(
+            "{base}/api/auth/oidc/callback?code=code-profile&state={state}"
+        ))
+        .header("Host", "bm-profile.piggy.link")
+        .header("Cookie", cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        callback.status(),
+        303,
+        "callback: {}",
+        callback.text().await.unwrap_or_default()
+    );
+    let location = callback
+        .headers()
+        .get("location")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    let parsed = url::Url::parse(location).unwrap();
+    assert_eq!(
+        parsed.origin().ascii_serialization(),
+        "https://bm.piggy.link"
+    );
+    assert_eq!(parsed.path(), "/menu");
+    assert_eq!(location.matches("session_id=").count(), 1);
+    assert_eq!(callback.headers().get("cache-control").unwrap(), "no-store");
+    assert_eq!(
+        callback.headers().get("referrer-policy").unwrap(),
+        "no-referrer"
+    );
+    let cookies: Vec<_> = callback
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .map(|v| v.to_str().unwrap().to_string())
+        .collect();
+    assert!(cookies
+        .iter()
+        .any(|c| c.starts_with("__Host-bm_session=") && !c.starts_with("__Host-bm_session=;")));
+    assert!(cookies.iter().any(|c| c.starts_with("__Host-bm_oidc=;")));
+
+    // bm-profile host with a preview app_origin returns to that origin with
+    // exactly one session_id.
+    let mut login_url = url::Url::parse(&format!("{base}/api/auth/login")).unwrap();
+    login_url
+        .query_pairs_mut()
+        .append_pair("return_to", "/menu")
+        .append_pair("app_origin", "https://preview.example.pages.dev");
+    let response = http
+        .get(login_url)
+        .header("Host", "bm-profile.piggy.link")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 303);
+    let tx = latest_transaction(&dir);
+    *provider.nonce.lock().unwrap() = tx["nonce"].as_str().unwrap().to_string();
+    let state = tx["state"].as_str().unwrap();
+    let cookie = cookie_from_response(&response);
+    let callback = http
+        .get(format!(
+            "{base}/api/auth/oidc/callback?code=code-profile-2&state={state}"
+        ))
+        .header("Host", "bm-profile.piggy.link")
+        .header("Cookie", cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(callback.status(), 303);
+    let location = callback
+        .headers()
+        .get("location")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    let parsed = url::Url::parse(location).unwrap();
+    assert_eq!(
+        parsed.origin().ascii_serialization(),
+        "https://preview.example.pages.dev"
+    );
+    assert_eq!(location.matches("session_id=").count(), 1);
+}
