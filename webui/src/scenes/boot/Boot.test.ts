@@ -169,6 +169,24 @@ test("strict double create before engine ready creates and finishes exactly once
   assert.deepEqual(events, ["create:Player", "sync", "done", "legacy"]);
 });
 
+test("create hands the submit lock to the welcome choices", async () => {
+  const submitting = { current: false };
+  const deps = {
+    hasProfile: () => false,
+    createProfile: () => undefined,
+    startProfileSync: () => undefined,
+    ready: async () => undefined,
+    flush: async () => undefined,
+    authenticated: () => false,
+    markDone: () => undefined,
+    markLegacyDevice: () => undefined,
+  };
+  assert.equal(await createFirstLaunchProfile("Player", deps, submitting), "welcome");
+  // BootController releases create's lock before exposing the next action.
+  submitting.current = false;
+  assert.equal(await createFirstLaunchProfile("Player", deps, submitting), "welcome");
+});
+
 test("strict double authenticated create calls finish/onReady once", async () => {
   const engine = deferred();
   let ready = 0;

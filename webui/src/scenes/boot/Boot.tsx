@@ -321,7 +321,12 @@ export function BootController({ resume, onReady }: { resume: boolean; onReady: 
         markLegacyDevice: markLegacyChoice,
       }, submitting);
       if (next === "ready") finish();
-      else setStage(next);
+      else {
+        // The create submit owns the lock only until welcome is visible;
+        // guest/login must acquire it independently on the next click.
+        submitting.current = false;
+        setStage(next);
+      }
     } catch (err) {
       setError(String((err as Error).message ?? err));
       setStage("error");
