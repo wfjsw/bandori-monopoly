@@ -76,8 +76,17 @@ export function hasFirstLaunchChoice(): boolean {
   return account.get(FIRST_LAUNCH_CHOICE_KEY) === "done";
 }
 
+export function hasPendingFirstLaunchChoice(): boolean {
+  return account.get(FIRST_LAUNCH_CHOICE_KEY) === "pending";
+}
+
 export function markFirstLaunchChoice(): void {
   account.set(FIRST_LAUNCH_CHOICE_KEY, "done");
+}
+
+/** A profile which existed before first-launch choices is never a new guest. */
+export function markFirstLaunchLegacyChoice(): void {
+  account.set(FIRST_LAUNCH_CHOICE_KEY, "legacy");
 }
 
 export function createProfile(name: string): PlayerProfile {
@@ -89,6 +98,12 @@ export function createProfile(name: string): PlayerProfile {
   p.homePersona = DEFAULT_HOME_PERSONA;
   p.seenRulesVersion = RULES_VERSION;
   return save(JSON.stringify(p));
+}
+
+/** Only this explicit new-device path may enter the pending welcome state. */
+export function createProfileFirstLaunch(name: string): PlayerProfile {
+  account.set(FIRST_LAUNCH_CHOICE_KEY, "pending");
+  return createProfile(name);
 }
 
 export function updateProfile(json: string): PlayerProfile {

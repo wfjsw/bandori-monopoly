@@ -9,18 +9,62 @@ const { initSync } = await import("../../wasm/glue.js");
 initSync({ module: readFileSync(new URL("../../wasm/glue_bg.wasm", import.meta.url)) });
 const { createElement } = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
-const { Boot, firstLaunchStage, prepareFirstLaunchProfile } = await import("./Boot.tsx");
+const { Boot, firstLaunchStage, prepareFirstLaunchProfile, resolveFirstLaunch, finishFirstLaunchChoice } = await import("./Boot.tsx");
 const { loginAfterProfileFlush } = await import("../menu/Account.tsx");
 
-test("first launch decision covers new, legacy, chosen and authenticated profiles", () => {
+test("first launch decision distinguishes pending, old, done and legacy profiles", () => {
   assert.equal(firstLaunchStage(false, false, false), "create");
-  assert.equal(firstLaunchStage(false, false, true), "create");
-  assert.equal(firstLaunchStage(true, true, false), "ready");
-  assert.equal(firstLaunchStage(true, true, true), "ready");
+  assert.equal(firstLaunchStage(true, false, false), "ready");
+  assert.equal(firstLaunchStage(true, true, false), "welcome");
   assert.equal(firstLaunchStage(true, false, true), "ready");
-  // Legacy profiles are marked by Boot once their engine load completes.
-  assert.equal(firstLaunchStage(true, true, false), "ready");
-  assert.equal(firstLaunchStage(true, false, false), "welcome");
+  assert.equal(firstLaunchStage(true, true, true), "ready");
+});
+
+function launchFixture(authenticated = false) {
+  const writes: string[] = [];
+  const deps = {
+    hasProfile: () => true,
+    hasPending: () => false,
+    authenticated: () => authenticated,
+    flush: async () => undefined,
+    markDone: () => writes.push("done"),
+    markLegacy: () => writes.push("legacy"),
+    markLegacyDevice: () => writes.push("device"),
+  };
+  return { writes, deps };
+}
+
+test("old profile with no choice key is marked legacy only after session flush", async () => {
+  const { writes, deps } = launchFixture();
+  assert.equal(await resolveFirstLaunch(deps), "ready");
+  assert.deepEqual(writes, ["legacy", "device"]);
+  assert.equal(await resolveFirstLaunch(deps), "ready");
+  assert.deepEqual(writes, ["legacy", "device", "legacy", "device"]);
+});
+
+test("authenticated profile waits for async session and never flashes welcome", async () => {
+  let authenticated = false;
+  let release!: () => void;
+  const flushed = new Promise<void>((resolve) => { release = resolve; });
+  const { writes, deps } = launchFixture();
+  deps.authenticated = () => authenticated;
+  deps.flush = () => flushed;
+  let stage: string | undefined;
+  const resolving = resolveFirstLaunch(deps).then((next) => { stage = next; });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(stage, undefined);
+  authenticated = true;
+  release();
+  await resolving;
+  assert.equal(stage, "ready");
+  assert.deepEqual(writes, ["done", "device"]);
+});
+
+test("session failure does not masquerade as an engine error or misclassify legacy", async () => {
+  const { writes, deps } = launchFixture();
+  deps.flush = async () => { throw new Error("offline"); };
+  assert.equal(await resolveFirstLaunch(deps), "ready");
+  assert.deepEqual(writes, ["legacy", "device"]);
 });
 
 test("shared create and sync is idempotent across repeat submit/remount", () => {
@@ -60,6 +104,33 @@ test("welcome has two accessible primary buttons and concise save wording", () =
 });
 
 test("the choice key is not reset by logout, so the next launch is ready", () => {
-  assert.equal(firstLaunchStage(true, true, false), "ready");
-  assert.equal(firstLaunchStage(true, true, true), "ready");
+  assert.equal(firstLaunchStage(true, false, false), "ready");
+  assert.equal(firstLaunchStage(true, false, true), "ready");
+});
+
+test("failed initial save stays pending and guest retry commits choice once", async () => {
+  const events: string[] = [];
+  let phase = "error";
+  const deps = {
+    phase: () => phase,
+    refresh: async () => { events.push("refresh"); phase = "saved"; },
+    flush: async () => { events.push("flush"); },
+    markDone: () => events.push("done"),
+    markLegacyDevice: () => events.push("legacy"),
+  };
+  await assert.rejects(finishFirstLaunchChoice({
+    ...deps,
+    refresh: async () => { events.push("refresh"); },
+    flush: async () => { events.push("flush"); throw new Error("offline"); },
+  }), /offline/);
+  assert.equal(events.includes("done"), false);
+  await finishFirstLaunchChoice(deps);
+  await finishFirstLaunchChoice(deps);
+  assert.deepEqual(events.filter((event) => event === "done"), ["done", "done"]);
+});
+
+test("welcome failure rendering stays on welcome rather than engine error", () => {
+  const html = renderToStaticMarkup(createElement(Boot, { stage: "welcome", progress: 1, busy: false }));
+  assert.match(html, /welcome-title/);
+  assert.doesNotMatch(html, /class="error"/);
 });

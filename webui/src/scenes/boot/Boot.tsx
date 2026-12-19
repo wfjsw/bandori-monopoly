@@ -11,9 +11,9 @@ import { loadCardLocales } from "../../i18n";
 import { playSceneBgm, unlockAudio } from "../../core/audio";
 import { engineReady, loadGameData } from "../../core/data";
 import { preloadImage } from "../../core/preload";
-import { createProfile, hasFirstLaunchChoice, hasProfile, loadProfile, markFirstLaunchChoice, startProfileSync } from "../../core/store";
+import { createProfileFirstLaunch, hasPendingFirstLaunchChoice, hasProfile, loadProfile, markFirstLaunchChoice, markFirstLaunchLegacyChoice, startProfileSync } from "../../core/store";
 import { warmSoloAfterSources } from "../../game/session";
-import { flushProfileSync, profileSync } from "../../core/profileSync";
+import { flushProfileSync, profileSync, refreshProfileSync } from "../../core/profileSync";
 import { login } from "../../net/oidc";
 import { Btn } from "../../ui/Button";
 import { toast } from "../../ui/Toast";
@@ -141,16 +141,11 @@ type Stage = "loading" | "create" | "welcome" | "error";
 type FirstLaunchStage = "create" | "welcome" | "ready";
 const LEGACY_CHOICE_KEY = "firstLaunchLegacyChoice";
 
-/** A cached profile is enough for legacy devices. The choice key covers a
- * newly-created guest after refresh/logout; an existing account never sees the
- * guest welcome even if this device has not written the key yet. */
-export function firstLaunchStage(profileExists: boolean, choiceMade: boolean, authenticated: boolean): FirstLaunchStage {
+/** Only a profile created by this feature with `pending` may see welcome.
+ * `done`, `legacy`, and an old profile with no key are all ready. */
+export function firstLaunchStage(profileExists: boolean, pending: boolean, authenticated: boolean): FirstLaunchStage {
   if (!profileExists) return "create";
-  return choiceMade || authenticated ? "ready" : "welcome";
-}
-
-function hasLegacyChoice(): boolean {
-  return localStorage.getItem(LEGACY_CHOICE_KEY) === "done";
+  return pending && !authenticated ? "welcome" : "ready";
 }
 
 function markLegacyChoice(): void {
@@ -161,6 +156,49 @@ export interface FirstLaunchProfileDeps {
   hasProfile: () => boolean;
   createProfile: (name: string) => unknown;
   startProfileSync: () => void;
+}
+
+export interface FirstLaunchResolveDeps {
+  hasProfile: () => boolean;
+  hasPending: () => boolean;
+  authenticated: () => boolean;
+  flush: () => Promise<void>;
+  markDone: () => void;
+  markLegacy: () => void;
+  markLegacyDevice: () => void;
+}
+
+/** Resolve the session before looking at authenticated, but never turn a
+ * missing session cache into a new-user welcome. Save errors stay local to
+ * profileSync and do not replace the engine loading/error screen. */
+export async function resolveFirstLaunch(deps: FirstLaunchResolveDeps): Promise<FirstLaunchStage> {
+  if (!deps.hasProfile()) return "create";
+  await deps.flush().catch(() => undefined);
+  if (deps.authenticated()) {
+    deps.markDone();
+    deps.markLegacyDevice();
+    return "ready";
+  }
+  if (deps.hasPending()) return "welcome";
+  deps.markLegacy();
+  deps.markLegacyDevice();
+  return "ready";
+}
+
+export interface FirstLaunchChoiceDeps {
+  phase: () => string;
+  refresh: () => Promise<void>;
+  flush: () => Promise<void>;
+  markDone: () => void;
+  markLegacyDevice: () => void;
+}
+
+/** Commit the choice only after the new guest save is confirmed. */
+export async function finishFirstLaunchChoice(deps: FirstLaunchChoiceDeps): Promise<void> {
+  if (deps.phase() === "error") await deps.refresh();
+  await deps.flush();
+  deps.markDone();
+  deps.markLegacyDevice();
 }
 
 /** Both welcome buttons use this same initialization. The caller's guard and
@@ -193,12 +231,20 @@ function useBootAssets(opts: {
       setStage("error");
     };
     loadAll((v) => alive && setP(v), resume)
-      .then(() => {
+      .then(async () => {
         if (!alive) return;
         playSceneBgm("boot");
         // A profile from before the choice feature is an existing player, not a
         // half-created new device. New profiles enter through create -> welcome.
-        const first = firstLaunchStage(hasProfile(), hasFirstLaunchChoice() || hasLegacyChoice(), profileSync.getState().session?.authenticated === true);
+        const first = await resolveFirstLaunch({
+          hasProfile,
+          hasPending: hasPendingFirstLaunchChoice,
+          authenticated: () => profileSync.getState().session?.authenticated === true,
+          flush: flushProfileSync,
+          markDone: markFirstLaunchChoice,
+          markLegacy: markFirstLaunchLegacyChoice,
+          markLegacyDevice: markLegacyChoice,
+        });
         if (first !== "ready") return setStage(first);
         // No tap gate: keep a deep route, or land on the menu. Deliberately no
         // `unlockAudio` here -- that would flip `unlocked` before a gesture and
@@ -237,8 +283,7 @@ export function BootController({ resume, onReady }: { resume: boolean; onReady: 
     try {
       await engineReady;
       created.current = true;
-      markLegacyChoice();
-      prepareFirstLaunchProfile(name, { hasProfile, createProfile, startProfileSync });
+      prepareFirstLaunchProfile(name, { hasProfile, createProfile: createProfileFirstLaunch, startProfileSync });
       // Establish the account/guest identity before deciding whether the new
       // welcome is necessary. A save error is not an engine boot error.
       await flushProfileSync().catch(() => undefined);
@@ -263,11 +308,25 @@ export function BootController({ resume, onReady }: { resume: boolean; onReady: 
     onReady();
   };
 
-  const guest = () => {
+  const guest = async () => {
     if (busy) return;
-    markFirstLaunchChoice();
-    markLegacyChoice();
-    finish();
+    setBusy(true);
+    try {
+      // A failed initial import must be retried before the choice is durable;
+      // otherwise a guest button can hide an unsaved profile forever.
+      await finishFirstLaunchChoice({
+        phase: () => profileSync.getState().phase,
+        refresh: refreshProfileSync,
+        flush: flushProfileSync,
+        markDone: markFirstLaunchChoice,
+        markLegacyDevice: markLegacyChoice,
+      });
+      finish();
+    } catch {
+      // profileSync publishes the save failure; stay on welcome to retry.
+    } finally {
+      setBusy(false);
+    }
   };
 
   const beginLogin = async () => {
@@ -276,9 +335,13 @@ export function BootController({ resume, onReady }: { resume: boolean; onReady: 
     try {
       // The guest has been created and imported above; flush any later edits
       // before OIDC leaves the page, then remember the choice before redirect.
-      await flushProfileSync();
-      markFirstLaunchChoice();
-      markLegacyChoice();
+      await finishFirstLaunchChoice({
+        phase: () => profileSync.getState().phase,
+        refresh: refreshProfileSync,
+        flush: flushProfileSync,
+        markDone: markFirstLaunchChoice,
+        markLegacyDevice: markLegacyChoice,
+      });
       login();
     } catch {
       // profileSync publishes the save failure; stay on the welcome to retry.
