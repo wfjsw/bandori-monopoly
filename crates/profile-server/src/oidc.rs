@@ -60,7 +60,10 @@ pub struct Oidc {
 }
 
 impl Oidc {
-    pub fn new(config: OidcConfig) -> ApiResult<Self> {
+    pub fn new(mut config: OidcConfig) -> ApiResult<Self> {
+        // BM_APP_ORIGIN is validated and normalized once at startup; CORS and
+        // every OIDC origin selection use the same canonical list.
+        config.app_origin = parse_app_origins(&config.app_origin).join(",");
         let mut http =
             openidconnect::reqwest::Client::builder().timeout(std::time::Duration::from_secs(15));
         if let Some(origin) = config
@@ -270,23 +273,42 @@ pub(crate) fn normalize_app_origin(raw: &str) -> Option<String> {
     Some(url.origin().ascii_serialization())
 }
 
-fn allowed_app_origins(config: &OidcConfig) -> Vec<String> {
-    config
-        .app_origin
+/// Split BM_APP_ORIGIN into exact, normalized origins. Empty and malformed
+/// entries and an explicit wildcard are dropped with a startup warning so the
+/// CORS layer and the OIDC allowlist always agree (the allowlist is validated
+/// once here instead of being re-interpreted per request).
+pub fn parse_app_origins(raw: &str) -> Vec<String> {
+    let mut origins: Vec<String> = Vec::new();
+    for entry in raw
         .split(',')
-        .filter_map(normalize_app_origin)
-        .collect()
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty())
+    {
+        if entry == "*" {
+            eprintln!("BM_APP_ORIGIN wildcard entry ignored (must be explicit): {entry}");
+            continue;
+        }
+        match normalize_app_origin(entry) {
+            Some(origin) => {
+                if !origins.contains(&origin) {
+                    origins.push(origin);
+                }
+            }
+            None => eprintln!("BM_APP_ORIGIN entry ignored (malformed): {entry}"),
+        }
+    }
+    origins
+}
+
+fn allowed_app_origins(config: &OidcConfig) -> Vec<String> {
+    parse_app_origins(&config.app_origin)
 }
 
 fn legacy_app_origin(config: &OidcConfig) -> String {
-    config
-        .app_origin
-        .split(',')
-        .next()
-        .unwrap_or("")
-        .trim()
-        .trim_end_matches('/')
-        .to_string()
+    allowed_app_origins(config)
+        .first()
+        .cloned()
+        .unwrap_or_default()
 }
 
 /// Choose the app origin for this login transaction. Only an exact entry in
@@ -363,7 +385,11 @@ fn app_return_url_with_session_for(
     } else {
         format!("{origin}{return_to}")
     };
-    let mut url = url::Url::parse(&absolute).expect("app origin and validated return path");
+    let Ok(mut url) = url::Url::parse(&absolute) else {
+        // Validated origins and return paths normally parse; never panic in a
+        // request if a deployment value still slips through.
+        return absolute;
+    };
     // The callback URL carries exactly one server-issued session_id. Strip
     // any reserved parameter that a pre-fix transaction may still contain.
     let kept: Vec<(String, String)> = url
@@ -922,6 +948,20 @@ mod tests {
             super::normalize_app_origin("https://preview.example.pages.dev//"),
             None
         );
+    }
+
+    #[test]
+    fn shared_origin_parse_normalizes_dedupes_and_drops_bad_entries() {
+        assert_eq!(
+            super::parse_app_origins(
+                "https://bm.piggy.link/, *, https://Preview.Example.pages.dev, bad url, https://bm.piggy.link, https://preview.example.pages.dev/"
+            ),
+            vec![
+                "https://bm.piggy.link".to_string(),
+                "https://preview.example.pages.dev".to_string(),
+            ]
+        );
+        assert!(super::parse_app_origins(" , ").is_empty());
     }
 
     #[test]

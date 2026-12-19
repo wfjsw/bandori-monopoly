@@ -48,6 +48,12 @@ async fn main() {
     let store = Store::open(&data_dir)
         .unwrap_or_else(|e| panic!("cannot open {}: {e}", data_dir.display()));
     eprintln!("profile data: {}", data_dir.display());
+    // Validate and normalize BM_APP_ORIGIN once; CORS and OIDC share the list.
+    let raw_app_origin = std::env::var("BM_APP_ORIGIN").unwrap_or_default();
+    let app_origin = profile_server::oidc::parse_app_origins(&raw_app_origin).join(",");
+    if app_origin.is_empty() {
+        eprintln!("BM_APP_ORIGIN is empty or has no valid origins; CORS falls back to wildcard");
+    }
     let oidc = if let Ok(issuer) = std::env::var("BM_OIDC_ISSUER") {
         Some(
             Oidc::new(OidcConfig {
@@ -56,7 +62,7 @@ async fn main() {
                 client_secret: std::env::var("BM_OIDC_CLIENT_SECRET")
                     .expect("BM_OIDC_CLIENT_SECRET"),
                 redirect_uri: std::env::var("BM_OIDC_REDIRECT_URI").expect("BM_OIDC_REDIRECT_URI"),
-                app_origin: std::env::var("BM_APP_ORIGIN").expect("BM_APP_ORIGIN"),
+                app_origin: app_origin.clone(),
                 project_id: std::env::var("BM_OIDC_PROJECT_ID").expect("BM_OIDC_PROJECT_ID"),
                 api_origin: std::env::var("BM_OIDC_API_ORIGIN").ok(),
             })
@@ -70,7 +76,7 @@ async fn main() {
         sessions,
         oidc,
         store,
-        app_origin: std::env::var("BM_APP_ORIGIN").unwrap_or_else(|_| "".into()),
+        app_origin,
         secret: secret.into_bytes(),
         started: profile_server::now(),
         clock: profile_server::now,

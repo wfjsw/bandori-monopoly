@@ -465,13 +465,43 @@ pub struct NewServer {
     pub note: String,
 }
 
+/// Uploads and server-directory mutations authenticated by a session-bound
+/// ticket presented through the browser cookie (no Authorization: Bearer)
+/// must send the local session CSRF token. Explicit Bearer requests (Pages
+/// opaque sessions, cross-origin clients, legacy name-only tickets and game
+/// tickets) keep their existing contract: a browser cannot attach
+/// Authorization cross-site without a CORS preflight.
+fn cookie_csrf(
+    app: &App,
+    headers: &header::HeaderMap,
+    claims: &profile_token::Claims,
+) -> ApiResult<()> {
+    let bearer = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .map(str::trim)
+        .unwrap_or("");
+    if !bearer.is_empty() || claims.session_id.is_empty() {
+        return Ok(());
+    }
+    let session = app
+        .sessions
+        .session(&claims.session_id, app.now())?
+        .ok_or_else(ApiError::unauthorized)?;
+    oidc::csrf(headers, &session)?;
+    Ok(())
+}
+
 /// Mutations require a session (a free, name-only one): the directory is
 /// shared, so anonymous clients must not be able to wipe or inject entries.
 pub async fn add_server(
     State(app): S,
-    Auth(_claims): Auth,
+    headers: header::HeaderMap,
+    Auth(claims): Auth,
     Json(req): Json<NewServer>,
 ) -> ApiResult<Json<GameServer>> {
+    cookie_csrf(&app, &headers, &claims)?;
     if req.name.trim().is_empty() {
         return Err(ApiError::bad(Msg::new("err.server.name")));
     }
@@ -480,9 +510,11 @@ pub async fn add_server(
 
 pub async fn remove_server(
     State(app): S,
-    Auth(_claims): Auth,
+    headers: header::HeaderMap,
+    Auth(claims): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<Json<serde_json::Value>> {
+    cookie_csrf(&app, &headers, &claims)?;
     if !app.store.remove_server(&id)? {
         return Err(ApiError::not_found("err.server.unknown"));
     }
@@ -534,10 +566,12 @@ pub struct UploadQuery {
 /// only a label; the server cleans it before using it as a path component.
 pub async fn put_upload(
     State(app): S,
+    headers: header::HeaderMap,
     Auth(claims): Auth,
     Query(q): Query<UploadQuery>,
     body: Bytes,
 ) -> ApiResult<Json<UploadView>> {
+    cookie_csrf(&app, &headers, &claims)?;
     if body.is_empty() {
         return Err(ApiError::bad("err.upload.empty"));
     }
@@ -550,9 +584,11 @@ pub async fn put_upload(
 
 pub async fn remove_upload(
     State(app): S,
+    headers: header::HeaderMap,
     Auth(claims): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<Json<serde_json::Value>> {
+    cookie_csrf(&app, &headers, &claims)?;
     if !app.store.remove_upload(&id, &claims.sub)? {
         return Err(ApiError::not_found("err.upload.unknown"));
     }
@@ -612,24 +648,13 @@ fn mime_for(file: &str) -> &'static str {
 /// value keeps the permissive same-origin fallback. Never combine a wildcard
 /// with credentials.
 pub fn cors_layer(app_origin: &str) -> CorsLayer {
-    let origins: Vec<header::HeaderValue> = app_origin
-        .split(',')
-        .map(str::trim)
-        .filter(|origin| !origin.is_empty())
-        .filter_map(|origin| {
-            if origin == "*" {
-                panic!("BM_APP_ORIGIN must be explicit, not a wildcard");
-            }
-            match oidc::normalize_app_origin(origin) {
-                Some(normalized) => Some(
-                    normalized
-                        .parse::<header::HeaderValue>()
-                        .expect("normalized BM_APP_ORIGIN"),
-                ),
-                None => {
-                    eprintln!("BM_APP_ORIGIN entry ignored (malformed): {origin}");
-                    None
-                }
+    let origins: Vec<header::HeaderValue> = oidc::parse_app_origins(app_origin)
+        .into_iter()
+        .filter_map(|origin| match origin.parse::<header::HeaderValue>() {
+            Ok(value) => Some(value),
+            Err(_) => {
+                eprintln!("BM_APP_ORIGIN entry ignored (invalid header value): {origin}");
+                None
             }
         })
         .collect();

@@ -2309,3 +2309,122 @@ async fn oidc_success_callback_preview_appends_one_session_id_and_legacy_omits_i
         .iter()
         .any(|c| c.starts_with("__Host-bm_session=") && !c.starts_with("__Host-bm_session=;")));
 }
+
+#[tokio::test]
+async fn cookie_auth_upload_and_server_mutations_require_csrf() {
+    let dir = tempdir();
+    let account = Store::open(&dir)
+        .unwrap()
+        .ensure_identity(
+            "https://issuer.example",
+            "cookie-csrf-user",
+            "CookieCsrf",
+            profile_server::now(),
+        )
+        .unwrap();
+    let (id, csrf) = oidc_session(&dir, &account.id);
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let host_cookie = format!("__Host-bm_session={id}");
+    // POST /api/session with the opaque cookie mints a session-bound ticket
+    // in the legacy bm_profile cookie; that cookie is the cookie-auth path
+    // for uploads and the server directory.
+    let minted: Value = http
+        .post(format!("{base}/api/session"))
+        .header("Cookie", &host_cookie)
+        .json(&json!({"player": "CookieCsrf"}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let ticket = minted["token"].as_str().unwrap().to_string();
+    assert_eq!(
+        profile_token::verify(SECRET, &ticket).unwrap().session_id,
+        id
+    );
+    let cookie = format!("bm_profile={ticket}");
+
+    // Cookie-only upload: rejected without CSRF, accepted with it.
+    let response = http
+        .post(format!("{base}/api/uploads?name=c.wasm&kind=ruleset"))
+        .header("Cookie", &cookie)
+        .body("cookie bytes")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 403, "cookie upload needs CSRF");
+    let response = http
+        .post(format!("{base}/api/uploads?name=c.wasm&kind=ruleset"))
+        .header("Cookie", &cookie)
+        .header("X-CSRF-Token", &csrf)
+        .body("cookie bytes")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let upload: Value = response.json().await.unwrap();
+    let upload_id = upload["id"].as_str().unwrap().to_string();
+    let response = http
+        .delete(format!("{base}/api/uploads/{upload_id}"))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 403, "cookie delete needs CSRF");
+    let response = http
+        .delete(format!("{base}/api/uploads/{upload_id}"))
+        .header("Cookie", &cookie)
+        .header("X-CSRF-Token", &csrf)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+
+    // Server directory mutations: same cookie CSRF rule.
+    let response = http
+        .post(format!("{base}/api/servers"))
+        .header("Cookie", &cookie)
+        .json(&json!({"name": "S", "url": "https://s.example"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 403, "cookie server add needs CSRF");
+    let response = http
+        .post(format!("{base}/api/servers"))
+        .header("Cookie", &cookie)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({"name": "S", "url": "https://s.example"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let server: Value = response.json().await.unwrap();
+    let server_id = server["id"].as_str().unwrap().to_string();
+    let response = http
+        .delete(format!("{base}/api/servers/{server_id}"))
+        .header("Cookie", &cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 403);
+    let response = http
+        .delete(format!("{base}/api/servers/{server_id}"))
+        .header("Cookie", &cookie)
+        .header("X-CSRF-Token", &csrf)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+
+    // Opaque Bearer uploads stay CSRF-free (Pages/cross-origin path).
+    let response = http
+        .post(format!("{base}/api/uploads?name=b.wasm&kind=ruleset"))
+        .header("Authorization", format!("Bearer {id}"))
+        .body("bearer bytes")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+}

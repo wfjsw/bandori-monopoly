@@ -95,7 +95,7 @@ impl FromRequestParts<Arc<App>> for Auth {
                 purpose: String::new(),
                 audience: String::new(),
                 game_aliases: Vec::new(),
-                session_id: String::new(),
+                session_id: session.id.clone(),
             }));
         }
         Err(ApiError::unauthorized())
