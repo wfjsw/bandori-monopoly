@@ -194,7 +194,7 @@ pub async fn create_guest(State(app): S, headers: header::HeaderMap) -> ApiResul
             app.store.update_account(touched)?;
         }
         return Ok((
-            [] as [(header::HeaderName, String); 0],
+            [(header::CACHE_CONTROL, "no-store".to_string())],
             Json(
                 serde_json::json!({"authenticated": !existing.issuer.is_empty(), "guest": existing.issuer.is_empty(), "token": existing.id, "csrfToken": existing.csrf, "account": AccountView::from(&account), "profile": account.profile}),
             ),
@@ -204,7 +204,10 @@ pub async fn create_guest(State(app): S, headers: header::HeaderMap) -> ApiResul
     let account = app.store.create_guest(app.now())?;
     let session = app.sessions.create_guest_session(&account.id, app.now())?;
     Ok((
-        [(header::SET_COOKIE, session::guest_cookie(&session.id))],
+        [
+            (header::SET_COOKIE, session::guest_cookie(&session.id)),
+            (header::CACHE_CONTROL, "no-store".to_string()),
+        ],
         Json(
             serde_json::json!({"authenticated": false, "guest": true, "token": session.id, "csrfToken": session.csrf, "account": AccountView::from(&account)}),
         ),
@@ -221,10 +224,16 @@ pub async fn guest_logout(
     let session = oidc::require_session(&app, &headers)?;
     oidc::csrf(&headers, &session)?;
     app.sessions.remove_session(&session.id)?;
-    Ok((
-        [(header::SET_COOKIE, session::clear_session_cookie())],
-        Json(serde_json::json!({"ok": true})),
-    ))
+    let mut response = Json(serde_json::json!({"ok": true})).into_response();
+    response.headers_mut().append(
+        header::SET_COOKIE,
+        header::HeaderValue::from_str(&session::clear_session_cookie()).expect("cookie"),
+    );
+    response.headers_mut().append(
+        header::SET_COOKIE,
+        header::HeaderValue::from_str(&clear_profile_cookie()).expect("cookie"),
+    );
+    Ok(response)
 }
 
 /// Short-lived, purpose-scoped game credentials. The browser sends its
@@ -298,7 +307,9 @@ pub async fn create_session(
     if app.store.account_is_linked(&account.id) {
         let legacy = auth::legacy_claims(&app, &headers);
         if !legacy.is_some_and(|claims| claims.sub == account.id)
-            && !local.is_some_and(|session| session.account_id == account.id)
+            && !local
+                .as_ref()
+                .is_some_and(|session| session.account_id == account.id)
         {
             return Err(ApiError::unauthorized());
         }
@@ -312,6 +323,17 @@ pub async fn create_session(
             &account.cn_id,
             &claims.game_aliases,
             app.now(),
+        )
+    } else if let Some(session) = local.as_ref() {
+        profile_token::mint_session(
+            &app.secret,
+            &account.id,
+            &account.name,
+            &account.persona,
+            &account.cn_id,
+            &session.id,
+            app.now(),
+            session.expires,
         )
     } else {
         profile_token::mint_now(
@@ -333,27 +355,51 @@ pub async fn create_session(
     Ok(([(header::SET_COOKIE, cookie)], Json(body)))
 }
 
-/// `GET /api/session` -- the identity behind the presented ticket.
-pub async fn get_session(State(app): S, Auth(claims): Auth) -> ApiResult<Json<SessionView>> {
+/// `GET /api/session` -- the identity behind the presented ticket. A legacy
+/// (unbound) ticket caller keeps receiving a fresh legacy ticket. An opaque
+/// local session receives a ticket bound to that session, so logout revokes
+/// it and profile writes with it still require the session's CSRF.
+pub async fn get_session(
+    State(app): S,
+    headers: header::HeaderMap,
+    Auth(claims): Auth,
+) -> ApiResult<Json<SessionView>> {
     let account = app
         .store
         .account(&claims.sub)
         .ok_or_else(ApiError::unauthorized)?;
-    let token = profile_token::mint_now(
-        &app.secret,
-        &account.id,
-        &account.name,
-        &account.persona,
-        &account.cn_id,
-    )
+    let local = oidc::local_session(&app, &headers)?;
+    let token = if let Some(session) = local.filter(|s| s.account_id == account.id) {
+        profile_token::mint_session(
+            &app.secret,
+            &account.id,
+            &account.name,
+            &account.persona,
+            &account.cn_id,
+            &session.id,
+            app.now(),
+            session.expires,
+        )
+    } else {
+        profile_token::mint_now(
+            &app.secret,
+            &account.id,
+            &account.name,
+            &account.persona,
+            &account.cn_id,
+        )
+    }
     .map_err(|e| ApiError::internal(e.to_string()))?;
     Ok(Json(view(token, &account)))
 }
 
+pub fn clear_profile_cookie() -> String {
+    format!("{COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0")
+}
+
 pub async fn logout() -> impl IntoResponse {
-    let cookie = format!("{COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
     (
-        [(header::SET_COOKIE, cookie)],
+        [(header::SET_COOKIE, clear_profile_cookie())],
         Json(serde_json::json!({ "ok": true })),
     )
 }
@@ -570,14 +616,21 @@ pub fn cors_layer(app_origin: &str) -> CorsLayer {
         .split(',')
         .map(str::trim)
         .filter(|origin| !origin.is_empty())
-        .map(|origin| {
-            assert!(
-                origin != "*",
-                "BM_APP_ORIGIN must be explicit, not a wildcard"
-            );
-            origin
-                .parse::<header::HeaderValue>()
-                .expect("BM_APP_ORIGIN")
+        .filter_map(|origin| {
+            if origin == "*" {
+                panic!("BM_APP_ORIGIN must be explicit, not a wildcard");
+            }
+            match oidc::normalize_app_origin(origin) {
+                Some(normalized) => Some(
+                    normalized
+                        .parse::<header::HeaderValue>()
+                        .expect("normalized BM_APP_ORIGIN"),
+                ),
+                None => {
+                    eprintln!("BM_APP_ORIGIN entry ignored (malformed): {origin}");
+                    None
+                }
+            }
         })
         .collect();
     if origins.is_empty() {
@@ -591,11 +644,7 @@ pub fn cors_layer(app_origin: &str) -> CorsLayer {
             ]);
     }
     CorsLayer::new()
-        .allow_origin(if origins.len() == 1 {
-            tower_http::cors::AllowOrigin::exact(origins[0].clone())
-        } else {
-            tower_http::cors::AllowOrigin::list(origins)
-        })
+        .allow_origin(tower_http::cors::AllowOrigin::list(origins))
         .allow_methods([
             axum::http::Method::GET,
             axum::http::Method::POST,

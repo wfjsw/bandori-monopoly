@@ -8,7 +8,7 @@ import displayJson from "../generated/display.json";
 import { t as tr } from "../i18n/t";
 import { toast } from "../ui/Toast";
 import { applyRuleset, fetchRuleset, type RulesetBundle } from "./rulesetLoad";
-import { buildId, buildNameOf, dataBase, isRemote, rulesBase, serverBase, setBuild, setServer } from "../net/server";
+import { buildId, buildNameOf, dataBase, rulesBase, serverBase, setBuild, setServer, usesBundledRules } from "../net/server";
 import { bandLogo, bandLogo2x, charArt, cardArt } from "./assets";
 import { cardFaceTitle } from "./cardFace";
 import type { GroupData, CardData, PersonaData, EventData, TileData, VoiceLine, DisplayFile, Block } from "./types";
@@ -267,12 +267,21 @@ import {
 export const CUSTOM_RULES_MAX = 8 * 1024 * 1024;
 
 /**
- * True when the custom module participates in the ruleset: only on the local
- * bundled path, with no server build selected. With a server or a build
- * chosen, that build wins.
+ * True when the custom module participates in the ruleset: only on the
+ * bundled rules path, with no explicit remote server override and no server
+ * build selected. The split deployment's BM_GAME default still counts as the
+ * bundled path (online play talks to BM_GAME, solo keeps the bundled/custom
+ * rules); a build or an explicit override wins.
  */
 export function customRulesActive(): boolean {
-  return !isRemote() && !buildId();
+  return usesBundledRules();
+}
+
+/** Whether the setup screen should offer the custom-rules picker. It uses the
+ *  same truth as the loader: an explicit remote server or a selected server
+ *  build wins, so uploading there would be silently ignored. */
+export function customRulesAvailable(): boolean {
+  return customRulesActive();
 }
 
 /** The custom module's bytes; null when absent. */
@@ -630,8 +639,13 @@ async function applyChange(change: SourceChange): Promise<void> {
     if (!("build" in change)) setBuild(null);
   }
   if ("build" in change) setBuild(change.build ?? null, change.buildName ?? "");
-  if (change.custom && !(await setCustomRules(change.custom.bytes, change.custom.name))) {
-    throw new Error(tr("solo.buildStoreError"));
+  if (change.custom) {
+    if (!customRulesActive()) {
+      throw new Error(tr("solo.buildCustomUnavailable"));
+    }
+    if (!(await setCustomRules(change.custom.bytes, change.custom.name))) {
+      throw new Error(tr("solo.buildStoreError"));
+    }
   }
   if (change.clearCustom) await clearCustomRules();
 }

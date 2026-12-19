@@ -757,6 +757,8 @@
   "solo.addBot": "添加机器人",
   "solo.bot": "机器人",
   "solo.buildClear": "清除",
+  "solo.buildCustomUnavailable": "自定义规则仅在本站内置规则下生效；选择了远程服务器或规则版本时以服务器为准。",
+  "solo.buildHintCustomUnavailable": "请选择所选服务器提供的规则版本；自定义 .wasm 规则仅适用于本站内置规则。",
   "solo.buildCustom": "自定义规则",
   "solo.buildDefault": "默认",
   "solo.buildEmpty": "规则文件是空的",

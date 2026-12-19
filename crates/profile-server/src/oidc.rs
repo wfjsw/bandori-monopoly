@@ -148,6 +148,10 @@ impl Oidc {
     }
 }
 
+fn header_value(value: impl AsRef<str>) -> axum::http::HeaderValue {
+    axum::http::HeaderValue::from_str(value.as_ref()).expect("header value")
+}
+
 fn oidc(app: &App) -> ApiResult<&Oidc> {
     app.oidc
         .as_ref()
@@ -181,18 +185,34 @@ fn request_redirect_uri(config: &OidcConfig, headers: &HeaderMap) -> String {
     config.redirect_uri.clone()
 }
 
+/// Opaque local session ids are `random_hex(32)`: 64 lowercase hex chars.
+/// Old pre-split bundles send their HMAC game ticket as a Bearer alongside the
+/// legacy cookie, so only a value of that shape is treated as an opaque
+/// session id. A malformed-looking opaque id still does not fall back to the
+/// cookie, while a v1 ticket (or any other bearer) does.
+pub(crate) fn looks_like_opaque_session_id(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
 pub(crate) fn local_session(app: &App, headers: &HeaderMap) -> ApiResult<Option<LocalSession>> {
     // Bearer is preferred for Pages and other cross-origin deployments. Keep
     // the legacy same-origin cookie as a compatibility fallback; an invalid
-    // Bearer never falls back to a different cookie's identity.
+    // opaque Bearer never falls back to a different cookie's identity. A
+    // non-opaque Bearer (legacy v1 game/name ticket) is not an opaque session
+    // id at all, so the legacy cookie remains authoritative.
     let bearer = headers
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "))
         .filter(|v| !v.is_empty());
-    let id = bearer
-        .map(str::to_owned)
-        .or_else(|| cookie_value(headers, SESSION_COOKIE));
+    let id = match bearer {
+        Some(value) if looks_like_opaque_session_id(value) => Some(value.to_owned()),
+        Some(_) => cookie_value(headers, SESSION_COOKIE),
+        None => cookie_value(headers, SESSION_COOKIE),
+    };
     let Some(id) = id else {
         return Ok(None);
     };
@@ -225,7 +245,7 @@ pub(crate) fn csrf(headers: &HeaderMap, session: &LocalSession) -> ApiResult<()>
 /// Normalize an app origin to `scheme://host[:port]`. Only a trailing slash is
 /// normalized; paths, userinfo, query strings, fragments and wildcards are
 /// rejected so allowlist comparisons stay exact.
-fn normalize_app_origin(raw: &str) -> Option<String> {
+pub(crate) fn normalize_app_origin(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.contains('*') || trimmed.contains('@') || trimmed.contains(',')
     {
@@ -274,6 +294,33 @@ fn legacy_app_origin(config: &OidcConfig) -> String {
 /// value falls back to the canonical first entry (fail-closed: the selected
 /// origin always comes from the allowlist). With no configured allowlist the
 /// legacy same-origin relative return is kept.
+/// True when the success redirect is back to the legacy same-origin app and
+/// the legacy cookie already authenticates the page. The old static bundle
+/// does not consume `session_id` (and the URL would retain the session id), so
+/// the callback omits it there. Pages and cross-origin bm-profile logins keep
+/// the one-time handoff.
+fn legacy_same_origin_callback(
+    config: &OidcConfig,
+    app_origin: Option<&str>,
+    headers: &HeaderMap,
+) -> bool {
+    let selected = select_app_origin(config, app_origin);
+    let Some(legacy) = normalize_app_origin(&legacy_app_origin(config)) else {
+        return false;
+    };
+    if selected != legacy {
+        return false;
+    }
+    let legacy_host = url::Url::parse(&legacy)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_ascii_lowercase));
+    let request_host = headers
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .map(|h| h.split(':').next().unwrap_or(h).to_ascii_lowercase());
+    matches!((legacy_host, request_host), (Some(a), Some(b)) if a == b)
+}
+
 fn select_app_origin(config: &OidcConfig, requested: Option<&str>) -> String {
     let allowed = allowed_app_origins(config);
     if let Some(requested) = requested {
@@ -597,40 +644,55 @@ pub async fn callback(
         None::<String>,
         crate::now(),
     )?;
-    Ok((
-        [
-            (header::SET_COOKIE, clear_browser_cookie()),
-            (header::SET_COOKIE, session_cookie(&session.id)),
-            (header::CACHE_CONTROL, "no-store".to_string()),
-            (header::REFERRER_POLICY, "no-referrer".to_string()),
-        ],
-        axum::response::Redirect::to(&app_return_url_with_session_for(
+    let return_url = if legacy_same_origin_callback(&config, tx.app_origin.as_deref(), &headers) {
+        app_return_url_for(&config, tx.app_origin.as_deref(), &tx.return_to)
+    } else {
+        app_return_url_with_session_for(
             &config,
             tx.app_origin.as_deref(),
             &tx.return_to,
             &session.id,
-        )),
-    )
-        .into_response())
+        )
+    };
+    let mut response = axum::response::Redirect::to(&return_url).into_response();
+    response
+        .headers_mut()
+        .append(header::SET_COOKIE, header_value(clear_browser_cookie()));
+    response.headers_mut().append(
+        header::SET_COOKIE,
+        header_value(session_cookie(&session.id)),
+    );
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, header_value("no-store"));
+    response
+        .headers_mut()
+        .insert(header::REFERRER_POLICY, header_value("no-referrer"));
+    Ok(response)
 }
 
-pub async fn auth_session(
-    State(app): State<Arc<App>>,
-    headers: HeaderMap,
-) -> ApiResult<Json<serde_json::Value>> {
+pub async fn auth_session(State(app): State<Arc<App>>, headers: HeaderMap) -> ApiResult<Response> {
     let Some(session) = local_session(&app, &headers)? else {
-        return Ok(Json(serde_json::json!({"authenticated": false})));
+        return Ok((
+            [(header::CACHE_CONTROL, "no-store")],
+            Json(serde_json::json!({"authenticated": false})),
+        )
+            .into_response());
     };
     let account = app
         .store
         .account(&session.account_id)
         .ok_or_else(ApiError::unauthorized)?;
-    Ok(Json(serde_json::json!({
-        "authenticated": !session.issuer.is_empty(), "guest": session.issuer.is_empty(),
-        "token": session.id, "csrfToken": session.csrf,
-        "account": AccountView::from(&account),
-        "profile": account.profile,
-    })))
+    Ok((
+        [(header::CACHE_CONTROL, "no-store")],
+        Json(serde_json::json!({
+            "authenticated": !session.issuer.is_empty(), "guest": session.issuer.is_empty(),
+            "token": session.id, "csrfToken": session.csrf,
+            "account": AccountView::from(&account),
+            "profile": account.profile,
+        })),
+    )
+        .into_response())
 }
 
 pub async fn auth_logout(State(app): State<Arc<App>>, headers: HeaderMap) -> ApiResult<Response> {
@@ -661,11 +723,15 @@ pub async fn auth_logout(State(app): State<Arc<App>>, headers: HeaderMap) -> Api
             .request_async(&|request| async_http_client_with(http.clone(), request))
             .await;
     }
-    Ok((
-        [(header::SET_COOKIE, clear_session_cookie())],
-        Json(serde_json::json!({"ok": true})),
-    )
-        .into_response())
+    let mut response = Json(serde_json::json!({"ok": true})).into_response();
+    response
+        .headers_mut()
+        .append(header::SET_COOKIE, header_value(clear_session_cookie()));
+    response.headers_mut().append(
+        header::SET_COOKIE,
+        header_value(crate::clear_profile_cookie()),
+    );
+    Ok(response)
 }
 
 #[derive(Debug, Deserialize)]

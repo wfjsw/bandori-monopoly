@@ -34,8 +34,23 @@ fn header_token(headers: &HeaderMap) -> Option<String> {
     None
 }
 
+/// Verify a profile ticket. Legacy (unbound) tickets still verify on their own;
+/// a ticket minted from an opaque local session is accepted only while that
+/// session still exists and belongs to the same account.
+pub(crate) fn verify_ticket(app: &App, token: &str) -> Option<Claims> {
+    let claims = profile_token::verify(&app.secret, token).ok()?;
+    if claims.session_id.is_empty() {
+        return Some(claims);
+    }
+    let session = app.sessions.session(&claims.session_id, app.now()).ok()??;
+    if session.account_id != claims.sub {
+        return None;
+    }
+    Some(claims)
+}
+
 pub(crate) fn legacy_claims(app: &App, headers: &HeaderMap) -> Option<Claims> {
-    profile_token::verify(&app.secret, &header_token(headers)?).ok()
+    verify_ticket(app, &header_token(headers)?)
 }
 
 fn token_from(parts: &Parts) -> Option<String> {
@@ -58,7 +73,7 @@ impl FromRequestParts<Arc<App>> for Auth {
         app: &Arc<App>,
     ) -> Result<Self, Self::Rejection> {
         let token = token_from(parts).ok_or_else(ApiError::unauthorized)?;
-        if let Ok(claims) = profile_token::verify(&app.secret, &token) {
+        if let Some(claims) = verify_ticket(app, &token) {
             return Ok(Auth(claims));
         }
         // Legacy HMAC tickets remain valid for uploads/servers. OIDC and guest
@@ -80,6 +95,7 @@ impl FromRequestParts<Arc<App>> for Auth {
                 purpose: String::new(),
                 audience: String::new(),
                 game_aliases: Vec::new(),
+                session_id: String::new(),
             }));
         }
         Err(ApiError::unauthorized())
@@ -102,10 +118,24 @@ impl FromRequestParts<Arc<App>> for ProfileAuth {
         app: &Arc<App>,
     ) -> Result<Self, Self::Rejection> {
         if let Some(token) = token_from(parts) {
-            if let Ok(claims) = profile_token::verify(&app.secret, &token) {
+            if let Some(claims) = verify_ticket(app, &token) {
+                let local_session = if claims.session_id.is_empty() {
+                    None
+                } else {
+                    let session = app
+                        .sessions
+                        .session(&claims.session_id, app.now())
+                        .ok()
+                        .flatten()
+                        .ok_or_else(ApiError::unauthorized)?;
+                    if session.account_id != claims.sub {
+                        return Err(ApiError::unauthorized());
+                    }
+                    Some(session)
+                };
                 return Ok(Self {
                     account_id: claims.sub,
-                    local_session: None,
+                    local_session,
                 });
             }
         }

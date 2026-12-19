@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { navigate } from "../../app/router";
 import { cx } from "../../core/cx";
-import { D, customRules, rules, switchSource } from "../../core/data";
+import { D, customRules, customRulesAvailable, rules, switchSource } from "../../core/data";
 import { useDataVersion, useLoadState } from "../../core/hooks";
 import { getProfile } from "../../core/store";
 import type { BotMentality, PersonaData, ScoreWeights } from "../../core/types";
@@ -77,6 +77,7 @@ function SoloSetup({ close }: { close: () => void }) {
    *  choice alongside any of the server's builds; on a remote server an empty
    *  build id means that server's default build. */
   const remote = isRemote();
+  const canCustom = customRulesAvailable();
   const selectedBuild = remote ? build || defaultBuild : build;
   const custom = customRules();
   /**
@@ -260,15 +261,21 @@ function SoloSetup({ close }: { close: () => void }) {
           </div>
           <div className={s.mentalityRow}>
             <span className={s.mentalityLabel}>{tr("solo.buildCustom")}</span>
-            <label className={s.filePick}>
-              <input type="file" accept=".wasm,application/wasm" onChange={(e) => void pickCustom(e)} disabled={busy} />
-              <span>{tr("solo.buildFile")}</span>
-            </label>
-            {custom && <span className={s.customName}>{custom.name || tr("solo.buildCustom")}</span>}
-            {custom && <Btn size="small" onClick={clearCustom} disabled={busy}>{tr("solo.buildClear")}</Btn>}
-            {busy && <span className={s.hint}>{tr("solo.buildUploading")}</span>}
+            {canCustom ? (
+              <>
+                <label className={s.filePick}>
+                  <input type="file" accept=".wasm,application/wasm" onChange={(e) => void pickCustom(e)} disabled={busy} />
+                  <span>{tr("solo.buildFile")}</span>
+                </label>
+                {custom && <span className={s.customName}>{custom.name || tr("solo.buildCustom")}</span>}
+                {custom && <Btn size="small" onClick={clearCustom} disabled={busy}>{tr("solo.buildClear")}</Btn>}
+                {busy && <span className={s.hint}>{tr("solo.buildUploading")}</span>}
+              </>
+            ) : (
+              <span className={s.hint}>{tr("solo.buildCustomUnavailable")}</span>
+            )}
           </div>
-          <p className={s.hint}>{tr("solo.buildHint")}</p>
+          <p className={s.hint}>{canCustom ? tr("solo.buildHint") : tr("solo.buildHintCustomUnavailable")}</p>
           <div className={s.mentalityRow}>
             <span className={s.mentalityLabel}>{tr("solo.mentality")}</span>
             {MENTALITIES.map((m) => (

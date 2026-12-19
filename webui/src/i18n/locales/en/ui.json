@@ -759,6 +759,8 @@
   "solo.addBot": "Add bot",
   "solo.bot": "Bot",
   "solo.buildClear": "Clear",
+  "solo.buildCustomUnavailable": "Custom rules apply only to this site's bundled rules; an explicit remote server or a selected rule build wins.",
+  "solo.buildHintCustomUnavailable": "Choose a rule build offered by the selected server; custom .wasm rulesets apply only to this site's bundled rules.",
   "solo.buildCustom": "Custom rules",
   "solo.buildDefault": "default",
   "solo.buildEmpty": "The ruleset file is empty",

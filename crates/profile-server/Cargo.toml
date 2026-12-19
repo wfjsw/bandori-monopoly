@@ -30,3 +30,5 @@ subtle = "2"
 
 [dev-dependencies]
 reqwest = { version = "0.13", default-features = false, features = ["json"] }
+rsa = { version = "0.9", features = ["sha2"] }
+rand = "0.8"

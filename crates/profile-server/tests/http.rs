@@ -1857,3 +1857,455 @@ async fn oidc_callback_error_returns_to_app_origin_without_session_token() {
         .iter()
         .all(|c| !c.to_str().unwrap().contains("__Host-bm_session=")));
 }
+
+#[tokio::test]
+async fn legacy_cookie_plus_v1_game_bearer_falls_back_to_cookie() {
+    let dir = tempdir();
+    let (account, session_id) = {
+        let store = Store::open(&dir).unwrap();
+        let account = store
+            .ensure_identity(
+                "https://issuer.example",
+                "legacy-bearer-user",
+                "LegacyBearer",
+                profile_server::now(),
+            )
+            .unwrap();
+        let sessions = profile_server::session::SessionStore::open(&dir).unwrap();
+        let session = sessions
+            .create_session(
+                &account.id,
+                "https://issuer.example",
+                "subject",
+                None,
+                None,
+                None,
+                profile_server::now(),
+            )
+            .unwrap();
+        (account, session)
+    };
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let game_ticket = profile_token::mint_game(
+        SECRET,
+        &account.id,
+        &account.name,
+        &account.persona,
+        &account.cn_id,
+        &[],
+        profile_server::now(),
+    )
+    .unwrap();
+    let response = http
+        .post(format!("{base}/api/session"))
+        .header("Authorization", format!("Bearer {game_ticket}"))
+        .header("Cookie", format!("__Host-bm_session={}", session_id.id))
+        .json(&json!({"ticket": game_ticket, "player": "LegacyBearer"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200, "legacy cookie + v1 game bearer");
+    let value: Value = response.json().await.unwrap();
+    assert_eq!(value["accountId"], account.id);
+    assert!(
+        value["token"].as_str().unwrap().starts_with("v1."),
+        "ticket response is the requested game ticket"
+    );
+
+    let response = http
+        .get(format!("{base}/api/auth/session"))
+        .header("Authorization", format!("Bearer {game_ticket}"))
+        .header("Cookie", format!("__Host-bm_session={}", session_id.id))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let value: Value = response.json().await.unwrap();
+    assert_eq!(value["token"], session_id.id);
+    assert_eq!(value["authenticated"], true);
+
+    // A 64-hex but unknown opaque bearer is authoritative and does not fall
+    // back to the cookie's identity.
+    let unknown = "0".repeat(64);
+    let response = http
+        .get(format!("{base}/api/auth/session"))
+        .header("Authorization", format!("Bearer {unknown}"))
+        .header("Cookie", format!("__Host-bm_session={}", session_id.id))
+        .send()
+        .await
+        .unwrap();
+    let value: Value = response.json().await.unwrap();
+    assert_eq!(value["authenticated"], false);
+
+    let response = http
+        .post(format!("{base}/api/session"))
+        .header("Authorization", format!("Bearer {unknown}"))
+        .header("Cookie", format!("__Host-bm_session={}", session_id.id))
+        .json(&json!({"ticket": game_ticket, "player": "LegacyBearer"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 401);
+}
+
+#[tokio::test]
+async fn single_configured_origin_gets_no_acao_and_trailing_slash_normalizes() {
+    let dir = tempdir();
+    let base = spawn_with_app_origin(&dir, "https://bm.piggy.link/").await;
+    let http = reqwest::Client::new();
+    let response = http
+        .request(reqwest::Method::OPTIONS, format!("{base}/api/profile"))
+        .header("Origin", "https://bm.piggy.link")
+        .header("Access-Control-Request-Method", "PUT")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response
+            .headers()
+            .get("access-control-allow-origin")
+            .unwrap(),
+        "https://bm.piggy.link"
+    );
+    let response = http
+        .request(reqwest::Method::OPTIONS, format!("{base}/api/profile"))
+        .header("Origin", "https://other.example")
+        .header("Access-Control-Request-Method", "PUT")
+        .send()
+        .await
+        .unwrap();
+    assert!(
+        response
+            .headers()
+            .get("access-control-allow-origin")
+            .is_none(),
+        "unlisted origin must not receive the configured origin"
+    );
+    let dir = tempdir();
+    let base = spawn_with_app_origin(&dir, "https://bm.piggy.link/, not a url").await;
+    let response = http
+        .request(reqwest::Method::OPTIONS, format!("{base}/api/profile"))
+        .header("Origin", "https://bm.piggy.link")
+        .header("Access-Control-Request-Method", "PUT")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response
+            .headers()
+            .get("access-control-allow-origin")
+            .unwrap(),
+        "https://bm.piggy.link"
+    );
+}
+
+#[tokio::test]
+async fn opaque_session_ticket_is_revoked_by_logout_and_still_needs_csrf() {
+    let dir = tempdir();
+    let account = Store::open(&dir)
+        .unwrap()
+        .ensure_identity(
+            "https://issuer.example",
+            "revoke-user",
+            "Revoke",
+            profile_server::now(),
+        )
+        .unwrap();
+    let (id, csrf) = oidc_session(&dir, &account.id);
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let cookie = format!("__Host-bm_session={id}");
+    let value: Value = http
+        .get(format!("{base}/api/session"))
+        .header("Authorization", format!("Bearer {id}"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let ticket = value["token"].as_str().unwrap().to_string();
+    assert_eq!(
+        profile_token::verify(SECRET, &ticket).unwrap().session_id,
+        id
+    );
+    let response = http
+        .put(format!("{base}/api/profile"))
+        .bearer_auth(&ticket)
+        .json(&json!({"profile": {"coins": 1}, "baseRevision": 0}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        403,
+        "session-bound ticket writes need CSRF"
+    );
+    let response = http
+        .put(format!("{base}/api/profile"))
+        .bearer_auth(&ticket)
+        .header("X-CSRF-Token", &csrf)
+        .json(&json!({"profile": {"coins": 1}, "baseRevision": 0}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let response = http
+        .post(format!("{base}/api/auth/logout"))
+        .header("Cookie", &cookie)
+        .header("X-CSRF-Token", &csrf)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let cleared: Vec<_> = response
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .map(|v| v.to_str().unwrap().to_string())
+        .collect();
+    assert!(cleared.iter().any(|v| v.starts_with("__Host-bm_session=;")));
+    assert!(cleared.iter().any(|v| v.starts_with("bm_profile=;")));
+    let response = http
+        .get(format!("{base}/api/session"))
+        .bearer_auth(&ticket)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        401,
+        "ticket dies with its opaque session"
+    );
+}
+
+// --- OIDC success callback with a real RS256 id_token ------------------------
+
+struct MockOidcState {
+    issuer: String,
+    nonce: std::sync::Mutex<String>,
+    key: rsa::RsaPrivateKey,
+}
+
+async fn mock_oidc_success_provider() -> (String, std::sync::Arc<MockOidcState>) {
+    use axum::extract::State;
+    use axum::routing::{get, post};
+    use axum::{Json, Router};
+    use base64::Engine as _;
+    use rsa::traits::PublicKeyParts;
+
+    let key = rsa::RsaPrivateKey::new(&mut rand::thread_rng(), 2048).unwrap();
+    let state = std::sync::Arc::new(MockOidcState {
+        issuer: String::new(),
+        nonce: std::sync::Mutex::new(String::new()),
+        key,
+    });
+    async fn discovery(State(state): State<std::sync::Arc<MockOidcState>>) -> Json<Value> {
+        let issuer = &state.issuer;
+        Json(json!({
+            "issuer": issuer,
+            "authorization_endpoint": format!("{issuer}/authorize"),
+            "token_endpoint": format!("{issuer}/oauth/v2/token"),
+            "jwks_uri": format!("{issuer}/jwks"),
+            "response_types_supported": ["code"],
+            "response_modes_supported": ["query"],
+            "grant_types_supported": ["authorization_code"],
+            "subject_types_supported": ["public"],
+            "id_token_signing_alg_values_supported": ["RS256"],
+            "code_challenge_methods_supported": ["S256"]
+        }))
+    }
+    async fn jwks(State(state): State<std::sync::Arc<MockOidcState>>) -> Json<Value> {
+        let public = rsa::RsaPublicKey::from(&state.key);
+        let n = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(public.n().to_bytes_be());
+        let e = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(public.e().to_bytes_be());
+        Json(json!({
+            "keys": [{
+                "kty": "RSA", "kid": "test-key", "use": "sig", "alg": "RS256",
+                "n": n, "e": e
+            }]
+        }))
+    }
+    async fn token(State(state): State<std::sync::Arc<MockOidcState>>) -> Json<Value> {
+        use rsa::pkcs1v15::SigningKey;
+        use rsa::sha2::Sha256;
+        use rsa::signature::{SignatureEncoding, Signer};
+        let now = profile_server::now();
+        let header = serde_json::json!({"alg": "RS256", "typ": "JWT", "kid": "test-key"});
+        let nonce = state.nonce.lock().unwrap().clone();
+        let claims = serde_json::json!({
+            "iss": state.issuer,
+            "sub": "subject-1",
+            "aud": "client",
+            "exp": now + 3600,
+            "iat": now,
+            "nonce": nonce,
+            "preferred_username": "Oidc User",
+            "name": "Oidc User"
+        });
+        let b64 = |v: Value| {
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(serde_json::to_vec(&v).unwrap())
+        };
+        let signing_input = format!("{}.{}", b64(header), b64(claims));
+        let signer = SigningKey::<Sha256>::new(state.key.clone());
+        let sig = signer.sign(signing_input.as_bytes());
+        let id_token = format!(
+            "{signing_input}.{}",
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(sig.to_vec())
+        );
+        Json(json!({
+            "access_token": "access-token-1",
+            "token_type": "Bearer",
+            "expires_in": 3600,
+            "id_token": id_token
+        }))
+    }
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let issuer = format!("http://{addr}");
+    let state = std::sync::Arc::new(MockOidcState {
+        issuer: issuer.clone(),
+        nonce: std::sync::Mutex::new(String::new()),
+        key: state.key.clone(),
+    });
+    let router = Router::new()
+        .route("/.well-known/openid-configuration", get(discovery))
+        .route("/jwks", get(jwks))
+        .route("/oauth/v2/token", post(token))
+        .with_state(state.clone());
+    tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    (issuer, state)
+}
+
+#[tokio::test]
+async fn oidc_success_callback_preview_appends_one_session_id_and_legacy_omits_it() {
+    let dir = tempdir();
+    let (issuer, provider) = mock_oidc_success_provider().await;
+    let base = spawn_with_oidc(
+        &dir,
+        "https://bm.piggy.link, https://preview.example.pages.dev",
+        &issuer,
+    )
+    .await;
+    let http = no_redirect_client().await;
+
+    // Preview: callback appends exactly one session_id and sets the cookie.
+    let mut login_url = url::Url::parse(&format!("{base}/api/auth/login")).unwrap();
+    login_url
+        .query_pairs_mut()
+        .append_pair("return_to", "/menu?x=1")
+        .append_pair("app_origin", "https://preview.example.pages.dev");
+    let response = http.get(login_url).send().await.unwrap();
+    assert_eq!(
+        response.status(),
+        303,
+        "login: {}",
+        response.text().await.unwrap_or_default()
+    );
+    let tx = latest_transaction(&dir);
+    *provider.nonce.lock().unwrap() = tx["nonce"].as_str().unwrap().to_string();
+    let state = tx["state"].as_str().unwrap();
+    let cookie = cookie_from_response(&response);
+    let callback = http
+        .get(format!(
+            "{base}/api/auth/oidc/callback?code=code-1&state={state}"
+        ))
+        .header("Cookie", cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        callback.status(),
+        303,
+        "callback: {}",
+        callback.text().await.unwrap_or_default()
+    );
+    let location = callback
+        .headers()
+        .get("location")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    let parsed = url::Url::parse(location).unwrap();
+    assert_eq!(
+        parsed.origin().ascii_serialization(),
+        "https://preview.example.pages.dev"
+    );
+    assert_eq!(location.matches("session_id=").count(), 1);
+    assert_eq!(callback.headers().get("cache-control").unwrap(), "no-store");
+    assert_eq!(
+        callback.headers().get("referrer-policy").unwrap(),
+        "no-referrer"
+    );
+    let cookies: Vec<_> = callback
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .map(|v| v.to_str().unwrap().to_string())
+        .collect();
+    assert!(cookies
+        .iter()
+        .any(|c| c.starts_with("__Host-bm_session=") && !c.starts_with("__Host-bm_session=;")));
+    eprintln!("PREVIEW SET-COOKIES: {cookies:?}");
+    assert!(
+        cookies.iter().any(|c| c.contains("__Host-bm_oidc=;")),
+        "clear browser cookie: {cookies:?}"
+    );
+
+    // Legacy host: the old bundle does not consume session_id, so the success
+    // redirect omits it while still setting the cookie.
+    let mut login_url = url::Url::parse(&format!("{base}/api/auth/login")).unwrap();
+    login_url
+        .query_pairs_mut()
+        .append_pair("return_to", "/menu");
+    let response = http
+        .get(login_url)
+        .header("Host", "bm.piggy.link")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        response.status(),
+        303,
+        "legacy login: {}",
+        response.text().await.unwrap_or_default()
+    );
+    let tx = latest_transaction(&dir);
+    *provider.nonce.lock().unwrap() = tx["nonce"].as_str().unwrap().to_string();
+    let state = tx["state"].as_str().unwrap();
+    let cookie = cookie_from_response(&response);
+    let callback = http
+        .get(format!(
+            "{base}/api/auth/oidc/callback?code=code-2&state={state}"
+        ))
+        .header("Host", "bm.piggy.link")
+        .header("Cookie", cookie)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        callback.status(),
+        303,
+        "legacy callback: {}",
+        callback.text().await.unwrap_or_default()
+    );
+    let location = callback
+        .headers()
+        .get("location")
+        .unwrap()
+        .to_str()
+        .unwrap();
+    assert_eq!(location, "https://bm.piggy.link/menu");
+    assert!(!location.contains("session_id"));
+    let cookies: Vec<_> = callback
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .map(|v| v.to_str().unwrap().to_string())
+        .collect();
+    assert!(cookies
+        .iter()
+        .any(|c| c.starts_with("__Host-bm_session=") && !c.starts_with("__Host-bm_session=;")));
+}

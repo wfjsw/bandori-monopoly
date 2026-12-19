@@ -52,6 +52,10 @@ export function resolveServerBase(stored: string | null | undefined, buildDefaul
   return normalizeServer(stored) || normalizeServer(buildDefault);
 }
 
+function deploymentBase(): string {
+  return normalizeServer(import.meta.env?.BM_GAME);
+}
+
 const initialBase = resolveServerBase(read(SERVER_KEY), import.meta.env?.BM_GAME);
 
 let base = initialBase;
@@ -86,13 +90,16 @@ export function serverBase(): string {
  */
 export function setServer(url: string | null): void {
   // Clearing the override returns to the deployment default (BM_GAME); legacy
-  // builds without BM_GAME keep the empty same-origin base.
-  const next = normalizeServer(url) || normalizeServer(import.meta.env?.BM_GAME);
+  // builds without BM_GAME keep the empty same-origin base. Only an explicit
+  // user selection different from the deployment default is persisted, so the
+  // deployment default stays distinguishable from a stored override.
+  const raw = normalizeServer(url);
+  const next = raw || deploymentBase();
   if (next === base) return;
   base = next;
   build = "";
   buildName = "";
-  write(SERVER_KEY, next);
+  write(SERVER_KEY, raw && raw !== deploymentBase() ? raw : "");
   write(BUILD_KEY, "");
   write(BUILD_NAME_KEY, "");
   emit();
@@ -120,9 +127,18 @@ export function setBuild(id: string | null, name = ""): void {
   emit();
 }
 
-/** True when an explicit game server (not this page's origin) is selected. */
+/** True when an explicit game server selection differs from the deployment
+ *  default (this page's origin when no BM_GAME is built in). The split
+ *  deployment's BM_GAME default is not a user override: online play still
+ *  talks to it, while the bundled rules path stays available for solo. */
 export function isRemote(): boolean {
-  return base !== "";
+  return base !== "" && base !== deploymentBase();
+}
+
+/** True when the bundled /assets/rules path is the active rules source:
+ *  no selected server build and no explicit remote server override. */
+export function usesBundledRules(): boolean {
+  return !build && !isRemote();
 }
 
 /** True when the selection is this page's own origin (or no server at all).
@@ -149,13 +165,13 @@ export function gameUrl(path: string): string {
  * bundle. A build (even on this origin) reads that build's served modules.
  */
 export function rulesBase(): string {
-  if (isLocalBase() && !build) return "/assets/rules/";
+  if (!build && (isLocalBase() || usesBundledRules())) return "/assets/rules/";
   return `${base}/builds/${encodeURIComponent(build || "default")}/rules/`;
 }
 
 /** Where the game tables live (`board.json`, `match_rules.json`, ...). */
 export function dataBase(): string {
-  if (isLocalBase() && !build) return "/data/";
+  if (!build && usesBundledRules()) return isLocalBase() ? "/data/" : base + "/data/";
   return `${base}/builds/${encodeURIComponent(build || "default")}/data/`;
 }
 

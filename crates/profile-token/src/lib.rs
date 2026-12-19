@@ -57,6 +57,11 @@ pub struct Claims {
     pub persona: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub cn_id: String,
+    /// Opaque local session id that issued this ticket, when the ticket came
+    /// from an opaque session. Such tickets stop verifying once that session is
+    /// logged out, and profile writes using them require that session's CSRF.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub session_id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -121,6 +126,37 @@ pub fn mint_now(
             purpose: String::new(),
             audience: String::new(),
             game_aliases: Vec::new(),
+            session_id: String::new(),
+        },
+    )
+}
+
+/// Mint a profile ticket bound to an opaque local session. The ticket expires
+/// with that session and is verified against it on every use.
+#[allow(clippy::too_many_arguments)]
+pub fn mint_session(
+    secret: &[u8],
+    sub: &str,
+    name: &str,
+    persona: &str,
+    cn_id: &str,
+    session_id: &str,
+    iat: u64,
+    exp: u64,
+) -> Result<String, Error> {
+    mint(
+        secret,
+        &Claims {
+            iat,
+            exp,
+            sub: sub.to_string(),
+            name: name.to_string(),
+            persona: persona.to_string(),
+            cn_id: cn_id.to_string(),
+            purpose: String::new(),
+            audience: String::new(),
+            game_aliases: Vec::new(),
+            session_id: session_id.to_string(),
         },
     )
 }
@@ -188,6 +224,7 @@ mod tests {
             purpose: String::new(),
             audience: String::new(),
             game_aliases: Vec::new(),
+            session_id: String::new(),
         }
     }
 
@@ -268,6 +305,7 @@ pub fn mint_game(
             purpose: GAME_PURPOSE.to_string(),
             audience: GAME_AUDIENCE.to_string(),
             game_aliases: aliases.to_vec(),
+            session_id: String::new(),
         },
     )
 }

@@ -49,6 +49,7 @@ registerHooks({
         export const buildId = () => state().build;
         export const buildNameOf = () => state().buildName;
         export const isRemote = () => state().base !== "";
+        export const usesBundledRules = () => !state().base && !state().build;
         export const rulesBase = () => !state().base && !state().build
           ? "/assets/rules/"
           : state().base + "/builds/" + encodeURIComponent(state().build || "default") + "/rules/";
@@ -381,4 +382,40 @@ test("a fatal switch observes a late table rejection and rolls back", async (t) 
   await nextTurn();
   assert.deepEqual(unhandled, []);
   assert.equal(data.loadState().busy, false);
+});
+
+test("custom rules are unavailable when a build or explicit remote server wins", async (t) => {
+  const harness = installHarness(t, successfulFetch);
+  // Explicit remote override: custom cannot apply, so the switch refuses it.
+  harness.server.base = "https://game.example";
+  const remote = await freshData();
+  assert.equal(remote.customRulesAvailable(), false);
+  assert.equal(remote.customRulesActive(), false);
+  await remote.loadGameData(() => {});
+  await assert.rejects(
+    remote.switchSource({ custom: { bytes: new Uint8Array([1]), name: "mine.wasm" } }),
+    /solo\.buildCustomUnavailable/,
+  );
+  assert.equal(harness.custom, null, "a refused custom upload is never stored");
+
+  // A selected server build also wins over custom rules.
+  harness.server.base = "";
+  harness.server.build = "some-build";
+  const built = await freshData();
+  assert.equal(built.customRulesAvailable(), false);
+  assert.equal(built.customRulesActive(), false);
+  await assert.rejects(
+    built.switchSource({ custom: { bytes: new Uint8Array([1]), name: "mine.wasm" } }),
+    /solo\.buildCustomUnavailable/,
+  );
+
+  // The bundled/default path still offers and applies custom rules.
+  harness.server.base = "";
+  harness.server.build = "";
+  const local = await freshData();
+  assert.equal(local.customRulesAvailable(), true);
+  assert.equal(local.customRulesActive(), true);
+  await local.loadGameData(() => {});
+  await local.switchSource({ custom: { bytes: new Uint8Array([1]), name: "mine.wasm" } });
+  assert.equal(harness.custom?.name, "mine.wasm");
 });
