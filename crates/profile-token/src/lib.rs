@@ -168,7 +168,7 @@ pub fn verify(secret: &[u8], token: &str) -> Result<Claims, Error> {
     verify_at(secret, token, now())
 }
 
-fn verify_at(secret: &[u8], token: &str, at: u64) -> Result<Claims, Error> {
+fn parse_verified(secret: &[u8], token: &str) -> Result<Claims, Error> {
     if secret.is_empty() || token.len() > MAX_TOKEN_LEN {
         return Err(Error::Malformed);
     }
@@ -187,12 +187,26 @@ fn verify_at(secret: &[u8], token: &str, at: u64) -> Result<Claims, Error> {
     mac.update(signing_input.as_bytes());
     mac.verify_slice(&given).map_err(|_| Error::BadSignature)?;
     let payload = URL_SAFE_NO_PAD.decode(body).map_err(|_| Error::Encoding)?;
-    let claims: Claims = serde_json::from_slice(&payload).map_err(|_| Error::Malformed)?;
-    let t = at;
-    if claims.exp <= t {
+    serde_json::from_slice(&payload).map_err(|_| Error::Malformed)
+}
+
+/// Verify `token`'s signature and claims shape but do not enforce `exp`.
+/// Used only to recognize an expired session-bound ticket so it cannot be
+/// laundered into an unbound one; callers must still check expiry/session.
+pub fn verify_signature(secret: &[u8], token: &str) -> Result<Claims, Error> {
+    let claims = parse_verified(secret, token)?;
+    if claims.sub.is_empty() {
+        return Err(Error::Malformed);
+    }
+    Ok(claims)
+}
+
+fn verify_at(secret: &[u8], token: &str, at: u64) -> Result<Claims, Error> {
+    let claims = parse_verified(secret, token)?;
+    if claims.exp <= at {
         return Err(Error::Expired);
     }
-    if claims.iat > t + 300 {
+    if claims.iat > at + 300 {
         return Err(Error::Malformed);
     }
     if claims.sub.is_empty() {
@@ -279,6 +293,24 @@ mod tests {
         assert_eq!(verify(SECRET, ""), Err(Error::Malformed));
         assert_eq!(verify(SECRET, "v1.abc"), Err(Error::Malformed));
         assert_eq!(verify(b"", "v1.args.arg1"), Err(Error::Malformed));
+    }
+
+    #[test]
+    fn signature_check_keeps_expired_bound_ticket_recognizable() {
+        let mut c = claims();
+        c.exp = now().saturating_sub(1);
+        c.session_id = "opaque-session".into();
+        let t = mint(SECRET, &c).unwrap();
+        assert_eq!(verify(SECRET, &t), Err(Error::Expired));
+        assert_eq!(
+            verify_signature(SECRET, &t).unwrap().session_id,
+            "opaque-session"
+        );
+        let (head, sig) = t.rsplit_once('.').unwrap();
+        let mut raw = URL_SAFE_NO_PAD.decode(sig).unwrap();
+        raw[0] ^= 1;
+        let bad = format!("{head}.{}", URL_SAFE_NO_PAD.encode(raw));
+        assert_eq!(verify_signature(SECRET, &bad), Err(Error::BadSignature));
     }
 }
 

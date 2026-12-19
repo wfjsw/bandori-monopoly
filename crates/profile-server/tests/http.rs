@@ -2862,3 +2862,361 @@ async fn oidc_success_callback_on_bm_profile_host_appends_session_id() {
     );
     assert_eq!(location.matches("session_id=").count(), 1);
 }
+
+#[tokio::test]
+async fn expired_bound_ticket_and_expired_session_never_mint_unbound() {
+    // A signed bound ticket whose ticket/session has expired must be rejected
+    // (401), not traded for a legacy unbound ticket through name sign-in.
+    let dir = tempdir();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let guest = http
+        .post(format!("{base}/api/auth/guest"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(guest.status(), 200);
+    let guest: Value = guest.json().await.unwrap();
+    let id = guest["token"].as_str().unwrap().to_string();
+    let account_id = guest["account"]["id"].as_str().unwrap().to_string();
+    let name = guest["account"]["name"].as_str().unwrap().to_string();
+    let now = profile_server::now();
+    let expired = profile_token::mint_session(
+        SECRET,
+        &account_id,
+        &name,
+        "",
+        "",
+        &id,
+        now.saturating_sub(100),
+        now.saturating_sub(1),
+    )
+    .unwrap();
+    for response in [
+        http.get(format!("{base}/api/session"))
+            .bearer_auth(&expired)
+            .send()
+            .await
+            .unwrap(),
+        http.post(format!("{base}/api/session"))
+            .bearer_auth(&expired)
+            .json(&json!({"player": "Late Guest"}))
+            .send()
+            .await
+            .unwrap(),
+    ] {
+        assert_eq!(response.status(), 401);
+    }
+    let accounts: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("accounts.json")).unwrap()).unwrap();
+    assert_eq!(
+        accounts["items"].as_array().unwrap().len(),
+        1,
+        "an expired bound ticket must not create/select a name identity"
+    );
+
+    // A live-looking bound ticket whose opaque session has expired (session
+    // store expiry, not ticket expiry) is rejected too.
+    let dir = tempdir();
+    let now = profile_server::now();
+    let old = now.saturating_sub(31 * 24 * 60 * 60);
+    let account = Store::open(&dir).unwrap().create_guest(old).unwrap();
+    let session = profile_server::session::SessionStore::open(&dir)
+        .unwrap()
+        .create_guest_session(&account.id, old)
+        .unwrap();
+    let future = profile_token::mint_session(
+        SECRET,
+        &account.id,
+        &account.name,
+        &account.persona,
+        &account.cn_id,
+        &session.id,
+        now,
+        now + 3600,
+    )
+    .unwrap();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let response = http
+        .post(format!("{base}/api/session"))
+        .bearer_auth(&future)
+        .json(&json!({"player": "Late Session"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 401);
+    let response = http
+        .get(format!("{base}/api/session"))
+        .bearer_auth(&future)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 401);
+}
+
+#[tokio::test]
+async fn bound_ticket_logout_revokes_profile_writes_and_uploads_while_cookie_path_stays_valid() {
+    let dir = tempdir();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let guest = http
+        .post(format!("{base}/api/auth/guest"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(guest.status(), 200);
+    let guest: Value = guest.json().await.unwrap();
+    let opaque = guest["token"].as_str().unwrap().to_string();
+    let csrf = guest["csrfToken"].as_str().unwrap().to_string();
+    let account_id = guest["account"]["id"].as_str().unwrap().to_string();
+    let name = guest["account"]["name"].as_str().unwrap().to_string();
+
+    let response = http
+        .get(format!("{base}/api/session"))
+        .bearer_auth(&opaque)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+    let bound = response.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(
+        profile_token::verify(SECRET, &bound).unwrap().session_id,
+        opaque
+    );
+
+    let response = http
+        .get(format!("{base}/api/session"))
+        .bearer_auth(&bound)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let rebound = response.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(
+        profile_token::verify(SECRET, &rebound).unwrap().session_id,
+        opaque
+    );
+
+    let response = http
+        .post(format!("{base}/api/session"))
+        .bearer_auth(&bound)
+        .json(&json!({"player": name}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let posted_view: Value = response.json().await.unwrap();
+    assert_eq!(posted_view["accountId"], account_id);
+    let posted = posted_view["token"].as_str().unwrap().to_string();
+    assert_eq!(
+        profile_token::verify(SECRET, &posted).unwrap().session_id,
+        opaque
+    );
+
+    // Bound Bearer uploads work before logout (explicit Bearer is CSRF-free).
+    let response = http
+        .post(format!("{base}/api/uploads?name=bound.wasm&kind=ruleset"))
+        .bearer_auth(&posted)
+        .body("bound bytes")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let upload_id = response.json::<Value>().await.unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // Logout revokes the opaque session and every ticket derived from it.
+    let response = http
+        .post(format!("{base}/api/auth/logout"))
+        .bearer_auth(&opaque)
+        .header("X-CSRF-Token", &csrf)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+
+    for ticket in [&opaque, &bound, &rebound, &posted] {
+        let response = http
+            .get(format!("{base}/api/profile"))
+            .bearer_auth(ticket)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 401, "profile GET for {ticket}");
+        let response = http
+            .put(format!("{base}/api/profile"))
+            .bearer_auth(ticket)
+            .header("X-CSRF-Token", &csrf)
+            .json(&json!({"profile": {"coins": 2}, "baseRevision": 0}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 401, "profile PUT for {ticket}");
+        let response = http
+            .post(format!("{base}/api/uploads?name=after.wasm&kind=ruleset"))
+            .bearer_auth(ticket)
+            .body("after logout")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 401, "upload POST for {ticket}");
+        let response = http
+            .delete(format!("{base}/api/uploads/{upload_id}"))
+            .bearer_auth(ticket)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 401, "upload DELETE for {ticket}");
+        let response = http
+            .get(format!("{base}/api/session"))
+            .bearer_auth(ticket)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 401, "session GET for {ticket}");
+    }
+    let response = http
+        .post(format!("{base}/api/session"))
+        .bearer_auth(&bound)
+        .json(&json!({"player": "After Logout"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 401);
+
+    // Cookie paths remain valid. The __Host-bm_session cookie authenticates
+    // GET /api/session (opaque id -> bound ticket) and profile/uploads; a
+    // bound bm_profile cookie ticket stays bound on GET /api/session.
+    let dir = tempdir();
+    let now = profile_server::now();
+    let account = Store::open(&dir).unwrap().create_guest(now).unwrap();
+    let session = profile_server::session::SessionStore::open(&dir)
+        .unwrap()
+        .create_guest_session(&account.id, now)
+        .unwrap();
+    let base = spawn(&dir).await;
+    let http = reqwest::Client::new();
+    let cookie = format!("__Host-bm_session={}", session.id);
+    let response = http
+        .post(format!("{base}/api/session"))
+        .header("Cookie", &cookie)
+        .json(&json!({"player": account.name}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers().get("cache-control").unwrap(), "no-store");
+    let cookie_bound = response.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(
+        profile_token::verify(SECRET, &cookie_bound)
+            .unwrap()
+            .session_id,
+        session.id
+    );
+    // The bound bm_profile cookie ticket stays bound when refreshed via GET.
+    let response = http
+        .get(format!("{base}/api/session"))
+        .header("Cookie", format!("bm_profile={cookie_bound}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let cookie_profile_bound = response.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(
+        profile_token::verify(SECRET, &cookie_profile_bound)
+            .unwrap()
+            .session_id,
+        session.id
+    );
+    let response = http
+        .post(format!("{base}/api/session"))
+        .header("Cookie", format!("bm_profile={cookie_profile_bound}"))
+        .json(&json!({"player": account.name}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let cookie_profile_post = response.json::<Value>().await.unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(
+        profile_token::verify(SECRET, &cookie_profile_post)
+            .unwrap()
+            .session_id,
+        session.id
+    );
+    let response = http
+        .put(format!("{base}/api/profile"))
+        .header("Cookie", &cookie)
+        .header("X-CSRF-Token", &session.csrf)
+        .json(&json!({"profile": {"coins": 3}, "baseRevision": 0}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let profile_cookie = format!("bm_profile={cookie_bound}");
+    let response = http
+        .post(format!("{base}/api/uploads?name=cookie.wasm&kind=ruleset"))
+        .header("Cookie", &profile_cookie)
+        .body("cookie bytes")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 403, "cookie upload needs CSRF");
+    let response = http
+        .post(format!("{base}/api/uploads?name=cookie.wasm&kind=ruleset"))
+        .header("Cookie", &profile_cookie)
+        .header("X-CSRF-Token", &session.csrf)
+        .body("cookie bytes")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let upload_id = response.json::<Value>().await.unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    // Cookie logout revokes the cookie session and cookie-derived bound ticket.
+    let response = http
+        .post(format!("{base}/api/auth/logout"))
+        .header("Cookie", &cookie)
+        .header("X-CSRF-Token", &session.csrf)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    for request in [
+        http.get(format!("{base}/api/profile"))
+            .header("Cookie", &cookie),
+        http.get(format!("{base}/api/profile"))
+            .bearer_auth(&cookie_bound),
+        http.post(format!(
+            "{base}/api/uploads?name=after-cookie.wasm&kind=ruleset"
+        ))
+        .header("Cookie", &profile_cookie)
+        .body("after cookie logout"),
+        http.delete(format!("{base}/api/uploads/{upload_id}"))
+            .header("Cookie", &profile_cookie),
+    ] {
+        let response = request.send().await.unwrap();
+        assert_eq!(response.status(), 401);
+    }
+}

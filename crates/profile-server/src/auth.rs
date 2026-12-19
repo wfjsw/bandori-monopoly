@@ -54,18 +54,19 @@ pub(crate) fn legacy_claims(app: &App, headers: &HeaderMap) -> Option<Claims> {
 }
 
 /// Claims from a profile ticket presented as Authorization: Bearer or the
-/// legacy bm_profile cookie (never an opaque local session id). The signature
-/// and expiry are checked; whether the bound session still exists is checked
-/// by the caller with verify_ticket. This lets the session handlers tell a
-/// session-bound ticket (including one whose session has already been logged
-/// out) apart from a legacy unbound ticket before falling back to the local
+/// legacy bm_profile cookie (never an opaque local session id). Only the
+/// signature and shape are checked here so an expired bound ticket is still
+/// recognizable; the caller verifies expiry and that the bound session still
+/// exists. This lets the session handlers tell a session-bound ticket
+/// (including one whose session has already expired or been logged out)
+/// apart from a legacy unbound ticket before falling back to the local
 /// session cookie or the name flow.
 pub(crate) fn raw_ticket_claims(app: &App, headers: &HeaderMap) -> Option<Claims> {
     let token = header_token(headers)?;
     if token.is_empty() {
         return None;
     }
-    profile_token::verify(&app.secret, &token).ok()
+    profile_token::verify_signature(&app.secret, &token).ok()
 }
 
 fn token_from(parts: &Parts) -> Option<String> {

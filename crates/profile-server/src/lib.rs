@@ -291,13 +291,17 @@ pub async fn create_session(
     // Legacy unbound tickets and opaque/cookie sessions keep their old paths.
     let presented = auth::raw_ticket_claims(&app, &headers);
     if let Some(claims) = presented.as_ref().filter(|c| !c.session_id.is_empty()) {
+        let now = app.now();
+        if claims.exp <= now || claims.iat > now.saturating_add(300) {
+            return Err(ApiError::unauthorized());
+        }
         let account = app
             .store
             .account(&claims.sub)
             .ok_or_else(ApiError::unauthorized)?;
         let session = app
             .sessions
-            .session(&claims.session_id, app.now())?
+            .session(&claims.session_id, now)?
             .filter(|session| session.account_id == claims.sub)
             .ok_or_else(ApiError::unauthorized)?;
         let game = if req.ticket.is_empty() {
