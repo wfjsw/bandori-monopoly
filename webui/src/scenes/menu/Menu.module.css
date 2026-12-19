@@ -61,6 +61,8 @@
 .soon { background: var(--surface); color: var(--purple); border-radius: var(--r-lg); font-size: 0.64em; padding: 0 0.73em; margin-bottom: 2px; }
 .solo { width: 255px; height: 170px; background: linear-gradient(#7ec5f5, #5aaeea); }
 .solo .pic { width: 130px; }
+.soloFull { height: 372px; justify-content: center; padding-bottom: 0; }
+.soloFull .pic { width: 164px; }
 .resume { position: absolute; right: 8px; top: 8px; background: var(--surface); color: #4fa3e8; border-radius: var(--r-lg); font-size: 0.64em; font-weight: 700; padding: 0 0.55em; }
 .online { width: 262px; height: 372px; background: linear-gradient(#f0587f, #e54670); justify-content: space-between; padding: 8px 0 22px; }
 .online .pic { width: 160px; }
