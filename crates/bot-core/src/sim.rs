@@ -16,11 +16,13 @@ use crate::clock::Instant;
 use game_core::data::GameData;
 use game_core::engine::{CardRules, HeuristicProvider, Match};
 use game_core::net::NetMessage;
-use game_core::state::{stage, MatchState};
+use game_core::state::{MatchState, stage};
 
 use crate::action::{self, Action, Surface};
-use crate::determinize::{determinize_value, DeterminizerRng};
+use crate::determinize::{DeterminizerRng, determinize_value};
 use crate::eval;
+use crate::model::LinearModel;
+use crate::playbook::PlaybookSet;
 use crate::view::{AiAnswer, SeatView};
 
 /// Why a simulation step failed.
@@ -127,6 +129,8 @@ pub struct MatchSim {
     pub member: i32,
     /// Safety valve on `tick` steps inside one `advance`.
     pub max_ticks: u32,
+    /// Per-request wall-clock deadline for tree descent and rollout.
+    pub deadline: Option<Instant>,
     /// Answer-provider mode (`docs/BOT.md` §3.2): during the rollout every
     /// prompt is answered inline by [`HeuristicProvider`] instead of halting
     /// the routine and replaying it, so a routine runs once rather than once
@@ -134,6 +138,9 @@ pub struct MatchSim {
     /// the tree branches on (they must surface as `Advance::Decision`); the
     /// old path is behind this flag for comparison. Default on.
     pub inline: bool,
+    pub model: Option<LinearModel>,
+    pub model_weight: f64,
+    pub playbook: Option<PlaybookSet>,
 }
 
 impl MatchSim {
@@ -151,8 +158,31 @@ impl MatchSim {
             seat,
             member,
             max_ticks: 4_000,
+            deadline: None,
             inline: true,
+            model: None,
+            model_weight: 0.5,
+            playbook: None,
         }
+    }
+
+    /// Set the wall-clock deadline shared by descent and rollout.
+    pub fn with_deadline(mut self, deadline: Option<Instant>) -> Self {
+        self.deadline = deadline;
+        self
+    }
+
+    /// Use a learned policy as a second prior during search.
+    pub fn with_model(mut self, model: LinearModel, weight: f64) -> Self {
+        self.model = Some(model);
+        self.model_weight = weight.clamp(0.0, 1.0);
+        self
+    }
+
+    /// Apply persona/card-combo preferences to the search prior.
+    pub fn with_playbook(mut self, playbook: PlaybookSet) -> Self {
+        self.playbook = Some(playbook);
+        self
     }
 
     /// Compare against the pre-B2 halt/replay path.
@@ -279,7 +309,7 @@ impl Simulator for MatchSim {
             picked: a.picked,
             worth: a.worth,
         });
-        action::action_priors(
+        let mut priors = action::action_priors(
             &self.data,
             &st,
             &hand,
@@ -287,7 +317,36 @@ impl Simulator for MatchSim {
             ai_answer.as_ref(),
             seat,
             actions,
-        )
+        );
+        let view = (self.model.is_some() || self.playbook.is_some())
+            .then(|| SeatView::from_match(fork, self.member));
+        if let (Some(playbook), Some(view)) = (&self.playbook, view.as_ref()) {
+            for (prior, weight) in priors.iter_mut().zip(playbook.priors(view, actions)) {
+                *prior *= weight;
+            }
+            let total: f64 = priors.iter().sum();
+            if total > 0.0 && total.is_finite() {
+                for prior in &mut priors {
+                    *prior /= total;
+                }
+            }
+        }
+        if let Some(model) = &self.model {
+            let probabilities = model.probabilities_with_prior(
+                view.as_ref().expect("model view"),
+                seat,
+                actions,
+                Some(&priors),
+            );
+            return priors
+                .iter()
+                .zip(probabilities)
+                .map(|(prior, probability)| {
+                    (1.0 - self.model_weight) * prior + self.model_weight * probability
+                })
+                .collect();
+        }
+        priors
     }
 
     fn decision_key(&self, fork: &Match, seat: usize) -> u64 {
@@ -320,6 +379,12 @@ impl MatchSim {
         loop {
             if fork.ended() {
                 return Advance::Ended;
+            }
+            if self
+                .deadline
+                .is_some_and(|deadline| Instant::now() >= deadline)
+            {
+                return Advance::Horizon;
             }
             // Cheap probe: no `MatchState` clone on the non-surface ticks.
             let probe = fork.surface_probe(self.member);
@@ -621,7 +686,17 @@ pub fn pump_bots_except(m: &mut Match, skip: Option<i32>) -> bool {
                 Ok(()) => acted = true,
                 Err(e) => {
                     let st = m.state();
-                    eprintln!("PUMPREFUSED seat={seat} act={} msg={:?} turn={} roller={} step={} skip={} roll={} end={}", cmd.act, e.key(), st.turn, st.roller, st.step, st.skip_move, st.can_roll_here, st.can_end_here);
+                    eprintln!(
+                        "PUMPREFUSED seat={seat} act={} msg={:?} turn={} roller={} step={} skip={} roll={} end={}",
+                        cmd.act,
+                        e.key(),
+                        st.turn,
+                        st.roller,
+                        st.step,
+                        st.skip_move,
+                        st.can_roll_here,
+                        st.can_end_here
+                    );
                 }
             }
         }

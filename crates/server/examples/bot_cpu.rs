@@ -49,14 +49,14 @@ use std::time::{Duration, Instant};
 static ALLOC: alloc_hook::ProfAlloc = alloc_hook::ProfAlloc;
 
 use bot_service::{
-    decide_request, handle, heuristic_message_view, ponder_request, BotAnswer, BotSeatView, Ctx,
-    SearchOpts,
+    BotAnswer, BotSeatView, Ctx, SearchOpts, decide_request, handle, heuristic_message_view,
+    ponder_request,
 };
+use game_core::MatchMode;
 use game_core::engine::Match;
 use game_core::net::RoomMember;
 use game_core::scoring::ScoreWeights;
-use game_core::state::{stage, BotMentality};
-use game_core::MatchMode;
+use game_core::state::{BotMentality, stage};
 use serde_json::Value;
 use server::botsvc;
 
@@ -498,7 +498,8 @@ fn run_match(
             // bank does not exempt it any more -- the engine drives nobody
             // (`docs/BOT-DRIVE.md`), so the timed-out seat is still this
             // loop's to move, exactly like a live host's.
-            let budget = budget_override.unwrap_or_else(|| botsvc::budget_ms(&seat.state, pid));
+            let budget = budget_override
+                .unwrap_or_else(|| botsvc::budget_ms(&seat.state, seat.player_id, pid));
             let me = seat.player_id.max(0) as usize;
             let root_actions = bot_service::bot_action::legal_actions_with_cost(
                 &ctx.data,
@@ -973,8 +974,7 @@ fn main() {
         if searched.calls == 0 {
             0.0
         } else {
-            100.0
-                * (searched.wall_ms as f64 / searched.calls as f64)
+            100.0 * (searched.wall_ms as f64 / searched.calls as f64)
                 / (all
                     .iter()
                     .filter(|r| r.searched)

@@ -40,6 +40,7 @@ use game_core::engine::{CardRules, Hidden, Match, World};
 use game_core::rng::Rng;
 use game_core::state::MatchState;
 
+use crate::belief::BeliefState;
 use crate::saved::{self, PendingGaps, PendingMirror};
 use crate::view::SeatView;
 
@@ -137,6 +138,19 @@ pub fn determinize(
     let m = Match::restore_value(data.clone(), rules.clone(), v)
         .map_err(|e| DeterminizeError::Restore(format!("{:?}", e)))?;
     Ok((m, report))
+}
+
+/// Determinize with a stable, history-conditioned seed. The caller's RNG
+/// supplies the per-sample variation; the belief supplies the history seed.
+pub fn determinize_with_belief(
+    view: &SeatView,
+    data: &Arc<GameData>,
+    rules: &Arc<dyn CardRules>,
+    rng: &mut DeterminizerRng,
+    belief: &BeliefState,
+) -> Result<(Match, SampleReport), DeterminizeError> {
+    let mut seeded_rng = DeterminizerRng::new(belief.seed ^ rng.next_u64());
+    determinize(view, data, rules, &mut seeded_rng)
 }
 
 /// The save document one [`determinize`] would materialise, as a value -- for

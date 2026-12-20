@@ -3,11 +3,11 @@
 
 use std::sync::{Arc, Mutex};
 
+use axum::Json;
 use axum::body::Body;
 use axum::extract::{Path, Query, State};
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::Json;
 use game_core::net::{self, NetMessage, RoomInfo};
 use game_core::scoring::ScoreWeights;
 use game_core::state::MatchState;
@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use crate::auth::{Auth, COOKIE};
 use crate::error::{ApiError, ApiResult};
 use crate::room::{NewMember, Room};
-use crate::state::{room_code, Server, Session};
+use crate::state::{Server, Session, room_code};
 use crate::store;
 
 type S = State<Arc<Server>>;

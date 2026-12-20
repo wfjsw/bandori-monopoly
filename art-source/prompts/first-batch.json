@@ -1,0 +1,41 @@
+[
+  {
+    "id": "bg_common",
+    "prompt": "A newly illustrated background for a cheerful anime girl-band board-game home screen, no characters. Wide horizontal composition of a cozy community livehouse rehearsal room at dusk: warm honey-colored acoustic wall panels, coral-red curtains, blue and pink stage lights, small framed music flyers and empty instrument stands near the edges, a polished wooden floor. Leave generous uncluttered visual space in the left-center and right-center for interface elements. Polished Japanese anime mobile-game background art, bright, friendly, clean, crisp layered details, subtle depth, no people, no readable text, no logos, no recognizable existing character, no watermark. Original composition, not a screenshot.",
+    "model": "remote-magpie/codex/gpt-image-2",
+    "size": "1536x1024",
+    "quality": "high"
+  },
+  {
+    "id": "bg_live",
+    "prompt": "A newly illustrated anime mobile-game background for a girl-band community board game lobby, no characters. A welcoming large livehouse foyer before a concert: coral pink and sky blue accent lighting, glass entrance doors, ticket counter, pinboard with blank music flyers, soft string lights, a glimpse of a small stage through open double doors. Broad spacious composition with an uncluttered central floor and lower half for room-list UI, important details near the outer edges. Warm daylight mixed with gentle stage lights, polished Japanese anime background illustration, crisp clean shapes, colorful and optimistic, original composition, not a screenshot, no people, no readable text, no logos, no watermark.",
+    "model": "remote-magpie/codex/gpt-image-2",
+    "size": "1536x1024",
+    "quality": "high"
+  },
+  {
+    "id": "bg_band",
+    "prompt": "A newly illustrated anime mobile-game background for a girl-band deck-building and collection screen, no characters. An airy music studio lounge with pale blue shelves, coral and lavender accents, a few electric guitars and bass guitars on stands near the side walls, a large blank corkboard, soft daylight through high windows, scattered blank lyric sheets and guitar picks on a desk at the lower edge. Keep the entire center and lower-middle visually quiet for dense card UI. Polished Japanese anime background illustration, crisp shapes, subtle painterly shading, cohesive with a warm livehouse background, no people, no readable text, no logos, no watermark. Original composition, not a screenshot.",
+    "model": "remote-magpie/codex/gpt-image-2",
+    "size": "1536x1024",
+    "quality": "high"
+  },
+  {
+    "id": "card_back",
+    "prompt": "One elegant original card back for a colorful anime girl-band board game, vertical portrait. A single cream-white paper ticket shape with a thin coral border and inset sky-blue inner line, a large abstract five-point starburst at center made from intertwined coral and blue satin ribbons, subtle paper grain, tiny gold stars and delicate music-staff curves near the corners, flat symmetrical composition, no characters, no text, no logo, no watermark, no border outside the card, no surrounding table. Crisp vector-like Japanese mobile-game asset, centered, nearly filling the canvas, clean silhouette.",
+    "model": "remote-magpie/codex/gpt-image-2",
+    "size": "1024x1536",
+    "quality": "high",
+    "background": "transparent",
+    "output_format": "png"
+  },
+  {
+    "id": "mode_icons",
+    "prompt": "Three separate polished Japanese anime mobile-game interface icons arranged in a horizontal row with ample transparent space between them, no characters, no letters, no words. Left: an open lavender storybook with a small gold star and music-note-shaped bookmark. Center: a sky-blue handheld game controller with a coral star button. Right: two coral concert admission tickets with a sky-blue rosette. Cohesive soft dimensional vector illustration, white outer keyline, rounded geometry, small tasteful highlights, crisp silhouette, not photorealistic, no frames, no surrounding background, no logos, no watermark.",
+    "model": "remote-magpie/codex/gpt-image-2",
+    "size": "1536x1024",
+    "quality": "high",
+    "background": "transparent",
+    "output_format": "png"
+  }
+]

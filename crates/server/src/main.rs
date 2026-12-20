@@ -1,9 +1,15 @@
-//! `server [--port 8080] [--host 127.0.0.1] [--data data] [--static webui/dist] [--rules dist/cards] [--builds DIR] [--workers N] [--redis URL] [--records DIR] [--bot-service PATH] [--bot-threads N] [--bot-search-threads N]`
+//! `server [--port 8080] [--host 127.0.0.1] [--data data] [--static webui/dist] [--rules dist/cards] [--builds DIR] [--workers N] [--redis URL] [--records DIR] [--bot-service PATH] [--bot-threads N] [--bot-search-threads N] [--bot-model PATH] [--bot-model-weight F] [--bot-playbook PATH] [--bot-high-value-only 0|1]`
 //!
 //! Environment: `PORT`, `BM_DATA`, `BM_STATIC`, `BM_WORKER`, `BM_WORKERS`, `BM_REDIS`,
 //! `BM_RECORDS` (durable record archive, default `records` beside `<data>`),
-//! `BM_BOT_SERVICE`, `BOT_THREADS`, `BOT_SEARCH_THREADS`, `BM_SSE_KEEPALIVE` (seconds, default 30),
-//! `BM_PROFILE_SECRET` (shared BFF key for purpose-scoped game tickets).
+//! `BM_BOT_SERVICE`, `BOT_THREADS`, `BOT_SEARCH_THREADS`, `BM_BOT_MODEL`,
+//! `BM_BOT_MODEL_WEIGHT`, `BM_BOT_PLAYBOOK`, `BM_BOT_HIGH_VALUE_ONLY`,
+//! `BM_SSE_KEEPALIVE` (seconds, default 30), `BM_PROFILE_SECRET` (shared BFF key
+//! for purpose-scoped game tickets).
+//!
+//! The service receives `deadline_ms` and the public prompt clock. Its effective
+//! search budget is the smallest remaining allowance after a 100 ms response
+//! margin. A zero prompt clock means the clock is not running.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -339,12 +345,34 @@ async fn main() {
         )
         .parse()
         .unwrap_or(threads);
-        match server::botsvc::BotService::start(
+        let model = arg(
+            "--bot-model",
+            "BM_BOT_MODEL",
+            &data_dir
+                .join("bot-models/hybrid-linear.json")
+                .to_string_lossy(),
+        );
+        let playbook = arg(
+            "--bot-playbook",
+            "BM_BOT_PLAYBOOK",
+            &data_dir.join("playbooks.json").to_string_lossy(),
+        );
+        let high_value_only = arg("--bot-high-value-only", "BM_BOT_HIGH_VALUE_ONLY", "1");
+        let options = server::botsvc::BotServiceOptions {
+            model: (!model.is_empty()).then(|| PathBuf::from(model)),
+            model_weight: arg("--bot-model-weight", "BM_BOT_MODEL_WEIGHT", "0.5")
+                .parse()
+                .unwrap_or(0.5),
+            playbook: (!playbook.is_empty()).then(|| PathBuf::from(playbook)),
+            high_value_only: high_value_only == "1" || high_value_only.eq_ignore_ascii_case("true"),
+        };
+        match server::botsvc::BotService::start_with_options(
             PathBuf::from(&bot_exe),
             data_dir.clone(),
             rules_dir.clone(),
             threads,
             search_threads,
+            options,
         ) {
             Ok(b) => Some(b),
             Err(e) => {

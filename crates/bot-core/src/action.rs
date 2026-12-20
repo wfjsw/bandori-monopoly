@@ -40,7 +40,10 @@ pub fn ab_on(key: &str) -> bool {
 /// `Ord` is a stable total order used as the final tie-break when the search
 /// merges root statistics (root-parallel ISMCTS must be deterministic given
 /// the seed and thread count).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
 pub enum Action {
     /// Play a hand card.
     Play { card: String },
@@ -58,6 +61,18 @@ pub enum Action {
     Pick { index: i32 },
     /// A mortgage selection, in the heuristic's order (most valuable first).
     Mortgage { tiles: Vec<usize> },
+    /// Roll the turn's dice.
+    Roll,
+    /// Discard one card while over the hand limit.
+    Discard { card: String },
+    /// Activate a placed skill.
+    Skill { card: String },
+    /// Redeem one mortgaged deed.
+    Redeem { tile: usize },
+    /// Start or answer the end-match vote.
+    Vote { yes: bool },
+    /// Answer a free-form money prompt with an amount.
+    Money { amount: i32 },
 }
 
 /// The decision surface: a prompt answer, or a turn-surface command.
@@ -65,6 +80,8 @@ pub enum Action {
 pub enum Surface {
     /// The open prompt, waiting on the searching seat.
     Prompt(MatchPrompt),
+    /// The open end-match vote, waiting on the searching seat.
+    Vote,
     /// The turn surface: 运营 (card plays) or 结束 (decline / end).
     Turn,
 }
@@ -75,10 +92,16 @@ pub fn surface(st: &MatchState, seat: usize) -> Option<Surface> {
         return None;
     }
     if st.prompt.id > 0 {
-        if !st.prompt.waiting(seat as i32) {
-            return None;
+        if st.prompt.waiting(seat as i32) {
+            return Some(Surface::Prompt(st.prompt.clone()));
         }
-        return Some(Surface::Prompt(st.prompt.clone()));
+        if st.vote.id > 0 && st.vote.waiting(seat as i32) {
+            return Some(Surface::Vote);
+        }
+        return None;
+    }
+    if st.vote.id > 0 && st.vote.waiting(seat as i32) {
+        return Some(Surface::Vote);
     }
     if st.busy {
         return None;
@@ -121,7 +144,236 @@ pub fn legal_actions_with_cost(
         None => Vec::new(),
         Some(Surface::Turn) => turn_actions(data, st, hand, playable, estimated_cost, seat),
         Some(Surface::Prompt(p)) => prompt_actions(data, st, &p, seat),
+        Some(Surface::Vote) => Vec::new(),
     }
+}
+
+/// The complete in-game action list for a seat view.
+///
+/// Unlike [`legal_actions`], this is not a search policy: card plays do not
+/// use `estCost` reserves, and roll / discard / mulligan / money / vote are
+/// represented as actions rather than delegated to the heuristic. Setup
+/// `deck` / `ban` / `pick` commands remain outside this first surface.
+pub fn legal_actions_full(view: &crate::view::SeatView, seat: usize) -> Vec<Action> {
+    let st = &view.state;
+    let mut out = match surface(st, seat) {
+        None => Vec::new(),
+        Some(Surface::Turn) => full_turn_actions(view, seat),
+        Some(Surface::Prompt(p)) => full_prompt_actions(st, &p, seat),
+        Some(Surface::Vote) => full_vote_actions(st, seat),
+    };
+    // Starting a vote is legal throughout play, but only the no-vote case
+    // needs the affirmative command; a negative answer starts nothing.
+    if st.phase == "play" && st.vote.id == 0 && !out.is_empty() {
+        out.push(Action::Vote { yes: true });
+    }
+    out
+}
+
+fn full_vote_actions(st: &MatchState, seat: usize) -> Vec<Action> {
+    if st.vote.id == 0 {
+        return vec![Action::Vote { yes: true }];
+    }
+    if st.vote.waiting(seat as i32) {
+        vec![Action::Vote { yes: true }, Action::Vote { yes: false }]
+    } else {
+        Vec::new()
+    }
+}
+
+fn full_turn_actions(view: &crate::view::SeatView, seat: usize) -> Vec<Action> {
+    let st = &view.state;
+    let mut out = Vec::new();
+    if st.can_roll_here {
+        out.push(Action::Roll);
+    }
+    if st.step == stage::OPS {
+        for (i, card) in view.hand.iter().enumerate() {
+            if view.playable.get(i).copied().unwrap_or(true) {
+                out.push(Action::Play { card: card.clone() });
+            }
+        }
+        out.extend(
+            view.skills
+                .iter()
+                .filter(|s| s.enabled)
+                .map(|s| Action::Skill { card: s.id.clone() }),
+        );
+        if st.turn == seat as i32 && !st.busy {
+            for tile in 0..st.owners.len() {
+                let can_redeem = view.redeemable.as_ref().map_or_else(
+                    || stake_mortgaged(st, tile, seat),
+                    |tiles| tiles.contains(&tile),
+                );
+                if can_redeem {
+                    // Older views have no price table, so fall back to the
+                    // ownership/stake gate and let `Match::act` validate the
+                    // final affordability. Live views carry the exact gate.
+                    out.push(Action::Redeem { tile });
+                }
+                let can_mortgage = view.mortgageable.as_ref().map_or_else(
+                    || stake_can_mortgage(st, tile, seat),
+                    |tiles| tiles.contains(&tile),
+                );
+                if can_mortgage {
+                    out.push(Action::Mortgage { tiles: vec![tile] });
+                }
+            }
+        }
+    }
+    if st.can_end_here {
+        out.push(Action::Decline);
+    }
+    if st
+        .players
+        .get(seat)
+        .is_some_and(|p| p.over_hand(view.hand.len()))
+    {
+        out.extend(
+            view.hand
+                .iter()
+                .cloned()
+                .map(|card| Action::Discard { card }),
+        );
+    }
+    out
+}
+
+fn owns(st: &MatchState, tile: usize, seat: usize) -> bool {
+    st.owners.get(tile).copied() == Some(seat as i32)
+        || st
+            .co_owners
+            .get(tile)
+            .is_some_and(|owners| owners.contains(&(seat as i32)))
+}
+
+fn stake_mortgaged(st: &MatchState, tile: usize, seat: usize) -> bool {
+    if !owns(st, tile, seat) {
+        return false;
+    }
+    if st
+        .co_owners
+        .get(tile)
+        .is_some_and(|owners| !owners.is_empty())
+    {
+        st.co_mortgaged
+            .get(tile)
+            .is_some_and(|owners| owners.contains(&(seat as i32)))
+    } else {
+        st.mortgaged.get(tile).copied().unwrap_or(false)
+    }
+}
+
+fn stake_can_mortgage(st: &MatchState, tile: usize, seat: usize) -> bool {
+    if !owns(st, tile, seat) {
+        return false;
+    }
+    if st
+        .co_owners
+        .get(tile)
+        .is_some_and(|owners| !owners.is_empty())
+    {
+        !st.co_mortgaged
+            .get(tile)
+            .is_some_and(|owners| owners.contains(&(seat as i32)))
+    } else {
+        !st.mortgaged.get(tile).copied().unwrap_or(false)
+    }
+}
+
+fn full_prompt_actions(st: &MatchState, p: &MatchPrompt, seat: usize) -> Vec<Action> {
+    let mut out = Vec::new();
+    match p.kind.as_str() {
+        "auction" => {
+            out.push(Action::Bid { amount: -1 });
+            if p.bidder == seat as i32 {
+                return out;
+            }
+            let min = if p.bid <= 0 { 100 } else { p.bid + 100 };
+            let money = st.players.get(seat).map_or(0, |p| p.money);
+            for amount in (min..=money).step_by(100) {
+                out.push(Action::Bid { amount });
+            }
+        }
+        "money" => {
+            out.extend((0..=p.price.max(0)).map(|amount| Action::Money { amount }));
+        }
+        "mortgage" => {
+            if !p.options.is_empty() {
+                // The optional mortgage's cancel answer is value 1; the
+                // selected-deed answers use value 0 and `cards`.
+                out.push(Action::Answer { index: 1 });
+            }
+            let deeds: Vec<usize> = p
+                .items
+                .iter()
+                .filter_map(|s| s.parse::<usize>().ok())
+                .filter(|&t| owns(st, t, seat))
+                .collect();
+            let n = deeds.len();
+            let Some(limit) = 1u128.checked_shl(n as u32) else {
+                return out;
+            };
+            for mask in 0..limit {
+                let tiles: Vec<usize> = deeds
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| mask & (1u128 << i) != 0)
+                    .map(|(_, tile)| *tile)
+                    .collect();
+                // The view has no price table; the engine checks the final
+                // mortgage sum. Do not invent prices or apply a bot reserve.
+                if !tiles.is_empty() || p.bid <= 0 {
+                    out.push(Action::Mortgage { tiles });
+                }
+            }
+        }
+        "tile" => {
+            out.extend((0..p.items.len()).map(|index| Action::Pick {
+                index: index as i32,
+            }));
+            out.push(Action::Pick {
+                index: p.items.len() as i32,
+            });
+        }
+        "pick" => {
+            out.extend((0..p.items.len()).map(|index| Action::Pick {
+                index: index as i32,
+            }));
+        }
+        "mulligan" | "choice" => {
+            if p.kind == "choice" && p.title.key.as_ref() == "ask.counteract.title" {
+                out.extend((0..p.options.len()).map(|index| counteract_action(p, index as i32)));
+                if out.is_empty() {
+                    out.push(Action::Counteract { card: None });
+                }
+            } else {
+                out.extend((0..p.options.len()).map(|index| Action::Answer {
+                    index: index as i32,
+                }));
+            }
+        }
+        "multi" => {
+            let n = p.options.len().min(31);
+            let want = p.count.max(0) as usize;
+            if n == 0 || want > n {
+                return out;
+            }
+            let mut mask = if want == 0 { 0 } else { (1u32 << want) - 1 };
+            let limit = 1u32 << n;
+            while mask < limit {
+                out.push(Action::Answer { index: mask as i32 });
+                let c = mask & mask.wrapping_neg();
+                let r = mask.wrapping_add(c);
+                if r == 0 || r >= limit {
+                    break;
+                }
+                mask = (((r ^ mask) >> 2) / c) | r;
+            }
+        }
+        _ => {}
+    }
+    out
 }
 
 /// Is this prompt's kind one the search branches on?
@@ -461,15 +713,131 @@ pub fn to_net_message(action: &Action, st: &MatchState, seat: usize) -> game_cor
                 }
             }
         }
-        Action::Mortgage { tiles } => NetMessage {
+        Action::Mortgage { tiles } => {
+            if st.prompt.id == 0 {
+                NetMessage {
+                    act: "mortgage".into(),
+                    value: tiles.first().copied().unwrap_or(0) as i32,
+                    ..Default::default()
+                }
+            } else {
+                NetMessage {
+                    act: "answer".into(),
+                    prompt: st.prompt.id,
+                    value: 0,
+                    cards: tiles.iter().map(|t| t.to_string()).collect(),
+                    ..Default::default()
+                }
+            }
+        }
+        Action::Roll => NetMessage::act("roll"),
+        Action::Discard { card } => NetMessage {
+            act: "discard".into(),
+            card: card.clone(),
+            ..Default::default()
+        },
+        Action::Skill { card } => NetMessage {
+            act: "skill".into(),
+            card: card.clone(),
+            ..Default::default()
+        },
+        Action::Redeem { tile } => NetMessage {
+            act: "redeem".into(),
+            value: *tile as i32,
+            ..Default::default()
+        },
+        Action::Vote { yes } => NetMessage {
+            act: "vote".into(),
+            value: i32::from(*yes),
+            ..Default::default()
+        },
+        Action::Money { amount } => NetMessage {
             act: "answer".into(),
             prompt: st.prompt.id,
-            value: 0,
-            cards: tiles.iter().map(|t| t.to_string()).collect(),
+            value: *amount,
             ..Default::default()
         },
     }
     .with_seat(seat)
+}
+
+/// Map a recorded public command back to an action. Prompt answers are
+/// interpreted using the prompt that was live when the command was recorded;
+/// in particular, `Answer` and `Pick` are not guessed from `value` alone.
+pub fn from_net_message(
+    msg: &game_core::net::NetMessage,
+    st: &MatchState,
+    seat: usize,
+) -> Option<Action> {
+    let _ = seat;
+    match msg.act.as_str() {
+        "play" => Some(Action::Play {
+            card: msg.card.clone(),
+        }),
+        "roll" | "diceRollBefore" => Some(Action::Roll),
+        "end" => Some(Action::Decline),
+        "discard" => Some(Action::Discard {
+            card: msg.card.clone(),
+        }),
+        "skill" => Some(Action::Skill {
+            card: msg.card.clone(),
+        }),
+        "redeem" => Some(Action::Redeem {
+            tile: usize::try_from(msg.value).ok()?,
+        }),
+        "mortgage" => Some(Action::Mortgage {
+            tiles: vec![usize::try_from(msg.value).ok()?],
+        }),
+        "vote" => Some(Action::Vote {
+            yes: msg.value == 1,
+        }),
+        "answer" => {
+            let p = &st.prompt;
+            if p.id == 0 || msg.prompt != p.id {
+                return None;
+            }
+            match p.kind.as_str() {
+                "auction" => Some(Action::Bid { amount: msg.value }),
+                "money" => Some(Action::Money { amount: msg.value }),
+                "mortgage" => {
+                    if msg.value == 1 && !p.options.is_empty() {
+                        Some(Action::Answer { index: 1 })
+                    } else {
+                        Some(Action::Mortgage {
+                            tiles: msg
+                                .cards
+                                .iter()
+                                .filter_map(|s| s.parse::<usize>().ok())
+                                .collect(),
+                        })
+                    }
+                }
+                "pick" => {
+                    let index = msg
+                        .cards
+                        .first()
+                        .and_then(|card| p.items.iter().position(|item| item == card))
+                        .or_else(|| usize::try_from(msg.value).ok())?;
+                    Some(Action::Pick {
+                        index: index as i32,
+                    })
+                }
+                "tile" => Some(Action::Pick {
+                    index: if msg.value < 0 {
+                        p.items.len() as i32
+                    } else {
+                        msg.value
+                    },
+                }),
+                "choice" if p.title.key.as_ref() == "ask.counteract.title" => {
+                    Some(counteract_action(p, msg.value))
+                }
+                "choice" | "mulligan" | "multi" => Some(Action::Answer { index: msg.value }),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
 }
 
 /// `NetMessage` has no seat field; the engine takes the seat from `act`'s
@@ -609,6 +977,12 @@ pub fn action_priors(
                     }
                     params.prior_alt()
                 }
+                Action::Roll
+                | Action::Discard { .. }
+                | Action::Skill { .. }
+                | Action::Redeem { .. }
+                | Action::Vote { .. }
+                | Action::Money { .. } => params.prior_alt(),
             }
         })
         .collect()
@@ -700,6 +1074,12 @@ fn has_stakes(a: &Action) -> bool {
         // A card play moves the board even at estCost 0.
         Action::Play { .. } => true,
         Action::Mortgage { .. } => true,
+        Action::Roll => false,
+        Action::Discard { .. } => true,
+        Action::Skill { .. } => true,
+        Action::Redeem { .. } => true,
+        Action::Vote { .. } => false,
+        Action::Money { .. } => true,
     }
 }
 

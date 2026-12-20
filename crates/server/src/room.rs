@@ -15,16 +15,16 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use game_core::MatchMode;
 use game_core::fair::{self, CanonSettings, FairPublic, Fairness, NonceEntry};
 use game_core::msg::Msg;
 use game_core::net::{self, NetMessage, RoomInfo, RoomMember};
 use game_core::record::{
-    body_check, hash_save, Init, Input, MatchSetup, Origin, RecordBody, RecordFile, RecordHeader,
-    SeatInfo, MAGIC,
+    Init, Input, MAGIC, MatchSetup, Origin, RecordBody, RecordFile, RecordHeader, SeatInfo,
+    body_check, hash_save,
 };
 use game_core::rng::Seed256;
 use game_core::scoring::ScoreWeights;
-use game_core::MatchMode;
 use serde_json::Value;
 use tokio::sync::broadcast;
 

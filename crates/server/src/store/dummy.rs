@@ -12,12 +12,12 @@
 //! presence key a dead SSE pump stopped refreshing vanishes.
 
 use std::collections::HashMap;
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
 use super::{
-    CrossState, PublishedMessage, RecordMeta, RoomRecord, SessionRecord, StoreError, StoredRecord,
-    RECORD_TTL_SECS,
+    CrossState, PublishedMessage, RECORD_TTL_SECS, RecordMeta, RoomRecord, SessionRecord,
+    StoreError, StoredRecord,
 };
 use crate::state::Session;
 

@@ -40,7 +40,7 @@ use game_core::engine::CardRules;
 use serde_json::Value;
 use tokio::sync::oneshot;
 
-pub use bot_service::{act_request, decide_request, invalidate_request, ponder_request, BotAnswer};
+pub use bot_service::{BotAnswer, act_request, decide_request, invalidate_request, ponder_request};
 
 /// Extra wall-clock on top of the search budget, sized to absorb **one
 /// iteration overrun** (`docs/BOT.md` §5 B7: the ISMCTS loop is anytime
@@ -135,10 +135,45 @@ pub struct BotStats {
     pub ponder_in_flight_max: u64,
 }
 
+/// Optional hybrid-search inputs applied to each `decide` request.
+#[derive(Debug, Clone)]
+pub struct BotServiceOptions {
+    pub model: Option<PathBuf>,
+    pub model_weight: f64,
+    pub playbook: Option<PathBuf>,
+    pub high_value_only: bool,
+}
+
+impl Default for BotServiceOptions {
+    fn default() -> Self {
+        Self {
+            model: None,
+            model_weight: 0.5,
+            playbook: None,
+            high_value_only: false,
+        }
+    }
+}
+
+/// Apply only the configured hybrid inputs, preserving the service defaults.
+fn apply_options(req: &mut Value, options: &BotServiceOptions) {
+    if let Some(model) = &options.model {
+        req["model"] = Value::String(model.to_string_lossy().into_owned());
+        req["modelWeight"] = serde_json::json!(options.model_weight);
+    }
+    if let Some(playbook) = &options.playbook {
+        req["playbook"] = Value::String(playbook.to_string_lossy().into_owned());
+    }
+    if options.high_value_only {
+        req["highValueOnly"] = Value::Bool(true);
+    }
+}
+
 /// The optional advanced-bot decision service.
 pub struct BotService {
     backend: Backend,
     exe: PathBuf,
+    options: BotServiceOptions,
     stats: BotStatsInner,
     /// Test knob: artificial latency on every request, so a test can observe
     /// an in-flight ponder / decide without relying on machine speed.
@@ -196,6 +231,25 @@ impl BotService {
         threads: usize,
         search_threads: usize,
     ) -> Result<Arc<Self>, String> {
+        Self::start_with_options(
+            exe,
+            data,
+            rules,
+            threads,
+            search_threads,
+            BotServiceOptions::default(),
+        )
+    }
+
+    /// Start a child process with optional hybrid-search inputs.
+    pub fn start_with_options(
+        exe: PathBuf,
+        data: PathBuf,
+        rules: PathBuf,
+        threads: usize,
+        search_threads: usize,
+        options: BotServiceOptions,
+    ) -> Result<Arc<Self>, String> {
         let mut child = Command::new(&exe)
             .arg("--data")
             .arg(&data)
@@ -247,6 +301,7 @@ impl BotService {
                 next: AtomicU64::new(1),
             },
             exe,
+            options,
             stats: BotStatsInner::default(),
             latency: AtomicU64::new(0),
         }))
@@ -256,12 +311,22 @@ impl BotService {
     /// [`bot_service::Ctx`], so the ponder cache / tree reuse work exactly as
     /// they do in the child process.
     pub fn in_process(data: Arc<GameData>, rules: Arc<dyn CardRules>) -> Arc<Self> {
+        Self::in_process_with_options(data, rules, BotServiceOptions::default())
+    }
+
+    /// In-process engine with optional hybrid-search inputs.
+    pub fn in_process_with_options(
+        data: Arc<GameData>,
+        rules: Arc<dyn CardRules>,
+        options: BotServiceOptions,
+    ) -> Arc<Self> {
         Arc::new(Self {
             backend: Backend::Local {
                 ctx: Arc::new(bot_service::Ctx::new(data, rules)),
                 next: AtomicU64::new(1),
             },
             exe: PathBuf::new(),
+            options,
             stats: BotStatsInner::default(),
             latency: AtomicU64::new(0),
         })
@@ -301,7 +366,9 @@ impl BotService {
                 next.fetch_add(1, Ordering::Relaxed)
             }
         };
-        let req = decide_request(id, room, seat, view, prompt_id, budget_ms, seed);
+        let mut req = decide_request(id, room, seat, view, prompt_id, budget_ms, seed);
+        req["deadline_ms"] = serde_json::json!(timeout.as_millis());
+        apply_options(&mut req, &self.options);
         let deadline = Instant::now() + timeout;
         let raw = self.call(id, req, deadline).await;
         let raw = match raw {
@@ -390,7 +457,9 @@ impl BotService {
                 next.fetch_add(1, Ordering::Relaxed)
             }
         };
-        let req = ponder_request(id, room, seat, view, budget_ms, seed);
+        let mut req = ponder_request(id, room, seat, view, budget_ms, seed);
+        req["deadline_ms"] = serde_json::json!(timeout.as_millis());
+        apply_options(&mut req, &self.options);
         let deadline = Instant::now() + timeout;
         let out = self.call(id, req, deadline).await;
         self.stats.ponder_end();
@@ -532,19 +601,193 @@ pub fn decision_at(state: &game_core::state::MatchState, player_id: i32) -> Opti
     }
 }
 
-/// Budget for one decision, from the prompt clock when one is running.
-pub fn budget_ms(state: &game_core::state::MatchState, prompt_id: i32) -> u64 {
-    if prompt_id <= 0 {
-        return DEFAULT_TURN_BUDGET_MS.min(MAX_ASK_BUDGET_MS);
+/// Total scheduling allowance for one decision, including this decision's
+/// recovery allowance. For bot seats this is a scheduling cap, not an engine
+/// pool drain: bot and machine-held seats do not consume their pools in the
+/// current engine. Human/pool-clocked seats drain free time before recovery.
+pub fn decision_clock_ms(
+    state: &game_core::state::MatchState,
+    player_id: i32,
+    prompt_id: i32,
+) -> Option<u64> {
+    let pool = (state.turn == player_id).then(|| {
+        let free = (state.bonus_time.max(0.0) * 1_000.0) as u64;
+        free.saturating_add(bot_service::recovery_budget_ms(state.base_time))
+    });
+    let prompt = (prompt_id > 0 && state.prompt.time_left > 0.0)
+        .then(|| (state.prompt.time_left * 1_000.0) as u64);
+    match (pool, prompt) {
+        (Some(pool), Some(prompt)) => Some(pool.min(prompt)),
+        (pool, prompt) => pool.or(prompt),
     }
-    let ms = (state.prompt.time_left.max(0.0) * 1000.0) as u64;
-    ms.saturating_sub(PROMPT_MARGIN_MS)
-        .clamp(50, MAX_ASK_BUDGET_MS)
+}
+
+/// Budget for one decision, from the prompt clock when one is running.
+pub fn budget_ms(state: &game_core::state::MatchState, player_id: i32, prompt_id: i32) -> u64 {
+    let requested = if prompt_id <= 0 {
+        DEFAULT_TURN_BUDGET_MS.min(MAX_ASK_BUDGET_MS)
+    } else {
+        let ms = (state.prompt.time_left.max(0.0) * 1000.0) as u64;
+        ms.saturating_sub(PROMPT_MARGIN_MS)
+            .clamp(50, MAX_ASK_BUDGET_MS)
+    };
+    decision_clock_ms(state, player_id, prompt_id).map_or(requested, |clock| {
+        requested.min(clock.saturating_sub(PROMPT_MARGIN_MS).max(1))
+    })
+}
+
+/// Keep the outer wait inside the same free/recovery allowance as the search.
+pub fn decision_timeout(
+    state: &game_core::state::MatchState,
+    player_id: i32,
+    prompt_id: i32,
+    requested: Duration,
+) -> Duration {
+    decision_clock_ms(state, player_id, prompt_id).map_or(requested, |clock| {
+        requested.min(Duration::from_millis(clock.max(1)))
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn decision_clock_preserves_recovery_for_later_decisions() {
+        use game_core::state::MatchState;
+
+        let mut state = MatchState::default();
+        state.turn = 0;
+        state.bonus_time = 5.0;
+        state.base_time = 15.0;
+        assert_eq!(budget_ms(&state, 0, 0), 800);
+        assert_eq!(decision_clock_ms(&state, 0, 0), Some(6_000));
+        assert_eq!(
+            decision_timeout(&state, 0, 0, Duration::from_secs(3)),
+            Duration::from_secs(3),
+            "free time covers the whole outer wait"
+        );
+
+        state.bonus_time = 0.0;
+        assert_eq!(budget_ms(&state, 0, 0), 800);
+        assert_eq!(decision_clock_ms(&state, 0, 0), Some(1_000));
+        assert_eq!(
+            decision_timeout(&state, 0, 0, Duration::from_secs(3)),
+            Duration::from_millis(1_000)
+        );
+
+        state.base_time = 2.0;
+        assert_eq!(budget_ms(&state, 0, 0), 300);
+        assert_eq!(decision_clock_ms(&state, 0, 0), Some(500));
+        state.base_time = 0.2;
+        assert_eq!(budget_ms(&state, 0, 0), 1);
+        assert_eq!(decision_clock_ms(&state, 0, 0), Some(50));
+
+        state.turn = 1;
+        state.prompt.id = 7;
+        state.prompt.time_left = 0.35;
+        assert_eq!(decision_clock_ms(&state, 0, 7), Some(350));
+        assert_eq!(budget_ms(&state, 0, 7), 150);
+    }
+
+    #[test]
+    fn default_options_leave_decide_request_unchanged() {
+        let options = BotServiceOptions::default();
+        assert_eq!(options.model, None);
+        assert_eq!(options.model_weight, 0.5);
+        assert_eq!(options.playbook, None);
+        assert!(!options.high_value_only);
+
+        let mut req = decide_request(1, "R", 2, &Value::Null, 0, 800, 7);
+        let original = req.clone();
+        apply_options(&mut req, &options);
+        assert_eq!(req, original);
+    }
+
+    #[test]
+    fn configured_options_are_added_to_decide_request() {
+        let options = BotServiceOptions {
+            model: Some(PathBuf::from("model.json")),
+            model_weight: 0.75,
+            playbook: Some(PathBuf::from("playbook.json")),
+            high_value_only: true,
+        };
+        let mut req = decide_request(1, "R", 2, &Value::Null, 0, 800, 7);
+        apply_options(&mut req, &options);
+
+        assert_eq!(req["model"], "model.json");
+        assert_eq!(req["modelWeight"], 0.75);
+        assert_eq!(req["playbook"], "playbook.json");
+        assert_eq!(req["highValueOnly"], true);
+
+        let mut ponder = ponder_request(2, "R", 2, &Value::Null, 300, 7);
+        apply_options(&mut ponder, &options);
+        assert_eq!(ponder["model"], "model.json");
+        assert_eq!(ponder["modelWeight"], 0.75);
+        assert_eq!(ponder["playbook"], "playbook.json");
+        assert_eq!(ponder["highValueOnly"], true);
+    }
+
+    #[tokio::test]
+    async fn in_process_ponder_uses_hybrid_options() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let ctx = bot_service::Ctx::load(&root.join("data"), &root.join("dist/cards"));
+        let options = BotServiceOptions {
+            model: Some(root.join("data/bot-models/hybrid-linear.json")),
+            model_weight: 0.5,
+            playbook: Some(root.join("data/playbooks.json")),
+            high_value_only: true,
+        };
+        let service =
+            BotService::in_process_with_options(ctx.data.clone(), ctx.rules.clone(), options);
+        let members: Vec<game_core::net::RoomMember> = (1..=4)
+            .map(|id| game_core::net::RoomMember {
+                id,
+                player: format!("Prod{id}"),
+                bot: false,
+                ..Default::default()
+            })
+            .collect();
+        let mut key = [0u8; 32];
+        key[..8].copy_from_slice(&17u64.to_le_bytes());
+        let mut env = bot_core::TrainingEnv::new_seeded(
+            ctx.data.clone(),
+            ctx.rules.clone(),
+            &members,
+            game_core::rng::Seed256(key),
+            game_core::MatchMode::Solo,
+            game_core::scoring::ScoreWeights::default(),
+        );
+        let decision = match env.advance().expect("decision") {
+            bot_core::TrainingStep::Decision(d) => d,
+            bot_core::TrainingStep::Ended { .. } => panic!("expected decision"),
+        };
+        let view = serde_json::to_value(&decision.view).expect("view");
+        service
+            .ponder(
+                "R",
+                decision.seat as i32,
+                &view,
+                30,
+                17,
+                Duration::from_secs(3),
+            )
+            .await
+            .expect("ponder");
+        let answer = service
+            .decide(
+                "R",
+                decision.seat as i32,
+                &view,
+                0,
+                30,
+                17,
+                Duration::from_secs(3),
+            )
+            .await
+            .expect("decide");
+        assert!(answer.reused, "decide did not reuse hybrid ponder");
+    }
 
     #[test]
     fn ask_timeout_leaves_room_for_one_iteration_overrun() {

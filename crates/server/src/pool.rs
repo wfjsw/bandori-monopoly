@@ -26,7 +26,7 @@ use game_core::msg::Msg;
 use game_core::net::{NetMessage, RoomMember};
 use game_core::scoring::ScoreWeights;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// How long one round-trip may take before the worker is treated as wedged.
 /// A routine replay from a snapshot re-runs every seat's earlier hooks, so a
@@ -675,7 +675,7 @@ mod timeout_tests {
 #[cfg(test)]
 mod cache_tests {
     use super::exchange_cached;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
 
     fn pair(state: &str) -> (u64, usize) {
         (game_core::record::fnv1a64(state.as_bytes()), state.len())

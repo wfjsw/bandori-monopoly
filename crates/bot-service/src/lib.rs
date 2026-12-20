@@ -32,10 +32,14 @@
 //!   trusted from the wire.
 
 use std::collections::{HashMap, VecDeque};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use bot_core::{action, Ismcts, MatchSim, SearchConfig, SearchOutcome, SeatView};
+use bot_core::{
+    action, Action, Ismcts, LinearModel, MatchSim, PlaybookSet, SearchConfig, SearchOutcome,
+    SeatView,
+};
 use game_core::data::GameData;
 use game_core::engine::CardRules;
 
@@ -385,6 +389,61 @@ fn parse_opts_budget(req: &Value) -> u64 {
         .clamp(MIN_BUDGET_MS, MAX_BUDGET_MS)
 }
 
+/// Reserve time for serialization, the caller's `act`, and a late reply.
+pub const RESPONSE_MARGIN_MS: u64 = 100;
+/// Never spend more than this much recovery time on one decision.
+pub const MAX_RECOVERY_BUDGET_MS: u64 = 1_000;
+
+/// Recovery time available to this decision. The engine drains bonus (free)
+/// time first, then base (recovery) time for human/pool-clocked seats. Bot
+/// and machine-held seats do not drain their pool in the current engine; this
+/// is still their scheduling allowance, not a claim that the pool was spent.
+/// Spending a quarter of the remaining recovery pool per decision keeps a
+/// reserve for later decisions.
+pub fn recovery_budget_ms(recovery_seconds: f32) -> u64 {
+    let recovery_ms = (recovery_seconds.max(0.0) * 1_000.0) as u64;
+    (recovery_ms / 4).min(MAX_RECOVERY_BUDGET_MS)
+}
+
+/// The current seat's public clock allowance. Other seats' prompts use their
+/// prompt window because `MatchState` publishes the acting seat's pools.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClockAllowance {
+    pub free_ms: u64,
+    pub recovery_ms: u64,
+}
+
+impl ClockAllowance {
+    pub fn total_ms(self) -> u64 {
+        self.free_ms.saturating_add(self.recovery_ms)
+    }
+}
+
+pub fn clock_allowance(view: &SeatView) -> Option<ClockAllowance> {
+    (view.state.turn == view.player_id).then(|| ClockAllowance {
+        free_ms: (view.state.bonus_time.max(0.0) * 1_000.0) as u64,
+        recovery_ms: recovery_budget_ms(view.state.base_time),
+    })
+}
+
+/// Effective search budget, bounded by the request and the public clocks.
+/// A zero prompt clock means that the clock is not running, not that it expired.
+pub fn budget_ms(req: &Value, view: &SeatView) -> u64 {
+    let requested = parse_opts_budget(req);
+    let mut available = requested;
+    if let Some(ms) = req.get("deadline_ms").and_then(Value::as_u64) {
+        available = available.min(ms.saturating_sub(RESPONSE_MARGIN_MS));
+    }
+    if view.state.prompt.id > 0 && view.state.prompt.time_left > 0.0 {
+        let ms = (view.state.prompt.time_left * 1_000.0) as u64;
+        available = available.min(ms.saturating_sub(RESPONSE_MARGIN_MS));
+    }
+    if let Some(allowance) = clock_allowance(view) {
+        available = available.min(allowance.total_ms().saturating_sub(RESPONSE_MARGIN_MS));
+    }
+    available.clamp(MIN_BUDGET_MS, requested)
+}
+
 /// `{room, seat, view, seed}` -> `{answer, iterations: 0, elapsed_ms,
 /// heuristic: true}`. The policy alone on the determinized fork -- no search,
 /// no tree, no ponder cache (`docs/BOT-DRIVE.md`).
@@ -405,12 +464,41 @@ fn act(ctx: &Ctx, req: &Value) -> Result<Value, String> {
     }))
 }
 
+fn hybrid_options(
+    req: &Value,
+) -> Result<(Option<LinearModel>, f64, Option<PlaybookSet>, bool), String> {
+    let model = req
+        .get("model")
+        .and_then(Value::as_str)
+        .map(|path| LinearModel::load(Path::new(path)))
+        .transpose()?;
+    let model_weight = req
+        .get("modelWeight")
+        .and_then(Value::as_f64)
+        .unwrap_or(0.5);
+    let playbook = req
+        .get("playbook")
+        .and_then(Value::as_str)
+        .map(|path| {
+            std::fs::read_to_string(path)
+                .map_err(|e| format!("{path}: {e}"))
+                .and_then(|json| PlaybookSet::from_json(&json))
+        })
+        .transpose()?;
+    let high_value_only = req
+        .get("highValueOnly")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    Ok((model, model_weight, playbook, high_value_only))
+}
+
 /// `{room, seat, view, prompt_id, budget_ms, seed}` ->
 /// `{answer, iterations, elapsed_ms, heuristic}`.
 fn decide(ctx: &Ctx, req: &Value) -> Result<Value, String> {
     let started = Instant::now();
     let view: SeatView = parse(req, "view")?;
-    let budget_ms = parse_opts_budget(req);
+    let budget_ms = budget_ms(req, &view);
+    let allowance = clock_allowance(&view);
     let seed = req.get("seed").and_then(Value::as_u64).unwrap_or(0);
     // `seat` on the wire is the member id (the server's "seat" is the member);
     // the player index rides the view and is the one the engine indexes by.
@@ -443,6 +531,9 @@ fn decide(ctx: &Ctx, req: &Value) -> Result<Value, String> {
                 "elapsed_ms": started.elapsed().as_millis() as u64,
                 "heuristic": true,
                 "reused": false,
+                "budget_ms": budget_ms,
+                "free_ms": allowance.map(|a| a.free_ms),
+                "recovery_ms": allowance.map(|a| a.recovery_ms),
             }));
         }
         Some(action::Trivial::LowStakes) => {
@@ -454,6 +545,9 @@ fn decide(ctx: &Ctx, req: &Value) -> Result<Value, String> {
                 "elapsed_ms": started.elapsed().as_millis() as u64,
                 "heuristic": true,
                 "reused": false,
+                "budget_ms": budget_ms,
+                "free_ms": allowance.map(|a| a.free_ms),
+                "recovery_ms": allowance.map(|a| a.recovery_ms),
             }));
         }
         None => {}
@@ -475,6 +569,9 @@ fn decide(ctx: &Ctx, req: &Value) -> Result<Value, String> {
                     "heuristic": c.heuristic,
                     "reused": true,
                     "pondered_ms": c.elapsed_ms,
+                    "budget_ms": budget_ms,
+                    "free_ms": allowance.map(|a| a.free_ms),
+                    "recovery_ms": allowance.map(|a| a.recovery_ms),
                     "room": req.get("room").cloned().unwrap_or(Value::Null),
                     "prompt_id": req.get("prompt_id").cloned().unwrap_or(Value::Null),
                 }));
@@ -490,7 +587,21 @@ fn decide(ctx: &Ctx, req: &Value) -> Result<Value, String> {
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
-    let out = run_search(ctx, &view, seat, member, budget_ms, seed, &room, false);
+    let (model, model_weight, playbook, high_value_only) = hybrid_options(req)?;
+    let out = run_search(
+        ctx,
+        &view,
+        seat,
+        member,
+        budget_ms,
+        seed,
+        &room,
+        false,
+        model,
+        model_weight,
+        playbook,
+        high_value_only,
+    );
     let msg: NetMessage = if out.heuristic {
         fallback
     } else {
@@ -519,6 +630,9 @@ fn decide(ctx: &Ctx, req: &Value) -> Result<Value, String> {
         "elapsed_ms": started.elapsed().as_millis() as u64,
         "heuristic": out.heuristic,
         "reused": false,
+        "budget_ms": budget_ms,
+        "free_ms": allowance.map(|a| a.free_ms),
+        "recovery_ms": allowance.map(|a| a.recovery_ms),
         "room": req.get("room").cloned().unwrap_or(Value::Null),
         "prompt_id": req.get("prompt_id").cloned().unwrap_or(Value::Null),
     }))
@@ -543,7 +657,7 @@ fn ponder(ctx: &Ctx, req: &Value) -> Result<Value, String> {
         return Ok(json!({"ok": true, "disabled": true}));
     }
     let view: SeatView = parse(req, "view")?;
-    let budget_ms = parse_opts_budget(req);
+    let budget_ms = budget_ms(req, &view);
     let seed = req.get("seed").and_then(Value::as_u64).unwrap_or(0);
     let member = view.you;
     let seat = view.player_id.max(0) as usize;
@@ -638,7 +752,21 @@ fn ponder(ctx: &Ctx, req: &Value) -> Result<Value, String> {
     // `keep_whole_tree`: a speculative search does not know which action the
     // real turn will play, so keep every explored node warm (the decide path
     // keeps only the subtree under the action it just played).
-    let out = run_search(ctx, &target, seat, member, budget_ms, seed, &room, true);
+    let (model, model_weight, playbook, high_value_only) = hybrid_options(req)?;
+    let out = run_search(
+        ctx,
+        &target,
+        seat,
+        member,
+        budget_ms,
+        seed,
+        &room,
+        true,
+        model,
+        model_weight,
+        playbook,
+        high_value_only,
+    );
     let msg = action::to_net_message(&out.action, &st, seat);
     ctx.cache.lock().unwrap().put_result(
         key,
@@ -710,6 +838,10 @@ fn run_search(
     seed: u64,
     room: &str,
     keep_whole_tree: bool,
+    model: Option<LinearModel>,
+    model_weight: f64,
+    playbook: Option<PlaybookSet>,
+    high_value_only: bool,
 ) -> SearchOutcome {
     let cfg = SearchConfig {
         budget: Duration::from_millis(budget_ms),
@@ -722,6 +854,35 @@ fn run_search(
         ..Default::default()
     };
     let threads = ctx.opts.search_threads.max(1);
+    if high_value_only {
+        let actions = action::legal_actions_full(view, seat);
+        if !actions.iter().any(bot_core::hierarchy::high_value_action) {
+            let mut priors = bot_core::model::heuristic_priors(&ctx.data, view, seat, &actions);
+            if let Some(playbook) = &playbook {
+                for (prior, weight) in priors.iter_mut().zip(playbook.priors(view, &actions)) {
+                    *prior *= weight;
+                }
+            }
+            let mut rng = bot_core::determinize::DeterminizerRng::new(seed);
+            let selected = model.as_ref().and_then(|model| {
+                model.choose(view, seat, &actions, Some(&priors), false, &mut rng)
+            });
+            return SearchOutcome {
+                action: selected
+                    .map(|choice| actions[choice.index].clone())
+                    .unwrap_or(Action::Decline),
+                iterations: 0,
+                elapsed: Duration::ZERO,
+                root_stats: Vec::new(),
+                heuristic: selected.is_none(),
+                early_stopped: false,
+                root_stats_full: Vec::new(),
+                reused_nodes: 0,
+                timings: None,
+                root_key: view.decision_key(),
+            };
+        }
+    }
     // Warm tree: the subtree kept under the action this seat last played.
     let mut tree = if ctx.opts.reuse_trees {
         ctx.cache
@@ -738,7 +899,22 @@ fn run_search(
         let data = ctx.data.clone();
         let rules = ctx.rules.clone();
         let view = view.clone();
-        move || MatchSim::new(data.clone(), rules.clone(), view.clone(), seat, member)
+        let model = model.clone();
+        let playbook = playbook.clone();
+        move || {
+            let mut sim = MatchSim::new(data.clone(), rules.clone(), view.clone(), seat, member)
+                .with_deadline(Some(
+                    bot_core::Instant::now() + Duration::from_millis(budget_ms),
+                ));
+            if let Some(playbook) = playbook.clone() {
+                sim = sim.with_playbook(playbook);
+            }
+            if let Some(model) = model.clone() {
+                sim.with_model(model, model_weight)
+            } else {
+                sim
+            }
+        }
     };
     let out = tree.search_root_parallel(factory, seat, cfg, threads);
     if ctx.opts.reuse_trees && !out.heuristic {
@@ -838,6 +1014,11 @@ pub struct BotAnswer {
     /// True when the answer came from the ponder cache (a speculative search
     /// during another seat's turn matched this decision key).
     pub reused: bool,
+    /// Effective search budget and the public free/recovery allowances, when
+    /// the service included them in its response.
+    pub budget_ms: Option<u64>,
+    pub free_ms: Option<u64>,
+    pub recovery_ms: Option<u64>,
 }
 
 impl BotAnswer {
@@ -861,6 +1042,9 @@ impl BotAnswer {
             elapsed_ms: v.get("elapsed_ms").and_then(Value::as_u64).unwrap_or(0),
             heuristic: v.get("heuristic").and_then(Value::as_bool).unwrap_or(false),
             reused: v.get("reused").and_then(Value::as_bool).unwrap_or(false),
+            budget_ms: v.get("budget_ms").and_then(Value::as_u64),
+            free_ms: v.get("free_ms").and_then(Value::as_u64),
+            recovery_ms: v.get("recovery_ms").and_then(Value::as_u64),
         })
     }
 }

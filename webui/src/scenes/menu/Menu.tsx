@@ -18,6 +18,9 @@ import { showFire, showHistory, showSettings } from "./MenuPopups";
 import { showSoloSetup } from "./SoloSetup";
 import { t as tr } from "../../i18n/t";
 
+/** Story mode is temporarily unavailable; keep its entry for the next pass. */
+const SHOW_STORY = false;
+
 function randomLine(cnId: string) {
   const lines = D.voiceLines.find((v) => v.id === cnId)?.lines.filter((l) => l.text && l.voice) ?? [];
   return lines.length ? lines[Math.floor(Math.random() * lines.length)] : undefined;
@@ -73,12 +76,14 @@ export function Menu() {
         </div>
         <div className={s.midRow}>
           <div className={s.midLeft}>
-            <button type="button" className={cx(s.big, s.story)} disabled title={tr("menu.comingSoon")}>
-              <img className={s.pic} src={sceneImg("pic_story")} alt="" />
-              <div className={s.soon}>{tr("menu.comingSoon")}</div>
-              <div className={s.label}>{tr("menu.story")}</div>
-            </button>
-            <button type="button" className={cx(s.big, s.solo)} onClick={showSoloSetup}>
+            {SHOW_STORY && (
+              <button type="button" className={cx(s.big, s.story)} disabled title={tr("menu.comingSoon")}>
+                <img className={s.pic} src={sceneImg("pic_story")} alt="" />
+                <div className={s.soon}>{tr("menu.comingSoon")}</div>
+                <div className={s.label}>{tr("menu.story")}</div>
+              </button>
+            )}
+            <button type="button" className={cx(s.big, s.solo, !SHOW_STORY && s.soloFull)} onClick={showSoloSetup}>
               <img className={s.pic} src={sceneImg("pic_single")} alt="" />
               {SoloSession.hasSave() && <div className={s.resume}>{tr("menu.resume")}</div>}
               <div className={s.label}>{tr("menu.solo")}</div>
