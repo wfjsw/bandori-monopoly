@@ -21,8 +21,8 @@
    it one -- so painting order is not just source order here. 1 sits the
    dialogue over the art and still under TopBar's 5. */
 .dialog { width: 503px; margin-top: -294px; z-index: var(--z-lift); }
-.tag { position: relative; width: 290px; height: 40px; background: var(--pink); color: #fff; border-radius: var(--r-lg) 12px 0 0; font-size: 22px; font-weight: 700; padding: 3px 22px; }
-.tag img { position: absolute; right: 2px; top: 2px; height: 36px; }
+.tag { position: relative; overflow: hidden; width: 290px; height: 40px; background: var(--pink); color: #fff; border-radius: var(--r-lg) 12px 0 0; font-size: 22px; font-weight: 700; padding: 3px 22px; }
+.tag img { position: absolute; right: 0; top: 0; height: 100%; }
 .box { min-height: 120px; background: rgba(246, 242, 243, 0.95); border-radius: 0 12px 12px 12px; box-shadow: var(--shadow); padding: 22px 36px; display: flex; align-items: center; font-size: 22px; line-height: 1.6; }
 
 .cluster { position: absolute; right: max(196px, var(--safe-right, 0px)); top: 175px; width: 542px; display: flex; flex-direction: column; }
