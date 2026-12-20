@@ -153,21 +153,6 @@ pub fn router(
         .route("/api/rooms/{id}/stream", get(sse::stream))
         .route("/api/clock", post(api::clock_ping))
         .layer(DefaultBodyLimit::max(game_core::net::MAX_MESSAGE))
-        // Game servers are reached cross-origin from the profile server's app
-        // (bearer tokens, no cookies), and `EventSource` cannot set headers --
-        // CORS is what makes both work.
-        .layer(
-            CorsLayer::new()
-                .allow_origin(Any)
-                .allow_methods(Any)
-                .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
-                // The record download names its file in this header; without
-                // it a cross-origin client sees only the fallback name.
-                .expose_headers([
-                    header::CONTENT_DISPOSITION,
-                    header::HeaderName::from_static("x-match-id"),
-                ]),
-        )
         .with_state(server);
     if let Some(dir) = data_dir {
         app = app.nest_service("/data", ServeDir::new(dir));
@@ -179,7 +164,23 @@ pub fn router(
         let index = get(spa_index).with_state(dir.join("index.html"));
         app = app.fallback_service(ServeDir::new(dir).fallback(index));
     }
-    app
+    // Game servers are reached cross-origin from the profile server's app
+    // (bearer tokens, no cookies), and `EventSource` cannot set headers --
+    // CORS is what makes both work. This layer must come after the `/data`
+    // service and the SPA fallback: axum only wraps routes that already exist
+    // when `layer` runs, and both are added above.
+    app.layer(
+        CorsLayer::new()
+            .allow_origin(Any)
+            .allow_methods(Any)
+            .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
+            // The record download names its file in this header; without
+            // it a cross-origin client sees only the fallback name.
+            .expose_headers([
+                header::CONTENT_DISPOSITION,
+                header::HeaderName::from_static("x-match-id"),
+            ]),
+    )
 }
 
 /// A build's rule module / index file (`/builds/{id}/rules/...`).
