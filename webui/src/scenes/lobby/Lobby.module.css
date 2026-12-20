@@ -13,22 +13,26 @@
 .empty img { width: 150px; opacity: 0.92; }
 .empty b { font-size: 26px; }
 .empty span { color: var(--sub); font-size: 17px; }
-.grid { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; gap: 16px; padding: 4px; }
-.card { background: rgba(246, 242, 243, 0.92); border-radius: var(--r-xl); padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; text-align: left; box-shadow: var(--shadow); border-left: 8px solid var(--teal); transition: transform 0.1s; }
+/* Flex-wrap room list: cards take an equal share of a row, start at a 360px basis and grow to fill it, so the 1600 design width keeps three columns and narrower stages wrap to two; min-width 0 lets long names and build hashes ellipsize instead of forcing horizontal scroll. */
+.grid { flex: 1 1 auto; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: stretch; gap: 16px; padding: 4px; }
+.card { flex: 1 1 360px; min-width: 0; max-width: 100%; background: rgba(246, 242, 243, 0.92); border-radius: var(--r-xl); padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; text-align: left; box-shadow: var(--shadow); border-left: 8px solid var(--teal); transition: transform 0.1s; }
 .card:hover { transform: translateY(-2px); }
 .ranked { border-left-color: var(--purple); }
 .playing { opacity: 0.7; }
-.cardHead { display: flex; align-items: center; gap: 10px; font-size: 19px; }
-.cardHead b { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mode { height: 26px; line-height: 26px; padding: 0 10px; border-radius: 13px; background: var(--teal); color: #fff; font-size: 13px; font-weight: 700; }
+.cardHead { display: flex; align-items: center; gap: 10px; font-size: 19px; min-width: 0; }
+.cardHead b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mode { flex: none; white-space: nowrap; height: 26px; line-height: 26px; padding: 0 10px; border-radius: 13px; background: var(--teal); color: #fff; font-size: 13px; font-weight: 700; }
 .modeRanked { background: var(--purple); }
 .members { display: flex; gap: 6px; min-height: 40px; align-items: center; }
-.cardFoot { display: flex; align-items: center; gap: 10px; color: var(--sub); font-size: 14px; }
-.cardFoot b { margin-left: auto; color: var(--text); font-size: 18px; }
+.cardFoot { display: flex; align-items: center; gap: 10px; color: var(--sub); font-size: 14px; min-width: 0; }
+.cardFoot > span { min-width: 0; }
+.cardFoot > span:first-child { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cardFoot > span:not(:first-child) { flex: none; white-space: nowrap; }
+.cardFoot b { flex: none; margin-left: auto; color: var(--text); font-size: 18px; white-space: nowrap; }
 .state { color: var(--pink); font-weight: 700; }
 .watch { color: var(--teal); font-weight: 700; }
 .watching { color: var(--sub); }
-.build { font-size: 13px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.build { min-width: 0; max-width: 100%; font-size: 13px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .foot { position: relative; flex: 0 0 100px; margin: 0 50px; }
 .joinPill { position: absolute; left: 0; top: 5px; width: 582px; height: 86px; border-radius: 43px; background: var(--surface); box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; padding: 0 22px 0 30px; font-size: 19px; font-weight: 700; }
@@ -57,8 +61,8 @@
 :global(:root[data-compact]) .listLabel i { width: 18px; height: 18px; }
 :global(:root[data-compact]) .chips button { height: 32px; padding: 0 12px; font-size: 13px; }
 :global(:root[data-compact]) .buildSelect { min-width: 140px; height: 32px; font-size: 13px; }
-:global(:root[data-compact]) .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-:global(:root[data-compact]) .card { min-width: 0; padding: 10px 12px; gap: 6px; border-left-width: 6px; }
+:global(:root[data-compact]) .grid { gap: 10px; }
+:global(:root[data-compact]) .card { flex: 1 1 300px; min-width: 0; padding: 10px 12px; gap: 6px; border-left-width: 6px; }
 :global(:root[data-compact]) .cardHead { gap: 6px; font-size: 16px; }
 :global(:root[data-compact]) .mode { height: 24px; line-height: 24px; padding: 0 8px; font-size: 11px; }
 :global(:root[data-compact]) .build { font-size: 12px; }
