@@ -89,6 +89,9 @@ async fn spawn_with_store(
     {
         let s = Arc::get_mut(&mut server).expect("fresh");
         s.presence_timeout = presence_timeout;
+        // Lobby grace tracks the test's presence knob unless a test overrides
+        // it explicitly in `tune`.
+        s.lobby_presence_timeout = presence_timeout;
         s.time_scale = time_scale;
         tune(s);
     }
@@ -1229,6 +1232,285 @@ async fn silent_players_are_handed_to_the_ai_and_come_back() {
     );
 }
 
+/// A host who closes the tab in the **ready/lobby** screen is cleaned up
+/// promptly: with no other human the room is dissolved and leaves the lobby
+/// list; with another human present hosting passes on instead of leaving an
+/// orphaned offline host.
+#[tokio::test]
+async fn lobby_host_disconnect_dissolves_or_passes_host() {
+    let (base, server) = spawn(Duration::from_millis(500)).await;
+
+    // Sole host: closes the tab in the lobby -> the room is gone.
+    let lone = Client::new(&base, "LoneHost").await;
+    let lone_id = lone.ok("/api/rooms", json!({ "name": "SoloLobby" })).await["room"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    // The join idle key is the only presence; let the lobby grace run out.
+    let until = Instant::now() + Duration::from_secs(5);
+    loop {
+        let (_, list) = lone.get("/api/rooms").await;
+        if !list
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == lone_id.as_str())
+        {
+            break;
+        }
+        assert!(
+            Instant::now() < until,
+            "offline sole host room left the lobby: {list}"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(server.room(&lone_id).is_none(), "room dissolved");
+    let (_, me) = lone.get("/api/session").await;
+    assert!(me["room"].is_null(), "session no longer points at the room");
+
+    // Host + another human: the host drops before ready -> host passes to B.
+    let a = Client::new(&base, "HostA").await;
+    let b = Client::new(&base, "GuestB").await;
+    let id = a.ok("/api/rooms", json!({ "name": "Handover" })).await["room"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    b.ok(&format!("/api/rooms/{id}/join"), json!({})).await;
+    let mut sse_b = b.stream(&id, None).await;
+    // Wait until the room frame shows B in the roster.
+    sse_b
+        .until(Duration::from_secs(5), |f| {
+            f.event == "room"
+                && f.data["members"]
+                    .as_array()
+                    .is_some_and(|m| m.iter().any(|x| x["player"] == "GuestB"))
+        })
+        .await;
+    // A never opens a stream; the lobby grace reaps the offline host.
+    let frames = sse_b
+        .until(Duration::from_secs(5), |f| {
+            f.event == "room"
+                && f.data["members"].as_array().is_some_and(|m| {
+                    m.iter()
+                        .any(|x| x["player"] == "GuestB" && x["host"] == true)
+                })
+        })
+        .await;
+    let last = &frames.last().unwrap().data;
+    let members = last["members"].as_array().unwrap();
+    assert_eq!(members.len(), 1, "offline host was removed: {last}");
+    assert_eq!(members[0]["player"], "GuestB");
+    assert_eq!(members[0]["host"], true, "hosting passed to GuestB");
+    assert!(
+        server.room(&id).is_some(),
+        "room stays for the remaining human"
+    );
+}
+
+/// Mid-match away host with another human still present: kept through the
+/// match, then cleaned at the reset and hosting passes to the remaining human.
+#[tokio::test]
+async fn away_host_hands_over_after_the_match_ends() {
+    let (base, server) = spawn_tuned(Duration::from_millis(500), 5.0, |s| {
+        s.presence_timeout = Duration::from_millis(500);
+        s.lobby_presence_timeout = Duration::from_millis(500);
+    })
+    .await;
+    let a = Client::new(&base, "Host").await;
+    let b = Client::new(&base, "Mate").await;
+    let id = a.ok("/api/rooms", json!({ "name": "AwayHandover" })).await["room"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let joined_b = b.ok(&format!("/api/rooms/{id}/join"), json!({})).await;
+    let b_member = joined_b["you"].as_i64().unwrap();
+    // B keeps a stream through the match; A never opens one and goes away.
+    let mut sse_b = b.stream(&id, None).await;
+    a.ok(&format!("/api/rooms/{id}/bots"), json!({ "op": "add" }))
+        .await;
+    a.ok(&format!("/api/rooms/{id}/start"), json!({ "force": true }))
+        .await;
+    let handle = {
+        let room = server.room(&id).unwrap();
+        let r = room.lock().unwrap();
+        r.game.as_ref().expect("match started").clone()
+    };
+    handle.quick_start().unwrap();
+    // A is marked away mid-match but remains seated.
+    let until = Instant::now() + Duration::from_secs(5);
+    loop {
+        let room = server.room(&id).unwrap();
+        let r = room.lock().unwrap();
+        let host = r
+            .info
+            .members
+            .iter()
+            .find(|m| m.id == 1)
+            .expect("host seated");
+        if host.away {
+            break;
+        }
+        drop(r);
+        assert!(Instant::now() < until, "host was marked away mid-match");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    handle.finish().unwrap();
+    // After the reset the absent host is removed and B becomes host.
+    sse_b
+        .until(Duration::from_secs(10), |f| {
+            f.event == "room"
+                && f.data["members"].as_array().is_some_and(|m| {
+                    m.iter().all(|x| x["id"] != 1)
+                        && m.iter()
+                            .any(|x| x["id"].as_i64() == Some(b_member) && x["host"] == true)
+                })
+        })
+        .await;
+    assert!(
+        server.room(&id).is_some(),
+        "room stays for the remaining human"
+    );
+    let (_, list) = a.get("/api/rooms").await;
+    let listed = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == id.as_str())
+        .expect("room still listed");
+    let mate = listed["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["id"].as_i64() == Some(b_member))
+        .expect("Mate still in the listed room");
+    assert_eq!(mate["player"], "Mate");
+    assert_eq!(mate["host"], true);
+    assert!(
+        listed["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["id"] != 1),
+        "offline host gone from the listed room"
+    );
+}
+
+/// A silent non-host lobby member is removed without disturbing the host,
+/// and a member who reconnects within the grace is not removed.
+#[tokio::test]
+async fn lobby_member_disconnect_and_return() {
+    let (base, server) = spawn(Duration::from_millis(500)).await;
+    let a = Client::new(&base, "Host").await;
+    let b = Client::new(&base, "Stale").await;
+    let c = Client::new(&base, "Returning").await;
+    let id = a.ok("/api/rooms", json!({ "name": "Lobby" })).await["room"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let mut sse = a.stream(&id, None).await;
+    let joined_b = b.ok(&format!("/api/rooms/{id}/join"), json!({})).await;
+    let b_member = joined_b["you"].as_i64().unwrap();
+    c.ok(&format!("/api/rooms/{id}/join"), json!({})).await;
+    // C reconnects right away: joining again refreshes presence, then keeps a
+    // live stream so it stays through the grace.
+    c.ok(&format!("/api/rooms/{id}/join"), json!({})).await;
+    let _sse_c = c.stream(&id, None).await;
+    let members = |f: &Frame| f.data["members"].as_array().map_or(0, |m| m.len());
+    sse.until(Duration::from_secs(5), |f| {
+        f.event == "room" && members(f) == 3
+    })
+    .await;
+    // B never streams: the reaper removes it. C keeps its stream and stays.
+    sse.until(Duration::from_secs(5), |f| {
+        f.event == "room"
+            && members(f) == 2
+            && f.data["members"]
+                .as_array()
+                .is_some_and(|m| m.iter().all(|x| x["id"] != b_member))
+    })
+    .await;
+    let (s, st) = a.get(&format!("/api/rooms/{id}/state")).await;
+    assert_eq!(s, StatusCode::OK, "{st}");
+    let names: Vec<&str> = st["room"]["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|m| m["player"].as_str())
+        .collect();
+    assert_eq!(names, vec!["Host", "Returning"], "{st}");
+    assert!(server.room(&id).is_some());
+}
+
+/// A host who disappears mid-match is marked `away` and preserved for the
+/// reconnect window; when the match ends and they still have no presence,
+/// they are cleaned up (the room dissolves if no other human remains, or host
+/// passes if one does).
+#[tokio::test]
+async fn away_host_is_cleaned_after_the_match_ends() {
+    // Long match grace vs. short lobby grace: the mid-match away state must
+    // survive until the match ends, then be cleaned promptly.
+    let (base, server) = spawn_tuned(Duration::from_millis(500), 5.0, |s| {
+        s.presence_timeout = Duration::from_millis(500);
+        s.lobby_presence_timeout = Duration::from_millis(500);
+    })
+    .await;
+    let a = Client::new(&base, "Host").await;
+    let id = a.ok("/api/rooms", json!({ "name": "AwayHost" })).await["room"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    // Bots keep the match playable without a second human.
+    a.ok(&format!("/api/rooms/{id}/bots"), json!({ "op": "add" }))
+        .await;
+    a.ok(&format!("/api/rooms/{id}/bots"), json!({ "op": "add" }))
+        .await;
+    a.ok(&format!("/api/rooms/{id}/start"), json!({ "force": true }))
+        .await;
+    let handle = {
+        let room = server.room(&id).unwrap();
+        let r = room.lock().unwrap();
+        r.game.as_ref().expect("match started").clone()
+    };
+    handle.quick_start().unwrap();
+    // A never had a stream: the match grace marks A away, not removed.
+    let until = Instant::now() + Duration::from_secs(5);
+    loop {
+        let (_, st) = a.get(&format!("/api/rooms/{id}/state")).await;
+        let member = st["room"]["members"]
+            .as_array()
+            .and_then(|m| m.iter().find(|m| m["id"] == 1));
+        if member.is_some_and(|m| m["away"] == true) {
+            assert_eq!(st["room"]["playing"], true);
+            break;
+        }
+        assert!(
+            Instant::now() < until,
+            "host was marked away mid-match: {st}"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    // End the match; with the host still absent the reset + next reaper pass
+    // removes the host and dissolves the room (no other human).
+    handle.finish().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while server.room(&id).is_some() {
+        assert!(
+            Instant::now() < deadline,
+            "away host was not cleaned after the match"
+        );
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let (_, list) = a.get("/api/rooms").await;
+    assert!(
+        !list
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == id.as_str()),
+        "dissolved room left the list: {list}"
+    );
+}
+
 #[tokio::test]
 async fn silent_lobby_members_are_removed() {
     let (base, server) = spawn(Duration::from_millis(500)).await;
@@ -1919,6 +2201,9 @@ async fn online_records_are_archived_and_outlive_the_store_copy() {
         .as_str()
         .unwrap()
         .to_string();
+    // Keep the host present: the room is in the lobby long enough for the
+    // short test presence grace to expire while it is polled below.
+    let _keep_a = a.stream(&id, None).await;
 
     a.ok(
         &format!("/api/rooms/{id}/bots"),

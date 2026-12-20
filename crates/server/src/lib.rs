@@ -387,6 +387,11 @@ pub async fn tick_all(server: &Arc<Server>, jobs_in: &[(String, f32, u8)]) {
                         // the results screen bouncing back into it, the record
                         // endpoint stuck on 409).
                         r.persist();
+                        // Back in the lobby: shorten any leftover match-grace
+                        // idle presence so a member who never returned is
+                        // reaped by the next `tick_presence` instead of
+                        // lingering for the full match timeout.
+                        r.trim_lobby_presence();
                         changed = true;
                     }
                 }

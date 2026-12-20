@@ -302,6 +302,7 @@ pub async fn create_room(
     let store = s.store.clone();
     let bot_search = s.bots.is_some();
     let presence_timeout = s.presence_timeout;
+    let lobby_presence_timeout = s.lobby_presence_timeout;
     let (token, player, persona, cn_id, stable_id, account_aliases) = (
         sess.token.clone(),
         sess.player.clone(),
@@ -331,6 +332,7 @@ pub async fn create_room(
         // (`docs/BOT.md` B5, `Room::start`).
         room.bot_search = bot_search;
         room.presence_timeout = presence_timeout;
+        room.lobby_presence_timeout = lobby_presence_timeout;
         room.roll_fair().map_err(|e| ApiError::bad(e.as_str()))?;
         let who = NewMember {
             token: &token,

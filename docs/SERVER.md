@@ -787,17 +787,27 @@ Coordination keys (all TTL'd, so a dead holder frees itself):
 | `botwait:{room}:{member}` | 50–200 ms | the post-probe cooldown |
 | `roomcode:{id}` | 10 s | a room id at creation (`SET NX`) |
 | `presence:{room}:{member}:{stream}` | 60 s / timeout | one live SSE stream, refreshed by its pump |
+| `presence:{room}:{member}:idle` | 30 s lobby / 300 s match | join + post-stream silence grace |
 
 ## Presence
 
 An open stream counts as connected. Each live SSE stream owns a store key
 (`presence:{room}:{member}:{stream}`) that its pump refreshes every loop; an
 `idle` key covers "joined but no stream yet" and the grace after the last
-stream closes. A player with **no live key** for `presence_timeout`:
+stream closes. A player with **no live key** for the silence grace is stale:
 
 * in a match: the AI takes the player (`members[].away = true`); reopening the
-  stream hands it back;
-* in the lobby: removed from the room.
+  stream hands it back. The match grace is `presence_timeout` (300 s) so a
+  refresh or dropped connection can reconnect;
+* in the lobby (not `playing`): removed from the room. The lobby grace is
+  shorter (30 s, `PRESENCE_LOBBY_TIMEOUT`, capped by `presence_timeout`) so a
+  closed host/member tab does not leave the room listed for minutes. If the
+  host leaves, hosting passes to the next human; the last human dissolved the
+  room and it leaves `/api/rooms`;
+* after a match ends: an `away` seat that never reconnected is no longer skipped
+  for ever. The room resets to `playing = false`, its leftover `idle` key is
+  trimmed to the short lobby grace, and the next reaper pass removes the
+  absent member (host passes to the next human, or the room dissolves).
 
 A **spectator** with no live key is removed from the room -- never marked
 `away`, never handed to the AI (they have no seat). See §Spectating.

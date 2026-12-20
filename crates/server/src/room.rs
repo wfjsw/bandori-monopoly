@@ -791,8 +791,14 @@ pub struct Room {
     /// How long a member may have no live stream before they count as away
     /// ([`crate::state::PRESENCE_TIMEOUT`], overridable in tests). Mirrors the
     /// server's knob so the presence TTLs this room sets are the same number
-    /// the reaper uses.
+    /// the reaper uses. A live match keeps the longer reconnect grace; the
+    /// lobby uses [`Self::lobby_presence_timeout`].
     pub presence_timeout: std::time::Duration,
+    /// How long a member may be silent in the lobby (not playing) before the
+    /// reaper drops them. Shorter than [`Self::presence_timeout`] so a closed
+    /// host tab does not leave the room listed for five minutes; the match
+    /// grace is unchanged so a mid-match refresh can reconnect.
+    pub lobby_presence_timeout: std::time::Duration,
     /// The commit-reveal slot (`docs/FAIRNESS.md`): drawn at room creation and
     /// redrawn after every match. `None` only until the first [`Room::roll_fair`]
     /// (or when a stored room carries none and the re-roll has not run yet).
@@ -861,6 +867,7 @@ impl Room {
             dissolved: None,
             bot_search: false,
             presence_timeout: crate::state::PRESENCE_TIMEOUT,
+            lobby_presence_timeout: crate::state::PRESENCE_LOBBY_TIMEOUT,
             fair: None,
             last_spectator_scan: std::time::Instant::now(),
         }
@@ -925,6 +932,7 @@ impl Room {
             dissolved: None,
             bot_search: false,
             presence_timeout: crate::state::PRESENCE_TIMEOUT,
+            lobby_presence_timeout: crate::state::PRESENCE_LOBBY_TIMEOUT,
             fair: None,
             last_spectator_scan: std::time::Instant::now(),
         };
@@ -1112,6 +1120,9 @@ impl Room {
                     self.tokens.insert(m, who.token.into());
                     self.persist();
                 }
+                // A rejoin is live presence too: refresh the idle backstop so
+                // a returning member is not reaped between join and stream.
+                self.presence_touch(m, "idle", self.silence_grace());
                 return Ok(m);
             }
         }
@@ -1138,7 +1149,7 @@ impl Room {
             self.persist();
             // Same `idle` backstop a fresh join gets: the upgrade may be the
             // only request this member makes before the next reaper pass.
-            self.presence_touch(id, "idle", self.presence_timeout);
+            self.presence_touch(id, "idle", self.silence_grace());
             self.notify();
             return Ok(id);
         }
@@ -1160,8 +1171,9 @@ impl Room {
         }
         self.persist();
         // Presence: an `idle` key covers "joined but no stream yet"; a live
-        // SSE stream adds its own. Either keeps the member present.
-        self.presence_touch(id, "idle", self.presence_timeout);
+        // SSE stream adds its own. Either keeps the member present. In the
+        // lobby the grace is short, so a closed tab does not hold the room.
+        self.presence_touch(id, "idle", self.silence_grace());
         self.notify();
         Ok(id)
     }
@@ -1481,6 +1493,7 @@ impl Room {
                 m.ready = false;
             }
         }
+        self.extend_match_presence();
         self.notify();
         Ok(())
     }
@@ -1597,7 +1610,7 @@ impl Room {
         // The idle key is a backstop only; a live stream is the real presence.
         // Refreshing it costs nothing and keeps the count honest if the stream
         // key races its TTL.
-        self.presence_touch(member, "idle", self.presence_timeout);
+        self.presence_touch(member, "idle", self.silence_grace());
         let mut back = false;
         if let Some(m) = self.info.members.iter_mut().find(|m| m.id == member) {
             if m.away {
@@ -1612,16 +1625,32 @@ impl Room {
         back
     }
 
-    /// That stream closed. The `idle` key takes over for `presence_timeout`,
-    /// so a member whose last stream just dropped is not reaped instantly.
-    /// Returns true only when no other active stream remains.
+    /// That stream closed. The `idle` key takes over for the room's silence
+    /// grace, so a member whose last stream just dropped is not reaped
+    /// instantly. In the lobby that grace is [`Self::lobby_presence_timeout`]
+    /// (shorter, so a closed tab does not leave the room listed); a live match
+    /// keeps [`Self::presence_timeout`] for reconnect. Returns true only when
+    /// no other active stream remains.
     pub fn stream_closed(&mut self, member: i32, stream: &str) -> bool {
         let _ = self.store.presence_del(&self.info.id, member, stream);
-        self.presence_touch(member, "idle", self.presence_timeout);
+        let grace = self.silence_grace();
+        self.presence_touch(member, "idle", grace);
         self.store
             .presence_stream_count(&self.info.id, member)
             .unwrap_or(1)
             == 0
+    }
+
+    /// Silence grace for a member with no live stream: the short lobby grace
+    /// while the room is not playing, the longer match grace while it is (so
+    /// a refresh/dropped connection can reconnect). Never longer than the
+    /// configured `presence_timeout` (tests set it short).
+    fn silence_grace(&self) -> std::time::Duration {
+        if self.info.playing {
+            self.presence_timeout
+        } else {
+            self.lobby_presence_timeout.min(self.presence_timeout)
+        }
     }
 
     /// How long one SSE stream's key lives without a refresh. The pump
@@ -1632,6 +1661,62 @@ impl Room {
         std::time::Duration::from_secs(60)
     }
 
+    /// A match just ended: members that are still streamless keep only the
+    /// short lobby grace instead of the long match reconnect grace, so an
+    /// offline member is removed promptly now that the room is back in the
+    /// lobby. Streams that are live are left untouched.
+    pub fn trim_lobby_presence(&mut self) {
+        if self.info.playing {
+            return;
+        }
+        let grace = self.silence_grace();
+        let ids: Vec<i32> = self
+            .info
+            .members
+            .iter()
+            .filter(|m| !m.bot)
+            .map(|m| m.id)
+            .chain(self.info.spectators.iter().map(|s| s.id))
+            .collect();
+        for id in ids {
+            if self.store.presence_count(&self.info.id, id).unwrap_or(0) > 0
+                && self
+                    .store
+                    .presence_stream_count(&self.info.id, id)
+                    .unwrap_or(1)
+                    == 0
+            {
+                self.presence_touch(id, "idle", grace);
+            }
+        }
+    }
+
+    /// A match just started: a streamless human who was present in the lobby
+    /// keeps the longer match reconnect grace rather than the short lobby one.
+    pub fn extend_match_presence(&mut self) {
+        if !self.info.playing {
+            return;
+        }
+        let ids: Vec<i32> = self
+            .info
+            .members
+            .iter()
+            .filter(|m| !m.bot)
+            .map(|m| m.id)
+            .collect();
+        for id in ids {
+            if self.store.presence_count(&self.info.id, id).unwrap_or(0) > 0
+                && self
+                    .store
+                    .presence_stream_count(&self.info.id, id)
+                    .unwrap_or(1)
+                    == 0
+            {
+                self.presence_touch(id, "idle", self.presence_timeout);
+            }
+        }
+    }
+
     /// Apply presence time-outs. Returns the members dropped mid-match (the
     /// caller runs `member_left` on the handle and clears them) and, outside a
     /// match, the tokens removed from the room.
@@ -1640,6 +1725,12 @@ impl Room {
     /// live stream on any process, and the post-drop grace has expired. The
     /// timeout is baked into the keys' TTLs ([`Self::presence_touch`]); the
     /// argument here is the reaper's own view of it and must agree.
+    ///
+    /// A seat marked `away` during a match is **not** skipped for ever: once
+    /// the match ends (`playing = false`) and they still have no live presence,
+    /// the same stale scan removes them (dissolving the room if they were the
+    /// last human, or passing host to the next human). This is what keeps an
+    /// offline host from parking a finished room in the lobby indefinitely.
     ///
     /// Spectators are never marked `away` and never handed to the AI: a stale
     /// one is simply removed from the room.
@@ -1652,8 +1743,8 @@ impl Room {
             .members
             .iter()
             .filter(|m| {
-                !m.away
-                    && !m.bot
+                !m.bot
+                    && !(self.info.playing && m.away)
                     && self.store.presence_count(&self.info.id, m.id).unwrap_or(1) == 0
             })
             .map(|m| m.id)

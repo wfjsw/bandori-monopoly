@@ -28,6 +28,10 @@ use crate::room::Room;
 use crate::store::{self, CrossState};
 
 pub const PRESENCE_TIMEOUT: Duration = Duration::from_secs(300);
+/// Grace for a silent member in the **lobby** (a room that is not playing).
+/// Shorter than [`PRESENCE_TIMEOUT`] so a closed host tab does not leave the
+/// room listed for minutes; a live match keeps the longer reconnect grace.
+pub const PRESENCE_LOBBY_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone)]
 pub struct Session {
@@ -133,6 +137,8 @@ pub struct Server {
     pub instance: String,
     /// Overridable for tests.
     pub presence_timeout: Duration,
+    /// Lobby (not playing) silence grace; capped by `presence_timeout`.
+    pub lobby_presence_timeout: Duration,
     /// Game clock speed (1.0 in production; tests run faster).
     pub time_scale: f32,
     /// The advanced-bot decision service (`docs/BOT.md` B5). `None` = no
@@ -198,6 +204,7 @@ impl Server {
             rooms: Mutex::new(HashMap::new()),
             instance: random_hex(8),
             presence_timeout: PRESENCE_TIMEOUT,
+            lobby_presence_timeout: PRESENCE_LOBBY_TIMEOUT,
             time_scale: 1.0,
             bots: None,
             bot_drive: Mutex::new(crate::botsvc::Drive::default()),
@@ -302,6 +309,7 @@ impl Server {
             );
             r.bot_search = self.bots.is_some();
             r.presence_timeout = self.presence_timeout;
+            r.lobby_presence_timeout = self.lobby_presence_timeout;
             r.restore_game();
             eprintln!(
                 "restored room {id} (match: {})",
@@ -329,6 +337,7 @@ impl Server {
         );
         r.bot_search = self.bots.is_some();
         r.presence_timeout = self.presence_timeout;
+        r.lobby_presence_timeout = self.lobby_presence_timeout;
         r.restore_game();
         let r = Arc::new(Mutex::new(r));
         self.rooms.lock().unwrap().insert(id.to_string(), r.clone());
@@ -369,6 +378,7 @@ impl Server {
                     return Err(ApiError::not_found(format!("err.room.gone: {e}").as_str()));
                 }
                 r.presence_timeout = self.presence_timeout;
+                r.lobby_presence_timeout = self.lobby_presence_timeout;
                 f(&mut r)
             },
         )
