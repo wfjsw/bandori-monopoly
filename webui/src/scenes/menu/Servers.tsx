@@ -105,13 +105,19 @@ function Servers({ close }: { close: () => void }) {
   return (
     <div className={s.wrap}>
       <div className={s.current}>
-        <span className={s.currentLabel}>{tr("server.current")}</span>
-        <b>{serverLabel(current.base)}</b>
-        <span className={s.currentBuild}>{buildLabel(current.build, current.buildName)}</span>
-        <span className={ping ? (ping.ok ? s.ok : s.bad) : s.hint}>
-          {pinging ? tr("server.loading") : ping ? (ping.ok ? tr("server.healthOk", { version: ping.version ?? "?", rooms: ping.rooms ?? 0, builds: ping.builds ?? 0 }) : tr("server.healthBad")) : ""}
-        </span>
-        <Btn size="small" onClick={() => void test(current.base)} disabled={pinging}>{tr("server.test")}</Btn>
+        <div className={s.currentIdentity}>
+          <span className={s.currentLabel}>{tr("server.current")}</span>
+          <b className={s.currentHost}>{serverLabel(current.base)}</b>
+          <span className={s.currentBuild}>{buildLabel(current.build, current.buildName)}</span>
+        </div>
+        <div className={s.currentStatus} aria-live="polite">
+          {(pinging || ping) && (
+            <span className={ping ? (ping.ok ? s.ok : s.bad) : s.hint}>
+              {pinging ? tr("server.loading") : ping?.ok ? tr("server.healthOk", { version: ping.version ?? "?", rooms: ping.rooms ?? 0, builds: ping.builds ?? 0 }) : tr("server.healthBad")}
+            </span>
+          )}
+        </div>
+        <Btn className={s.currentAction} size="small" onClick={() => void test(current.base)} disabled={pinging}>{tr("server.test")}</Btn>
       </div>
 
       <div className={s.section}>
