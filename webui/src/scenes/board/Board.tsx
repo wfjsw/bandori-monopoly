@@ -177,6 +177,11 @@ export const Board = memo(function Board({ sess }: { sess: GameSession }) {
     else if (sess.kind === "solo") {
       endSession();
       navigate({ name: "menu" });
+    } else if ("spectator" in sess && sess.spectator) {
+      // A spectator has no seat to return to: leave the room outright. Going
+      // via the room screen would pull them straight back into the match.
+      endSession();
+      navigate({ name: "lobby" });
     } else navigate({ name: "room", id: sess.id });
   };
 

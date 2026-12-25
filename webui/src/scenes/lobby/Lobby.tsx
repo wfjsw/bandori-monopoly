@@ -101,8 +101,9 @@ function buildMatches(room: RoomInfo): boolean {
 
 function enter(room: RoomInfo, you: number): void {
   const go = () => {
-    startOnline(room, you);
-    navigate({ name: "room", id: room.id });
+    const sess = startOnline(room, you);
+    // Watching a running match: straight to the board, no room-list stop.
+    navigate(sess.spectator && room.playing ? { name: "play", id: room.id } : { name: "room", id: room.id });
   };
   if (buildMatches(room)) return go();
   const id = room.build || knownDefaultBuild;
